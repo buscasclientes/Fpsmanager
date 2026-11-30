@@ -136,9 +136,12 @@
     var h = '<section class="card"><div class="ch"><b>Dust II</b><small>Tácticas por bando. El motor elige un plan cada ronda según su peso y el tipo de compra.</small></div>' +
       '<label class="inline">Política económica <select data-ch="eco"><option value="save">Conservadora (ahorrar)</option><option value="normal">Normal</option><option value="force">Agresiva (forzar)</option></select></label></section>';
     ['T', 'CT'].forEach(function (side) {
-      h += '<section class="card"><div class="ch"><b>' + (side === 'T' ? '💣 Ataque (T)' : '🛡 Defensa (CT)') + '</b><button class="mini" data-act="newplan" data-side="' + side + '">＋ Nueva</button></div>';
-      h += tac[side].map(function (p, i) {
-        return '<div class="plan ' + (p.off ? 'off' : '') + '"><canvas class="mm" data-side="' + side + '" data-i="' + i + '" width="96" height="96"></canvas><div class="pinfo"><b>' + E(p.name) + (p.custom ? ' <span class="tag">propia</span>' : '') + '</b><small>' + ({ any: 'Cualquier compra', full: 'Compra completa', pistol: 'Pistolas', eco: 'Eco', force: 'Forzada' }[p.buy || 'any']) + (p.dyn ? ' · decide con información' : '') + '</small>' +
+      var act = tac[side].filter(function (p) { return !p.off; }), wsum = 0; act.forEach(function (p) { wsum += (p.w == null ? 1 : p.w); });
+      var hasCustom = tac[side].some(function (p) { return p.custom; });
+      h += '<section class="card"><div class="ch"><b>' + (side === 'T' ? '💣 Ataque (T)' : '🛡 Defensa (CT)') + '</b><span><button class="mini" data-act="newplan" data-side="' + side + '">＋ Nueva</button>' + (hasCustom ? ' <button class="mini" data-act="onlymine" data-side="' + side + '">Solo mis tácticas</button>' : '') + '</span></div>';
+      var order = tac[side].map(function (p, i) { return i; }).sort(function (a, b) { return (tac[side][b].custom ? 1 : 0) - (tac[side][a].custom ? 1 : 0) || a - b; });
+      h += order.map(function (i) { var p = tac[side][i], pct = p.off ? 0 : Math.round((p.w == null ? 1 : p.w) / wsum * 100);
+        return '<div class="plan ' + (p.off ? 'off' : '') + '"><canvas class="mm" data-side="' + side + '" data-i="' + i + '" width="96" height="96"></canvas><div class="pinfo"><b>' + E(p.name) + (p.custom ? ' <span class="tag">propia</span>' : '') + '</b><small>' + ({ any: 'Cualquier compra', full: 'Compra completa', pistol: 'Pistolas', eco: 'Eco', force: 'Forzada' }[p.buy || 'any']) + (p.dyn ? ' · decide con información' : '') + ' · <b class="' + (p.off ? '' : 'pos') + '">' + (p.off ? 'desactivada' : '~' + pct + '% de las rondas') + '</b></small>' +
           '<div class="wctl"><button class="mini" data-act="pw" data-side="' + side + '" data-i="' + i + '" data-d="-1">−</button><span>Peso ' + (p.w == null ? 1 : p.w).toFixed(1) + '</span><button class="mini" data-act="pw" data-side="' + side + '" data-i="' + i + '" data-d="1">＋</button>' +
           '<button class="mini" data-act="ptoggle" data-side="' + side + '" data-i="' + i + '">' + (p.off ? 'Activar' : 'Desactivar') + '</button>' + (!p.dyn ? '<button class="mini" data-act="pedit" data-side="' + side + '" data-i="' + i + '">✎ Editar</button>' : '') + (p.custom ? '<button class="mini" data-act="pdel" data-side="' + side + '" data-i="' + i + '">🗑</button>' : '') + '</div></div></div>';
       }).join('') + '</section>';
@@ -153,10 +156,9 @@
     document.querySelectorAll('canvas.mm').forEach(function (cv) {
       var p = tac[cv.dataset.side][+cv.dataset.i], c = cv.getContext('2d'), s = cv.width / def.w;
       c.drawImage(img, 0, 0, cv.width, cv.height);
-      var sp = p.side === 'T' ? def.spawnT : def.spawnCT;
-      p.players.forEach(function (pl, i) {
-        c.strokeStyle = PC[i]; c.lineWidth = 1.6; c.beginPath(); c.moveTo((sp[0] + sp[2] / 2) * s, (sp[1] + sp[3] / 2) * s);
-        pl.wps.forEach(function (w) { c.lineTo((w.p[0] + 0.5) * s, (w.p[1] + 0.5) * s); }); c.stroke();
+      CM.planPaths(def, p).forEach(function (pts, i) {
+        c.strokeStyle = PC[i]; c.lineWidth = 1.6; c.lineJoin = 'round'; c.beginPath();
+        pts.forEach(function (q, k) { if (k) c.lineTo(q[0] * s, q[1] * s); else c.moveTo(q[0] * s, q[1] * s); }); c.stroke();
       });
     });
   }
@@ -169,7 +171,9 @@
       onSave: function (plan) {
         if (i == null) tac[side].push(plan);
         else { if (!plan.custom) { plan.custom = true; plan.id = 'c' + Date.now(); plan.name = plan.name.indexOf('(mía)') < 0 ? plan.name + ' (mía)' : plan.name; tac[side].push(plan); tac[side][i].off = true; } else tac[side][i] = plan; }
-        save(); ov.className = ''; ov.innerHTML = ''; render(); CM.toast('Táctica guardada');
+        save(); ov.className = ''; ov.innerHTML = ''; render();
+        var n = tac[side].filter(function (p) { return !p.off; }).length;
+        CM.toast(n > 1 ? 'Táctica guardada. Hay ' + n + ' planes activos: pulsa «Solo mis tácticas» si quieres que se use siempre.' : 'Táctica guardada', 4500);
       },
       onCancel: function () { ov.className = ''; ov.innerHTML = ''; }
     });
@@ -373,6 +377,7 @@
       case 'pedit': openEditor(el.dataset.side, +el.dataset.i); break;
       case 'newplan': openEditor(el.dataset.side, null); break;
       case 'pdel': { var sd = el.dataset.side, ix = +el.dataset.i; ask('Borrar esta táctica.', function () { S.tac.dust2[sd].splice(ix, 1); save(); render(); }); } break;
+      case 'onlymine': { var sd2 = el.dataset.side; S.tac.dust2[sd2].forEach(function (p) { p.off = !p.custom; }); save(); keep(); render(); CM.toast('Ahora solo se usan tus tácticas en ' + (sd2 === 'T' ? 'ataque' : 'defensa')); break; }
       case 'resettac': ask('Restaurar las tácticas por defecto. Se borrarán las tuyas.', function () { S.tac.dust2 = CM.defaultTac(); save(); render(); }); break;
       case 'to-ok': UI._toDone && UI._toDone(); break;
       case 'export': modal('<div class="ch"><b>Exportar partida</b><small>Copia este texto y guárdalo (notas, correo…). Para recuperarla, usa Importar y pégalo.</small></div><textarea id="exp-txt" readonly rows="6">' + E(JSON.stringify(S)) + '</textarea><button class="primary big" data-act="copy-exp">Copiar</button>'); break;

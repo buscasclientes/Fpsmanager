@@ -90,19 +90,18 @@
       CM.toast(self.plan.name + ': ' + r.win + '/20 rondas ganadas' + (self.plan.side === 'T' ? ' · plantó ' + r.plant + ' veces' : ''), 4000);
     }, 50);
   };
-  EP.close = function () { window.removeEventListener('resize', this.resize); };
+  EP.close = function () { window.removeEventListener('resize', this.resize); if (this.cam._ro) this.cam._ro.disconnect(); };
 
   EP.draw = function () {
     var c = this.ctx, cam = this.cam; if (!cam) return; var dpr = cam.fitCanvas(), def = this.def, self = this;
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#0b0d12'; c.fillRect(0, 0, this.cv.width, this.cv.height);
     var s = cam.scale(); c.setTransform(dpr * s, 0, 0, dpr * s, dpr * cam.ox, dpr * cam.oy);
     c.drawImage(CM.mapImage(def, 16), 0, 0, def.w, def.h);
-    var sp = this.plan.side === 'T' ? def.spawnT : def.spawnCT, start = [sp[0] + sp[2] / 2, sp[1] + sp[3] / 2];
+    var paths = CM.planPaths(def, this.plan);
     this.plan.players.forEach(function (pl, i) {
       var on = i === self.cur; c.globalAlpha = on ? 1 : 0.45;
-      c.strokeStyle = PCOL[i]; c.lineWidth = on ? 0.28 : 0.18; c.setLineDash([]);
-      c.beginPath(); c.moveTo(start[0], start[1]);
-      pl.wps.forEach(function (w) { c.lineTo(w.p[0] + 0.5, w.p[1] + 0.5); }); c.stroke();
+      c.strokeStyle = PCOL[i]; c.lineWidth = on ? 0.28 : 0.18; c.setLineDash([]); c.lineJoin = 'round';
+      c.beginPath(); paths[i].forEach(function (q, k) { if (k) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); c.stroke();
       pl.wps.forEach(function (w, j) {
         var x = w.p[0] + 0.5, y = w.p[1] + 0.5;
         c.fillStyle = PCOL[i]; c.beginPath(); c.arc(x, y, on ? 0.7 : 0.5, 0, 7); c.fill();

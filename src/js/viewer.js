@@ -47,6 +47,32 @@
     imgCache[key] = c; return c;
   };
 
+  // ---------- ruta real entre dos celdas (sigue el pathfinding del motor) ----------
+  CM.tracePath = function (def, from, to) {
+    var m = CM.compileMap(def), f = CM.field(m, to[0], to[1]), x = from[0] | 0, y = from[1] | 0, out = [[x + 0.5, y + 0.5]], guard = 0;
+    var NB = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+    if (f[y * m.w + x] >= 1e9) return [[from[0] + 0.5, from[1] + 0.5], [to[0] + 0.5, to[1] + 0.5]];
+    while (f[y * m.w + x] > 0 && guard++ < 400) {
+      var best = f[y * m.w + x], bx = x, by = y;
+      for (var k = 0; k < 8; k++) {
+        var nx = x + NB[k][0], ny = y + NB[k][1];
+        if (!CM.isFloor(m, nx, ny)) continue;
+        if (k >= 4 && (!CM.isFloor(m, nx, y) || !CM.isFloor(m, x, ny))) continue;
+        if (f[ny * m.w + nx] < best) { best = f[ny * m.w + nx]; bx = nx; by = ny; }
+      }
+      if (bx === x && by === y) break; x = bx; y = by; out.push([x + 0.5, y + 0.5]);
+    }
+    return out;
+  };
+  CM.planPaths = function (def, plan) { // devuelve, por jugador, la polilínea completa
+    var sp = plan.side === 'T' ? def.spawnT : def.spawnCT, start = [sp[0] + (sp[2] >> 1), sp[1] + (sp[3] >> 1)];
+    return plan.players.map(function (pl) {
+      var cur = start, pts = [];
+      pl.wps.forEach(function (w) { var seg = CM.tracePath(def, cur, w.p); if (pts.length) seg.shift(); pts = pts.concat(seg); cur = w.p; });
+      return pts.length ? pts : [[start[0] + 0.5, start[1] + 0.5]];
+    });
+  };
+
   // ---------- cámara con gestos ----------
   CM.Camera = function (canvas, world, onChange) {
     var cam = this; this.cv = canvas; this.ww = world.w; this.wh = world.h; this.z = 1; this.ox = 0; this.oy = 0; this.onChange = onChange;
@@ -70,6 +96,14 @@
       }
     }
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+    if (typeof ResizeObserver !== 'undefined') {
+      var lastW = 0, lastH = 0;
+      cam._ro = new ResizeObserver(function () {
+        var w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h || (w === lastW && h === lastH)) return;
+        lastW = w; lastH = h; if (cam.z <= 1.01) cam.reset(); else cam.clamp(); cam.onChange && cam.onChange();
+      });
+      cam._ro.observe(canvas);
+    }
     canvas.addEventListener('wheel', function (e) { e.preventDefault(); var p = pos(e); cam.zoomAt(p.x, p.y, e.deltaY < 0 ? 1.15 : 1 / 1.15); cam.clamp(); cam.onChange && cam.onChange(); }, { passive: false });
     function snapshot() {
       var ids = Object.keys(pts); if (!ids.length) return null;
@@ -312,10 +346,10 @@
     if (this.closed) return; this.M.simulateRest(); this.finish();
   };
   VP.finish = function () {
-    if (this.closed) return; this.closed = true; window.removeEventListener('resize', this.resize);
+    if (this.closed) return; this.closed = true; window.removeEventListener('resize', this.resize); if (this.cam._ro) this.cam._ro.disconnect();
     if (this.opts.onEnd) this.opts.onEnd(this.M);
   };
-  VP.destroy = function () { this.closed = true; window.removeEventListener('resize', this.resize); };
+  VP.destroy = function () { this.closed = true; window.removeEventListener('resize', this.resize); if (this.cam._ro) this.cam._ro.disconnect(); };
 
   CM.toggleFullscreen = function (el) {
     var d = document;

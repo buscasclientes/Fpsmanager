@@ -395,7 +395,7 @@
       if (mod) for (k in sk) sk[k] *= (1 + mod);
       var wps = (plan.players[i] || plan.players[0]).wps.map(function (w) {
         var o = {}; for (var kk in w) o[kk] = w[kk];
-        o.p = (w.k === 'hold' && (w.site || side === 'T')) ? jitter(m, w.p, 2) : (w.k === 'hold' ? jitter(m, w.p, 1) : w.p.slice());
+        o.p = plan.custom ? w.p.slice() : (w.k === 'hold' && (w.site || side === 'T')) ? jitter(m, w.p, 2) : (w.k === 'hold' ? jitter(m, w.p, 1) : w.p.slice());
         if (!fl(m, o.p[0], o.p[1])) o.p = w.p.slice();
         return o;
       });
@@ -406,7 +406,7 @@
         wps: wps, wi: 0, waitUntil: -1, atSync: false, syncSince: 0, tgt: -1, phase: '', engT: 0, shotAcc: 0, spray: 0,
         noticed: false, blindUntil: 0, still: 0, moved: false, eng: false, dmgBy: {}, earn: 0, zone: null,
         kills: 0, assistR: false, tradedR: false, lastKiller: -1, firstEng: false, plantLeft: 0, defLeft: 0, act: '',
-        tradeT: -9, tradeOn: -1, lastMoveT: -9
+        tradeT: -9, tradeOn: -1, lastMoveT: -9, custom: !!plan.custom
       };
       for (var nk in e.nades) a.nades[nk] = e.nades[nk];
       a.w = a.prim || a.pist; a.money0 = e.money; a.w0 = a.w; a.arm0 = a.arm;
@@ -418,11 +418,11 @@
     M.teams[cI].players.forEach(function (p, j) { if (M.eco[cI][j].prim === 'awp' && awpIdx < 0) awpIdx = j; });
     if (awpIdx > 0) { ctOrder[0] = awpIdx; ctOrder[awpIdx] = 0; }
     for (i = 0; i < 5; i++) {
-      var a = mk(cI, 'CT', ctOrder[i], cCells[i % cCells.length], { players: [planC.players[i]] });
+      var a = mk(cI, 'CT', ctOrder[i], cCells[i % cCells.length], { players: [planC.players[i]], custom: planC.custom });
       ag.push(a);
     }
     ag.slice(5).forEach(function (a, j) {
-      a.wps = (planC.players[j].wps).map(function (w) { var o = {}; for (var k in w) o[k] = w[k]; o.p = w.k === 'hold' ? jitter(m, w.p, 1) : w.p.slice(); if (!fl(m, o.p[0], o.p[1])) o.p = w.p.slice(); return o; });
+      a.wps = (planC.players[j].wps).map(function (w) { var o = {}; for (var k in w) o[k] = w[k]; o.p = (w.k === 'hold' && !planC.custom) ? jitter(m, w.p, 1) : w.p.slice(); if (!fl(m, o.p[0], o.p[1])) o.p = w.p.slice(); return o; });
       var last = a.wps[a.wps.length - 1].p; a.zone = CM.siteOfPoint(def, last[0], last[1]) || zoneOf(last[0], last[1]) || 'mid';
     });
     var Ts = ag.slice(0, 5), Cs = ag.slice(5);
@@ -688,6 +688,7 @@
       var pp = (def.postplant && def.postplant[bomb.site]) || holds.map(function (h) { return h[0]; });
       Ts.forEach(function (o, k) {
         if (!o.alive || o === a) return;
+        if (o.custom && o.wps.length) { var lw = o.wps[o.wps.length - 1]; if (!lw.look) lw.look = ctLook; return; } // táctica propia: respeta tus posiciones
         var spot = P[pp[k % pp.length]] || P[bomb.site];
         o.wps = [{ p: jitter(m, spot, 2), k: 'hold', look: ctLook }]; o.wi = 0; o.atSync = false;
       });
@@ -708,7 +709,9 @@
         var c = ag[bomb.car];
         if (c.alive && !c.act) {
           var s = CM.siteOfPoint(def, c.x | 0, c.y | 0);
-          var final = c.wi >= c.wps.length - 1;
+          var final = c.wi >= c.wps.length - 1, lastW = c.wps[c.wps.length - 1];
+          // en tácticas propias se planta en el punto marcado (si ese punto está en un sitio)
+          if (final && c.custom && lastW && CM.siteOfPoint(def, lastW.p[0], lastW.p[1]) && t <= RT - 20 && Math.hypot(c.x - lastW.p[0] - 0.5, c.y - lastW.p[1] - 0.5) > 1.2) final = false;
           if (s && !c.eng && (final || t > RT - 20)) { c.act = 'plant'; c.plantLeft = PLANT; bomb.planter = c.id; }
           // tarde y sin ruta a un sitio: ir al más cercano
           if (t > RT - 25 && !s) {
