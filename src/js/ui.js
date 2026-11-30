@@ -1,0 +1,381 @@
+/* Interfaz (móvil primero). Pantallas: Inicio, Equipo, Tácticas, Fichajes, Liga, Club. */
+(function (G) {
+  var CM = G.CM, UI = CM.UI = {}, S = null, tab = 'home', sub = {};
+  var $ = function (q, r) { return (r || document).querySelector(q); };
+  var E = CM.esc;
+
+  CM.toast = function (t, ms) {
+    var el = $('#toast'); el.textContent = t; el.className = 'on'; clearTimeout(el._t);
+    el._t = setTimeout(function () { el.className = ''; }, ms || 2400);
+  };
+  function save() { CM.save(S); }
+  function sk(k) { return CM.SKILLS.filter(function (s) { return s.k === k; })[0]; }
+  function avg(p) { return Math.round(CM.avgSkill(p)); }
+  function teamAvg(tid) { var pl = CM.lineupPlayers(S, tid); var s = 0; pl.forEach(function (p) { s += CM.avgSkill(p); }); return Math.round(s / Math.max(1, pl.length)); }
+  function divName() { return CM.DIVS[S.league.div].n; }
+  function skColor(v) { return v >= 90 ? '#c77dff' : v >= 75 ? '#4cd964' : v >= 60 ? '#a6e22e' : v >= 45 ? '#ffcc00' : v >= 30 ? '#ff9500' : '#ff3b30'; }
+
+  // ------------------------------------------------------------------ arranque
+  UI.start = function () {
+    S = CM.load();
+    if (S && S.v !== 2) S = null;
+    document.addEventListener('click', onClick);
+    document.addEventListener('change', onChange);
+    if (!S) return newGameScreen();
+    CM.S = S; render();
+  };
+  function newGameScreen() {
+    var cols = CM.TEAM_COLORS.slice(0, 10);
+    $('#app').className = 'intro';
+    $('#app').innerHTML = '<div class="intro-card"><div class="logo">CLAN<b>MANAGER</b></div><p class="muted">El manager táctico de Counter-Strike en 2D. Ficha, entrena y lleva a tu clan de Hierro a la Master.</p>' +
+      '<label>Nombre del clan<input id="ng-name" maxlength="22" placeholder="Ej: Los Invencibles"></label>' +
+      '<label>Tag (máx. 5)<input id="ng-tag" maxlength="5" placeholder="INV"></label>' +
+      '<label>Color</label><div class="colors">' + cols.map(function (c, i) { return '<button data-act="ngcolor" data-c="' + c + '" class="' + (i === 0 ? 'on' : '') + '" style="background:' + c + '"></button>'; }).join('') + '</div>' +
+      '<button class="primary big" data-act="newgame">Fundar clan</button><p class="tiny muted">Partida guardada en este dispositivo. Mapas: Dust II (más en camino).</p></div>';
+  }
+
+  function render() {
+    $('#app').className = '';
+    if (!$('#app .shell')) {
+      $('#app').innerHTML = '<div class="shell"><header id="top"></header><main id="view"></main><nav id="tabs">' +
+        [['home', '🏠', 'Inicio'], ['squad', '👥', 'Equipo'], ['tactics', '🗺', 'Tácticas'], ['market', '💸', 'Fichajes'], ['league', '🏆', 'Liga'], ['club', '🏢', 'Club']].map(function (t) {
+          return '<button data-tab="' + t[0] + '"><span>' + t[1] + '</span><small>' + t[2] + '</small></button>';
+        }).join('') + '</nav></div>';
+    }
+    var u = S.teams[S.userId];
+    $('#top').innerHTML = '<div class="clan"><i style="background:' + u.color + '"></i><b>' + E(u.tag) + '</b><span>' + E(u.name) + '</span></div>' +
+      '<div class="meta"><span class="money ' + (S.money < 0 ? 'neg' : '') + '">' + CM.money(S.money) + '</span><span>T' + S.season + ' · Día ' + S.day + '/' + CM.SEASON_DAYS + ' · ' + divName() + '</span></div>';
+    document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tab); });
+    var v = $('#view'), fn = { home: home, squad: squad, tactics: tactics, market: market, league: league, club: club }[tab];
+    v.innerHTML = fn(); v.scrollTop = v._keep || 0; v._keep = 0;
+    if (tab === 'tactics') drawMiniMaps();
+  }
+  UI.render = function () { render(); };
+
+  // ------------------------------------------------------------------ INICIO
+  function home() {
+    var fx = CM.userFixture(S), pend = CM.matchPending(S), h = '';
+    if (pend) {
+      var oid = fx.h === S.userId ? fx.a : fx.h, o = S.teams[oid], pos = CM.sortedTable(S).indexOf(oid) + 1;
+      h += '<section class="card hero"><div class="kicker">Hoy · Jornada ' + (fx.md + 1) + ' de ' + S.league.fixtures.length + ' · Dust II</div>' +
+        '<div class="vs"><div><i style="background:' + S.teams[S.userId].color + '"></i><b>' + E(S.teams[S.userId].tag) + '</b><small>Media ' + teamAvg(S.userId) + '</small></div><em>VS</em><div><i style="background:' + o.color + '"></i><b>' + E(o.tag) + '</b><small>' + pos + 'º · Media ' + teamAvg(oid) + '</small></div></div>' +
+        '<div class="row2"><button class="primary" data-act="play" data-mode="live">▶ Ver en directo</button><button data-act="play" data-mode="quick">⚡ Resultado rápido</button></div></section>';
+    } else {
+      var nd = S.day % 2 === 0 ? S.day + 2 : S.day + 1, next = nd <= CM.SEASON_DAYS ? 'Próximo partido de liga: día ' + nd : 'Último día de la temporada';
+      h += '<section class="card hero"><div class="kicker">Día ' + S.day + ' de ' + CM.SEASON_DAYS + '</div><p>' + (S.day === CM.SEASON_DAYS && !pend ? 'Al avanzar termina la temporada: ascensos, premios y nueva liga.' : next + '.') + '</p>' +
+        '<button class="primary big" data-act="advance">Avanzar día ▸</button></section>';
+    }
+    if (S.scrimDay !== S.season * 100 + S.day) h += '<section class="card"><div class="ch"><b>Scrim del día</b><small>Experiencia para los jugadores y misiones de patrocinador</small></div><div class="row2"><button data-act="scrim" data-mode="live">▶ Scrim en directo</button><button data-act="scrim" data-mode="quick">⚡ Scrim rápido</button></div></section>';
+    if (S.lastMatch) { var L = S.lastMatch; h += '<section class="card"><div class="ch"><b>Último partido</b></div><p class="big-res ' + (L.us > L.them ? 'win' : 'loss') + '">' + L.us + ' – ' + L.them + ' <small>vs ' + E(L.opp) + ' · ' + L.map + '</small></p></section>'; }
+    var pos2 = CM.sortedTable(S).indexOf(S.userId) + 1, T = S.league.table[S.userId];
+    h += '<section class="card mini-stats"><div><b>' + pos2 + 'º</b><small>en ' + divName() + '</small></div><div><b>' + T.w + '-' + T.l + '</b><small>V-D</small></div><div><b>' + CM.MEDIA[CM.mediaLevel(S)].n + '</b><small>Medios</small></div></section>';
+    h += '<section class="card"><div class="ch"><b>Noticias</b></div>' + S.inbox.slice(0, 10).map(function (m) { return '<div class="news"><small>T' + m.s + ' · D' + m.d + '</small><b>' + E(m.t) + '</b><p>' + E(m.x) + '</p></div>'; }).join('') + '</section>';
+    return h;
+  }
+
+  // ------------------------------------------------------------------ EQUIPO
+  function squad() {
+    var u = S.teams[S.userId], lu = CM.lineupPlayers(S, S.userId).map(function (p) { return p.id; });
+    var all = CM.teamPlayers(S, S.userId), first = all.filter(function (p) { return !p.academy; }), acad = all.filter(function (p) { return p.academy; });
+    var bench = first.filter(function (p) { return lu.indexOf(p.id) < 0; });
+    var slots = 4 + (S.rooms.chairs || 1), sal = 0; first.forEach(function (p) { sal += CM.salaryOf(S, p); });
+    var h = '<section class="card"><div class="ch"><b>Alineación</b><small>La posición 1 es el líder (gana liderazgo). Plazas de entreno: ' + slots + ' · Salarios: ' + CM.money(sal) + '/sem</small></div>';
+    h += lu.map(function (id, i) { return prow(S.players[id], i + 1); }).join('');
+    h += '</section>';
+    if (bench.length) h += '<section class="card"><div class="ch"><b>Banquillo</b></div>' + bench.map(function (p) { return prow(p, 0); }).join('') + '</section>';
+    h += '<section class="card"><div class="ch"><b>Academia</b><small>' + acad.length + '/' + [0, 4, 6, 8][S.rooms.academy || 1] + ' plazas · se entrenan solos</small></div>' + (acad.length ? acad.map(function (p) { return prow(p, 0); }).join('') : '<p class="muted">Sin canteranos. Búscalos en Fichajes → Academia.</p>') + '</section>';
+    return h;
+  }
+  function prow(p, pos) {
+    var actTxt = p.academy ? 'Academia · ' + sk(p.focus).s : p.act === 'stream' ? '📺 Stream' : p.act === 'rest' ? '💤 Descanso' : '🏋 ' + sk(p.focus).n;
+    var heart = CM.heartOf(p.pp), an = S.analysis && S.analysis.pid === p.id ? ' 🔬' : '';
+    return '<div class="prow" data-act="player" data-id="' + p.id + '">' + (pos ? '<span class="pos ' + (pos === 1 ? 'lead' : '') + '">' + (pos === 1 ? '★' : pos) + '</span>' : '<span class="pos dim">·</span>') +
+      '<div class="pinfo"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (heart ? ' <span class="heart">❤</span>' : '') + an + (p.listed ? ' <span class="tag">EN VENTA</span>' : '') + (p.tpts ? ' <span class="tag gold">+' + p.tpts + ' talento</span>' : '') + (p.limPts ? ' <span class="tag gold">+' + p.limPts + ' límite</span>' : '') + '</b>' +
+      '<small>' + p.age + ' años · Nv ' + p.lvl + ' · ' + actTxt + '</small>' + skBars(p) + '</div>' +
+      '<div class="ts"><b style="color:' + skColor(avg(p)) + '">' + avg(p) + '</b><small>' + CM.totalSkill(p) + '</small></div></div>';
+  }
+  function skBars(p) {
+    return '<div class="minibars">' + CM.SKILL_KEYS.map(function (k) {
+      var v = p.sk[k], l = p.revealed && p.revealed[k] ? p.lim[k] : null;
+      return '<i title="' + sk(k).n + '"><u style="height:' + v + '%;background:' + skColor(v) + '"></u>' + (l != null ? '<s style="bottom:' + l + '%"></s>' : '') + '</i>';
+    }).join('') + '</div>';
+  }
+
+  function playerModal(id, ro) {
+    var p = S.players[id]; if (!p) return;
+    var mine = p.teamId === S.userId, heart = CM.heartOf(p.pp), u = S.teams[S.userId];
+    var inLu = (u.lineup || []).indexOf(id), t = S.teams[p.teamId];
+    var h = '<div class="pm-head"><div><b>' + CM.flag(p.country) + ' ' + E(p.nick) + '</b><small>' + p.age + ' años · Nivel ' + p.lvl + ' · Fama ' + (p.fame || 0).toFixed(1) + (t && !mine ? ' · ' + E(t.name) : '') + '</small></div><div class="ts big"><b style="color:' + skColor(avg(p)) + '">' + avg(p) + '</b><small>Total ' + CM.totalSkill(p) + '</small></div></div>';
+    h += '<div class="chips">' + p.specials.map(function (s) { var d = CM.SPECIALS[s]; return '<span class="chip ' + (d.good === 1 ? 'good' : d.good === 0 ? 'bad' : '') + '" title="' + E(d.d) + '">' + d.n + '</span>'; }).join('') +
+      '<span class="chip">🔫 ' + CM.WEAPONS[p.favW].n + '</span><span class="chip">🗺 ' + (CM.MAPS[p.favMap] ? CM.MAPS[p.favMap].name : p.favMap) + '</span>' + (heart ? '<span class="chip heart">❤ ' + heart.n + ' (+' + heart.b * 100 + '%)</span>' : '') + (p.leadLvl ? '<span class="chip">★ Liderazgo ' + p.leadLvl + '</span>' : '') + (p.monster ? '<span class="chip gold">💎 Joya</span>' : '') + '</div>';
+    h += '<div class="kv"><span>Salario</span><b>' + CM.money(CM.salaryOf(S, p)) + '/sem</b><span>Valor</span><b>' + CM.money(CM.valueOf(p)) + '</b><span>Temporada</span><b>' + p.ss.m + ' p · ' + p.ss.k + '/' + p.ss.d + ' · ' + (p.ss.m ? (p.ss.rt / p.ss.m).toFixed(2) : '–') + '</b><span>Carrera</span><b>' + p.car.m + ' p · ' + p.car.k + ' bajas</b></div>';
+    h += '<div class="skills">' + CM.SKILLS.map(function (s) {
+      var v = p.sk[s.k], rev = p.revealed && p.revealed[s.k], l = p.lim[s.k], pr = p.prog[s.k] || 0, isF = p.focus === s.k;
+      return '<div class="skr ' + (isF ? 'focus' : '') + '"' + (mine ? ' data-act="focus" data-id="' + id + '" data-k="' + s.k + '"' : '') + '><span class="sn">' + s.n + (isF ? ' 🎯' : '') + '</span><span class="bar"><u style="width:' + Math.min(100, v) + '%;background:' + skColor(v) + '"></u>' + (rev ? '<s style="left:' + l + '%"></s>' : '') + '<em style="width:' + Math.max(0, pr) + '%;left:' + Math.min(100, v) + '%"></em></span><span class="sv">' + v.toFixed(0) + '<small>/' + (rev ? l : '?') + '</small></span>' +
+        (mine && p.limPts > 0 && l < 100 ? '<button class="mini" data-act="limit" data-id="' + id + '" data-k="' + s.k + '">+1</button>' : '') + '</div>';
+    }).join('') + '<p class="tiny muted">' + (mine ? 'Toca una skill para fijar el foco de entrenamiento. ' : '') + 'La marca blanca es el límite natural del jugador.' + (p.limPts ? ' Tienes ' + p.limPts + ' puntos de límite por asignar (cumpleaños de canterano).' : '') + '</p></div>';
+    if (mine) {
+      if (!p.academy) {
+        h += '<div class="seg">' + [['train', '🏋 Entrenar'], ['stream', '📺 Stream'], ['rest', '💤 Descansar']].map(function (a) { return '<button data-act="pact" data-id="' + id + '" data-v="' + a[0] + '" class="' + (p.act === a[0] ? 'on' : '') + '">' + a[1] + '</button>'; }).join('') + '</div>';
+        h += '<div class="row2">' + (inLu >= 0 ? '<button data-act="lu-out" data-id="' + id + '">Quitar de la alineación</button>' + (inLu > 0 ? '<button data-act="lu-lead" data-id="' + id + '">★ Hacer líder</button>' : '') : '<button data-act="lu-in" data-id="' + id + '">Meter en la alineación</button>') + '</div>';
+        h += '<div class="row2"><button data-act="analysis" data-id="' + id + '">🔬 Sesión de análisis</button><button data-act="sell" data-id="' + id + '">💸 Poner en venta</button></div>';
+      } else h += '<div class="row2"><button class="primary" data-act="promote" data-id="' + id + '">⬆ Subir al primer equipo</button><button data-act="sell" data-id="' + id + '">💸 Vender</button></div>';
+      h += '<button class="danger" data-act="release" data-id="' + id + '">Despedir</button>';
+      // talentos
+      h += '<div class="ch"><b>Talentos</b><small>' + p.tpts + ' punto(s) disponibles · se ganan al subir de nivel</small></div><div class="talents">' + Object.keys(CM.TALENTS).map(function (k) {
+        var T = CM.TALENTS[k], lv = p.talents[k] || 0, can = p.tpts > 0 && p.lvl >= T.req && lv < T.max;
+        return '<div class="tal ' + (lv ? 'has' : '') + (p.lvl < T.req ? ' lock' : '') + '"><b>' + T.n + ' <small>' + lv + '/' + T.max + '</small></b><small>' + T.d + (p.lvl < T.req ? ' (nivel ' + T.req + ')' : '') + '</small>' + (can ? '<button class="mini" data-act="talent" data-id="' + id + '" data-k="' + k + '">+</button>' : '') + '</div>';
+      }).join('') + '</div>';
+    }
+    modal(h);
+  }
+
+  // ------------------------------------------------------------------ TÁCTICAS
+  function tactics() {
+    var tac = S.tac.dust2 = S.tac.dust2 || CM.defaultTac();
+    var h = '<section class="card"><div class="ch"><b>Dust II</b><small>Tácticas por bando. El motor elige un plan cada ronda según su peso y el tipo de compra.</small></div>' +
+      '<label class="inline">Política económica <select data-ch="eco"><option value="save">Conservadora (ahorrar)</option><option value="normal">Normal</option><option value="force">Agresiva (forzar)</option></select></label></section>';
+    ['T', 'CT'].forEach(function (side) {
+      h += '<section class="card"><div class="ch"><b>' + (side === 'T' ? '💣 Ataque (T)' : '🛡 Defensa (CT)') + '</b><button class="mini" data-act="newplan" data-side="' + side + '">＋ Nueva</button></div>';
+      h += tac[side].map(function (p, i) {
+        return '<div class="plan ' + (p.off ? 'off' : '') + '"><canvas class="mm" data-side="' + side + '" data-i="' + i + '" width="96" height="96"></canvas><div class="pinfo"><b>' + E(p.name) + (p.custom ? ' <span class="tag">propia</span>' : '') + '</b><small>' + ({ any: 'Cualquier compra', full: 'Compra completa', pistol: 'Pistolas', eco: 'Eco', force: 'Forzada' }[p.buy || 'any']) + (p.dyn ? ' · decide con información' : '') + '</small>' +
+          '<div class="wctl"><button class="mini" data-act="pw" data-side="' + side + '" data-i="' + i + '" data-d="-1">−</button><span>Peso ' + (p.w == null ? 1 : p.w).toFixed(1) + '</span><button class="mini" data-act="pw" data-side="' + side + '" data-i="' + i + '" data-d="1">＋</button>' +
+          '<button class="mini" data-act="ptoggle" data-side="' + side + '" data-i="' + i + '">' + (p.off ? 'Activar' : 'Desactivar') + '</button>' + (!p.dyn ? '<button class="mini" data-act="pedit" data-side="' + side + '" data-i="' + i + '">✎ Editar</button>' : '') + (p.custom ? '<button class="mini" data-act="pdel" data-side="' + side + '" data-i="' + i + '">🗑</button>' : '') + '</div></div></div>';
+      }).join('') + '</section>';
+    });
+    h += '<section class="card"><button data-act="resettac">Restaurar tácticas por defecto</button></section>';
+    setTimeout(function () { var sel = document.querySelector('[data-ch=eco]'); if (sel) sel.value = tac.eco || 'normal'; }, 0);
+    return h;
+  }
+  function drawMiniMaps() {
+    var def = CM.MAPS.dust2, tac = S.tac.dust2, img = CM.mapImage(def, 8);
+    var PC = ['#ff6b6b', '#ffd93d', '#6bcb77', '#4d96ff', '#c77dff'];
+    document.querySelectorAll('canvas.mm').forEach(function (cv) {
+      var p = tac[cv.dataset.side][+cv.dataset.i], c = cv.getContext('2d'), s = cv.width / def.w;
+      c.drawImage(img, 0, 0, cv.width, cv.height);
+      var sp = p.side === 'T' ? def.spawnT : def.spawnCT;
+      p.players.forEach(function (pl, i) {
+        c.strokeStyle = PC[i]; c.lineWidth = 1.6; c.beginPath(); c.moveTo((sp[0] + sp[2] / 2) * s, (sp[1] + sp[3] / 2) * s);
+        pl.wps.forEach(function (w) { c.lineTo((w.p[0] + 0.5) * s, (w.p[1] + 0.5) * s); }); c.stroke();
+      });
+    });
+  }
+  function openEditor(side, i) {
+    var tac = S.tac.dust2, def = CM.MAPS.dust2, base;
+    if (i == null) base = { id: 'c' + Date.now(), name: 'Mi táctica ' + side, side: side, buy: 'any', w: 1, custom: true, players: [0, 1, 2, 3, 4].map(function () { return { wps: [] }; }) };
+    else base = tac[side][i];
+    var ov = $('#overlay'); ov.className = 'on'; ov.innerHTML = '<div class="ov-host"></div>';
+    new CM.Editor($('.ov-host', ov), base, def, {
+      onSave: function (plan) {
+        if (i == null) tac[side].push(plan);
+        else { if (!plan.custom) { plan.custom = true; plan.id = 'c' + Date.now(); plan.name = plan.name.indexOf('(mía)') < 0 ? plan.name + ' (mía)' : plan.name; tac[side].push(plan); tac[side][i].off = true; } else tac[side][i] = plan; }
+        save(); ov.className = ''; ov.innerHTML = ''; render(); CM.toast('Táctica guardada');
+      },
+      onCancel: function () { ov.className = ''; ov.innerHTML = ''; }
+    });
+  }
+
+  // ------------------------------------------------------------------ FICHAJES
+  function market() {
+    var st = sub.market || 'auc', h = '<div class="tabs2"><button data-act="sub" data-s="market" data-v="auc" class="' + (st === 'auc' ? 'on' : '') + '">Subastas</button><button data-act="sub" data-s="market" data-v="acad" class="' + (st === 'acad' ? 'on' : '') + '">Academia</button></div>';
+    if (st === 'auc') {
+      var list = S.trans.slice().sort(function (a, b) { return a.end - b.end; });
+      h += '<section class="card"><div class="ch"><b>Lista de transferibles</b><small>Pujas contra otros clanes. Se resuelve al final del día indicado. Saldo: ' + CM.money(S.money) + '</small></div>';
+      h += list.map(function (a) {
+        var p = S.players[a.pid]; if (!p) return '';
+        var pot = 0; CM.SKILL_KEYS.forEach(function (k) { pot += p.lim[k]; });
+        var mine = a.seller === 'user', lead = a.bidder === 'user', left = a.end - S.day;
+        return '<div class="prow"><div class="pinfo" data-act="player" data-id="' + p.id + '"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (mine ? ' <span class="tag">TUYO</span>' : '') + '</b><small>' + p.age + ' años · Potencial ' + Math.round(pot / 8) + ' · ' + CM.money(CM.salaryOf(S, p)) + '/sem</small>' + skBars(p) + '</div>' +
+          '<div class="bid"><b class="ts" style="color:' + skColor(avg(p)) + '">' + avg(p) + '</b><small>' + (a.bid ? CM.money(a.bid) + (lead ? ' · tú' : mine ? '' : ' · IA') : 'Salida ' + CM.money(a.start)) + '</small><small>' + (left <= 0 ? 'Hoy' : left + ' d') + '</small>' +
+          (mine ? '' : '<button class="mini ' + (lead ? '' : 'primary') + '" data-act="bid" data-id="' + a.id + '">' + (lead ? 'Ganando' : 'Pujar ' + CM.money(CM.minBid(a))) + '</button>') + '</div></div>';
+      }).join('') + '</section>';
+    } else {
+      var seats = [0, 4, 6, 8][S.rooms.academy || 1], acad = CM.teamPlayers(S, S.userId).filter(function (p) { return p.academy; }).length;
+      h += '<section class="card"><div class="ch"><b>Prospectos (13-17 años)</b><small>Gratis. Entrevístalos para descubrir sus límites. Academia: ' + acad + '/' + seats + ' · Entrevistas: ' + S.interviews.length + '/' + (S.rooms.interview || 1) + '</small></div>';
+      h += S.tryouts.map(function (x) {
+        var p = S.players[x.pid]; if (!p) return '';
+        var iv = S.interviews.some(function (i) { return i.pid === p.id; });
+        return '<div class="prow"><div class="pinfo" data-act="player" data-id="' + p.id + '"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (p.monster ? ' <span class="tag gold">💎 JOYA</span>' : '') + '</b><small>' + p.age + ' años · se va en ' + (x.until - S.day + 1) + ' d · límites conocidos: ' + Object.keys(p.revealed).length + '/8</small>' + skBars(p) + '</div>' +
+          '<div class="bid"><b class="ts">' + avg(p) + '</b>' + (iv ? '<small>Entrevistando…</small>' : '<button class="mini" data-act="interview" data-id="' + p.id + '">Entrevistar</button>') + '<button class="mini primary" data-act="tryout" data-id="' + p.id + '">Fichar</button></div></div>';
+      }).join('') + '</section>';
+    }
+    return h;
+  }
+
+  // ------------------------------------------------------------------ LIGA
+  function league() {
+    var order = CM.sortedTable(S), T = S.league.table, md = sub.md != null ? sub.md : Math.max(0, Math.min(S.league.fixtures.length - 1, Math.floor((S.day - 1) / 2)));
+    var h = '<section class="card"><div class="ch"><b>' + divName() + ' · Temporada ' + S.season + '</b><small>Suben los 2 primeros · bajan los 2 últimos</small></div><table class="tbl"><tr><th>#</th><th>Equipo</th><th>P</th><th>V</th><th>D</th><th>±</th><th>Pts</th></tr>' +
+      order.map(function (id, i) {
+        var t = S.teams[id], r = T[id], cls = (i < 2 && S.league.div > 1 ? 'up' : '') + (i >= 6 && S.league.div < 7 ? ' down' : '') + (id === S.userId ? ' me' : '');
+        return '<tr class="' + cls + '" data-act="team" data-id="' + id + '"><td>' + (i + 1) + '</td><td><i class="dot" style="background:' + t.color + '"></i>' + E(t.name) + '</td><td>' + r.p + '</td><td>' + r.w + '</td><td>' + r.l + '</td><td>' + (r.rf - r.ra) + '</td><td><b>' + r.pts + '</b></td></tr>';
+      }).join('') + '</table></section>';
+    var res = S.league.results[md] || [];
+    h += '<section class="card"><div class="ch"><b>Jornada ' + (md + 1) + ' <small>(día ' + (md * 2 + 2) + ')</small></b><span><button class="mini" data-act="md" data-d="-1">◀</button> <button class="mini" data-act="md" data-d="1">▶</button></span></div>' +
+      S.league.fixtures[md].map(function (f, i) {
+        var r = res[i], a = S.teams[f[0]], b = S.teams[f[1]], me = f[0] === S.userId || f[1] === S.userId;
+        return '<div class="fx ' + (me ? 'me' : '') + '"><span>' + E(a.name) + '</span><b>' + (r ? r.sh + ' – ' + r.sa : 'vs') + '</b><span>' + E(b.name) + '</span></div>';
+      }).join('') + '</section>';
+    if (S.trophies.length) h += '<section class="card"><div class="ch"><b>Vitrina</b></div>' + S.trophies.map(function (t) { return '<div>🏆 T' + t.s + ' · ' + E(t.n) + '</div>'; }).join('') + '</section>';
+    return h;
+  }
+  function teamModal(id) {
+    var t = S.teams[id], pl = CM.teamPlayers(S, id).sort(function (a, b) { return CM.totalSkill(b) - CM.totalSkill(a); });
+    modal('<div class="pm-head"><div><b><i class="dot" style="background:' + t.color + '"></i>' + E(t.name) + '</b><small>' + E(t.tag) + ' · Media de la alineación ' + teamAvg(id) + '</small></div></div>' + pl.map(function (p) { return prow(p, 0); }).join(''));
+  }
+
+  // ------------------------------------------------------------------ CLUB
+  function club() {
+    var ml = CM.mediaLevel(S), next = CM.MEDIA[ml + 1];
+    var h = '<section class="card"><div class="ch"><b>Finanzas</b><small>Balance semanal (salarios y patrocinios se cobran cada 7 días)</small></div><div class="kv"><span>Saldo</span><b class="' + (S.money < 0 ? 'neg' : '') + '">' + CM.money(S.money) + '</b>';
+    var sal = 0; CM.teamPlayers(S, S.userId).forEach(function (p) { if (!p.academy) sal += CM.salaryOf(S, p); });
+    var stf = 0; for (var k in S.staff) stf += CM.STAFF[k].wage[S.staff[k] || 0];
+    var up = 0; for (k in S.rooms) up += CM.ROOMS[k].upkeep[S.rooms[k]] || 0;
+    var spn = 0; S.sponsors.forEach(function (s) { spn += s.fee; });
+    h += '<span>Salarios</span><b class="neg">−' + CM.money(sal) + '</b><span>Staff</span><b class="neg">−' + CM.money(stf) + '</b><span>Instalaciones</span><b class="neg">−' + CM.money(up) + '</b><span>Patrocinios</span><b class="pos">+' + CM.money(spn) + '</b><span>Neto semanal fijo</span><b>' + CM.money(spn - sal - stf - up) + '</b></div>';
+    var hist = S.fin.slice(-6);
+    if (hist.length) h += '<div class="finhist">' + hist.map(function (f) { var i = 0, e = 0, k2; for (k2 in f.inc) i += f.inc[k2]; for (k2 in f.exp) e += f.exp[k2]; return '<div><small>T' + f.s + ' S' + f.w + '</small><b class="pos">+' + CM.fmt(i) + '</b><b class="neg">−' + CM.fmt(e) + '</b></div>'; }).join('') + '</div>';
+    h += '</section>';
+    h += '<section class="card"><div class="ch"><b>Medios: ' + CM.MEDIA[ml].n + '</b><small>' + Math.round(S.mp) + ' puntos' + (next ? ' · siguiente nivel (' + next.n + ') a ' + next.mp : '') + '. Suben con victorias, fama de tus jugadores y misiones.</small></div>' + (next ? '<div class="prog"><u style="width:' + Math.min(100, (S.mp - CM.MEDIA[ml].mp) / (next.mp - CM.MEDIA[ml].mp) * 100) + '%"></u></div>' : '') + '</section>';
+    h += '<section class="card"><div class="ch"><b>Patrocinadores (' + S.sponsors.length + '/3)</b><small>Cada uno paga una cuota semanal y propone 3 misiones por semana.</small></div>';
+    h += S.sponsors.map(function (sp) { return '<div class="spon"><b>' + E(sp.name) + ' <small>' + CM.money(sp.fee) + '/sem</small></b>' + (sp.missions || []).map(function (m) { var cur = Math.min(S.wk[m.k] || 0, m.x); return '<div class="mis ' + (m.done ? 'done' : '') + '">' + (m.done ? '✅' : '◻') + ' ' + E(m.n) + ' <small>' + cur + '/' + m.x + ' · ' + CM.money(m.reward) + '</small></div>'; }).join('') + '</div>'; }).join('');
+    if (!S.staff.pr) h += '<p class="muted">Contrata a un responsable de relaciones públicas para recibir ofertas.</p>';
+    h += S.offers.map(function (o) { return '<div class="offer"><span><b>' + E(o.name) + '</b> ofrece ' + CM.money(o.fee) + '/sem</span><button class="mini primary" data-act="sponsor" data-id="' + o.id + '">Firmar</button></div>'; }).join('') + '</section>';
+    h += '<section class="card"><div class="ch"><b>Staff</b></div>' + Object.keys(CM.STAFF).map(function (k) {
+      var s = CM.STAFF[k], l = S.staff[k] || 0;
+      return '<div class="staff"><div><b>' + s.n + ' <small>Nivel ' + l + '</small></b><small>' + s.d + ' Coste: ' + CM.money(s.wage[l]) + '/sem</small></div><span><button class="mini" data-act="staff" data-k="' + k + '" data-d="-1">−</button><button class="mini" data-act="staff" data-k="' + k + '" data-d="1">＋</button></span></div>';
+    }).join('') + '</section>';
+    h += '<section class="card"><div class="ch"><b>Instalaciones</b></div>' + Object.keys(CM.ROOMS).map(function (k) {
+      var r = CM.ROOMS[k], l = S.rooms[k] || 1, nx = r.cost[l + 1];
+      return '<div class="staff"><div><b>' + r.n + ' <small>Nivel ' + l + '/' + r.max + '</small></b><small>' + r.d + ' Mantenimiento: ' + CM.money(r.upkeep[l] || 0) + '/sem</small></div><span>' + (l > 1 ? '<button class="mini" data-act="room-" data-k="' + k + '">−</button>' : '') + (nx != null ? '<button class="mini primary" data-act="room+" data-k="' + k + '">Mejorar ' + CM.money(nx) + '</button>' : '') + '</span></div>';
+    }).join('') + '</section>';
+    h += '<section class="card"><div class="ch"><b>Partida</b></div><div class="row2"><button data-act="export">Exportar partida</button><button data-act="import">Importar</button></div><button class="danger" data-act="reset">Borrar partida y empezar de cero</button><p class="tiny muted">Clan Manager · prototipo v0.1 · Guardado automático en este dispositivo.</p></section>';
+    return h;
+  }
+
+  // ------------------------------------------------------------------ modales
+  function modal(html, cls) {
+    var m = $('#modal'); m.innerHTML = '<div class="sheet ' + (cls || '') + '"><button class="x" data-act="close">✕</button>' + html + '</div>'; m.className = 'on';
+  }
+  function closeModal() { $('#modal').className = ''; $('#modal').innerHTML = ''; }
+  UI.modal = modal; UI.closeModal = closeModal;
+
+  UI.timeoutModal = function (M, ut, done) {
+    var tac = M.teams[ut].tac, h = '<div class="ch"><b>⏱ Tiempo muerto</b><small>Fuerza un plan para las próximas rondas o deja que el entrenador varíe.</small></div>';
+    ['T', 'CT'].forEach(function (side) {
+      h += '<label class="inline">' + (side === 'T' ? 'Ataque' : 'Defensa') + ' <select data-to="' + side + '"><option value="">Variar (automático)</option>' + tac[side].map(function (p, i) { return p.off ? '' : '<option value="' + i + '"' + (p._forced ? ' selected' : '') + '>' + E(p.name) + '</option>'; }).join('') + '</select></label>';
+    });
+    h += '<label class="inline">Economía <select data-to="eco"><option value="save">Conservadora</option><option value="normal">Normal</option><option value="force">Agresiva</option></select></label><button class="primary big" data-act="to-ok">Reanudar</button>';
+    modal(h);
+    $('[data-to=eco]').value = tac.eco || 'normal';
+    UI._toDone = function () {
+      ['T', 'CT'].forEach(function (side) {
+        var v = $('[data-to=' + side + ']').value;
+        tac[side].forEach(function (p, i) { if (p._w0 == null) p._w0 = p.w == null ? 1 : p.w; p._forced = v !== '' && +v === i; p.w = v === '' ? p._w0 : (p._forced ? 1000 : 0.001); });
+      });
+      tac.eco = $('[data-to=eco]').value; closeModal(); done();
+    };
+  };
+
+  // ------------------------------------------------------------------ partidos
+  function startMatch(kind, mode) {
+    var oppId, fx = null;
+    if (kind === 'league') { fx = CM.userFixture(S); oppId = fx.h === S.userId ? fx.a : fx.h; }
+    else oppId = CM.scrimOpponent(S);
+    var home = fx ? fx.h : S.userId, away = fx ? fx.a : oppId;
+    var M = CM.createMatch(S, home, away, 'dust2');
+    function done(M2) {
+      if (kind === 'league') CM.recordLeagueMatch(S, fx, M2); else S.scrimDay = S.season * 100 + S.day;
+      var res = CM.applyMatch(S, M2, kind); save();
+      showResult(M2, res, kind);
+    }
+    if (mode === 'quick') { M.simulateRest(); done(M); return; }
+    var ov = $('#overlay'); ov.className = 'on'; ov.innerHTML = '<div class="ov-host"></div>';
+    UI.viewer = new CM.Viewer($('.ov-host', ov), M, { onEnd: function (M2) { done(M2); } });
+  }
+  function showResult(M, res, kind) {
+    var ov = $('#overlay'); ov.className = 'on';
+    var ut = M.teams[0].user ? 0 : 1, won = M.winner === ut;
+    var h = '<div class="res"><div class="kicker">' + (kind === 'league' ? 'Liga' : 'Scrim') + ' · ' + M.def.name + '</div><div class="final ' + (won ? 'win' : 'loss') + '"><span>' + E(M.teams[0].tag) + '</span><b>' + M.score[0] + ' – ' + M.score[1] + '</b><span>' + E(M.teams[1].tag) + '</span></div>' +
+      '<p class="center">' + (won ? '¡Victoria!' : 'Derrota') + (res.mvp ? ' · MVP: <b>' + E(res.mvp.nick) + '</b> (' + res.best.toFixed(2) + ')' : '') + '</p>';
+    M.teams.forEach(function (tm) {
+      h += '<table class="tbl sb"><tr><th>' + E(tm.name) + '</th><th>K</th><th>D</th><th>A</th><th>ADR</th><th>KAST</th><th>HS%</th><th>Rating</th></tr>' + tm.players.map(function (p) {
+        var s = M.stats[p.id], R = Math.max(1, M.round), rt = M.rating(p.id);
+        return '<tr><td>' + E(p.nick) + '</td><td>' + s.k + '</td><td>' + s.d + '</td><td>' + s.a + '</td><td>' + Math.round(s.dmg / R) + '</td><td>' + Math.round(s.kast / R * 100) + '%</td><td>' + (s.k ? Math.round(s.hs / s.k * 100) : 0) + '%</td><td class="' + (rt >= 1.1 ? 'pos' : rt < 0.9 ? 'neg' : '') + '">' + rt.toFixed(2) + '</td></tr>';
+      }).join('') + '</table>';
+    });
+    var rounds = M.history.map(function (r) { return '<i class="' + (r.w === ut ? 'w' : 'l') + ' ' + r.side + '" title="R' + r.r + ' ' + r.reason + '">' + ({ bomb: '💣', defuse: '✂', elim: '☠', time: '⏱' }[r.reason] || '') + '</i>'; }).join('');
+    h += '<div class="rounds">' + rounds + '</div><button class="primary big" data-act="res-ok">Continuar</button></div>';
+    ov.innerHTML = '<div class="ov-host scroll">' + h + '</div>';
+  }
+
+  // ------------------------------------------------------------------ eventos
+  function onChange(e) {
+    var t = e.target;
+    if (t.dataset.ch === 'eco') { S.tac.dust2.eco = t.value; save(); CM.toast('Política económica actualizada'); }
+    if (t.id === 'import-file') {
+      var f = t.files[0]; if (!f) return; var r = new FileReader();
+      r.onload = function () { try { var d = JSON.parse(r.result); if (d.v !== 2) throw 0; S = CM.S = d; save(); closeModal(); render(); CM.toast('Partida importada'); } catch (x) { CM.toast('Archivo no válido'); } };
+      r.readAsText(f);
+    }
+  }
+  function onClick(e) {
+    var tb = e.target.closest('[data-tab]');
+    if (tb) { tab = tb.dataset.tab; closeModal(); render(); $('#view').scrollTop = 0; return; }
+    var el = e.target.closest('[data-act]'); if (!el) return;
+    var a = el.dataset.act, id = el.dataset.id, err;
+    function keep() { var v = $('#view'); if (v) v._keep = v.scrollTop; }
+    switch (a) {
+      case 'ngcolor': document.querySelectorAll('.colors button').forEach(function (b) { b.classList.remove('on'); }); el.classList.add('on'); break;
+      case 'newgame': {
+        var c = $('.colors button.on'); S = CM.S = CM.newGame($('#ng-name').value.trim() || 'Mi Clan', $('#ng-tag').value.trim() || 'CLAN', c ? c.dataset.c : '#f0a830');
+        S.tac.dust2 = CM.defaultTac(); save(); tab = 'home'; $('#app').innerHTML = ''; render(); break;
+      }
+      case 'close': closeModal(); break;
+      case 'advance': {
+        var r = CM.advanceDay(S); if (r.blocked) { CM.toast(r.blocked); break; }
+        save(); render();
+        if (r.gained.length) CM.toast('Entrenamiento: ' + r.gained.map(function (g) { return g[0] + ' +' + g[2] + ' ' + sk(g[1]).s; }).join(', '), 3500);
+        break;
+      }
+      case 'play': startMatch('league', el.dataset.mode); break;
+      case 'scrim': startMatch('scrim', el.dataset.mode); break;
+      case 'res-ok': $('#overlay').className = ''; $('#overlay').innerHTML = ''; UI.viewer = null; render(); break;
+      case 'player': playerModal(id); break;
+      case 'team': teamModal(id); break;
+      case 'focus': S.players[id].focus = el.dataset.k; save(); playerModal(id); keep(); render(); break;
+      case 'limit': CM.assignLimit(S, id, el.dataset.k); save(); playerModal(id); keep(); render(); break;
+      case 'pact': S.players[id].act = el.dataset.v; save(); playerModal(id); keep(); render(); break;
+      case 'talent': if (CM.buyTalent(S, S.players[id], el.dataset.k)) { save(); playerModal(id); keep(); render(); } break;
+      case 'lu-in': { var u = S.teams[S.userId]; CM.lineupPlayers(S, S.userId); if (u.lineup.length >= 5) u.lineup.pop(); u.lineup.push(id); save(); closeModal(); keep(); render(); CM.toast('Entra en la alineación'); break; }
+      case 'lu-out': { var u2 = S.teams[S.userId]; u2.lineup = u2.lineup.filter(function (x) { return x !== id; }); var bench = CM.teamPlayers(S, S.userId).filter(function (p) { return !p.academy && u2.lineup.indexOf(p.id) < 0 && p.id !== id; }); if (bench.length) u2.lineup.push(bench[0].id); else u2.lineup.push(id); save(); closeModal(); keep(); render(); break; }
+      case 'lu-lead': { var u3 = S.teams[S.userId]; u3.lineup = [id].concat(u3.lineup.filter(function (x) { return x !== id; })); save(); closeModal(); keep(); render(); CM.toast(S.players[id].nick + ' es el nuevo líder'); break; }
+      case 'analysis': err = CM.startAnalysis(S, id); if (err) CM.toast(err); else { save(); CM.toast('Sesión de análisis de 7 días iniciada'); closeModal(); render(); } break;
+      case 'sell': err = CM.listForSale(S, id); if (err) CM.toast(err); else { save(); closeModal(); render(); CM.toast('Puesto en la lista de transferibles (3 días)'); } break;
+      case 'release': if (confirm('¿Despedir a ' + S.players[id].nick + '?')) { err = CM.releasePlayer(S, id); if (err) CM.toast(err); else { save(); closeModal(); render(); } } break;
+      case 'promote': err = CM.promote(S, id); if (err) CM.toast(err); else { save(); closeModal(); render(); } break;
+      case 'sub': sub[el.dataset.s] = el.dataset.v; render(); break;
+      case 'bid': { err = CM.placeBid(S, id); keep(); if (err === 'ai') CM.toast('¡Otro clan ha subido la puja!'); else if (err) CM.toast(err); else CM.toast('Puja realizada'); save(); render(); break; }
+      case 'interview': err = CM.startInterview(S, id); if (err) CM.toast(err); else { save(); keep(); render(); } break;
+      case 'tryout': err = CM.signTryout(S, id); if (err) CM.toast(err); else { save(); keep(); render(); } break;
+      case 'md': { var cur = sub.md != null ? sub.md : Math.max(0, Math.floor((S.day - 1) / 2)); sub.md = CM.clamp(cur + (+el.dataset.d), 0, S.league.fixtures.length - 1); keep(); render(); break; }
+      case 'sponsor': err = CM.signSponsor(S, id); if (err) CM.toast(err); else { save(); keep(); render(); } break;
+      case 'staff': CM.setStaff(S, el.dataset.k, (S.staff[el.dataset.k] || 0) + (+el.dataset.d)); save(); keep(); render(); break;
+      case 'room+': err = CM.upgradeRoom(S, el.dataset.k); if (err) CM.toast(err); else { save(); keep(); render(); } break;
+      case 'room-': err = CM.downgradeRoom(S, el.dataset.k); if (err) CM.toast(err); else { save(); keep(); render(); } break;
+      case 'pw': { var p = S.tac.dust2[el.dataset.side][+el.dataset.i]; p.w = CM.clamp(Math.round(((p.w == null ? 1 : p.w) + 0.2 * (+el.dataset.d)) * 10) / 10, 0.2, 5); save(); keep(); render(); break; }
+      case 'ptoggle': { var p2 = S.tac.dust2[el.dataset.side][+el.dataset.i]; var act = S.tac.dust2[el.dataset.side].filter(function (x) { return !x.off; }).length; if (!p2.off && act <= 1) { CM.toast('Debe quedar al menos un plan activo'); break; } p2.off = !p2.off; save(); keep(); render(); break; }
+      case 'pedit': openEditor(el.dataset.side, +el.dataset.i); break;
+      case 'newplan': openEditor(el.dataset.side, null); break;
+      case 'pdel': if (confirm('¿Borrar esta táctica?')) { S.tac.dust2[el.dataset.side].splice(+el.dataset.i, 1); save(); keep(); render(); } break;
+      case 'resettac': if (confirm('¿Restaurar las tácticas por defecto? Se borrarán las tuyas.')) { S.tac.dust2 = CM.defaultTac(); save(); render(); } break;
+      case 'to-ok': UI._toDone && UI._toDone(); break;
+      case 'export': {
+        var blob = new Blob([JSON.stringify(S)], { type: 'application/json' }), url = URL.createObjectURL(blob), aa = document.createElement('a');
+        aa.href = url; aa.download = 'clanmanager_T' + S.season + 'D' + S.day + '.json'; document.body.appendChild(aa); aa.click(); aa.remove(); break;
+      }
+      case 'import': modal('<div class="ch"><b>Importar partida</b><small>Selecciona un archivo exportado antes.</small></div><input type="file" id="import-file" accept=".json,application/json">'); break;
+      case 'reset': if (confirm('¿Seguro? Se perderá la partida actual.')) { CM.wipe(); location.reload(); } break;
+    }
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

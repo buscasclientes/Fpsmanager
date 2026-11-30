@@ -1,0 +1,846 @@
+/* Motor de partido 2D.
+   - Rejilla con pathfinding (Dijkstra cacheado por destino) y línea de visión (Bresenham + humos).
+   - Agentes con orientación y campo de visión de 90º; giro, fijación, reacción y fuego por cadencia.
+   - Skills: PUN (fallo/HS), CTL (retroceso/distancia), RAP (giro/primer disparo), DET (vida baja/fijación),
+     PER (flancos), MOV (evasión), LEC (elección de objetivo, HS con armas lentas), EQP (fuego cruzado).
+   - Economía, compras, bomba, humos/flash/HE, rotaciones CT y decisiones del "default" T.
+   Se puede ejecutar sin pantalla (simulación rápida) o grabando fotogramas para el visor. */
+(function (G) {
+  var CM = G.CM;
+  var DT = 0.1, RT = 115, BT = 40, PLANT = 3.2, DEF = 10, DEFK = 5, CELLU = 70, FOV = Math.PI / 4, VIS = 60;
+  var ENG = CM.ENG = { DT: DT, RT: RT, BT: BT, MR: 15, MAXMONEY: 16000 };
+
+  // ------------------------------------------------------------------ mapa
+  CM.compileMap = function (def) {
+    if (def._c) return def._c;
+    var w = def.w, h = def.h, g = new Uint8Array(w * h);
+    function fill(r, v) { for (var y = r[1]; y < r[1] + r[3]; y++) for (var x = r[0]; x < r[0] + r[2]; x++) g[y * w + x] = v; }
+    def.carve.forEach(function (r) { fill(r, 1); });
+    (def.blocks || []).forEach(function (r) { fill(r, 0); });
+    var m = { def: def, w: w, h: h, g: g, fields: {} };
+    Object.defineProperty(def, '_c', { value: m, enumerable: false, writable: true });
+    return m;
+  };
+  function fl(m, x, y) { return x >= 0 && y >= 0 && x < m.w && y < m.h && m.g[y * m.w + x] === 1; }
+  CM.isFloor = fl;
+  var NB = [[1, 0, 10], [-1, 0, 10], [0, 1, 10], [0, -1, 10], [1, 1, 14], [1, -1, 14], [-1, 1, 14], [-1, -1, 14]];
+
+  CM.field = function (m, tx, ty) {
+    var key = tx * 1000 + ty, f = m.fields[key];
+    if (f) return f;
+    var n = m.w * m.h, dist = new Int32Array(n), i;
+    for (i = 0; i < n; i++) dist[i] = 1e9;
+    var heap = [];
+    function push(d, i) { heap.push([d, i]); var k = heap.length - 1; while (k > 0) { var p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; var t = heap[p]; heap[p] = heap[k]; heap[k] = t; k = p; } }
+    function pop() {
+      var top = heap[0], last = heap.pop();
+      if (heap.length) {
+        heap[0] = last; var k = 0;
+        for (;;) { var l = 2 * k + 1, r = l + 1, s = k; if (l < heap.length && heap[l][0] < heap[s][0]) s = l; if (r < heap.length && heap[r][0] < heap[s][0]) s = r; if (s === k) break; var t = heap[s]; heap[s] = heap[k]; heap[k] = t; k = s; }
+      }
+      return top;
+    }
+    if (!fl(m, tx, ty)) { m.fields[key] = dist; return dist; }
+    var s = ty * m.w + tx; dist[s] = 0; push(0, s);
+    while (heap.length) {
+      var it = pop(), d = it[0], idx = it[1];
+      if (d > dist[idx]) continue;
+      var x = idx % m.w, y = (idx / m.w) | 0;
+      for (var k = 0; k < 8; k++) {
+        var nx = x + NB[k][0], ny = y + NB[k][1];
+        if (!fl(m, nx, ny)) continue;
+        if (k >= 4 && (!fl(m, nx, y) || !fl(m, x, ny))) continue;
+        var nd = d + NB[k][2], j = ny * m.w + nx;
+        if (nd < dist[j]) { dist[j] = nd; push(nd, j); }
+      }
+    }
+    m.fields[key] = dist; return dist;
+  };
+  CM.pathDist = function (m, ax, ay, bx, by) { return CM.field(m, bx | 0, by | 0)[(ay | 0) * m.w + (ax | 0)]; };
+
+  function segHitsSmoke(x0, y0, x1, y1, s) {
+    var dx = x1 - x0, dy = y1 - y0, L = dx * dx + dy * dy, t = L ? ((s.x - x0) * dx + (s.y - y0) * dy) / L : 0;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    var px = x0 + t * dx - s.x, py = y0 + t * dy - s.y;
+    return px * px + py * py < s.r * s.r;
+  }
+  function los(m, ax, ay, bx, by, smokes) {
+    // simétrica: siempre se traza en el mismo sentido
+    if ((ax | 0) > (bx | 0) || ((ax | 0) === (bx | 0) && (ay | 0) > (by | 0))) { var tx = ax, ty = ay; ax = bx; ay = by; bx = tx; by = ty; }
+    var x0 = ax | 0, y0 = ay | 0, x1 = bx | 0, y1 = by | 0;
+    var dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx + dy;
+    for (;;) {
+      if (!fl(m, x0, y0)) return false;
+      if (x0 === x1 && y0 === y1) break;
+      var e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+    if (smokes) for (var i = 0; i < smokes.length; i++) if (segHitsSmoke(ax, ay, bx, by, smokes[i])) return false;
+    return true;
+  }
+  CM.los = los;
+
+  function moveAlong(m, a, tx, ty, dist) {
+    var f = CM.field(m, tx, ty), w = m.w, guard = 0;
+    while (dist > 1e-4 && guard++ < 8) {
+      var cx = a.x | 0, cy = a.y | 0, cur = f[cy * w + cx], gx, gy;
+      if (cur === 0) { gx = tx + 0.5; gy = ty + 0.5; }
+      else {
+        var best = cur, bx = -1, by = -1;
+        for (var k = 0; k < 8; k++) {
+          var nx = cx + NB[k][0], ny = cy + NB[k][1];
+          if (!fl(m, nx, ny)) continue;
+          if (k >= 4 && (!fl(m, nx, cy) || !fl(m, cx, ny))) continue;
+          var v = f[ny * w + nx]; if (v < best) { best = v; bx = nx; by = ny; }
+        }
+        if (bx < 0) return true;
+        gx = bx + 0.5; gy = by + 0.5;
+      }
+      var dx = gx - a.x, dy = gy - a.y, d = Math.sqrt(dx * dx + dy * dy);
+      if (d < 1e-6) { if (cur === 0) return true; a.x = gx + 1e-3; continue; }
+      a.face = Math.atan2(dy, dx);
+      if (d <= dist) { a.x = gx; a.y = gy; dist -= d; if (cur === 0) return true; }
+      else { a.x += dx / d * dist; a.y += dy / d * dist; dist = 0; }
+    }
+    return false;
+  }
+
+  function inRect(r, x, y) { return x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3]; }
+  function floorCellsIn(m, r) {
+    var out = []; for (var y = r[1]; y < r[1] + r[3]; y++) for (var x = r[0]; x < r[0] + r[2]; x++) if (fl(m, x, y)) out.push([x, y]); return out;
+  }
+  function jitter(m, p, rad) {
+    for (var i = 0; i < 12; i++) {
+      var x = p[0] + CM.ri(-rad, rad), y = p[1] + CM.ri(-rad, rad);
+      if (fl(m, x, y) && CM.pathDist(m, x, y, p[0], p[1]) < rad * 14 + 10) return [x, y];
+    }
+    return [p[0], p[1]];
+  }
+  CM.siteOfPoint = function (def, x, y) {
+    for (var s in def.sites) if (inRect(def.sites[s], x, y)) return s; return null;
+  };
+
+  // ------------------------------------------------------------------ tácticas predefinidas
+  // Plan: {id,name,side,buy,dyn,site,w,players:[{wps:[{p:[x,y],k:'move'|'wait'|'sync'|'hold',t,until,look,nade}]}x5]}
+  CM.presetPlans = function (def) {
+    var P = def.pts, T = [], C = [];
+    function wp(name, k, extra) { var o = { p: P[name].slice(), k: k || 'move' }; if (extra) for (var e in extra) o[e] = extra[e]; return o; }
+    function routeWps(route, syncIdx, waitUntil) {
+      return route.map(function (n, i) {
+        var last = i === route.length - 1;
+        if (last) return wp(n, 'hold', { site: 1 });
+        if (i === syncIdx) return wp(n, 'sync');
+        if (waitUntil && i === syncIdx - 1) return wp(n, 'wait', { until: waitUntil });
+        return wp(n);
+      });
+    }
+    ['A', 'B'].forEach(function (s) {
+      var R = def.routes[s];
+      function rt(i) { return R[i % R.length]; }
+      // Ejecución: 3 por la ruta principal, 2 por la secundaria, se sincronizan antes de entrar
+      var ex = { id: 'exec' + s, name: 'Ejecución ' + s, side: 'T', buy: 'full', site: s, w: 1, players: [] };
+      for (var i = 0; i < 5; i++) {
+        var r = rt(i < 3 ? 0 : 1), w = routeWps(r, r.length - 2);
+        var syn = w[r.length - 2];
+        if (i === 0) syn.nade = { k: 'smoke', p: def.smokes[s][0].slice() };
+        if (i === 3) syn.nade = { k: 'smoke', p: def.smokes[s][1 % def.smokes[s].length].slice() };
+        if (i === 1 || i === 4) syn.nade = { k: 'flash', p: P[s].slice() };
+        ex.players.push({ wps: w });
+      }
+      T.push(ex);
+      var rush = { id: 'rush' + s, name: 'Rush ' + s, side: 'T', buy: 'any', site: s, w: 0.6, players: [] };
+      for (i = 0; i < 5; i++) { r = rt(i < 4 ? 0 : 1); rush.players.push({ wps: routeWps(r, -1) }); }
+      T.push(rush);
+      var sp = { id: 'split' + s, name: 'Split ' + s, side: 'T', buy: 'full', site: s, w: 0.8, players: [] };
+      for (i = 0; i < 5; i++) {
+        r = rt(i < 2 ? 0 : 1); w = routeWps(r, r.length - 2, 28 + i);
+        if (i === 0 || i === 2) w[r.length - 2].nade = { k: 'smoke', p: def.smokes[s][i === 0 ? 0 : 1 % def.smokes[s].length].slice() };
+        sp.players.push({ wps: w });
+      }
+      T.push(sp);
+    });
+    var dflt = { id: 'default', name: 'Default (info)', side: 'T', buy: 'any', dyn: 'default', w: 1.4, players: [] };
+    var dh = [0, 1, 2, 0, 2];
+    for (var i2 = 0; i2 < 5; i2++) dflt.players.push({ wps: [wp(def.tDefault[dh[i2]], 'hold')] });
+    T.unshift(dflt);
+
+    var ct = def.ct;
+    function hold(pair) { return wp(pair[0], 'hold', { look: P[pair[1]].slice() }); }
+    function setup(id, name, slots, w) {
+      var pl = slots.map(function (s) {
+        if (s.pp) return { wps: [wp(s.pp[0], 'wait', { t: 12 + CM.ri(0, 6), look: P[s.pp[1]].slice() }), hold(s.fb)] };
+        return { wps: [hold(s)] };
+      });
+      C.push({ id: id, name: name, side: 'CT', buy: 'any', w: w, players: pl });
+    }
+    setup('standard', 'Estándar 2-1-2', [ct.A[0], ct.A[1], ct.mid[0], ct.B[0], ct.B[1]], 1.5);
+    setup('stackA', 'Cargar A 3-1-1', [ct.A[0], ct.A[1], ct.A[2] || ct.A[0], ct.mid[0], ct.B[0]], 0.7);
+    setup('stackB', 'Cargar B 1-1-3', [ct.A[0], ct.mid[0], ct.B[0], ct.B[1], ct.B[2] || ct.B[0]], 0.7);
+    setup('aggro', 'Agresiva', [{ pp: ct.push.A, fb: ct.A[0] }, ct.A[1], { pp: ct.push.mid, fb: ct.mid[0] }, { pp: ct.push.B, fb: ct.B[0] }, ct.B[1]], 0.6);
+    return { T: T, CT: C };
+  };
+
+  // ------------------------------------------------------------------ skills efectivas
+  CM.effSkills = function (p, ctx) {
+    var mult = 1, h = CM.heartOf(p.pp || 0);
+    if (h) mult += h.b;
+    if (ctx && ctx.mapId && p.favMap === ctx.mapId) mult += 0.03;
+    if (ctx && ctx.leadLvl) mult += ctx.leadLvl * 0.002;
+    var o = {};
+    CM.SKILL_KEYS.forEach(function (k) { o[k] = p.sk[k] * mult; });
+    var sp = p.specials || [];
+    if (sp.indexOf('fragger') >= 0) { o.mov *= 1.02; o.quick *= 1.02; o.det *= 1.02; o.tp *= 0.98; o.gs *= 0.98; o.awa *= 0.98; }
+    CM.SKILL_KEYS.forEach(function (k) { o[k] = CM.clamp(o[k], 1, 110); });
+    return o;
+  };
+
+  // ------------------------------------------------------------------ disparo
+  function baseMiss(aim) {
+    var m = aim >= 90 ? 0.22 - (aim - 90) * 0.006 : 0.22 + (90 - aim) * 0.0036;
+    if (aim < 60) m += Math.pow((60 - aim) / 10, 1.25) * 0.02;
+    return m;
+  }
+  function handRed(h) { return h >= 90 ? 0.10 + (h - 90) * 0.025 : Math.max(0, h) * 0.0011; }
+  function tal(a, k) { return (a.p.talents && a.p.talents[k]) || 0; }
+
+  // ------------------------------------------------------------------ Partido
+  function Match(o) {
+    this.def = o.map; this.m = CM.compileMap(o.map); this.teams = o.teams;
+    this.round = 0; this.score = [0, 0]; this.target = ENG.MR + 1; this.over = false; this.winner = -1;
+    this.lossStreak = [0, 0]; this.history = []; this.stats = {}; this.timeouts = [4, 4];
+    this.form = {}; this.eco = [[], []]; this.planStats = [{}, {}]; this.lastTSite = [[], []]; this.streakTox = [0, 0];
+    var self = this;
+    this.teams.forEach(function (t, ti) {
+      t.players.forEach(function (p, i) {
+        self.eco[ti][i] = { money: 800, prim: null, pist: null, arm: 0, kit: false, nades: {} };
+        self.stats[p.id] = { k: 0, d: 0, a: 0, dmg: 0, hs: 0, fk: 0, fd: 0, kast: 0, cl: 0, pl: 0, df: 0, r: 0, mk: 0 };
+      });
+      var lead = t.players[0];
+      t._eff = t.players.map(function (p) { return CM.effSkills(p, { mapId: o.map.id, leadLvl: (lead.leadLvl || 0) }); });
+      if (!t.tac) t.tac = {};
+      if (!t.tac.T || !t.tac.T.length || !t.tac.CT || !t.tac.CT.length) { var pr = CM.presetPlans(o.map); t.tac.T = t.tac.T && t.tac.T.length ? t.tac.T : pr.T; t.tac.CT = t.tac.CT && t.tac.CT.length ? t.tac.CT : pr.CT; }
+      if (!t.tac.eco) t.tac.eco = 'normal';
+    });
+  }
+  CM.Match = Match;
+
+  Match.prototype.sideOf = function (ti, r) {
+    var mr = ENG.MR;
+    if (r <= mr) return ti === 0 ? 'T' : 'CT';
+    if (r <= mr * 2) return ti === 0 ? 'CT' : 'T';
+    var o = (r - mr * 2 - 1) % 6;
+    return (ti === 0) === (o < 3) ? 'CT' : 'T';
+  };
+
+  Match.prototype.resetMoney = function (amount) {
+    for (var t = 0; t < 2; t++) for (var i = 0; i < 5; i++) this.eco[t][i] = { money: amount, prim: null, pist: null, arm: 0, kit: false, nades: {} };
+    this.lossStreak = [0, 0];
+  };
+
+  Match.prototype.buy = function (ti, side, kind) {
+    var E = this.eco[ti], pl = this.teams[ti].players, self = this;
+    var rifle = side === 'T' ? 'ak47' : 'm4a1', cheapRifle = side === 'T' ? 'galil' : 'famas', smg = side === 'T' ? 'mac10' : 'mp9';
+    var W = CM.WEAPONS;
+    function spend(e, n) { if (e.money >= n) { e.money -= n; return true; } return false; }
+    function nade(e, k) { if ((e.nades[k] || 0) < 1 && spend(e, CM.NADES[k].price)) e.nades[k] = 1; }
+    E.forEach(function (e, i) {
+      var p = pl[i], fav = p.favW;
+      if (!e.pist) e.pist = side === 'T' ? 'glock' : 'p2000';
+      if (kind === 'pistol') {
+        if (fav === 'deagle' && spend(e, 700)) e.pist = 'deagle';
+        else if (i === 0) { nade(e, 'flash'); nade(e, 'smoke'); }
+        else if (spend(e, 650)) e.arm = 1;
+        return;
+      }
+      if (kind === 'eco') { if (fav === 'deagle' && e.money >= 2200 && e.pist !== 'deagle' && spend(e, 700)) e.pist = 'deagle'; return; }
+      var hasGood = e.prim && (W[e.prim].c === 'rifle' || W[e.prim].c === 'sniper');
+      if (kind === 'full') {
+        if (!hasGood) {
+          if (fav === 'awp' && e.money >= 5300) { spend(e, 4500); e.prim = 'awp'; }
+          else if (fav === 'ssg08' && e.money >= 2700 && e.money < 3700) { spend(e, 1700); e.prim = 'ssg08'; }
+          else if (e.money >= W[rifle].price) { spend(e, W[rifle].price); e.prim = rifle; }
+          else if (e.money >= W[cheapRifle].price) { spend(e, W[cheapRifle].price); e.prim = cheapRifle; }
+          else if (e.money >= W[smg].price) { spend(e, W[smg].price); e.prim = smg; }
+        }
+        if (e.arm < 2) { if (spend(e, e.arm === 1 ? 350 : 1000)) e.arm = 2; else if (e.arm === 0 && spend(e, 650)) e.arm = 1; }
+        if (side === 'CT' && !e.kit && i % 2 === 0) { if (spend(e, 400)) e.kit = true; }
+        nade(e, 'smoke'); nade(e, 'flash'); if (e.money > 1200) nade(e, 'he');
+      } else { // force
+        if (!e.prim) {
+          if (e.money >= W[cheapRifle].price + 650) { spend(e, W[cheapRifle].price); e.prim = cheapRifle; }
+          else if (e.money >= W[smg].price + 650) { spend(e, W[smg].price); e.prim = smg; }
+          else if (e.pist !== 'deagle' && spend(e, 700)) e.pist = 'deagle';
+        }
+        if (e.arm === 0) spend(e, 650) && (e.arm = 1);
+        if (e.money >= 200) nade(e, 'flash');
+      }
+    });
+  };
+
+  Match.prototype.buyKind = function (ti, side, r) {
+    var mr = ENG.MR;
+    if (r === 1 || r === mr + 1) return 'pistol';
+    if (r > mr * 2) return 'full';
+    var E = this.eco[ti], pol = this.teams[ti].tac.eco || 'normal', W = CM.WEAPONS;
+    var rifle = side === 'T' ? 2700 : 2900, afford = 0, sum = 0;
+    E.forEach(function (e) {
+      var need = (e.prim && W[e.prim].c !== 'smg' ? 0 : rifle) + (e.arm === 2 ? 0 : 1000);
+      if (e.money >= need) afford++; sum += e.money;
+    });
+    var avg = sum / 5, opp = 1 - ti, half = r <= mr ? r : r - mr;
+    if (afford >= (pol === 'force' ? 3 : 4)) return 'full';
+    if (pol === 'save') return avg >= 4500 ? 'full' : 'eco';
+    if (pol === 'force' && avg >= 1400) return 'force';
+    var critical = this.score[opp] >= this.target - 2 || this.score[ti] >= this.target - 2;
+    var wonPistol = half === 2 && this.lossStreak[ti] === 0;
+    if (avg >= 2300 && (critical || wonPistol || this.lossStreak[ti] >= 3)) return 'force';
+    return 'eco';
+  };
+
+  Match.prototype.choosePlan = function (ti, side, kind) {
+    var t = this.teams[ti], list = (side === 'T' ? t.tac.T : t.tac.CT) || [], st = this.planStats[ti], self = this;
+    var ok = list.filter(function (p) {
+      if (p.off) return false;
+      var b = p.buy || 'any';
+      if (b === 'any') return true;
+      if (b === kind) return true;
+      if (b === 'full' && kind === 'force') return true;
+      return false;
+    });
+    if (!ok.length) ok = list.filter(function (p) { return !p.off; });
+    if (!ok.length) ok = list;
+    var oppT = this.lastTSite[1 - ti];
+    return CM.wpick(ok, function (p) {
+      var s = st[p.id] || { w: 0, l: 0 }, w = (p.w == null ? 1 : p.w);
+      if (!t.user) w *= (1 + s.w * 0.25) / (1 + s.l * 0.35);
+      if (side === 'CT' && !t.user && oppT.length >= 2) {
+        var last = oppT.slice(-2);
+        if (last[0] === last[1]) { if (p.id === 'stack' + last[0]) w *= 2.5; }
+      }
+      return Math.max(0.01, w);
+    });
+  };
+
+  Match.prototype.playRound = function (record) {
+    if (this.over) return null;
+    var r = ++this.round, mr = ENG.MR;
+    if (r === 1 || r === mr + 1) this.resetMoney(800);
+    else if (r > mr * 2 && (r - mr * 2 - 1) % 3 === 0) this.resetMoney(10000);
+    var tI = this.sideOf(0, r) === 'T' ? 0 : 1, cI = 1 - tI;
+    var kT = this.buyKind(tI, 'T', r), kC = this.buyKind(cI, 'CT', r);
+    this.buy(tI, 'T', kT); this.buy(cI, 'CT', kC);
+    var planT = this.choosePlan(tI, 'T', kT), planC = this.choosePlan(cI, 'CT', kC);
+    var res = simRound(this, tI, cI, planT, planC, record);
+    res.r = r; res.buyT = kT; res.buyC = kC; res.planT = planT.name; res.planC = planC.name;
+    this.afterRound(res);
+    this.history.push({ r: r, w: res.winTeam, side: res.winSide, reason: res.reason, tI: tI, planT: planT.name, planC: planC.name, site: res.site, buyT: kT, buyC: kC });
+    return res;
+  };
+
+  Match.prototype.afterRound = function (res) {
+    var w = res.winTeam, l = 1 - w, self = this, mr = ENG.MR;
+    this.score[w]++;
+    var winReward = (res.reason === 'bomb' || res.reason === 'defuse') ? 3500 : 3250;
+    this.lossStreak[w] = 0; this.lossStreak[l] = Math.min(this.lossStreak[l] + 1, 5);
+    var lossReward = Math.min(1400 + 500 * (this.lossStreak[l] - 1), 3400);
+    var st = this.planStats;
+    [[res.tI, res.planTid], [res.cI, res.planCid]].forEach(function (x) {
+      var s = st[x[0]][x[1]] = st[x[0]][x[1]] || { w: 0, l: 0 }; if (x[0] === w) s.w++; else s.l++;
+    });
+    if (res.site) this.lastTSite[res.tI].push(res.site);
+    // tóxico / motivador
+    this.streakTox[w] = 0; this.streakTox[l] = Math.min(5, this.streakTox[l] + 1);
+    res.agents.forEach(function (a) {
+      var e = self.eco[a.ti][a.pi];
+      e.money += a.ti === w ? winReward : lossReward + (a.ti === res.tI && res.planted ? 800 : 0);
+      e.money += a.earn;
+      if (a.alive) { e.prim = a.prim; e.pist = a.pist; e.arm = a.arm; e.kit = a.kit; e.nades = a.nades; }
+      else { e.prim = null; e.pist = null; e.arm = 0; e.kit = false; e.nades = {}; }
+      e.money = Math.min(ENG.MAXMONEY, e.money);
+    });
+    // fin de partido / prórroga
+    if (this.score[w] >= this.target) { this.over = true; this.winner = w; }
+    else if (this.score[0] === this.target - 1 && this.score[1] === this.target - 1) this.target += 3;
+  };
+
+  Match.prototype.simulateRest = function () { while (!this.over) this.playRound(false); };
+
+  Match.prototype.rating = function (pid) {
+    var s = this.stats[pid], R = Math.max(1, this.round);
+    var kpr = s.k / R, dpr = s.d / R, apr = s.a / R, adr = s.dmg / R, kast = s.kast / R * 100;
+    var impact = 2.13 * kpr + 0.42 * apr - 0.41;
+    return Math.max(0, 0.0073 * kast + 0.3591 * kpr - 0.5329 * dpr + 0.2372 * impact + 0.0032 * adr + 0.1587);
+  };
+
+  // ------------------------------------------------------------------ simulación de una ronda
+  function simRound(M, tI, cI, planT, planC, record) {
+    var m = M.m, def = M.def, P = def.pts, W = CM.WEAPONS;
+    var t = 0, ag = [], frames = record ? [] : null, ev = [], smokes = [], projs = [];
+    var tCells = CM.shuffle(floorCellsIn(m, def.spawnT)), cCells = CM.shuffle(floorCellsIn(m, def.spawnCT));
+    var dynPlanT = planT.dyn === 'default';
+    var siteC = { A: P.A, B: P.B };
+    var toxT = M.streakTox[tI], toxC = M.streakTox[cI];
+
+    function mk(ti, side, i, cell, plan) {
+      var p = M.teams[ti].players[i], e = M.eco[ti][i], eff = M.teams[ti]._eff[i];
+      var sk = {}; for (var k in eff) sk[k] = eff[k];
+      // forma del día (por partido) y variación por ronda
+      if (M.form[p.id] == null) M.form[p.id] = 1 + CM.gauss() * 0.07;
+      var fm = M.form[p.id] * (1 + CM.gauss() * 0.06);
+      for (k in sk) sk[k] = CM.clamp(sk[k] * fm, 1, 110);
+      // tóxico/motivador: racha de rondas perdidas
+      var streak = M.streakTox[ti], team = M.teams[ti].players, mod = 0;
+      team.forEach(function (q) { var sp = q.specials || []; if (sp.indexOf('toxic') >= 0) mod -= 0.005 * streak; if (sp.indexOf('pusher') >= 0) mod += 0.005 * streak; });
+      if (mod) for (k in sk) sk[k] *= (1 + mod);
+      var wps = (plan.players[i] || plan.players[0]).wps.map(function (w) {
+        var o = {}; for (var kk in w) o[kk] = w[kk];
+        o.p = (w.k === 'hold' && (w.site || side === 'T')) ? jitter(m, w.p, 2) : (w.k === 'hold' ? jitter(m, w.p, 1) : w.p.slice());
+        if (!fl(m, o.p[0], o.p[1])) o.p = w.p.slice();
+        return o;
+      });
+      var a = {
+        id: ag.length, ti: ti, pi: i, side: side, p: p, sk: sk, x: cell[0] + 0.5, y: cell[1] + 0.5,
+        ang: side === 'T' ? -Math.PI / 2 : Math.PI / 2, face: 0, alive: true, hp: 100,
+        prim: e.prim, pist: e.pist || (side === 'T' ? 'glock' : 'p2000'), arm: e.arm, kit: e.kit, nades: {},
+        wps: wps, wi: 0, waitUntil: -1, atSync: false, syncSince: 0, tgt: -1, phase: '', engT: 0, shotAcc: 0, spray: 0,
+        noticed: false, blindUntil: 0, still: 0, moved: false, eng: false, dmgBy: {}, earn: 0, zone: null,
+        kills: 0, assistR: false, tradedR: false, lastKiller: -1, firstEng: false, plantLeft: 0, defLeft: 0, act: '',
+        tradeT: -9, tradeOn: -1, lastMoveT: -9
+      };
+      for (var nk in e.nades) a.nades[nk] = e.nades[nk];
+      a.w = a.prim || a.pist; a.money0 = e.money; a.w0 = a.w; a.arm0 = a.arm;
+      return a;
+    }
+    for (var i = 0; i < 5; i++) ag.push(mk(tI, 'T', i, tCells[i % tCells.length], planT));
+    // CT: el francotirador favorito ocupa el primer hueco (ángulo largo)
+    var ctOrder = [0, 1, 2, 3, 4], awpIdx = -1;
+    M.teams[cI].players.forEach(function (p, j) { if (M.eco[cI][j].prim === 'awp' && awpIdx < 0) awpIdx = j; });
+    if (awpIdx > 0) { ctOrder[0] = awpIdx; ctOrder[awpIdx] = 0; }
+    for (i = 0; i < 5; i++) {
+      var a = mk(cI, 'CT', ctOrder[i], cCells[i % cCells.length], { players: [planC.players[i]] });
+      ag.push(a);
+    }
+    ag.slice(5).forEach(function (a, j) {
+      a.wps = (planC.players[j].wps).map(function (w) { var o = {}; for (var k in w) o[k] = w[k]; o.p = w.k === 'hold' ? jitter(m, w.p, 1) : w.p.slice(); if (!fl(m, o.p[0], o.p[1])) o.p = w.p.slice(); return o; });
+      var last = a.wps[a.wps.length - 1].p; a.zone = CM.siteOfPoint(def, last[0], last[1]) || zoneOf(last[0], last[1]) || 'mid';
+    });
+    var Ts = ag.slice(0, 5), Cs = ag.slice(5);
+
+    // bomba: la lleva un T que vaya al sitio del plan (no el AWPer si se puede)
+    var siteGoal = planT.site || null;
+    var carriers = Ts.filter(function (a) { var l = a.wps[a.wps.length - 1].p; return CM.siteOfPoint(def, l[0], l[1]); });
+    if (!carriers.length) carriers = Ts.slice();
+    var nonAwp = carriers.filter(function (a) { return a.w !== 'awp'; });
+    var bomb = { st: 'carried', car: CM.pick(nonAwp.length ? nonAwp : carriers).id, x: 0, y: 0, left: BT, site: null, planter: -1, defuser: -1 };
+    var cMem = { A: {}, B: {}, rot: null, rotAt: 0, done: false }, tInfo = { A: 0, B: 0 };
+    var decideAt = dynPlanT ? 38 + CM.rf(0, 16) : 999, decided = !dynPlanT, chosenSite = siteGoal;
+    var firstKill = false, deaths = [], result = null, planted = false, clutchCand = {};
+
+    function zoneOf(x, y) {
+      var dA = CM.pathDist(m, x, y, siteC.A[0], siteC.A[1]), dB = CM.pathDist(m, x, y, siteC.B[0], siteC.B[1]);
+      if (Math.min(dA, dB) > 200) return null;
+      return dA < dB ? 'A' : 'B';
+    }
+    function aliveOf(side) { return ag.filter(function (a) { return a.alive && a.side === side; }); }
+    function push(e) { e.t = Math.round(t * 10) / 10; ev.push(e); if (frames) curEv.push(e); }
+    var curEv = [];
+
+    function throwNade(a, nd) {
+      if (!nd || !(a.nades[nd.k] > 0)) return;
+      a.nades[nd.k]--;
+      var pop = t + (nd.k === 'smoke' ? 1.2 : nd.k === 'flash' ? 0.9 : 1.3);
+      projs.push({ k: nd.k, x: nd.p[0] + 0.5, y: nd.p[1] + 0.5, pop: pop, by: a.id, fx: a.x, fy: a.y });
+      push({ k: 'throw', a: a.id, n: nd.k, x: nd.p[0] + 0.5, y: nd.p[1] + 0.5, fx: a.x, fy: a.y, pop: pop });
+    }
+
+    function kill(a, b, hs) {
+      b.alive = false; b.hp = 0;
+      var sa = M.stats[a.p.id], sb = M.stats[b.p.id];
+      sa.k++; if (hs) sa.hs++; sb.d++; a.kills++;
+      var wcls = W[a.w].c; a.earn += W[a.w].rew;
+      if (!firstKill) { firstKill = true; sa.fk++; sb.fd++; a.opened = true; }
+      for (var id in b.dmgBy) { var o = ag[id]; if (+id !== a.id && b.dmgBy[id] >= 40 && o.ti !== b.ti) { M.stats[o.p.id].a++; o.assistR = true; } }
+      // tradeo
+      deaths.forEach(function (d) { if (d.killer === b.id && t - d.t <= 3) ag[d.victim].tradedR = true; });
+      deaths.push({ victim: b.id, killer: a.id, t: t });
+      ag.forEach(function (o) { if (o.alive && o.ti === b.ti && Math.hypot(o.x - b.x, o.y - b.y) < 12) { o.tradeT = t; o.tradeOn = a.id; } });
+      if (bomb.st === 'carried' && bomb.car === b.id) { bomb.st = 'dropped'; bomb.x = b.x; bomb.y = b.y; push({ k: 'drop', x: b.x, y: b.y }); assignPickup(); }
+      if (bomb.planter === b.id) { bomb.planter = -1; if (bomb.st === 'carried') { bomb.st = 'dropped'; bomb.x = b.x; bomb.y = b.y; assignPickup(); } }
+      if (bomb.defuser === b.id) bomb.defuser = -1;
+      push({ k: 'kill', a: a.id, b: b.id, w: a.w, hs: hs ? 1 : 0 });
+      // situación de clutch
+      [tI, cI].forEach(function (ti) {
+        var al = ag.filter(function (o) { return o.alive && o.ti === ti; }), en = ag.filter(function (o) { return o.alive && o.ti !== ti; });
+        if (al.length === 1 && en.length >= 1 && !clutchCand[ti]) clutchCand[ti] = { id: al[0].id, vs: en.length };
+      });
+    }
+    function assignPickup() {
+      var best = null, bd = 1e9;
+      Ts.forEach(function (o) { if (!o.alive) return; var d = Math.hypot(o.x - bomb.x, o.y - bomb.y); if (d < bd) { bd = d; best = o; } });
+      if (best) { best.wps.splice(best.wi, 0, { p: [bomb.x | 0, bomb.y | 0], k: 'move', pickup: 1 }); best.atSync = false; best.waitUntil = -1; }
+    }
+
+    function fire(a, b, d) {
+      var w = W[a.w], sk = a.sk, bs = b.sk;
+      var miss = baseMiss(sk.aim);
+      var hr = handRed(sk.hand), hawk = tal(a, 'hawk') * CM.TALENTS.hawk.v;
+      miss += (1 - w.rng) * (d / 18) * (1 - Math.min(0.3, sk.hand * 0.003)) * (1 - hawk);
+      if (w.rps >= 3) miss += Math.min(0.25, a.spray * 0.028 * (1 - hr));
+      if (t - a.lastMoveT < 0.4) miss += 0.09;
+      if (a.still > 1.2 && a.spray < 2) miss -= 0.03;
+      if (a.spray === 0) { miss -= sk.quick >= 100 ? (sk.quick - 95) * 0.004 : 0; if (a.p.favW === a.w) miss -= 0.02; }
+      miss += bs.mov * 0.0006 * (bs.mov >= 100 ? 1.6 : 1) * (b.moved ? 1.2 : 1);
+      if (b.moved) miss += tal(b, 'runner') * CM.TALENTS.runner.v;
+      if (a.hp < 60) { var res = sk.det <= 60 ? 0 : sk.det >= 100 ? 0.45 + (sk.det - 100) * 0.04 : (sk.det - 60) * 0.004; res += tal(a, 'resilient') * CM.TALENTS.resilient.v; miss += (60 - a.hp) / 60 * 0.12 * (1 - Math.min(0.9, res)); }
+      if (a.still > 0.5) miss -= tal(a, 'calm') * CM.TALENTS.calm.v;
+      if (a.opened) miss -= tal(a, 'opening') * CM.TALENTS.opening.v;
+      var wc = w.c;
+      ['smgs', 'sniper'].forEach(function (k) { if (CM.TALENTS[k].w === wc) miss -= tal(a, k) * CM.TALENTS[k].v; });
+      // fuego cruzado / apilamiento
+      var mates = 0, focus = 0;
+      ag.forEach(function (o) { if (o !== a && o.alive && o.ti === a.ti) { if (Math.hypot(o.x - a.x, o.y - a.y) < 2.2) mates++; if (o.tgt === b.id && o.phase === 'fire') focus++; } });
+      miss += mates * 0.03 * (1 - Math.min(0.3, sk.tp * 0.0028));
+      if (focus) miss -= tal(a, 'focus') * CM.TALENTS.focus.v;
+      var solo = ag.filter(function (o) { return o.alive && o.ti === a.ti; }).length === 1;
+      if (solo && (a.p.specials || []).indexOf('choker') >= 0) miss += 0.02;
+      miss = CM.clamp(miss, 0.04, 0.96);
+      a.spray++;
+      if (CM.rnd() < miss) { if (frames && CM.rnd() < 0.5) push({ k: 'shot', a: a.id, b: b.id, h: 0 }); return; }
+      var hsP = 0.15 + (sk.aim - 50) * 0.0028 + (sk.aim > 90 ? (sk.aim - 90) * 0.003 : 0);
+      if (w.rps < 1 && sk.gs >= 100) hsP += (sk.gs - 90) * 0.004;
+      ['pistols', 'rifles'].forEach(function (k) { if (CM.TALENTS[k].w === wc) hsP += tal(a, k) * CM.TALENTS[k].v; });
+      if (solo || planted) hsP += tal(a, 'clutch') * CM.TALENTS.clutch.v;
+      if (a.tradeOn === b.id && t - a.tradeT < 3) hsP += tal(a, 'trade') * CM.TALENTS.trade.v;
+      hsP -= bs.mov >= 100 ? (bs.mov - 95) * 0.004 : 0;
+      if (w.rps >= 3) hsP *= 1 - Math.min(0.8, a.spray * 0.09 * (1 - hr));
+      var legP = 0.14 - (sk.aim - 50) * 0.0005;
+      var r = CM.rnd(), zone = r < hsP ? 2 : r < hsP + legP ? 0 : 1;
+      var dmg = w.d[zone] * Math.pow(w.rng, d * CELLU / 1500);
+      if ((zone === 1 && b.arm > 0) || (zone === 2 && b.arm === 2)) dmg *= w.pen;
+      dmg = Math.min(dmg, b.hp);
+      b.hp -= dmg; b.dmgBy[a.id] = (b.dmgBy[a.id] || 0) + dmg; M.stats[a.p.id].dmg += dmg;
+      if (frames) push({ k: 'shot', a: a.id, b: b.id, h: 1, hs: zone === 2 ? 1 : 0 });
+      if (b.hp <= 0.5) kill(a, b, zone === 2);
+    }
+
+    function selectTarget(a, vis) {
+      // 1) mantener objetivo
+      for (var i = 0; i < vis.length; i++) if (vis[i].b.id === a.tgt) return vis[i];
+      // 2) bomba
+      for (i = 0; i < vis.length; i++) { var b = vis[i].b; if ((a.side === 'T' && b.act === 'defuse') || (a.side === 'CT' && b.act === 'plant')) return vis[i]; }
+      // 3) amenaza (LEC/PER) o aleatorio
+      if (CM.rnd() < Math.min(0.9, (a.sk.gs * 0.8 + a.sk.awa * 0.2) / 100)) {
+        var best = null, bs = 1e9;
+        vis.forEach(function (v) {
+          var facing = Math.abs(CM.angDiff(v.b.ang, Math.atan2(a.y - v.b.y, a.x - v.b.x))) < FOV;
+          var s = v.d * 1.0 + v.b.hp * (0.05 + a.sk.aim * 0.0006) - (facing ? 6 : 0);
+          if (s < bs) { bs = s; best = v; }
+        });
+        return best;
+      }
+      return CM.pick(vis);
+    }
+
+    function combat(a) {
+      if (!a.alive) return;
+      if (a.act === 'plant' || a.act === 'defuse') { a.eng = false; return; }
+      var blind = a.blindUntil > t;
+      var vis = [];
+      for (var j = 0; j < ag.length; j++) {
+        var b = ag[j]; if (!b.alive || b.side === a.side) continue;
+        var dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy);
+        if (d > VIS) continue;
+        if (!los(m, a.x, a.y, b.x, b.y, smokes)) continue;
+        vis.push({ b: b, d: d });
+        // memoria de información
+        if (a.side === 'CT') { var z = zoneOf(b.x, b.y); if (z) cMem[z][b.id] = 1; }
+        else { var z2 = zoneOf(b.x, b.y); if (z2) tInfo[z2] = Math.max(tInfo[z2], 1) + 0.05; }
+      }
+      if (!vis.length) { a.tgt = -1; a.phase = ''; a.eng = false; a.spray = 0; return; }
+      if (blind) { a.eng = true; a.phase = ''; return; }
+      var v = selectTarget(a, vis), b2 = v.b, th = Math.atan2(b2.y - a.y, b2.x - a.x);
+      if (a.tgt !== b2.id) {
+        a.tgt = b2.id; a.phase = 'turn'; a.noticed = false; a.spray = 0; a.shotAcc = 0;
+        // CT usa HE contra grupos lejanos
+        if (a.side === 'CT' && a.nades.he > 0 && v.d > 7 && CM.rnd() < 0.35) throwNade(a, { k: 'he', p: [b2.x | 0, b2.y | 0] });
+      }
+      var diff = Math.abs(CM.angDiff(a.ang, th));
+      if (a.phase === 'turn') {
+        if (diff > FOV && !a.noticed) {
+          var shotAtMe = b2.tgt === a.id && b2.phase === 'fire';
+          var pNotice = shotAtMe ? 0.6 : (0.06 + a.sk.awa * 0.004) * (a.still > 0.5 ? 1 : 0.7);
+          if (CM.rnd() < pNotice) a.noticed = true; else { a.eng = false; return; }
+        }
+        a.eng = true;
+        var rate = ((diff > FOV ? 0.7 * a.sk.awa + 0.3 * a.sk.quick : a.sk.quick) * 1.5 + 90) * Math.PI / 180;
+        var dd = CM.angDiff(a.ang, th), step = rate * DT;
+        if (Math.abs(dd) <= step + 0.05) {
+          a.ang = th; a.phase = 'lock';
+          var back = Math.abs(CM.angDiff(b2.ang, Math.atan2(a.y - b2.y, a.x - b2.x))) > FOV;
+          a.engT = (back ? 0.10 : 0.15) + Math.max(0, (100 - a.sk.det) * 0.0008) + CM.rf(0, 0.05) - (a.still > 1.2 ? 0.08 : a.still > 0.6 ? 0.03 : 0);
+        } else a.ang += Math.sign(dd) * step;
+        return;
+      }
+      a.eng = true; a.ang = th;
+      if (a.phase === 'lock') { a.engT -= DT; if (a.engT > 0) return; a.phase = 'fire'; a.shotAcc = 1; }
+      if (a.phase === 'fire') {
+        if (!firstKill && !a.firstEng && !ag.some(function (o) { return o.firstEng; })) a.firstEng = true;
+        var w = W[a.w]; a.shotAcc += w.rps * DT;
+        while (a.shotAcc >= 1 && b2.alive && a.alive) { a.shotAcc -= 1; fire(a, b2, v.d); }
+      }
+    }
+
+    function advance(a) {
+      var wp = a.wps[a.wi];
+      if (wp && wp.nade && (wp.k === 'sync' || wp.k === 'wait')) throwNade(a, wp.nade);
+      a.wi++; a.atSync = false; a.waitUntil = -1;
+    }
+
+    function movement(a) {
+      if (!a.alive || a.eng || a.act) { a.moved = false; a.still += DT; return; }
+      if (a.blindUntil > t) { a.moved = false; a.still += DT; return; }
+      var wp = a.wps[a.wi];
+      var late = a.side === 'T' && t > RT - 25 && !planted;
+      if (!wp) { holdLook(a, null); a.moved = false; a.still += DT; return; }
+      var tx = wp.p[0], ty = wp.p[1];
+      var arrived = Math.abs(a.x - (tx + 0.5)) < 0.15 && Math.abs(a.y - (ty + 0.5)) < 0.15;
+      if (!arrived) {
+        var spd = W[a.w].spd * (a.side === 'CT' && a.zone && a.rotating ? 1.05 : 1);
+        arrived = moveAlong(m, a, tx, ty, spd * DT);
+        a.moved = true; a.still = 0; a.lastMoveT = t;
+        turnToward(a, a.face, 7);
+        if (!arrived) return;
+      } else { a.moved = false; a.still += DT; }
+      // en el waypoint
+      if (wp.pickup) { a.wi++; return; }
+      if (wp.k === 'move') { if (wp.nade) throwNade(a, wp.nade); a.wi++; return; }
+      if (wp.k === 'wait') {
+        if (a.waitUntil < 0) a.waitUntil = wp.until != null ? wp.until : t + (wp.t || 5);
+        holdLook(a, wp.look);
+        if (t >= a.waitUntil || late) advance(a);
+        return;
+      }
+      if (wp.k === 'sync') { if (!a.atSync) { a.atSync = true; a.syncSince = t; } holdLook(a, wp.look); if (late) advance(a); return; }
+      // hold
+      holdLook(a, wp.look);
+    }
+    function turnToward(a, ang, rate) { var d = CM.angDiff(a.ang, ang), s = rate * DT; a.ang += Math.abs(d) <= s ? d : Math.sign(d) * s; }
+    function holdLook(a, look) {
+      var target;
+      if (look) target = Math.atan2(look[1] + 0.5 - a.y, look[0] + 0.5 - a.x);
+      else if (a.side === 'T') target = a.face;
+      else target = a.face;
+      if (target != null) turnToward(a, target, 5);
+    }
+
+    function syncRelease() {
+      var waiting = Ts.filter(function (a) { return a.alive && a.atSync; });
+      if (!waiting.length) return;
+      var pending = Ts.filter(function (a) {
+        if (!a.alive || a.atSync) return false;
+        for (var k = a.wi; k < a.wps.length; k++) if (a.wps[k].k === 'sync') return true;
+        return false;
+      });
+      var timeout = waiting.some(function (a) { return t - a.syncSince > 14; });
+      if (!pending.length || timeout) waiting.forEach(advance);
+    }
+
+    function decideDefault() {
+      decided = true;
+      var s = tInfo.A < tInfo.B ? 'A' : tInfo.B < tInfo.A ? 'B' : CM.pick(['A', 'B']);
+      chosenSite = s;
+      var smokeLeft = def.smokes[s].slice();
+      Ts.forEach(function (a) {
+        if (!a.alive) return;
+        var best = null, bd = 1e9;
+        def.routes[s].forEach(function (r) { var e = P[r[r.length - 2]], d = CM.pathDist(m, a.x, a.y, e[0], e[1]); if (d < bd) { bd = d; best = r; } });
+        var entry = P[best[best.length - 2]], sync = { p: entry.slice(), k: 'sync' };
+        if (smokeLeft.length && a.nades.smoke > 0) sync.nade = { k: 'smoke', p: smokeLeft.shift() };
+        else if (a.nades.flash > 0) sync.nade = { k: 'flash', p: P[s].slice() };
+        var keepPick = a.wps[a.wi] && a.wps[a.wi].pickup ? [a.wps[a.wi]] : [];
+        a.wps = keepPick.concat([sync, { p: jitter(m, P[s], 2), k: 'hold', site: 1 }]); a.wi = 0; a.atSync = false; a.waitUntil = -1;
+      });
+    }
+
+    function ctRotation() {
+      if (cMem.done) return;
+      if (!cMem.rot) {
+        ['A', 'B'].forEach(function (z) { if (!cMem.rot && Object.keys(cMem[z]).length >= 2) { cMem.rot = z; var gs = 0; Cs.forEach(function (c) { gs += c.sk.gs; }); cMem.rotAt = t + Math.max(0.5, 3.2 - gs / 5 * 0.025); } });
+        return;
+      }
+      if (t < cMem.rotAt) return;
+      cMem.done = true;
+      var z = cMem.rot, other = z === 'A' ? 'B' : 'A', anchorKept = false;
+      Cs.forEach(function (c) {
+        if (!c.alive || c.zone === z) return;
+        if (c.zone === other && !anchorKept) { anchorKept = true; return; }
+        var h = CM.pick(def.ct[z]);
+        c.wps = [{ p: jitter(m, P[h[0]], 1), k: 'hold', look: P[h[1]].slice() }]; c.wi = 0; c.zone = z; c.rotating = true;
+      });
+    }
+
+    function onPlant(a) {
+      planted = true; bomb.st = 'planted'; bomb.x = a.x; bomb.y = a.y; bomb.left = BT; bomb.site = CM.siteOfPoint(def, a.x | 0, a.y | 0) || chosenSite;
+      a.earn += 300; M.stats[a.p.id].pl++;
+      push({ k: 'plant', a: a.id, site: bomb.site, x: a.x, y: a.y });
+      var holds = def.ct[bomb.site], sc = def.spawnCT, ctLook = [sc[0] + (sc[2] >> 1), sc[1] + (sc[3] >> 1)];
+      var pp = (def.postplant && def.postplant[bomb.site]) || holds.map(function (h) { return h[0]; });
+      Ts.forEach(function (o, k) {
+        if (!o.alive || o === a) return;
+        var spot = P[pp[k % pp.length]] || P[bomb.site];
+        o.wps = [{ p: jitter(m, spot, 2), k: 'hold', look: ctLook }]; o.wi = 0; o.atSync = false;
+      });
+      a.wps = [{ p: jitter(m, [a.x | 0, a.y | 0], 2), k: 'hold', look: ctLook }]; a.wi = 0;
+      Cs.forEach(function (o) { if (o.alive) { o.wps = [{ p: [bomb.x | 0, bomb.y | 0], k: 'hold' }]; o.wi = 0; o.rotating = true; } });
+    }
+
+    function bombLogic() {
+      if (bomb.st === 'dropped') {
+        Ts.forEach(function (o) {
+          if (o.alive && bomb.st === 'dropped' && Math.hypot(o.x - bomb.x, o.y - bomb.y) < 0.9) {
+            bomb.st = 'carried'; bomb.car = o.id; push({ k: 'pick', a: o.id });
+            o.wps = o.wps.filter(function (w) { return !w.pickup; }); if (o.wi > o.wps.length - 1) o.wi = Math.max(0, o.wps.length - 1);
+          }
+        });
+      }
+      if (bomb.st === 'carried') {
+        var c = ag[bomb.car];
+        if (c.alive && !c.act) {
+          var s = CM.siteOfPoint(def, c.x | 0, c.y | 0);
+          var final = c.wi >= c.wps.length - 1;
+          if (s && !c.eng && (final || t > RT - 20)) { c.act = 'plant'; c.plantLeft = PLANT; bomb.planter = c.id; }
+          // tarde y sin ruta a un sitio: ir al más cercano
+          if (t > RT - 25 && !s) {
+            var lastP = c.wps[c.wps.length - 1]; if (!lastP || !CM.siteOfPoint(def, lastP.p[0], lastP.p[1])) {
+              var tgtSite = chosenSite || (CM.pathDist(m, c.x, c.y, P.A[0], P.A[1]) < CM.pathDist(m, c.x, c.y, P.B[0], P.B[1]) ? 'A' : 'B');
+              c.wps = [{ p: P[tgtSite].slice(), k: 'hold', site: 1 }]; c.wi = 0; c.atSync = false; c.waitUntil = -1;
+            }
+          }
+        }
+        if (c.alive && c.act === 'plant') {
+          c.plantLeft -= DT;
+          if (c.plantLeft <= 0) { c.act = ''; bomb.planter = -1; onPlant(c); }
+        }
+      } else if (bomb.st === 'planted') {
+        bomb.left -= DT;
+        if (bomb.defuser < 0) {
+          Cs.forEach(function (o) {
+            if (bomb.defuser >= 0 || !o.alive || o.eng) return;
+            if (Math.hypot(o.x - bomb.x, o.y - bomb.y) < 1.3) { bomb.defuser = o.id; o.act = 'defuse'; o.defLeft = o.kit ? DEFK : DEF; push({ k: 'defstart', a: o.id }); }
+          });
+        } else {
+          var dfz = ag[bomb.defuser];
+          if (!dfz.alive) { bomb.defuser = -1; }
+          else {
+            // si aparece un T y quedan muchos segundos, aborta el defuse para pelear
+            var threat = Ts.some(function (o) { return o.alive && los(m, dfz.x, dfz.y, o.x, o.y, smokes) && Math.hypot(o.x - dfz.x, o.y - dfz.y) < 25; });
+            if (threat && dfz.defLeft > 2.5 && bomb.left > dfz.defLeft + 3) { dfz.act = ''; bomb.defuser = -1; }
+            else { dfz.defLeft -= DT; if (dfz.defLeft <= 0) { dfz.act = ''; M.stats[dfz.p.id].df++; dfz.earn += 300; push({ k: 'defuse', a: dfz.id }); return 'defuse'; } }
+          }
+        }
+        if (bomb.left <= 0) { push({ k: 'boom' }); return 'bomb'; }
+      }
+      return null;
+    }
+
+    function projectiles() {
+      for (var i = projs.length - 1; i >= 0; i--) {
+        var p = projs[i]; if (t < p.pop) continue;
+        projs.splice(i, 1);
+        if (p.k === 'smoke') { smokes.push({ x: p.x, y: p.y, r: 3.2, until: t + 17 }); push({ k: 'smoke', x: p.x, y: p.y, dur: 17 }); }
+        else if (p.k === 'flash') {
+          push({ k: 'flash', x: p.x, y: p.y });
+          ag.forEach(function (o) {
+            if (!o.alive) return;
+            var d = Math.hypot(o.x - p.x, o.y - p.y); if (d > 16 || !los(m, o.x, o.y, p.x, p.y, smokes)) return;
+            var face = Math.abs(CM.angDiff(o.ang, Math.atan2(p.y - o.y, p.x - o.x)));
+            var dur = (face < 1.2 ? 1.9 : 0.5) * (1 - d / 18);
+            if (o.ti === ag[p.by].ti) dur *= 0.25;
+            if (dur > 0.25) { o.blindUntil = Math.max(o.blindUntil, t + dur); o.phase = o.phase === 'fire' ? 'lock' : o.phase; o.engT = 0.2; }
+          });
+        } else if (p.k === 'he') {
+          push({ k: 'he', x: p.x, y: p.y });
+          ag.forEach(function (o) {
+            if (!o.alive) return;
+            var d = Math.hypot(o.x - p.x, o.y - p.y); if (d > 4.5 || !los(m, o.x, o.y, p.x, p.y, null)) return;
+            var dmg = 98 * (1 - d / 4.5) * (o.arm ? 0.6 : 1);
+            if (o.ti === ag[p.by].ti) dmg *= 0.5;
+            dmg = Math.min(dmg, o.hp);
+            o.hp -= dmg; if (o.ti !== ag[p.by].ti) { o.dmgBy[p.by] = (o.dmgBy[p.by] || 0) + dmg; M.stats[ag[p.by].p.id].dmg += dmg; }
+            if (o.hp <= 0.5) { var by = ag[p.by]; var prevW = by.w; by.w = by.w; kill(by, o, false); }
+          });
+        }
+      }
+      for (var s = smokes.length - 1; s >= 0; s--) if (smokes[s].until <= t) smokes.splice(s, 1);
+    }
+
+    function snapshot() {
+      if (!frames) return;
+      var f = new Array(ag.length * 6);
+      for (var i = 0; i < ag.length; i++) {
+        var a = ag[i], fl2 = (a.alive ? 1 : 0) | (a.act === 'plant' ? 2 : 0) | (a.act === 'defuse' ? 4 : 0) | (a.blindUntil > t ? 8 : 0) | (bomb.st === 'carried' && bomb.car === i ? 16 : 0) | (a.eng && a.phase === 'fire' ? 32 : 0);
+        f[i * 6] = Math.round(a.x * 100) / 100; f[i * 6 + 1] = Math.round(a.y * 100) / 100; f[i * 6 + 2] = Math.round(a.ang * 100) / 100;
+        f[i * 6 + 3] = Math.max(0, Math.round(a.hp)); f[i * 6 + 4] = fl2; f[i * 6 + 5] = a.w;
+      }
+      frames.push({ t: Math.round(t * 10) / 10, a: f, b: [bomb.st === 'carried' ? 0 : bomb.st === 'dropped' ? 1 : 2, Math.round(bomb.x * 100) / 100, Math.round(bomb.y * 100) / 100, Math.round(bomb.left * 10) / 10, bomb.car], e: curEv });
+      curEv = [];
+    }
+
+    snapshot();
+    var order = ag.slice(), endReason = null, guard = 0;
+    while (!endReason && guard++ < 3000) {
+      t += DT;
+      projectiles();
+      CM.shuffle(order);
+      for (i = 0; i < order.length; i++) combat(order[i]);
+      if (!decided && t >= decideAt) decideDefault();
+      syncRelease();
+      ctRotation();
+      for (i = 0; i < ag.length; i++) movement(ag[i]);
+      endReason = bombLogic();
+      var tA = aliveOf('T').length, cA = aliveOf('CT').length;
+      if (!endReason) {
+        if (cA === 0) endReason = 'elim_ct';
+        else if (tA === 0 && !planted) endReason = 'elim_t';
+        else if (!planted && t >= RT) endReason = 'time';
+      }
+      snapshot();
+    }
+    if (!endReason) endReason = 'time';
+    var winSide = (endReason === 'bomb' || endReason === 'elim_ct') ? 'T' : 'CT';
+    var winTeam = winSide === 'T' ? tI : cI;
+    // KAST y clutch
+    ag.forEach(function (a) {
+      var s = M.stats[a.p.id]; s.r++;
+      if (a.kills || a.assistR || a.alive || a.tradedR) s.kast++;
+      if (a.kills >= 3) s.mk++;
+    });
+    var cc = clutchCand[winTeam];
+    if (cc && ag[cc.id].alive) M.stats[ag[cc.id].p.id].cl++;
+    var reasonTxt = { bomb: 'Bomba detonada', defuse: 'Bomba desactivada', elim_ct: 'Eliminación', elim_t: 'Eliminación', time: 'Tiempo agotado' }[endReason];
+    return {
+      tI: tI, cI: cI, winSide: winSide, winTeam: winTeam, reason: endReason === 'elim_ct' || endReason === 'elim_t' ? 'elim' : endReason, reasonTxt: reasonTxt,
+      planted: planted, site: bomb.site || chosenSite, frames: frames, events: ev, dur: t,
+      planTid: planT.id, planCid: planC.id, clutch: cc && ag[cc.id].alive ? cc : null,
+      agents: ag.map(function (a) { return { id: a.id, ti: a.ti, pi: a.pi, side: a.side, pid: a.p.id, nick: a.p.nick, alive: a.alive, money0: a.money0, w0: a.w0, arm0: a.arm0, prim: a.prim, pist: a.pist, arm: a.arm, kit: a.kit, nades: a.nades, earn: a.earn, kills: a.kills }; })
+    };
+  }
+  CM.simRound = simRound;
+
+  // ------------------------------------------------------------------ simulación estadística rápida (IA vs IA)
+  CM.teamStrength = function (players) {
+    var s = 0; players.forEach(function (p) {
+      var k = p.sk; s += k.aim * 0.26 + k.quick * 0.14 + k.hand * 0.12 + k.det * 0.12 + k.awa * 0.1 + k.mov * 0.08 + k.gs * 0.1 + k.tp * 0.08;
+    }); return s / players.length;
+  };
+  CM.quickMatch = function (pa, pb) {
+    var sa = CM.teamStrength(pa) + CM.gauss() * 2.5, sb = CM.teamStrength(pb) + CM.gauss() * 2.5;
+    var p = 1 / (1 + Math.exp(-(sa - sb) / 6)), a = 0, b = 0, target = ENG.MR + 1;
+    while (a < target && b < target) {
+      if (CM.rnd() < p) a++; else b++;
+      if (a === target - 1 && b === target - 1) target += 3;
+    }
+    return [a, b];
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

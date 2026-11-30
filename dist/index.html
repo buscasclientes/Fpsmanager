@@ -1,0 +1,2747 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b0d12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Clan Manager</title>
+<style>
+:root{--bg:#0b0d12;--bg2:#12151c;--card:#171b24;--line:#262c39;--tx:#e8ebf1;--mut:#8b93a5;--acc:#f0a830;--acc2:#ffbe4d;--T:#f0a830;--CT:#5aa9ff;--good:#4cd964;--bad:#ff453a;--r:14px;
+  --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+button{font:inherit;color:var(--tx);background:#232937;border:1px solid #2f3747;border-radius:10px;padding:10px 12px;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.97)}
+button.primary{background:linear-gradient(180deg,var(--acc2),var(--acc));color:#1b1203;border:0;font-weight:700}
+button.danger{background:transparent;border-color:#5a2524;color:#ff7b72;width:100%;margin-top:8px}
+button.ghost{background:transparent}
+button.big{width:100%;padding:14px;font-size:16px;margin-top:6px}
+button.mini{padding:5px 9px;font-size:12.5px;border-radius:8px}
+input,select{font:inherit;color:var(--tx);background:#0f1219;border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}
+label{display:block;margin:10px 0 4px;color:var(--mut);font-size:13px}
+label.inline{display:flex;align-items:center;gap:10px;justify-content:space-between}
+label.inline select{width:auto;max-width:62%}
+small{color:var(--mut)}
+.muted{color:var(--mut)}.tiny{font-size:12px}.center{text-align:center}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+#app{height:100%}
+.shell{display:flex;flex-direction:column;height:100%;max-width:820px;margin:0 auto}
+#top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(8px + var(--safe-t)) 12px 8px;background:var(--bg2);border-bottom:1px solid var(--line)}
+#top .clan{display:flex;align-items:center;gap:8px;min-width:0}
+#top .clan i{width:12px;height:12px;border-radius:3px;flex:none}
+#top .clan span{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+#top .meta{text-align:right;display:flex;flex-direction:column;font-size:12px;color:var(--mut)}
+#top .money{font-weight:800;color:var(--tx);font-size:15px}#top .money.neg{color:var(--bad)}
+#view{flex:1;overflow-y:auto;padding:10px 10px 20px;-webkit-overflow-scrolling:touch}
+#tabs{display:flex;background:var(--bg2);border-top:1px solid var(--line);padding-bottom:var(--safe-b)}
+#tabs button{flex:1;background:none;border:0;border-radius:0;padding:7px 2px;display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--mut)}
+#tabs button span{font-size:19px}#tabs button small{font-size:10.5px}
+#tabs button.on{color:var(--acc)}#tabs button.on small{color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:10px}
+.ch{display:flex;flex-direction:column;margin-bottom:8px}
+.ch:has(button),.ch:has(span button){flex-direction:row;justify-content:space-between;align-items:center}
+.ch small{font-size:12px}
+.hero .kicker,.kicker{text-transform:uppercase;letter-spacing:.08em;font-size:11px;color:var(--acc);font-weight:700}
+.vs{display:flex;align-items:center;justify-content:space-around;margin:14px 0}
+.vs>div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.vs i{width:34px;height:34px;border-radius:9px;box-shadow:0 0 0 3px rgba(255,255,255,.08)}
+.vs b{font-size:20px}.vs em{color:var(--mut);font-style:normal;font-weight:800}
+.row2{display:flex;gap:8px;margin-top:8px}.row2>button{flex:1}
+.mini-stats{display:flex;justify-content:space-around;text-align:center}
+.mini-stats div{display:flex;flex-direction:column}.mini-stats b{font-size:16px}
+.big-res{font-size:26px;font-weight:800;margin:4px 0}.big-res.win{color:var(--good)}.big-res.loss{color:var(--bad)}.big-res small{font-size:13px;font-weight:400}
+.news{border-top:1px solid var(--line);padding:8px 0}.news:first-of-type{border-top:0}
+.news b{display:block;font-size:14px}.news p{margin:2px 0 0;color:#c2c8d4;font-size:13.5px}
+.prow{display:flex;align-items:center;gap:10px;padding:9px 4px;border-top:1px solid var(--line);cursor:pointer}
+.prow:first-of-type{border-top:0}
+.prow .pos{width:24px;height:24px;border-radius:7px;background:#232937;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.prow .pos.lead{background:var(--acc);color:#1b1203}.prow .pos.dim{background:none;color:var(--mut)}
+.pinfo{flex:1;min-width:0}.pinfo b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pinfo small{display:block;font-size:12px}
+.ts{display:flex;flex-direction:column;align-items:flex-end}.ts b{font-size:22px;font-weight:800;line-height:1}.ts small{font-size:11px}
+.ts.big b{font-size:34px}
+.minibars{display:flex;gap:3px;height:22px;margin-top:4px;max-width:150px}
+.minibars i{flex:1;background:#0f1219;border-radius:2px;position:relative;overflow:hidden}
+.minibars u{position:absolute;bottom:0;left:0;right:0;border-radius:2px}
+.minibars s{position:absolute;left:0;right:0;height:2px;background:#fff;opacity:.8}
+.tag{font-size:10px;background:#2b3345;padding:1px 6px;border-radius:6px;color:#cbd3e1;vertical-align:middle}
+.tag.gold{background:#4a3a12;color:var(--acc2)}
+.heart{color:#ff6b81}
+.bid{display:flex;flex-direction:column;align-items:flex-end;gap:3px;min-width:96px;text-align:right}
+.bid small{font-size:11.5px}
+.tabs2{display:flex;gap:6px;margin-bottom:10px}.tabs2 button{flex:1}.tabs2 button.on{background:var(--acc);color:#1b1203;border-color:var(--acc);font-weight:700}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th{color:var(--mut);font-weight:600;text-align:left;font-size:12px;padding:6px 4px}
+.tbl td{padding:7px 4px;border-top:1px solid var(--line)}
+.tbl tr.me td{background:rgba(240,168,48,.1)}.tbl tr.up td:first-child{box-shadow:inset 3px 0 var(--good)}.tbl tr.down td:first-child{box-shadow:inset 3px 0 var(--bad)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.fx{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}
+.fx span:last-child{text-align:right}.fx b{min-width:54px;text-align:center}.fx.me{color:var(--acc2)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13.5px;margin:8px 0}.kv span{color:var(--mut)}.kv b{text-align:right}
+.finhist{display:flex;gap:6px;overflow-x:auto;margin-top:8px}.finhist div{background:#0f1219;border-radius:8px;padding:6px 8px;display:flex;flex-direction:column;min-width:76px;font-size:12px}
+.prog{height:8px;background:#0f1219;border-radius:5px;overflow:hidden}.prog u{display:block;height:100%;background:var(--acc)}
+.spon{border-top:1px solid var(--line);padding:8px 0}.mis{font-size:13px;margin-top:3px}.mis.done{opacity:.6}
+.offer,.staff{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.staff>div{display:flex;flex-direction:column;min-width:0}.staff small{font-size:12px}.staff span{display:flex;gap:6px;flex:none}
+.plan{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.plan.off{opacity:.45}
+.plan canvas{width:76px;height:76px;border-radius:8px;flex:none;background:#000}
+.wctl{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:5px;font-size:12px;color:var(--mut)}
+/* modal */
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:50}
+#modal.on{display:flex}
+.sheet{background:var(--bg2);border:1px solid var(--line);border-radius:18px 18px 0 0;width:100%;max-width:720px;max-height:92vh;overflow-y:auto;padding:16px 14px calc(16px + var(--safe-b));position:relative}
+.sheet .x{position:absolute;right:10px;top:10px;padding:4px 10px;background:transparent;border:0;font-size:18px}
+.pm-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding-right:34px}.pm-head b{font-size:20px}.pm-head small{display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.chip{font-size:12px;background:#232937;border-radius:20px;padding:3px 9px}
+.chip.good{background:#173524;color:#7ee2a0}.chip.bad{background:#3a1d1c;color:#ff9b93}.chip.heart{background:#3a1726;color:#ff8fa3}.chip.gold{background:#4a3a12;color:var(--acc2)}
+.skills{margin:6px 0 10px}
+.skr{display:grid;grid-template-columns:110px 1fr 62px auto;align-items:center;gap:8px;padding:5px 4px;border-radius:8px}
+.skr.focus{background:rgba(240,168,48,.08)}
+.skr .bar{height:10px;background:#0f1219;border-radius:6px;position:relative;overflow:hidden}
+.skr .bar u{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.skr .bar s{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff}
+.skr .bar em{position:absolute;top:0;bottom:0;background:rgba(255,255,255,.35);max-width:1%}
+.skr .sn{font-size:13px}.skr .sv{text-align:right;font-weight:700}.skr .sv small{font-weight:400}
+.seg{display:flex;gap:6px;margin:8px 0}.seg button{flex:1;font-size:13px;padding:8px 4px}.seg button.on{background:var(--acc);color:#1b1203;border-color:var(--acc);font-weight:700}
+.talents{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tal{background:#0f1219;border:1px solid var(--line);border-radius:10px;padding:7px;position:relative;font-size:12px}
+.tal b{display:block;font-size:13px}.tal.has{border-color:#5a4a1d}.tal.lock{opacity:.45}.tal button{position:absolute;right:6px;top:6px}
+/* overlay (partido / editor / resultados) */
+#overlay{position:fixed;inset:0;background:var(--bg);z-index:40;display:none}
+#overlay.on{display:block}
+.ov-host{height:100%}.ov-host.scroll{overflow-y:auto;padding:14px 10px calc(20px + var(--safe-b))}
+#toast{position:fixed;left:50%;bottom:calc(76px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:#2a3040;border:1px solid #3a4356;color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:100;max-width:92vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+/* visor */
+.vw{display:flex;flex-direction:column;height:100%;padding-top:var(--safe-t)}
+.vw-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:6px 10px;background:var(--bg2);border-bottom:1px solid var(--line);position:relative}
+.vw-team{display:flex;align-items:center;gap:6px;font-size:16px}.vw-team.r{justify-content:flex-end}.vw-team i{width:12px;height:12px;border-radius:3px}
+.vw-score{display:flex;align-items:baseline;gap:6px;font-size:26px;font-weight:800;position:relative;padding-bottom:10px}
+.vw-score em{font-style:normal;color:var(--mut)}.vw-rnd{position:absolute;bottom:-2px;left:50%;transform:translateX(-50%);font-size:10.5px;white-space:nowrap}
+.vw-clock{position:absolute;left:50%;top:6px;transform:translateX(-50%);font-size:14px;background:rgba(0,0,0,.65);padding:2px 10px;border-radius:8px;z-index:3;pointer-events:none}
+.vw-clock .bomb{color:#ff6b5e}
+.vw-main{flex:1;display:flex;flex-direction:column;min-height:0}
+.vw-stage{position:relative;flex:none;height:min(100vw,64vh);background:#07090d}
+.vw-stage canvas{width:100%;height:100%;display:block}
+.vw-feed{position:absolute;left:8px;top:34px;display:flex;flex-direction:column;gap:3px;pointer-events:none;max-width:75%}
+.vw-feed div{background:rgba(0,0,0,.62);font-size:12px;padding:3px 7px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vw-feed b.T,.vw-teams b.T{color:var(--T)}.vw-feed b.CT{color:var(--CT)}.vw-feed i{color:#ccc;font-style:normal;font-size:11px}
+.vw-banner{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.9);background:rgba(10,12,18,.85);border:1px solid #3a4356;padding:10px 18px;border-radius:14px;text-align:center;opacity:0;transition:.2s;pointer-events:none}
+.vw-banner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}.vw-banner b{display:block;font-size:18px}.vw-banner span{font-size:13px;color:#c2c8d4}
+.vw-banner.T b{color:var(--T)}.vw-banner.CT b{color:var(--CT)}
+.vw-zoom{position:absolute;right:8px;top:30px;display:flex;flex-direction:column;gap:6px}
+.vw-zoom button{width:38px;height:38px;padding:0;background:rgba(20,24,33,.85);font-size:17px}
+.vw-side{background:var(--bg2);border-top:1px solid var(--line);padding:6px 8px calc(6px + var(--safe-b));flex:1;min-height:0;display:flex;flex-direction:column}
+.vw-teams{flex:1;min-height:0;overflow-y:auto}
+.vw-plan{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.pill{font-size:11px;padding:2px 8px;border-radius:10px;background:#232937}.pill.T{color:var(--T)}.pill.CT{color:var(--CT)}
+.vw-teams{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tlh{font-size:12.5px;font-weight:700;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tlh i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
+.tlh.T small{color:var(--T)}.tlh.CT small{color:var(--CT)}
+.pr{display:grid;grid-template-columns:1fr 34px 32px;grid-template-areas:"nk hp kd" "wp wp mn";font-size:11.5px;column-gap:4px;padding:2px 0;border-top:1px solid #1f2430}
+.pr.dead{opacity:.38}.pr .nk{grid-area:nk;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.pr .hpb{grid-area:hp;height:6px;background:#0f1219;border-radius:3px;align-self:center;overflow:hidden}.pr .hpb i{display:block;height:100%;background:var(--good)}
+.pr .hpb i.T{background:var(--T)}.pr .hpb i.CT{background:var(--CT)}
+.pr .wp{grid-area:wp;color:var(--mut);font-size:10.5px}.pr .mn{grid-area:mn;color:#9ad29a;font-size:10.5px;text-align:right}.pr .kd{grid-area:kd;text-align:right}
+.vw-ctrl{display:flex;gap:6px;margin-top:6px;overflow-x:auto}.vw-ctrl button{flex:1;white-space:nowrap;padding:8px 6px;font-size:13px}
+/* horizontal: mapa a la izquierda, panel a la derecha */
+@media (orientation:landscape) and (min-width:560px){
+  .vw-main{flex-direction:row}
+  .vw-stage{flex:1;height:auto}
+  .vw-side{width:min(42vw,360px);flex:none;border-top:0;border-left:1px solid var(--line)}
+  .vw-teams{grid-template-columns:1fr}
+  .vw-plan .pill{font-size:10px}
+  .vw-ctrl{flex-wrap:wrap}
+  .vw-top{padding:3px 10px}.vw-score{font-size:22px}
+}
+/* editor */
+.ed{display:flex;flex-direction:column;height:100%;padding-top:var(--safe-t)}
+.ed-head{display:flex;gap:6px;align-items:center;padding:8px;background:var(--bg2);border-bottom:1px solid var(--line)}
+.ed-head input{flex:1}.ed-head select{width:auto;max-width:40%}
+.ed-main{flex:1;display:flex;flex-direction:column;min-height:0}
+.ed-stage{flex:1;position:relative;min-height:0}.ed-stage canvas{width:100%;height:100%;display:block}
+.ed-hint{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(0,0,0,.7);font-size:12.5px;padding:6px 9px;border-radius:8px;pointer-events:none}
+.ed-side{background:var(--bg2);border-top:1px solid var(--line);padding:6px 8px calc(8px + var(--safe-b));max-height:46vh;overflow-y:auto}
+.ed-players,.ed-modes,.ed-tools,.ed-foot{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px}
+.ed-players button{border-color:var(--c);color:var(--c);padding:6px 10px}.ed-players button.on{background:var(--c);color:#111;font-weight:700}
+.ed-modes button{padding:6px 9px;font-size:13px}.ed-modes button.on{background:var(--acc);color:#1b1203;border-color:var(--acc)}
+.ed-tools button{font-size:12.5px;padding:6px 8px}.ed-foot button{flex:1}
+.ed-list{font-size:12px;color:#c2c8d4;max-height:90px;overflow-y:auto;margin-bottom:6px}
+@media (orientation:landscape) and (min-width:560px){.ed-main{flex-direction:row}.ed-side{width:min(44vw,380px);max-height:none;border-top:0;border-left:1px solid var(--line)}}
+/* resultados */
+.res{max-width:760px;margin:0 auto}
+.final{display:flex;justify-content:center;align-items:center;gap:14px;font-size:22px;margin:10px 0}
+.final b{font-size:42px}.final.win b{color:var(--good)}.final.loss b{color:var(--bad)}
+.tbl.sb td:not(:first-child),.tbl.sb th:not(:first-child){text-align:right}
+.tbl.sb{margin:10px 0;background:var(--card);border-radius:12px;overflow:hidden}
+.rounds{display:flex;flex-wrap:wrap;gap:3px;margin:12px 0}.rounds i{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font-style:normal;font-size:12px}
+.rounds i.w{background:#173524}.rounds i.l{background:#3a1d1c}
+/* intro */
+#app.intro{display:grid;place-items:center;padding:20px}
+.intro-card{max-width:420px;width:100%}
+.logo{font-size:34px;font-weight:900;letter-spacing:.02em}.logo b{color:var(--acc)}
+.colors{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.colors button{width:36px;height:36px;padding:0;border-radius:10px}.colors button.on{outline:3px solid #fff}
+@media (min-width:900px){#view{padding:16px}}
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="overlay"></div>
+<div id="modal"></div>
+<div id="toast"></div>
+<script>
+/* Utilidades comunes. Todo cuelga de CM (namespace global) para funcionar
+   igual en navegador, en Node (tests) y empaquetado en un solo HTML. */
+(function (G) {
+  var CM = G.CM = G.CM || {};
+  CM.rnd = Math.random;
+  CM.ri = function (a, b) { return a + Math.floor(CM.rnd() * (b - a + 1)); };
+  CM.rf = function (a, b) { return a + CM.rnd() * (b - a); };
+  CM.pick = function (arr) { return arr[Math.floor(CM.rnd() * arr.length)]; };
+  CM.clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
+  CM.lerp = function (a, b, t) { return a + (b - a) * t; };
+  CM.shuffle = function (a) {
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(CM.rnd() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  };
+  CM.gauss = function () {
+    var u = 0, v = 0; while (!u) u = CM.rnd(); while (!v) v = CM.rnd();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  };
+  CM.wpick = function (items, wf) { // elección ponderada
+    var tot = 0, i; for (i = 0; i < items.length; i++) tot += wf(items[i]);
+    var r = CM.rnd() * tot;
+    for (i = 0; i < items.length; i++) { r -= wf(items[i]); if (r <= 0) return items[i]; }
+    return items[items.length - 1];
+  };
+  CM.fmt = function (n) {
+    n = Math.round(n); var s = Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return (n < 0 ? '-' : '') + s;
+  };
+  CM.money = function (n) { return CM.fmt(n) + ' €'; };
+  var idc = 0;
+  CM.uid = function (p) { idc++; return (p || 'i') + Date.now().toString(36).slice(-5) + idc.toString(36) + Math.floor(CM.rnd() * 1296).toString(36); };
+  CM.esc = function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+  CM.angDiff = function (a, b) { var d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Datos estáticos del juego: skills, armas, rasgos, talentos, divisiones, staff... */
+(function (G) {
+  var CM = G.CM;
+
+  // ---------- Skills del jugador (8, escala 0-100, hasta 110 con bonus) ----------
+  CM.SKILLS = [
+    { k: 'aim', n: 'Puntería', s: 'PUN', d: 'Probabilidad de acertar y techo de headshot.' },
+    { k: 'hand', n: 'Control', s: 'CTL', d: 'Control del retroceso en ráfagas y a distancia.' },
+    { k: 'quick', n: 'Rapidez', s: 'RAP', d: 'Velocidad de giro y primer disparo.' },
+    { k: 'det', n: 'Determinación', s: 'DET', d: 'Rinde igual con poca vida y en clutch.' },
+    { k: 'awa', n: 'Percepción', s: 'PER', d: 'Detecta flancos y enemigos fuera de visión.' },
+    { k: 'mov', n: 'Movimiento', s: 'MOV', d: 'Hace fallar al rival y le quita headshots.' },
+    { k: 'gs', n: 'Lectura', s: 'LEC', d: 'Elige el objetivo correcto, más HS con armas lentas.' },
+    { k: 'tp', n: 'Equipo', s: 'EQP', d: 'Juega bien agrupado y en fuego cruzado.' }
+  ];
+  CM.SKILL_KEYS = CM.SKILLS.map(function (s) { return s.k; });
+
+  // ---------- Países ----------
+  CM.COUNTRIES = [
+    ['ES', '🇪🇸', 30], ['AR', '🇦🇷', 6], ['MX', '🇲🇽', 6], ['CL', '🇨🇱', 3], ['CO', '🇨🇴', 3], ['BR', '🇧🇷', 7],
+    ['PT', '🇵🇹', 4], ['FR', '🇫🇷', 7], ['DE', '🇩🇪', 6], ['SE', '🇸🇪', 6], ['DK', '🇩🇰', 6], ['FI', '🇫🇮', 4],
+    ['NO', '🇳🇴', 2], ['PL', '🇵🇱', 6], ['UA', '🇺🇦', 5], ['GB', '🇬🇧', 4], ['IT', '🇮🇹', 3], ['US', '🇺🇸', 4],
+    ['CZ', '🇨🇿', 3], ['NL', '🇳🇱', 3], ['TR', '🇹🇷', 3], ['EE', '🇪🇪', 2]
+  ];
+  CM.flag = function (c) { for (var i = 0; i < CM.COUNTRIES.length; i++) if (CM.COUNTRIES[i][0] === c) return CM.COUNTRIES[i][1]; return '🏳️'; };
+
+  // ---------- Generador de nicks ----------
+  var SA = ['kra', 'zor', 'vex', 'nu', 'bla', 'tri', 'mo', 'ka', 'ze', 'ru', 'fi', 'lo', 'sha', 'dro', 'pi', 'gri', 'ta', 'ne', 'vo', 'qu', 'ri', 'sa', 'xe', 'ju', 'bo', 'ly', 'ste', 'fu', 'ra', 'do', 'mi', 'ko', 'ar', 'el', 'ix'];
+  var SB = ['ken', 'x', 'ma', 'zy', 'lo', 'do', 'rk', 'ss', 'nn', 'po', 'ix', 'on', 'ar', 'ek', 'um', 'yo', 'al', 'is', 'ez', 'ox', 'ra', 'ty', 'ck', 'nd', 'ri', 'ko'];
+  var ST = ['brisa', 'Kaos', 'mantis', 'r4yo', 'Zurdo', 'pixL', 'neblina', 'tr1ple', 'Gato', 'snak3', 'orc4', 'koru', 'Tuerca', 'lince', 'chispa', 'yeti', 'm4rea', 'sombra', 'Pulpo', 'v0lt', 'Grillo', 'eskar', 'Toro', 'nuk3', 'Rayo', 'faro', 'Dardo', 'bruma', 'k1wi', 'Halc0n', 'tifon', 'jabali', 'Ocelot', 'zeph', 'Quark', 'sputn1k', 'Mamba', 'glitch', 'Turbo', 'ciclon', 'fen1x', 'Bisonte', 'Cuervo', 'vortex', 'Polvora', 'tango', 'Rubik', 'Morsa', 'alce', 'pr1sma', 'Nebula', 'h4wk', 'Pinzas', 'Kuro', 'tesla', 'Barraca', 'Cometa', 'zarza', 'Bengala', 'lobo'];
+  CM.genNick = function (used) {
+    for (var t = 0; t < 60; t++) {
+      var n = CM.rnd() < 0.4 ? CM.pick(ST) : CM.pick(SA) + CM.pick(SB);
+      if (CM.rnd() < 0.2) n = n.replace('e', '3'); else if (CM.rnd() < 0.15) n = n.replace('a', '4');
+      if (CM.rnd() < 0.3) n = n.charAt(0).toUpperCase() + n.slice(1);
+      if (CM.rnd() < 0.12) n += CM.ri(1, 99);
+      var key = n.toLowerCase();
+      if (!used || !used[key]) { if (used) used[key] = 1; return n; }
+    }
+    return 'player' + CM.ri(100, 9999);
+  };
+
+  CM.TEAM_NAMES = ['Ascua', 'Polaris', 'Tormenta', 'Brecha', 'Neón Sur', 'Halcones', 'Atlas Five', 'Ronin Club', 'Cobalto', 'Vanguardia', 'Eclipse', 'Orbital', 'Frontera', 'Quimera', 'Sable', 'Titanio', 'Aurora', 'Delta Cero', 'Kraken', 'Fénix Rojo', 'Lobos Grises', 'Nexo', 'Vórtice', 'Magma', 'Glaciar', 'Zafiro', 'Centauro', 'Cerbero', 'Odisea', 'Pulsar', 'Relámpago', 'Saeta', 'Tifón', 'Umbral', 'Vértigo', 'Ámbar', 'Basalto', 'Corsarios', 'Dínamo', 'Espectro', 'Fuego Fatuo', 'Gárgola', 'Hidra', 'Ícaro', 'Jaguar', 'Krypto', 'Legión', 'Mistral', 'Nómadas', 'Obsidiana', 'Pretorianos', 'Quásar', 'Rúnicos', 'Silex', 'Trueno', 'Unión 5', 'Valquiria', 'Xenon', 'Yunque', 'Zenit'];
+  CM.TEAM_COLORS = ['#e74c3c', '#3498db', '#2ecc71', '#f1c40f', '#9b59b6', '#1abc9c', '#e67e22', '#ecf0f1', '#ff6b9d', '#00d2d3', '#c8d6e5', '#ff9f43', '#5f27cd', '#10ac84', '#ee5253', '#48dbfb'];
+
+  // ---------- Armas (stats basados en CS:GO) ----------
+  // d: daño piernas/pecho/cabeza; rng: modificador de alcance; rps: disparos/s (modelo de "taps");
+  // pen: penetración de blindaje; spd: velocidad (celdas/s); rew: recompensa por baja
+  CM.WEAPONS = {
+    glock: { n: 'Glock-18', c: 'pistol', d: [22, 37, 119], rng: 0.72, rps: 2, pen: 0.475, price: 200, spd: 3.5, rew: 300, side: 'T' },
+    p2000: { n: 'P2000', c: 'pistol', d: [26, 43, 139], rng: 0.75, rps: 2, pen: 0.505, price: 200, spd: 3.5, rew: 300, side: 'CT' },
+    deagle: { n: 'Desert Eagle', c: 'pistol', d: [39, 65, 206], rng: 0.8, rps: 1.67, pen: 0.932, price: 700, spd: 3.4, rew: 300 },
+    mac10: { n: 'MAC-10', c: 'smg', d: [21.75, 35, 116], rng: 0.6, rps: 10, pen: 0.575, price: 1050, spd: 3.45, rew: 600, side: 'T' },
+    mp9: { n: 'MP9', c: 'smg', d: [19, 32, 103], rng: 0.62, rps: 10, pen: 0.6, price: 1250, spd: 3.45, rew: 600, side: 'CT' },
+    galil: { n: 'Galil AR', c: 'rifle', d: [22, 37, 119], rng: 0.82, rps: 3.33, pen: 0.775, price: 1800, spd: 3.2, rew: 300, side: 'T' },
+    famas: { n: 'FAMAS', c: 'rifle', d: [22, 37, 119], rng: 0.82, rps: 3.33, pen: 0.70, price: 1950, spd: 3.2, rew: 300, side: 'CT' },
+    ak47: { n: 'AK-47', c: 'rifle', d: [26, 44, 143], rng: 0.88, rps: 3.33, pen: 0.775, price: 2700, spd: 3.1, rew: 300, side: 'T' },
+    m4a1: { n: 'M4A1-S', c: 'rifle', d: [24, 41, 131], rng: 0.86, rps: 4.55, pen: 0.70, price: 2900, spd: 3.15, rew: 300, side: 'CT' },
+    ssg08: { n: 'SSG 08', c: 'sniper', d: [65, 109, 351], rng: 1, rps: 0.63, pen: 0.85, price: 1700, spd: 3.45, rew: 300 },
+    awp: { n: 'AWP', c: 'sniper', d: [86, 143, 459], rng: 1, rps: 0.5, pen: 0.975, price: 4500, spd: 2.9, rew: 100 }
+  };
+  CM.FAV_WEAPONS = ['ak47', 'm4a1', 'awp', 'deagle', 'galil', 'famas', 'mp9', 'mac10', 'ssg08'];
+  CM.NADES = { smoke: { n: 'Humo', price: 300 }, flash: { n: 'Flash', price: 200 }, he: { n: 'HE', price: 300 } };
+
+  // ---------- Rasgos especiales (inspirados en el clásico) ----------
+  CM.SPECIALS = {
+    loyal: { n: 'Leal', d: 'Gana corazones un 25% antes.', good: 1 },
+    longlived: { n: 'Longevo', d: 'Decae desde los 30 y se retira a los 42.', good: 1 },
+    leader: { n: 'Líder nato', d: 'Gana liderazgo un 25% más rápido.', good: 1 },
+    fastlearner: { n: 'Aprende rápido', d: '+25% de experiencia.', good: 1 },
+    cheap: { n: 'Barato', d: 'Salario -20%.', good: 1 },
+    entertaining: { n: 'Showman', d: '+20% de audiencia en streams.', good: 1 },
+    prodigy: { n: 'Prodigio', d: '+25% de progreso al entrenar.', good: 1 },
+    pusher: { n: 'Motivador', d: 'Racha de rondas perdidas: +0,5% skills al equipo (máx 5).', good: 1 },
+    slowlearner: { n: 'Aprende lento', d: '-25% de experiencia.', good: 0 },
+    greedy: { n: 'Codicioso', d: 'Salario +20%.', good: 0 },
+    toxic: { n: 'Tóxico', d: 'Racha de rondas perdidas: -0,5% skills a él y a un compañero (máx 5).', good: 0 },
+    shortlived: { n: 'Efímero', d: 'Decae desde los 26 y se retira a los 38.', good: 0 },
+    antisocial: { n: 'Antisocial', d: 'Necesita un 25% más de partidos para los corazones.', good: 0 },
+    choker: { n: 'Se arruga', d: '-2% de rendimiento en 1vsX.', good: 0 },
+    fragger: { n: 'Fragger', d: '+2% MOV/RAP/DET, -2% EQP/LEC/PER.', good: 2 },
+    tryhard: { n: 'Tryhard', d: '+2% PUN/RAP/DET con su arma favorita; decae un 25% más rápido.', good: 2 }
+  };
+
+  // ---------- Corazones (afinidad con el club, por partidos oficiales jugados) ----------
+  CM.HEARTS = [
+    { pp: 50, n: 'Corazón pequeño', b: 0.005 }, { pp: 100, n: 'Corazón mediano', b: 0.01 },
+    { pp: 200, n: 'Corazón grande', b: 0.03 }, { pp: 400, n: 'Corazón de oro', b: 0.05 },
+    { pp: 600, n: 'Corazón de platino', b: 0.06 }, { pp: 800, n: 'Corazón de diamante', b: 0.08 }
+  ];
+  CM.heartOf = function (pp) { var h = null; CM.HEARTS.forEach(function (x) { if (pp >= x.pp) h = x; }); return h; };
+
+  // ---------- Talentos (se compran con puntos de talento al subir de nivel) ----------
+  // eff: tipo de efecto en el motor. v: valor por nivel. req: nivel mínimo del jugador.
+  CM.TALENTS = {
+    pistols: { n: 'Pistolero', cat: 'Armas', req: 2, max: 5, eff: 'hs', w: 'pistol', v: 0.01, d: '+1% HS por nivel con pistolas.' },
+    smgs: { n: 'Subfusiles', cat: 'Armas', req: 2, max: 4, eff: 'miss', w: 'smg', v: 0.01, d: '-1% fallo por nivel con subfusiles.' },
+    rifles: { n: 'Fusilero', cat: 'Armas', req: 10, max: 5, eff: 'hs', w: 'rifle', v: 0.01, d: '+1% HS por nivel con fusiles.' },
+    sniper: { n: 'Francotirador', cat: 'Armas', req: 10, max: 4, eff: 'miss', w: 'sniper', v: 0.015, d: '-1,5% fallo por nivel con francos.' },
+    hawk: { n: 'Ojo de halcón', cat: 'Armas', req: 20, max: 2, eff: 'range', v: 0.15, d: '-15% penalización por distancia por nivel.' },
+    runner: { n: 'Corredor', cat: 'Agresión', req: 2, max: 2, eff: 'evade', v: 0.012, d: 'Moviéndose, el rival falla +1,2% por nivel.' },
+    opening: { n: 'Duelo inicial', cat: 'Agresión', req: 25, max: 2, eff: 'opening', v: 0.035, d: 'Si abre la ronda: -3,5% fallo por nivel.' },
+    calm: { n: 'Calma', cat: 'Temple', req: 2, max: 5, eff: 'still', v: 0.006, d: 'Quieto: -0,6% fallo por nivel.' },
+    resilient: { n: 'Resiliente', cat: 'Temple', req: 2, max: 5, eff: 'lowhp', v: 0.035, d: '-3,5% penalización con poca vida por nivel.' },
+    lone: { n: 'Llanero solitario', cat: 'Temple', req: 15, max: 4, eff: 'solo', v: 0.002, d: 'Último vivo: +0,2% skills por nivel.' },
+    clutch: { n: 'Clutch', cat: 'Temple', req: 25, max: 2, eff: 'clutch', v: 0.025, d: 'Solo o con bomba plantada: +2,5% HS por nivel.' },
+    focus: { n: 'Fuego concentrado', cat: 'Sinergia', req: 2, max: 5, eff: 'focus', v: 0.006, d: 'Mismo objetivo que un compañero: -0,6% fallo.' },
+    trade: { n: 'Intercambio', cat: 'Sinergia', req: 20, max: 1, eff: 'trade', v: 0.04, d: '3 s tras perder a un compañero: +4% HS a su asesino.' }
+  };
+
+  // ---------- Divisiones (pirámide de 7) ----------
+  CM.DIVS = {
+    7: { n: 'Hierro', lvl: 34, sponsor: 1, win: 900, prize: 6000 },
+    6: { n: 'Bronce', lvl: 42, sponsor: 1.2, win: 1400, prize: 10000 },
+    5: { n: 'Plata', lvl: 50, sponsor: 1.45, win: 2000, prize: 16000 },
+    4: { n: 'Oro', lvl: 58, sponsor: 1.75, win: 2800, prize: 25000 },
+    3: { n: 'Esmeralda', lvl: 66, sponsor: 2.1, win: 3800, prize: 40000 },
+    2: { n: 'Diamante', lvl: 74, sponsor: 2.6, win: 5200, prize: 65000 },
+    1: { n: 'Master', lvl: 82, sponsor: 3.2, win: 7500, prize: 110000 }
+  };
+
+  // ---------- Valoración de medios ----------
+  CM.MEDIA = [
+    { mp: 0, n: 'Fuera del radar', fee: 700 }, { mp: 15, n: 'Emergente', fee: 1100 }, { mp: 40, n: 'Reconocido', fee: 1600 },
+    { mp: 90, n: 'En el foco', fee: 2300 }, { mp: 180, n: 'Cabeza de cartel', fee: 3200 }, { mp: 350, n: 'Prime-Time', fee: 4500 },
+    { mp: 650, n: 'Escenario mundial', fee: 6500 }
+  ];
+
+  // ---------- Staff y salas ----------
+  CM.STAFF = {
+    coach: { n: 'Entrenador', d: 'Más progreso diario de entrenamiento.', wage: [0, 400, 800, 1300, 2000, 3000] },
+    analyst: { n: 'Analista', d: 'Sesiones de análisis (+progreso) y revisión diaria tras los partidos.', wage: [0, 450, 900, 1500, 2300, 3400] },
+    pr: { n: 'Relaciones públicas', d: 'Necesario para patrocinadores. Más ofertas y mejores.', wage: [0, 350, 700, 1100, 1700, 2500] },
+    scout: { n: 'Ojeador', d: 'Más y mejores prospectos para la academia; entrevistas más rápidas.', wage: [0, 300, 600, 1000, 1500, 2200] }
+  };
+  CM.ROOMS = {
+    hardware: { n: 'Hardware de entrenamiento', d: 'Aumenta el progreso de todos.', cost: [0, 0, 15000, 40000], upkeep: [0, 0, 400, 900], max: 3 },
+    chairs: { n: 'Sillas de entrenamiento', d: 'Más jugadores entrenando a la vez (5/6/7).', cost: [0, 0, 8000, 20000], upkeep: [0, 0, 200, 450], max: 3 },
+    screen: { n: 'Pantalla de análisis', d: 'Potencia las sesiones de análisis.', cost: [0, 0, 20000, 50000], upkeep: [0, 0, 500, 1100], max: 3 },
+    academy: { n: 'Academia (plazas)', d: 'Plazas para canteranos (4/6/8).', cost: [0, 0, 10000, 25000], upkeep: [0, 0, 300, 700], max: 3 },
+    interview: { n: 'Sala de entrevistas', d: 'Entrevistar 1 o 2 prospectos a la vez.', cost: [0, 0, 3000], upkeep: [0, 0, 750], max: 2 }
+  };
+
+  // ---------- Eventos aleatorios ----------
+  CM.EVENTS = [
+    { id: 'podcast', t: 'Podcast', cond: 'stream', p: 0.03, money: 0, mp: 2, txt: '{n} ha ido a un podcast. +2 puntos de medios.' },
+    { id: 'donation', t: 'Donación', cond: 'stream', p: 0.02, money: 300, mp: 1, txt: 'Un espectador ha donado 300 € durante el stream de {n}.' },
+    { id: 'meet', t: 'Meet & greet', cond: 'any', p: 0.006, money: 0, mp: 2, txt: '{n} hizo un meet & greet con fans. +2 puntos de medios.' },
+    { id: 'interview', t: 'Entrevista', cond: 'mvp', p: 0.15, money: 500, mp: 1, txt: 'Entrevistan a {n} tras ser MVP. +500 €.' },
+    { id: 'greatwin', t: 'Gran victoria', cond: 'win', p: 0.2, money: 0, mp: 1, txt: 'La prensa destaca la victoria del equipo. +1 punto de medios.' },
+    { id: 'toxic', t: 'Multa por toxicidad', cond: 'loss', p: 0.05, money: -800, mp: 0, txt: '{n} ha sido multado por comportamiento tóxico tras perder. -800 €.' },
+    { id: 'fight', t: 'Pelea en el equipo', cond: 'loss', p: 0.03, money: -500, mp: 0, txt: '{n} discutió con un compañero. Multa de 500 €.' }
+  ];
+
+  // ---------- Misiones de patrocinador ----------
+  CM.MISSIONS = [
+    { k: 'winMatches', n: 'Gana {x} partidos oficiales', min: 1, max: 3, r: 1 },
+    { k: 'winRounds', n: 'Gana {x} rondas oficiales', min: 15, max: 40, r: 0.9 },
+    { k: 'gainSP', n: 'Sube {x} puntos de skill entrenando', min: 3, max: 10, r: 0.8 },
+    { k: 'scrims', n: 'Juega {x} scrims', min: 1, max: 4, r: 0.7 },
+    { k: 'interviews', n: 'Termina {x} entrevistas de academia', min: 1, max: 2, r: 0.7 },
+    { k: 'streams', n: 'Haz {x} días de stream', min: 2, max: 6, r: 0.6 },
+    { k: 'kills', n: 'Consigue {x} bajas en partidos oficiales', min: 25, max: 70, r: 0.9 }
+  ];
+  CM.SPONSOR_NAMES = ['NitroByte', 'Clutch Energy', 'PixelForge', 'HyperDesk', 'Kaiju Gear', 'Zentro Bank', 'Orbit Telecom', 'FrostCola', 'Vektor PCs', 'Lumen Chairs', 'Aurum Café', 'Rayo Fibra', 'Cumbre Seguros', 'Kinetic Mice', 'Delta Snacks', 'Atlas Motors', 'NovaRAM', 'Quanta Headsets'];
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Mapas en rejilla 64x64. Cada mapa se define con rectángulos transitables
+   (carve), obstáculos (blocks), zonas (sites/spawns), puntos con nombre (pts)
+   y rutas/posiciones que usan las tácticas predefinidas. 1 celda ≈ 70 unidades CS. */
+(function (G) {
+  var CM = G.CM;
+  CM.MAPS = {};
+
+  CM.MAPS.dust2 = {
+    id: 'dust2', name: 'Dust II', w: 64, h: 64,
+    theme: { bg: '#141008', floor: '#c9a96b', floor2: '#b8955a', wall: '#3a2c18', edge: '#7a5f37', siteA: 'rgba(255,90,60,.18)', siteB: 'rgba(255,90,60,.18)' },
+    carve: [
+      [22, 52, 18, 8],  // T spawn
+      [40, 50, 9, 4],   // Outside long
+      [45, 41, 4, 9],   // Long doors (desplazadas, como en el original)
+      [47, 16, 8, 25],  // Long A
+      [55, 26, 5, 9],   // Pit
+      [38, 4, 22, 12],  // Site A
+      [28, 4, 10, 9],   // CT spawn
+      [38, 16, 4, 11],  // Short / escaleras
+      [34, 24, 8, 3],   // Catwalk
+      [28, 22, 6, 22],  // Mid
+      [22, 44, 12, 3],  // Top mid / salida T a mid (quiebro: sin visión al spawn)
+      [22, 47, 4, 5],   // Rampa desde spawn T
+      [29, 17, 3, 5],   // Mid doors
+      [24, 13, 10, 4],  // CT mid
+      [16, 13, 8, 3],   // B doors
+      [4, 4, 14, 14],   // Site B
+      [12, 50, 10, 4],  // Entrada túneles superiores
+      [10, 30, 4, 24],  // Túneles superiores
+      [14, 36, 14, 3],  // Túneles inferiores
+      [5, 27, 9, 3],    // Codo de túneles
+      [5, 18, 4, 9]     // Salida túneles B (desalineada: sin visión directa)
+    ],
+    blocks: [
+      [56, 5, 3, 2], [49, 9, 2, 2], [42, 12, 2, 2],   // A: goose, caja, coche
+      [9, 12, 2, 2], [5, 5, 2, 2], [12, 8, 2, 2],     // B: coche, back plat, caja
+      [30, 30, 2, 2],                                // xbox
+      [47, 44, 2, 2]                                 // blue (long doors)
+    ],
+    sites: { A: [38, 4, 22, 12], B: [4, 4, 14, 14] },
+    spawnT: [24, 54, 14, 4], spawnCT: [29, 5, 8, 6],
+    pts: {
+      A: [46, 10], B: [10, 10],
+      outsideLong: [42, 51], longDoors: [46, 46], longMid: [50, 30], longCorner: [51, 18],
+      midLow: [27, 45], midXbox: [30, 35], topMid: [30, 24], midDoors: [30, 19], ctMid: [27, 14],
+      catBottom: [36, 25], catTop: [39, 18],
+      upperTun: [16, 51], tunHold: [11, 41], tunTop: [11, 32], lowerTun: [20, 37], bTunExit: [6, 21], bDoors: [19, 14],
+      midHold: [25, 45],
+      aLong: [52, 14], aShort: [41, 13], aGoose: [57, 8], bPlat: [10, 16], bWindow: [14, 6], bBack: [5, 9], ctMidHold: [30, 15],
+      pushA: [50, 32], pushB: [11, 34], pushMid: [30, 25]
+    },
+    routes: {
+      A: [['outsideLong', 'longDoors', 'longMid', 'longCorner', 'A'], ['midLow', 'midXbox', 'catBottom', 'catTop', 'A']],
+      B: [['upperTun', 'tunHold', 'tunTop', 'bTunExit', 'B'], ['midLow', 'lowerTun', 'tunTop', 'bTunExit', 'B']]
+    },
+    tDefault: ['outsideLong', 'midHold', 'tunHold'],
+    postplant: { A: ['longCorner', 'catTop', 'aGoose', 'A'], B: ['bBack', 'bTunExit', 'bWindow', 'B'] },
+    ct: {
+      A: [['aLong', 'longMid'], ['aShort', 'catTop'], ['aGoose', 'longCorner']],
+      B: [['bPlat', 'bTunExit'], ['bWindow', 'bTunExit'], ['bBack', 'bDoors']],
+      mid: [['ctMidHold', 'topMid']],
+      push: { A: ['pushA', 'longDoors'], B: ['pushB', 'upperTun'], mid: ['pushMid', 'midLow'] }
+    },
+    smokes: { A: [[38, 8], [44, 15]], B: [[17, 14], [14, 6]] },
+    labels: [
+      ['T Spawn', 31, 57], ['CT Spawn', 32, 7], ['A', 48, 8, 1], ['B', 9, 9, 1], ['Long A', 51, 28], ['Long doors', 43, 47],
+      ['Pit', 57, 30], ['Catwalk', 37, 23], ['Mid', 31, 42], ['Xbox', 31, 29], ['Mid doors', 31, 18], ['CT Mid', 26, 15],
+      ['Puertas B', 19, 12], ['Túneles', 12, 44], ['Túneles inf.', 21, 35], ['Outside long', 45, 52]
+    ]
+  };
+
+  CM.MAP_POOL = ['dust2']; // de momento un solo mapa hasta pulirlo
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Motor de partido 2D.
+   - Rejilla con pathfinding (Dijkstra cacheado por destino) y línea de visión (Bresenham + humos).
+   - Agentes con orientación y campo de visión de 90º; giro, fijación, reacción y fuego por cadencia.
+   - Skills: PUN (fallo/HS), CTL (retroceso/distancia), RAP (giro/primer disparo), DET (vida baja/fijación),
+     PER (flancos), MOV (evasión), LEC (elección de objetivo, HS con armas lentas), EQP (fuego cruzado).
+   - Economía, compras, bomba, humos/flash/HE, rotaciones CT y decisiones del "default" T.
+   Se puede ejecutar sin pantalla (simulación rápida) o grabando fotogramas para el visor. */
+(function (G) {
+  var CM = G.CM;
+  var DT = 0.1, RT = 115, BT = 40, PLANT = 3.2, DEF = 10, DEFK = 5, CELLU = 70, FOV = Math.PI / 4, VIS = 60;
+  var ENG = CM.ENG = { DT: DT, RT: RT, BT: BT, MR: 15, MAXMONEY: 16000 };
+
+  // ------------------------------------------------------------------ mapa
+  CM.compileMap = function (def) {
+    if (def._c) return def._c;
+    var w = def.w, h = def.h, g = new Uint8Array(w * h);
+    function fill(r, v) { for (var y = r[1]; y < r[1] + r[3]; y++) for (var x = r[0]; x < r[0] + r[2]; x++) g[y * w + x] = v; }
+    def.carve.forEach(function (r) { fill(r, 1); });
+    (def.blocks || []).forEach(function (r) { fill(r, 0); });
+    var m = { def: def, w: w, h: h, g: g, fields: {} };
+    Object.defineProperty(def, '_c', { value: m, enumerable: false, writable: true });
+    return m;
+  };
+  function fl(m, x, y) { return x >= 0 && y >= 0 && x < m.w && y < m.h && m.g[y * m.w + x] === 1; }
+  CM.isFloor = fl;
+  var NB = [[1, 0, 10], [-1, 0, 10], [0, 1, 10], [0, -1, 10], [1, 1, 14], [1, -1, 14], [-1, 1, 14], [-1, -1, 14]];
+
+  CM.field = function (m, tx, ty) {
+    var key = tx * 1000 + ty, f = m.fields[key];
+    if (f) return f;
+    var n = m.w * m.h, dist = new Int32Array(n), i;
+    for (i = 0; i < n; i++) dist[i] = 1e9;
+    var heap = [];
+    function push(d, i) { heap.push([d, i]); var k = heap.length - 1; while (k > 0) { var p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; var t = heap[p]; heap[p] = heap[k]; heap[k] = t; k = p; } }
+    function pop() {
+      var top = heap[0], last = heap.pop();
+      if (heap.length) {
+        heap[0] = last; var k = 0;
+        for (;;) { var l = 2 * k + 1, r = l + 1, s = k; if (l < heap.length && heap[l][0] < heap[s][0]) s = l; if (r < heap.length && heap[r][0] < heap[s][0]) s = r; if (s === k) break; var t = heap[s]; heap[s] = heap[k]; heap[k] = t; k = s; }
+      }
+      return top;
+    }
+    if (!fl(m, tx, ty)) { m.fields[key] = dist; return dist; }
+    var s = ty * m.w + tx; dist[s] = 0; push(0, s);
+    while (heap.length) {
+      var it = pop(), d = it[0], idx = it[1];
+      if (d > dist[idx]) continue;
+      var x = idx % m.w, y = (idx / m.w) | 0;
+      for (var k = 0; k < 8; k++) {
+        var nx = x + NB[k][0], ny = y + NB[k][1];
+        if (!fl(m, nx, ny)) continue;
+        if (k >= 4 && (!fl(m, nx, y) || !fl(m, x, ny))) continue;
+        var nd = d + NB[k][2], j = ny * m.w + nx;
+        if (nd < dist[j]) { dist[j] = nd; push(nd, j); }
+      }
+    }
+    m.fields[key] = dist; return dist;
+  };
+  CM.pathDist = function (m, ax, ay, bx, by) { return CM.field(m, bx | 0, by | 0)[(ay | 0) * m.w + (ax | 0)]; };
+
+  function segHitsSmoke(x0, y0, x1, y1, s) {
+    var dx = x1 - x0, dy = y1 - y0, L = dx * dx + dy * dy, t = L ? ((s.x - x0) * dx + (s.y - y0) * dy) / L : 0;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    var px = x0 + t * dx - s.x, py = y0 + t * dy - s.y;
+    return px * px + py * py < s.r * s.r;
+  }
+  function los(m, ax, ay, bx, by, smokes) {
+    // simétrica: siempre se traza en el mismo sentido
+    if ((ax | 0) > (bx | 0) || ((ax | 0) === (bx | 0) && (ay | 0) > (by | 0))) { var tx = ax, ty = ay; ax = bx; ay = by; bx = tx; by = ty; }
+    var x0 = ax | 0, y0 = ay | 0, x1 = bx | 0, y1 = by | 0;
+    var dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx + dy;
+    for (;;) {
+      if (!fl(m, x0, y0)) return false;
+      if (x0 === x1 && y0 === y1) break;
+      var e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+    if (smokes) for (var i = 0; i < smokes.length; i++) if (segHitsSmoke(ax, ay, bx, by, smokes[i])) return false;
+    return true;
+  }
+  CM.los = los;
+
+  function moveAlong(m, a, tx, ty, dist) {
+    var f = CM.field(m, tx, ty), w = m.w, guard = 0;
+    while (dist > 1e-4 && guard++ < 8) {
+      var cx = a.x | 0, cy = a.y | 0, cur = f[cy * w + cx], gx, gy;
+      if (cur === 0) { gx = tx + 0.5; gy = ty + 0.5; }
+      else {
+        var best = cur, bx = -1, by = -1;
+        for (var k = 0; k < 8; k++) {
+          var nx = cx + NB[k][0], ny = cy + NB[k][1];
+          if (!fl(m, nx, ny)) continue;
+          if (k >= 4 && (!fl(m, nx, cy) || !fl(m, cx, ny))) continue;
+          var v = f[ny * w + nx]; if (v < best) { best = v; bx = nx; by = ny; }
+        }
+        if (bx < 0) return true;
+        gx = bx + 0.5; gy = by + 0.5;
+      }
+      var dx = gx - a.x, dy = gy - a.y, d = Math.sqrt(dx * dx + dy * dy);
+      if (d < 1e-6) { if (cur === 0) return true; a.x = gx + 1e-3; continue; }
+      a.face = Math.atan2(dy, dx);
+      if (d <= dist) { a.x = gx; a.y = gy; dist -= d; if (cur === 0) return true; }
+      else { a.x += dx / d * dist; a.y += dy / d * dist; dist = 0; }
+    }
+    return false;
+  }
+
+  function inRect(r, x, y) { return x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3]; }
+  function floorCellsIn(m, r) {
+    var out = []; for (var y = r[1]; y < r[1] + r[3]; y++) for (var x = r[0]; x < r[0] + r[2]; x++) if (fl(m, x, y)) out.push([x, y]); return out;
+  }
+  function jitter(m, p, rad) {
+    for (var i = 0; i < 12; i++) {
+      var x = p[0] + CM.ri(-rad, rad), y = p[1] + CM.ri(-rad, rad);
+      if (fl(m, x, y) && CM.pathDist(m, x, y, p[0], p[1]) < rad * 14 + 10) return [x, y];
+    }
+    return [p[0], p[1]];
+  }
+  CM.siteOfPoint = function (def, x, y) {
+    for (var s in def.sites) if (inRect(def.sites[s], x, y)) return s; return null;
+  };
+
+  // ------------------------------------------------------------------ tácticas predefinidas
+  // Plan: {id,name,side,buy,dyn,site,w,players:[{wps:[{p:[x,y],k:'move'|'wait'|'sync'|'hold',t,until,look,nade}]}x5]}
+  CM.presetPlans = function (def) {
+    var P = def.pts, T = [], C = [];
+    function wp(name, k, extra) { var o = { p: P[name].slice(), k: k || 'move' }; if (extra) for (var e in extra) o[e] = extra[e]; return o; }
+    function routeWps(route, syncIdx, waitUntil) {
+      return route.map(function (n, i) {
+        var last = i === route.length - 1;
+        if (last) return wp(n, 'hold', { site: 1 });
+        if (i === syncIdx) return wp(n, 'sync');
+        if (waitUntil && i === syncIdx - 1) return wp(n, 'wait', { until: waitUntil });
+        return wp(n);
+      });
+    }
+    ['A', 'B'].forEach(function (s) {
+      var R = def.routes[s];
+      function rt(i) { return R[i % R.length]; }
+      // Ejecución: 3 por la ruta principal, 2 por la secundaria, se sincronizan antes de entrar
+      var ex = { id: 'exec' + s, name: 'Ejecución ' + s, side: 'T', buy: 'full', site: s, w: 1, players: [] };
+      for (var i = 0; i < 5; i++) {
+        var r = rt(i < 3 ? 0 : 1), w = routeWps(r, r.length - 2);
+        var syn = w[r.length - 2];
+        if (i === 0) syn.nade = { k: 'smoke', p: def.smokes[s][0].slice() };
+        if (i === 3) syn.nade = { k: 'smoke', p: def.smokes[s][1 % def.smokes[s].length].slice() };
+        if (i === 1 || i === 4) syn.nade = { k: 'flash', p: P[s].slice() };
+        ex.players.push({ wps: w });
+      }
+      T.push(ex);
+      var rush = { id: 'rush' + s, name: 'Rush ' + s, side: 'T', buy: 'any', site: s, w: 0.6, players: [] };
+      for (i = 0; i < 5; i++) { r = rt(i < 4 ? 0 : 1); rush.players.push({ wps: routeWps(r, -1) }); }
+      T.push(rush);
+      var sp = { id: 'split' + s, name: 'Split ' + s, side: 'T', buy: 'full', site: s, w: 0.8, players: [] };
+      for (i = 0; i < 5; i++) {
+        r = rt(i < 2 ? 0 : 1); w = routeWps(r, r.length - 2, 28 + i);
+        if (i === 0 || i === 2) w[r.length - 2].nade = { k: 'smoke', p: def.smokes[s][i === 0 ? 0 : 1 % def.smokes[s].length].slice() };
+        sp.players.push({ wps: w });
+      }
+      T.push(sp);
+    });
+    var dflt = { id: 'default', name: 'Default (info)', side: 'T', buy: 'any', dyn: 'default', w: 1.4, players: [] };
+    var dh = [0, 1, 2, 0, 2];
+    for (var i2 = 0; i2 < 5; i2++) dflt.players.push({ wps: [wp(def.tDefault[dh[i2]], 'hold')] });
+    T.unshift(dflt);
+
+    var ct = def.ct;
+    function hold(pair) { return wp(pair[0], 'hold', { look: P[pair[1]].slice() }); }
+    function setup(id, name, slots, w) {
+      var pl = slots.map(function (s) {
+        if (s.pp) return { wps: [wp(s.pp[0], 'wait', { t: 12 + CM.ri(0, 6), look: P[s.pp[1]].slice() }), hold(s.fb)] };
+        return { wps: [hold(s)] };
+      });
+      C.push({ id: id, name: name, side: 'CT', buy: 'any', w: w, players: pl });
+    }
+    setup('standard', 'Estándar 2-1-2', [ct.A[0], ct.A[1], ct.mid[0], ct.B[0], ct.B[1]], 1.5);
+    setup('stackA', 'Cargar A 3-1-1', [ct.A[0], ct.A[1], ct.A[2] || ct.A[0], ct.mid[0], ct.B[0]], 0.7);
+    setup('stackB', 'Cargar B 1-1-3', [ct.A[0], ct.mid[0], ct.B[0], ct.B[1], ct.B[2] || ct.B[0]], 0.7);
+    setup('aggro', 'Agresiva', [{ pp: ct.push.A, fb: ct.A[0] }, ct.A[1], { pp: ct.push.mid, fb: ct.mid[0] }, { pp: ct.push.B, fb: ct.B[0] }, ct.B[1]], 0.6);
+    return { T: T, CT: C };
+  };
+
+  // ------------------------------------------------------------------ skills efectivas
+  CM.effSkills = function (p, ctx) {
+    var mult = 1, h = CM.heartOf(p.pp || 0);
+    if (h) mult += h.b;
+    if (ctx && ctx.mapId && p.favMap === ctx.mapId) mult += 0.03;
+    if (ctx && ctx.leadLvl) mult += ctx.leadLvl * 0.002;
+    var o = {};
+    CM.SKILL_KEYS.forEach(function (k) { o[k] = p.sk[k] * mult; });
+    var sp = p.specials || [];
+    if (sp.indexOf('fragger') >= 0) { o.mov *= 1.02; o.quick *= 1.02; o.det *= 1.02; o.tp *= 0.98; o.gs *= 0.98; o.awa *= 0.98; }
+    CM.SKILL_KEYS.forEach(function (k) { o[k] = CM.clamp(o[k], 1, 110); });
+    return o;
+  };
+
+  // ------------------------------------------------------------------ disparo
+  function baseMiss(aim) {
+    var m = aim >= 90 ? 0.22 - (aim - 90) * 0.006 : 0.22 + (90 - aim) * 0.0036;
+    if (aim < 60) m += Math.pow((60 - aim) / 10, 1.25) * 0.02;
+    return m;
+  }
+  function handRed(h) { return h >= 90 ? 0.10 + (h - 90) * 0.025 : Math.max(0, h) * 0.0011; }
+  function tal(a, k) { return (a.p.talents && a.p.talents[k]) || 0; }
+
+  // ------------------------------------------------------------------ Partido
+  function Match(o) {
+    this.def = o.map; this.m = CM.compileMap(o.map); this.teams = o.teams;
+    this.round = 0; this.score = [0, 0]; this.target = ENG.MR + 1; this.over = false; this.winner = -1;
+    this.lossStreak = [0, 0]; this.history = []; this.stats = {}; this.timeouts = [4, 4];
+    this.form = {}; this.eco = [[], []]; this.planStats = [{}, {}]; this.lastTSite = [[], []]; this.streakTox = [0, 0];
+    var self = this;
+    this.teams.forEach(function (t, ti) {
+      t.players.forEach(function (p, i) {
+        self.eco[ti][i] = { money: 800, prim: null, pist: null, arm: 0, kit: false, nades: {} };
+        self.stats[p.id] = { k: 0, d: 0, a: 0, dmg: 0, hs: 0, fk: 0, fd: 0, kast: 0, cl: 0, pl: 0, df: 0, r: 0, mk: 0 };
+      });
+      var lead = t.players[0];
+      t._eff = t.players.map(function (p) { return CM.effSkills(p, { mapId: o.map.id, leadLvl: (lead.leadLvl || 0) }); });
+      if (!t.tac) t.tac = {};
+      if (!t.tac.T || !t.tac.T.length || !t.tac.CT || !t.tac.CT.length) { var pr = CM.presetPlans(o.map); t.tac.T = t.tac.T && t.tac.T.length ? t.tac.T : pr.T; t.tac.CT = t.tac.CT && t.tac.CT.length ? t.tac.CT : pr.CT; }
+      if (!t.tac.eco) t.tac.eco = 'normal';
+    });
+  }
+  CM.Match = Match;
+
+  Match.prototype.sideOf = function (ti, r) {
+    var mr = ENG.MR;
+    if (r <= mr) return ti === 0 ? 'T' : 'CT';
+    if (r <= mr * 2) return ti === 0 ? 'CT' : 'T';
+    var o = (r - mr * 2 - 1) % 6;
+    return (ti === 0) === (o < 3) ? 'CT' : 'T';
+  };
+
+  Match.prototype.resetMoney = function (amount) {
+    for (var t = 0; t < 2; t++) for (var i = 0; i < 5; i++) this.eco[t][i] = { money: amount, prim: null, pist: null, arm: 0, kit: false, nades: {} };
+    this.lossStreak = [0, 0];
+  };
+
+  Match.prototype.buy = function (ti, side, kind) {
+    var E = this.eco[ti], pl = this.teams[ti].players, self = this;
+    var rifle = side === 'T' ? 'ak47' : 'm4a1', cheapRifle = side === 'T' ? 'galil' : 'famas', smg = side === 'T' ? 'mac10' : 'mp9';
+    var W = CM.WEAPONS;
+    function spend(e, n) { if (e.money >= n) { e.money -= n; return true; } return false; }
+    function nade(e, k) { if ((e.nades[k] || 0) < 1 && spend(e, CM.NADES[k].price)) e.nades[k] = 1; }
+    E.forEach(function (e, i) {
+      var p = pl[i], fav = p.favW;
+      if (!e.pist) e.pist = side === 'T' ? 'glock' : 'p2000';
+      if (kind === 'pistol') {
+        if (fav === 'deagle' && spend(e, 700)) e.pist = 'deagle';
+        else if (i === 0) { nade(e, 'flash'); nade(e, 'smoke'); }
+        else if (spend(e, 650)) e.arm = 1;
+        return;
+      }
+      if (kind === 'eco') { if (fav === 'deagle' && e.money >= 2200 && e.pist !== 'deagle' && spend(e, 700)) e.pist = 'deagle'; return; }
+      var hasGood = e.prim && (W[e.prim].c === 'rifle' || W[e.prim].c === 'sniper');
+      if (kind === 'full') {
+        if (!hasGood) {
+          if (fav === 'awp' && e.money >= 5300) { spend(e, 4500); e.prim = 'awp'; }
+          else if (fav === 'ssg08' && e.money >= 2700 && e.money < 3700) { spend(e, 1700); e.prim = 'ssg08'; }
+          else if (e.money >= W[rifle].price) { spend(e, W[rifle].price); e.prim = rifle; }
+          else if (e.money >= W[cheapRifle].price) { spend(e, W[cheapRifle].price); e.prim = cheapRifle; }
+          else if (e.money >= W[smg].price) { spend(e, W[smg].price); e.prim = smg; }
+        }
+        if (e.arm < 2) { if (spend(e, e.arm === 1 ? 350 : 1000)) e.arm = 2; else if (e.arm === 0 && spend(e, 650)) e.arm = 1; }
+        if (side === 'CT' && !e.kit && i % 2 === 0) { if (spend(e, 400)) e.kit = true; }
+        nade(e, 'smoke'); nade(e, 'flash'); if (e.money > 1200) nade(e, 'he');
+      } else { // force
+        if (!e.prim) {
+          if (e.money >= W[cheapRifle].price + 650) { spend(e, W[cheapRifle].price); e.prim = cheapRifle; }
+          else if (e.money >= W[smg].price + 650) { spend(e, W[smg].price); e.prim = smg; }
+          else if (e.pist !== 'deagle' && spend(e, 700)) e.pist = 'deagle';
+        }
+        if (e.arm === 0) spend(e, 650) && (e.arm = 1);
+        if (e.money >= 200) nade(e, 'flash');
+      }
+    });
+  };
+
+  Match.prototype.buyKind = function (ti, side, r) {
+    var mr = ENG.MR;
+    if (r === 1 || r === mr + 1) return 'pistol';
+    if (r > mr * 2) return 'full';
+    var E = this.eco[ti], pol = this.teams[ti].tac.eco || 'normal', W = CM.WEAPONS;
+    var rifle = side === 'T' ? 2700 : 2900, afford = 0, sum = 0;
+    E.forEach(function (e) {
+      var need = (e.prim && W[e.prim].c !== 'smg' ? 0 : rifle) + (e.arm === 2 ? 0 : 1000);
+      if (e.money >= need) afford++; sum += e.money;
+    });
+    var avg = sum / 5, opp = 1 - ti, half = r <= mr ? r : r - mr;
+    if (afford >= (pol === 'force' ? 3 : 4)) return 'full';
+    if (pol === 'save') return avg >= 4500 ? 'full' : 'eco';
+    if (pol === 'force' && avg >= 1400) return 'force';
+    var critical = this.score[opp] >= this.target - 2 || this.score[ti] >= this.target - 2;
+    var wonPistol = half === 2 && this.lossStreak[ti] === 0;
+    if (avg >= 2300 && (critical || wonPistol || this.lossStreak[ti] >= 3)) return 'force';
+    return 'eco';
+  };
+
+  Match.prototype.choosePlan = function (ti, side, kind) {
+    var t = this.teams[ti], list = (side === 'T' ? t.tac.T : t.tac.CT) || [], st = this.planStats[ti], self = this;
+    var ok = list.filter(function (p) {
+      if (p.off) return false;
+      var b = p.buy || 'any';
+      if (b === 'any') return true;
+      if (b === kind) return true;
+      if (b === 'full' && kind === 'force') return true;
+      return false;
+    });
+    if (!ok.length) ok = list.filter(function (p) { return !p.off; });
+    if (!ok.length) ok = list;
+    var oppT = this.lastTSite[1 - ti];
+    return CM.wpick(ok, function (p) {
+      var s = st[p.id] || { w: 0, l: 0 }, w = (p.w == null ? 1 : p.w);
+      if (!t.user) w *= (1 + s.w * 0.25) / (1 + s.l * 0.35);
+      if (side === 'CT' && !t.user && oppT.length >= 2) {
+        var last = oppT.slice(-2);
+        if (last[0] === last[1]) { if (p.id === 'stack' + last[0]) w *= 2.5; }
+      }
+      return Math.max(0.01, w);
+    });
+  };
+
+  Match.prototype.playRound = function (record) {
+    if (this.over) return null;
+    var r = ++this.round, mr = ENG.MR;
+    if (r === 1 || r === mr + 1) this.resetMoney(800);
+    else if (r > mr * 2 && (r - mr * 2 - 1) % 3 === 0) this.resetMoney(10000);
+    var tI = this.sideOf(0, r) === 'T' ? 0 : 1, cI = 1 - tI;
+    var kT = this.buyKind(tI, 'T', r), kC = this.buyKind(cI, 'CT', r);
+    this.buy(tI, 'T', kT); this.buy(cI, 'CT', kC);
+    var planT = this.choosePlan(tI, 'T', kT), planC = this.choosePlan(cI, 'CT', kC);
+    var res = simRound(this, tI, cI, planT, planC, record);
+    res.r = r; res.buyT = kT; res.buyC = kC; res.planT = planT.name; res.planC = planC.name;
+    this.afterRound(res);
+    this.history.push({ r: r, w: res.winTeam, side: res.winSide, reason: res.reason, tI: tI, planT: planT.name, planC: planC.name, site: res.site, buyT: kT, buyC: kC });
+    return res;
+  };
+
+  Match.prototype.afterRound = function (res) {
+    var w = res.winTeam, l = 1 - w, self = this, mr = ENG.MR;
+    this.score[w]++;
+    var winReward = (res.reason === 'bomb' || res.reason === 'defuse') ? 3500 : 3250;
+    this.lossStreak[w] = 0; this.lossStreak[l] = Math.min(this.lossStreak[l] + 1, 5);
+    var lossReward = Math.min(1400 + 500 * (this.lossStreak[l] - 1), 3400);
+    var st = this.planStats;
+    [[res.tI, res.planTid], [res.cI, res.planCid]].forEach(function (x) {
+      var s = st[x[0]][x[1]] = st[x[0]][x[1]] || { w: 0, l: 0 }; if (x[0] === w) s.w++; else s.l++;
+    });
+    if (res.site) this.lastTSite[res.tI].push(res.site);
+    // tóxico / motivador
+    this.streakTox[w] = 0; this.streakTox[l] = Math.min(5, this.streakTox[l] + 1);
+    res.agents.forEach(function (a) {
+      var e = self.eco[a.ti][a.pi];
+      e.money += a.ti === w ? winReward : lossReward + (a.ti === res.tI && res.planted ? 800 : 0);
+      e.money += a.earn;
+      if (a.alive) { e.prim = a.prim; e.pist = a.pist; e.arm = a.arm; e.kit = a.kit; e.nades = a.nades; }
+      else { e.prim = null; e.pist = null; e.arm = 0; e.kit = false; e.nades = {}; }
+      e.money = Math.min(ENG.MAXMONEY, e.money);
+    });
+    // fin de partido / prórroga
+    if (this.score[w] >= this.target) { this.over = true; this.winner = w; }
+    else if (this.score[0] === this.target - 1 && this.score[1] === this.target - 1) this.target += 3;
+  };
+
+  Match.prototype.simulateRest = function () { while (!this.over) this.playRound(false); };
+
+  Match.prototype.rating = function (pid) {
+    var s = this.stats[pid], R = Math.max(1, this.round);
+    var kpr = s.k / R, dpr = s.d / R, apr = s.a / R, adr = s.dmg / R, kast = s.kast / R * 100;
+    var impact = 2.13 * kpr + 0.42 * apr - 0.41;
+    return Math.max(0, 0.0073 * kast + 0.3591 * kpr - 0.5329 * dpr + 0.2372 * impact + 0.0032 * adr + 0.1587);
+  };
+
+  // ------------------------------------------------------------------ simulación de una ronda
+  function simRound(M, tI, cI, planT, planC, record) {
+    var m = M.m, def = M.def, P = def.pts, W = CM.WEAPONS;
+    var t = 0, ag = [], frames = record ? [] : null, ev = [], smokes = [], projs = [];
+    var tCells = CM.shuffle(floorCellsIn(m, def.spawnT)), cCells = CM.shuffle(floorCellsIn(m, def.spawnCT));
+    var dynPlanT = planT.dyn === 'default';
+    var siteC = { A: P.A, B: P.B };
+    var toxT = M.streakTox[tI], toxC = M.streakTox[cI];
+
+    function mk(ti, side, i, cell, plan) {
+      var p = M.teams[ti].players[i], e = M.eco[ti][i], eff = M.teams[ti]._eff[i];
+      var sk = {}; for (var k in eff) sk[k] = eff[k];
+      // forma del día (por partido) y variación por ronda
+      if (M.form[p.id] == null) M.form[p.id] = 1 + CM.gauss() * 0.07;
+      var fm = M.form[p.id] * (1 + CM.gauss() * 0.06);
+      for (k in sk) sk[k] = CM.clamp(sk[k] * fm, 1, 110);
+      // tóxico/motivador: racha de rondas perdidas
+      var streak = M.streakTox[ti], team = M.teams[ti].players, mod = 0;
+      team.forEach(function (q) { var sp = q.specials || []; if (sp.indexOf('toxic') >= 0) mod -= 0.005 * streak; if (sp.indexOf('pusher') >= 0) mod += 0.005 * streak; });
+      if (mod) for (k in sk) sk[k] *= (1 + mod);
+      var wps = (plan.players[i] || plan.players[0]).wps.map(function (w) {
+        var o = {}; for (var kk in w) o[kk] = w[kk];
+        o.p = (w.k === 'hold' && (w.site || side === 'T')) ? jitter(m, w.p, 2) : (w.k === 'hold' ? jitter(m, w.p, 1) : w.p.slice());
+        if (!fl(m, o.p[0], o.p[1])) o.p = w.p.slice();
+        return o;
+      });
+      var a = {
+        id: ag.length, ti: ti, pi: i, side: side, p: p, sk: sk, x: cell[0] + 0.5, y: cell[1] + 0.5,
+        ang: side === 'T' ? -Math.PI / 2 : Math.PI / 2, face: 0, alive: true, hp: 100,
+        prim: e.prim, pist: e.pist || (side === 'T' ? 'glock' : 'p2000'), arm: e.arm, kit: e.kit, nades: {},
+        wps: wps, wi: 0, waitUntil: -1, atSync: false, syncSince: 0, tgt: -1, phase: '', engT: 0, shotAcc: 0, spray: 0,
+        noticed: false, blindUntil: 0, still: 0, moved: false, eng: false, dmgBy: {}, earn: 0, zone: null,
+        kills: 0, assistR: false, tradedR: false, lastKiller: -1, firstEng: false, plantLeft: 0, defLeft: 0, act: '',
+        tradeT: -9, tradeOn: -1, lastMoveT: -9
+      };
+      for (var nk in e.nades) a.nades[nk] = e.nades[nk];
+      a.w = a.prim || a.pist; a.money0 = e.money; a.w0 = a.w; a.arm0 = a.arm;
+      return a;
+    }
+    for (var i = 0; i < 5; i++) ag.push(mk(tI, 'T', i, tCells[i % tCells.length], planT));
+    // CT: el francotirador favorito ocupa el primer hueco (ángulo largo)
+    var ctOrder = [0, 1, 2, 3, 4], awpIdx = -1;
+    M.teams[cI].players.forEach(function (p, j) { if (M.eco[cI][j].prim === 'awp' && awpIdx < 0) awpIdx = j; });
+    if (awpIdx > 0) { ctOrder[0] = awpIdx; ctOrder[awpIdx] = 0; }
+    for (i = 0; i < 5; i++) {
+      var a = mk(cI, 'CT', ctOrder[i], cCells[i % cCells.length], { players: [planC.players[i]] });
+      ag.push(a);
+    }
+    ag.slice(5).forEach(function (a, j) {
+      a.wps = (planC.players[j].wps).map(function (w) { var o = {}; for (var k in w) o[k] = w[k]; o.p = w.k === 'hold' ? jitter(m, w.p, 1) : w.p.slice(); if (!fl(m, o.p[0], o.p[1])) o.p = w.p.slice(); return o; });
+      var last = a.wps[a.wps.length - 1].p; a.zone = CM.siteOfPoint(def, last[0], last[1]) || zoneOf(last[0], last[1]) || 'mid';
+    });
+    var Ts = ag.slice(0, 5), Cs = ag.slice(5);
+
+    // bomba: la lleva un T que vaya al sitio del plan (no el AWPer si se puede)
+    var siteGoal = planT.site || null;
+    var carriers = Ts.filter(function (a) { var l = a.wps[a.wps.length - 1].p; return CM.siteOfPoint(def, l[0], l[1]); });
+    if (!carriers.length) carriers = Ts.slice();
+    var nonAwp = carriers.filter(function (a) { return a.w !== 'awp'; });
+    var bomb = { st: 'carried', car: CM.pick(nonAwp.length ? nonAwp : carriers).id, x: 0, y: 0, left: BT, site: null, planter: -1, defuser: -1 };
+    var cMem = { A: {}, B: {}, rot: null, rotAt: 0, done: false }, tInfo = { A: 0, B: 0 };
+    var decideAt = dynPlanT ? 38 + CM.rf(0, 16) : 999, decided = !dynPlanT, chosenSite = siteGoal;
+    var firstKill = false, deaths = [], result = null, planted = false, clutchCand = {};
+
+    function zoneOf(x, y) {
+      var dA = CM.pathDist(m, x, y, siteC.A[0], siteC.A[1]), dB = CM.pathDist(m, x, y, siteC.B[0], siteC.B[1]);
+      if (Math.min(dA, dB) > 200) return null;
+      return dA < dB ? 'A' : 'B';
+    }
+    function aliveOf(side) { return ag.filter(function (a) { return a.alive && a.side === side; }); }
+    function push(e) { e.t = Math.round(t * 10) / 10; ev.push(e); if (frames) curEv.push(e); }
+    var curEv = [];
+
+    function throwNade(a, nd) {
+      if (!nd || !(a.nades[nd.k] > 0)) return;
+      a.nades[nd.k]--;
+      var pop = t + (nd.k === 'smoke' ? 1.2 : nd.k === 'flash' ? 0.9 : 1.3);
+      projs.push({ k: nd.k, x: nd.p[0] + 0.5, y: nd.p[1] + 0.5, pop: pop, by: a.id, fx: a.x, fy: a.y });
+      push({ k: 'throw', a: a.id, n: nd.k, x: nd.p[0] + 0.5, y: nd.p[1] + 0.5, fx: a.x, fy: a.y, pop: pop });
+    }
+
+    function kill(a, b, hs) {
+      b.alive = false; b.hp = 0;
+      var sa = M.stats[a.p.id], sb = M.stats[b.p.id];
+      sa.k++; if (hs) sa.hs++; sb.d++; a.kills++;
+      var wcls = W[a.w].c; a.earn += W[a.w].rew;
+      if (!firstKill) { firstKill = true; sa.fk++; sb.fd++; a.opened = true; }
+      for (var id in b.dmgBy) { var o = ag[id]; if (+id !== a.id && b.dmgBy[id] >= 40 && o.ti !== b.ti) { M.stats[o.p.id].a++; o.assistR = true; } }
+      // tradeo
+      deaths.forEach(function (d) { if (d.killer === b.id && t - d.t <= 3) ag[d.victim].tradedR = true; });
+      deaths.push({ victim: b.id, killer: a.id, t: t });
+      ag.forEach(function (o) { if (o.alive && o.ti === b.ti && Math.hypot(o.x - b.x, o.y - b.y) < 12) { o.tradeT = t; o.tradeOn = a.id; } });
+      if (bomb.st === 'carried' && bomb.car === b.id) { bomb.st = 'dropped'; bomb.x = b.x; bomb.y = b.y; push({ k: 'drop', x: b.x, y: b.y }); assignPickup(); }
+      if (bomb.planter === b.id) { bomb.planter = -1; if (bomb.st === 'carried') { bomb.st = 'dropped'; bomb.x = b.x; bomb.y = b.y; assignPickup(); } }
+      if (bomb.defuser === b.id) bomb.defuser = -1;
+      push({ k: 'kill', a: a.id, b: b.id, w: a.w, hs: hs ? 1 : 0 });
+      // situación de clutch
+      [tI, cI].forEach(function (ti) {
+        var al = ag.filter(function (o) { return o.alive && o.ti === ti; }), en = ag.filter(function (o) { return o.alive && o.ti !== ti; });
+        if (al.length === 1 && en.length >= 1 && !clutchCand[ti]) clutchCand[ti] = { id: al[0].id, vs: en.length };
+      });
+    }
+    function assignPickup() {
+      var best = null, bd = 1e9;
+      Ts.forEach(function (o) { if (!o.alive) return; var d = Math.hypot(o.x - bomb.x, o.y - bomb.y); if (d < bd) { bd = d; best = o; } });
+      if (best) { best.wps.splice(best.wi, 0, { p: [bomb.x | 0, bomb.y | 0], k: 'move', pickup: 1 }); best.atSync = false; best.waitUntil = -1; }
+    }
+
+    function fire(a, b, d) {
+      var w = W[a.w], sk = a.sk, bs = b.sk;
+      var miss = baseMiss(sk.aim);
+      var hr = handRed(sk.hand), hawk = tal(a, 'hawk') * CM.TALENTS.hawk.v;
+      miss += (1 - w.rng) * (d / 18) * (1 - Math.min(0.3, sk.hand * 0.003)) * (1 - hawk);
+      if (w.rps >= 3) miss += Math.min(0.25, a.spray * 0.028 * (1 - hr));
+      if (t - a.lastMoveT < 0.4) miss += 0.09;
+      if (a.still > 1.2 && a.spray < 2) miss -= 0.03;
+      if (a.spray === 0) { miss -= sk.quick >= 100 ? (sk.quick - 95) * 0.004 : 0; if (a.p.favW === a.w) miss -= 0.02; }
+      miss += bs.mov * 0.0006 * (bs.mov >= 100 ? 1.6 : 1) * (b.moved ? 1.2 : 1);
+      if (b.moved) miss += tal(b, 'runner') * CM.TALENTS.runner.v;
+      if (a.hp < 60) { var res = sk.det <= 60 ? 0 : sk.det >= 100 ? 0.45 + (sk.det - 100) * 0.04 : (sk.det - 60) * 0.004; res += tal(a, 'resilient') * CM.TALENTS.resilient.v; miss += (60 - a.hp) / 60 * 0.12 * (1 - Math.min(0.9, res)); }
+      if (a.still > 0.5) miss -= tal(a, 'calm') * CM.TALENTS.calm.v;
+      if (a.opened) miss -= tal(a, 'opening') * CM.TALENTS.opening.v;
+      var wc = w.c;
+      ['smgs', 'sniper'].forEach(function (k) { if (CM.TALENTS[k].w === wc) miss -= tal(a, k) * CM.TALENTS[k].v; });
+      // fuego cruzado / apilamiento
+      var mates = 0, focus = 0;
+      ag.forEach(function (o) { if (o !== a && o.alive && o.ti === a.ti) { if (Math.hypot(o.x - a.x, o.y - a.y) < 2.2) mates++; if (o.tgt === b.id && o.phase === 'fire') focus++; } });
+      miss += mates * 0.03 * (1 - Math.min(0.3, sk.tp * 0.0028));
+      if (focus) miss -= tal(a, 'focus') * CM.TALENTS.focus.v;
+      var solo = ag.filter(function (o) { return o.alive && o.ti === a.ti; }).length === 1;
+      if (solo && (a.p.specials || []).indexOf('choker') >= 0) miss += 0.02;
+      miss = CM.clamp(miss, 0.04, 0.96);
+      a.spray++;
+      if (CM.rnd() < miss) { if (frames && CM.rnd() < 0.5) push({ k: 'shot', a: a.id, b: b.id, h: 0 }); return; }
+      var hsP = 0.15 + (sk.aim - 50) * 0.0028 + (sk.aim > 90 ? (sk.aim - 90) * 0.003 : 0);
+      if (w.rps < 1 && sk.gs >= 100) hsP += (sk.gs - 90) * 0.004;
+      ['pistols', 'rifles'].forEach(function (k) { if (CM.TALENTS[k].w === wc) hsP += tal(a, k) * CM.TALENTS[k].v; });
+      if (solo || planted) hsP += tal(a, 'clutch') * CM.TALENTS.clutch.v;
+      if (a.tradeOn === b.id && t - a.tradeT < 3) hsP += tal(a, 'trade') * CM.TALENTS.trade.v;
+      hsP -= bs.mov >= 100 ? (bs.mov - 95) * 0.004 : 0;
+      if (w.rps >= 3) hsP *= 1 - Math.min(0.8, a.spray * 0.09 * (1 - hr));
+      var legP = 0.14 - (sk.aim - 50) * 0.0005;
+      var r = CM.rnd(), zone = r < hsP ? 2 : r < hsP + legP ? 0 : 1;
+      var dmg = w.d[zone] * Math.pow(w.rng, d * CELLU / 1500);
+      if ((zone === 1 && b.arm > 0) || (zone === 2 && b.arm === 2)) dmg *= w.pen;
+      dmg = Math.min(dmg, b.hp);
+      b.hp -= dmg; b.dmgBy[a.id] = (b.dmgBy[a.id] || 0) + dmg; M.stats[a.p.id].dmg += dmg;
+      if (frames) push({ k: 'shot', a: a.id, b: b.id, h: 1, hs: zone === 2 ? 1 : 0 });
+      if (b.hp <= 0.5) kill(a, b, zone === 2);
+    }
+
+    function selectTarget(a, vis) {
+      // 1) mantener objetivo
+      for (var i = 0; i < vis.length; i++) if (vis[i].b.id === a.tgt) return vis[i];
+      // 2) bomba
+      for (i = 0; i < vis.length; i++) { var b = vis[i].b; if ((a.side === 'T' && b.act === 'defuse') || (a.side === 'CT' && b.act === 'plant')) return vis[i]; }
+      // 3) amenaza (LEC/PER) o aleatorio
+      if (CM.rnd() < Math.min(0.9, (a.sk.gs * 0.8 + a.sk.awa * 0.2) / 100)) {
+        var best = null, bs = 1e9;
+        vis.forEach(function (v) {
+          var facing = Math.abs(CM.angDiff(v.b.ang, Math.atan2(a.y - v.b.y, a.x - v.b.x))) < FOV;
+          var s = v.d * 1.0 + v.b.hp * (0.05 + a.sk.aim * 0.0006) - (facing ? 6 : 0);
+          if (s < bs) { bs = s; best = v; }
+        });
+        return best;
+      }
+      return CM.pick(vis);
+    }
+
+    function combat(a) {
+      if (!a.alive) return;
+      if (a.act === 'plant' || a.act === 'defuse') { a.eng = false; return; }
+      var blind = a.blindUntil > t;
+      var vis = [];
+      for (var j = 0; j < ag.length; j++) {
+        var b = ag[j]; if (!b.alive || b.side === a.side) continue;
+        var dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy);
+        if (d > VIS) continue;
+        if (!los(m, a.x, a.y, b.x, b.y, smokes)) continue;
+        vis.push({ b: b, d: d });
+        // memoria de información
+        if (a.side === 'CT') { var z = zoneOf(b.x, b.y); if (z) cMem[z][b.id] = 1; }
+        else { var z2 = zoneOf(b.x, b.y); if (z2) tInfo[z2] = Math.max(tInfo[z2], 1) + 0.05; }
+      }
+      if (!vis.length) { a.tgt = -1; a.phase = ''; a.eng = false; a.spray = 0; return; }
+      if (blind) { a.eng = true; a.phase = ''; return; }
+      var v = selectTarget(a, vis), b2 = v.b, th = Math.atan2(b2.y - a.y, b2.x - a.x);
+      if (a.tgt !== b2.id) {
+        a.tgt = b2.id; a.phase = 'turn'; a.noticed = false; a.spray = 0; a.shotAcc = 0;
+        // CT usa HE contra grupos lejanos
+        if (a.side === 'CT' && a.nades.he > 0 && v.d > 7 && CM.rnd() < 0.35) throwNade(a, { k: 'he', p: [b2.x | 0, b2.y | 0] });
+      }
+      var diff = Math.abs(CM.angDiff(a.ang, th));
+      if (a.phase === 'turn') {
+        if (diff > FOV && !a.noticed) {
+          var shotAtMe = b2.tgt === a.id && b2.phase === 'fire';
+          var pNotice = shotAtMe ? 0.6 : (0.06 + a.sk.awa * 0.004) * (a.still > 0.5 ? 1 : 0.7);
+          if (CM.rnd() < pNotice) a.noticed = true; else { a.eng = false; return; }
+        }
+        a.eng = true;
+        var rate = ((diff > FOV ? 0.7 * a.sk.awa + 0.3 * a.sk.quick : a.sk.quick) * 1.5 + 90) * Math.PI / 180;
+        var dd = CM.angDiff(a.ang, th), step = rate * DT;
+        if (Math.abs(dd) <= step + 0.05) {
+          a.ang = th; a.phase = 'lock';
+          var back = Math.abs(CM.angDiff(b2.ang, Math.atan2(a.y - b2.y, a.x - b2.x))) > FOV;
+          a.engT = (back ? 0.10 : 0.15) + Math.max(0, (100 - a.sk.det) * 0.0008) + CM.rf(0, 0.05) - (a.still > 1.2 ? 0.08 : a.still > 0.6 ? 0.03 : 0);
+        } else a.ang += Math.sign(dd) * step;
+        return;
+      }
+      a.eng = true; a.ang = th;
+      if (a.phase === 'lock') { a.engT -= DT; if (a.engT > 0) return; a.phase = 'fire'; a.shotAcc = 1; }
+      if (a.phase === 'fire') {
+        if (!firstKill && !a.firstEng && !ag.some(function (o) { return o.firstEng; })) a.firstEng = true;
+        var w = W[a.w]; a.shotAcc += w.rps * DT;
+        while (a.shotAcc >= 1 && b2.alive && a.alive) { a.shotAcc -= 1; fire(a, b2, v.d); }
+      }
+    }
+
+    function advance(a) {
+      var wp = a.wps[a.wi];
+      if (wp && wp.nade && (wp.k === 'sync' || wp.k === 'wait')) throwNade(a, wp.nade);
+      a.wi++; a.atSync = false; a.waitUntil = -1;
+    }
+
+    function movement(a) {
+      if (!a.alive || a.eng || a.act) { a.moved = false; a.still += DT; return; }
+      if (a.blindUntil > t) { a.moved = false; a.still += DT; return; }
+      var wp = a.wps[a.wi];
+      var late = a.side === 'T' && t > RT - 25 && !planted;
+      if (!wp) { holdLook(a, null); a.moved = false; a.still += DT; return; }
+      var tx = wp.p[0], ty = wp.p[1];
+      var arrived = Math.abs(a.x - (tx + 0.5)) < 0.15 && Math.abs(a.y - (ty + 0.5)) < 0.15;
+      if (!arrived) {
+        var spd = W[a.w].spd * (a.side === 'CT' && a.zone && a.rotating ? 1.05 : 1);
+        arrived = moveAlong(m, a, tx, ty, spd * DT);
+        a.moved = true; a.still = 0; a.lastMoveT = t;
+        turnToward(a, a.face, 7);
+        if (!arrived) return;
+      } else { a.moved = false; a.still += DT; }
+      // en el waypoint
+      if (wp.pickup) { a.wi++; return; }
+      if (wp.k === 'move') { if (wp.nade) throwNade(a, wp.nade); a.wi++; return; }
+      if (wp.k === 'wait') {
+        if (a.waitUntil < 0) a.waitUntil = wp.until != null ? wp.until : t + (wp.t || 5);
+        holdLook(a, wp.look);
+        if (t >= a.waitUntil || late) advance(a);
+        return;
+      }
+      if (wp.k === 'sync') { if (!a.atSync) { a.atSync = true; a.syncSince = t; } holdLook(a, wp.look); if (late) advance(a); return; }
+      // hold
+      holdLook(a, wp.look);
+    }
+    function turnToward(a, ang, rate) { var d = CM.angDiff(a.ang, ang), s = rate * DT; a.ang += Math.abs(d) <= s ? d : Math.sign(d) * s; }
+    function holdLook(a, look) {
+      var target;
+      if (look) target = Math.atan2(look[1] + 0.5 - a.y, look[0] + 0.5 - a.x);
+      else if (a.side === 'T') target = a.face;
+      else target = a.face;
+      if (target != null) turnToward(a, target, 5);
+    }
+
+    function syncRelease() {
+      var waiting = Ts.filter(function (a) { return a.alive && a.atSync; });
+      if (!waiting.length) return;
+      var pending = Ts.filter(function (a) {
+        if (!a.alive || a.atSync) return false;
+        for (var k = a.wi; k < a.wps.length; k++) if (a.wps[k].k === 'sync') return true;
+        return false;
+      });
+      var timeout = waiting.some(function (a) { return t - a.syncSince > 14; });
+      if (!pending.length || timeout) waiting.forEach(advance);
+    }
+
+    function decideDefault() {
+      decided = true;
+      var s = tInfo.A < tInfo.B ? 'A' : tInfo.B < tInfo.A ? 'B' : CM.pick(['A', 'B']);
+      chosenSite = s;
+      var smokeLeft = def.smokes[s].slice();
+      Ts.forEach(function (a) {
+        if (!a.alive) return;
+        var best = null, bd = 1e9;
+        def.routes[s].forEach(function (r) { var e = P[r[r.length - 2]], d = CM.pathDist(m, a.x, a.y, e[0], e[1]); if (d < bd) { bd = d; best = r; } });
+        var entry = P[best[best.length - 2]], sync = { p: entry.slice(), k: 'sync' };
+        if (smokeLeft.length && a.nades.smoke > 0) sync.nade = { k: 'smoke', p: smokeLeft.shift() };
+        else if (a.nades.flash > 0) sync.nade = { k: 'flash', p: P[s].slice() };
+        var keepPick = a.wps[a.wi] && a.wps[a.wi].pickup ? [a.wps[a.wi]] : [];
+        a.wps = keepPick.concat([sync, { p: jitter(m, P[s], 2), k: 'hold', site: 1 }]); a.wi = 0; a.atSync = false; a.waitUntil = -1;
+      });
+    }
+
+    function ctRotation() {
+      if (cMem.done) return;
+      if (!cMem.rot) {
+        ['A', 'B'].forEach(function (z) { if (!cMem.rot && Object.keys(cMem[z]).length >= 2) { cMem.rot = z; var gs = 0; Cs.forEach(function (c) { gs += c.sk.gs; }); cMem.rotAt = t + Math.max(0.5, 3.2 - gs / 5 * 0.025); } });
+        return;
+      }
+      if (t < cMem.rotAt) return;
+      cMem.done = true;
+      var z = cMem.rot, other = z === 'A' ? 'B' : 'A', anchorKept = false;
+      Cs.forEach(function (c) {
+        if (!c.alive || c.zone === z) return;
+        if (c.zone === other && !anchorKept) { anchorKept = true; return; }
+        var h = CM.pick(def.ct[z]);
+        c.wps = [{ p: jitter(m, P[h[0]], 1), k: 'hold', look: P[h[1]].slice() }]; c.wi = 0; c.zone = z; c.rotating = true;
+      });
+    }
+
+    function onPlant(a) {
+      planted = true; bomb.st = 'planted'; bomb.x = a.x; bomb.y = a.y; bomb.left = BT; bomb.site = CM.siteOfPoint(def, a.x | 0, a.y | 0) || chosenSite;
+      a.earn += 300; M.stats[a.p.id].pl++;
+      push({ k: 'plant', a: a.id, site: bomb.site, x: a.x, y: a.y });
+      var holds = def.ct[bomb.site], sc = def.spawnCT, ctLook = [sc[0] + (sc[2] >> 1), sc[1] + (sc[3] >> 1)];
+      var pp = (def.postplant && def.postplant[bomb.site]) || holds.map(function (h) { return h[0]; });
+      Ts.forEach(function (o, k) {
+        if (!o.alive || o === a) return;
+        var spot = P[pp[k % pp.length]] || P[bomb.site];
+        o.wps = [{ p: jitter(m, spot, 2), k: 'hold', look: ctLook }]; o.wi = 0; o.atSync = false;
+      });
+      a.wps = [{ p: jitter(m, [a.x | 0, a.y | 0], 2), k: 'hold', look: ctLook }]; a.wi = 0;
+      Cs.forEach(function (o) { if (o.alive) { o.wps = [{ p: [bomb.x | 0, bomb.y | 0], k: 'hold' }]; o.wi = 0; o.rotating = true; } });
+    }
+
+    function bombLogic() {
+      if (bomb.st === 'dropped') {
+        Ts.forEach(function (o) {
+          if (o.alive && bomb.st === 'dropped' && Math.hypot(o.x - bomb.x, o.y - bomb.y) < 0.9) {
+            bomb.st = 'carried'; bomb.car = o.id; push({ k: 'pick', a: o.id });
+            o.wps = o.wps.filter(function (w) { return !w.pickup; }); if (o.wi > o.wps.length - 1) o.wi = Math.max(0, o.wps.length - 1);
+          }
+        });
+      }
+      if (bomb.st === 'carried') {
+        var c = ag[bomb.car];
+        if (c.alive && !c.act) {
+          var s = CM.siteOfPoint(def, c.x | 0, c.y | 0);
+          var final = c.wi >= c.wps.length - 1;
+          if (s && !c.eng && (final || t > RT - 20)) { c.act = 'plant'; c.plantLeft = PLANT; bomb.planter = c.id; }
+          // tarde y sin ruta a un sitio: ir al más cercano
+          if (t > RT - 25 && !s) {
+            var lastP = c.wps[c.wps.length - 1]; if (!lastP || !CM.siteOfPoint(def, lastP.p[0], lastP.p[1])) {
+              var tgtSite = chosenSite || (CM.pathDist(m, c.x, c.y, P.A[0], P.A[1]) < CM.pathDist(m, c.x, c.y, P.B[0], P.B[1]) ? 'A' : 'B');
+              c.wps = [{ p: P[tgtSite].slice(), k: 'hold', site: 1 }]; c.wi = 0; c.atSync = false; c.waitUntil = -1;
+            }
+          }
+        }
+        if (c.alive && c.act === 'plant') {
+          c.plantLeft -= DT;
+          if (c.plantLeft <= 0) { c.act = ''; bomb.planter = -1; onPlant(c); }
+        }
+      } else if (bomb.st === 'planted') {
+        bomb.left -= DT;
+        if (bomb.defuser < 0) {
+          Cs.forEach(function (o) {
+            if (bomb.defuser >= 0 || !o.alive || o.eng) return;
+            if (Math.hypot(o.x - bomb.x, o.y - bomb.y) < 1.3) { bomb.defuser = o.id; o.act = 'defuse'; o.defLeft = o.kit ? DEFK : DEF; push({ k: 'defstart', a: o.id }); }
+          });
+        } else {
+          var dfz = ag[bomb.defuser];
+          if (!dfz.alive) { bomb.defuser = -1; }
+          else {
+            // si aparece un T y quedan muchos segundos, aborta el defuse para pelear
+            var threat = Ts.some(function (o) { return o.alive && los(m, dfz.x, dfz.y, o.x, o.y, smokes) && Math.hypot(o.x - dfz.x, o.y - dfz.y) < 25; });
+            if (threat && dfz.defLeft > 2.5 && bomb.left > dfz.defLeft + 3) { dfz.act = ''; bomb.defuser = -1; }
+            else { dfz.defLeft -= DT; if (dfz.defLeft <= 0) { dfz.act = ''; M.stats[dfz.p.id].df++; dfz.earn += 300; push({ k: 'defuse', a: dfz.id }); return 'defuse'; } }
+          }
+        }
+        if (bomb.left <= 0) { push({ k: 'boom' }); return 'bomb'; }
+      }
+      return null;
+    }
+
+    function projectiles() {
+      for (var i = projs.length - 1; i >= 0; i--) {
+        var p = projs[i]; if (t < p.pop) continue;
+        projs.splice(i, 1);
+        if (p.k === 'smoke') { smokes.push({ x: p.x, y: p.y, r: 3.2, until: t + 17 }); push({ k: 'smoke', x: p.x, y: p.y, dur: 17 }); }
+        else if (p.k === 'flash') {
+          push({ k: 'flash', x: p.x, y: p.y });
+          ag.forEach(function (o) {
+            if (!o.alive) return;
+            var d = Math.hypot(o.x - p.x, o.y - p.y); if (d > 16 || !los(m, o.x, o.y, p.x, p.y, smokes)) return;
+            var face = Math.abs(CM.angDiff(o.ang, Math.atan2(p.y - o.y, p.x - o.x)));
+            var dur = (face < 1.2 ? 1.9 : 0.5) * (1 - d / 18);
+            if (o.ti === ag[p.by].ti) dur *= 0.25;
+            if (dur > 0.25) { o.blindUntil = Math.max(o.blindUntil, t + dur); o.phase = o.phase === 'fire' ? 'lock' : o.phase; o.engT = 0.2; }
+          });
+        } else if (p.k === 'he') {
+          push({ k: 'he', x: p.x, y: p.y });
+          ag.forEach(function (o) {
+            if (!o.alive) return;
+            var d = Math.hypot(o.x - p.x, o.y - p.y); if (d > 4.5 || !los(m, o.x, o.y, p.x, p.y, null)) return;
+            var dmg = 98 * (1 - d / 4.5) * (o.arm ? 0.6 : 1);
+            if (o.ti === ag[p.by].ti) dmg *= 0.5;
+            dmg = Math.min(dmg, o.hp);
+            o.hp -= dmg; if (o.ti !== ag[p.by].ti) { o.dmgBy[p.by] = (o.dmgBy[p.by] || 0) + dmg; M.stats[ag[p.by].p.id].dmg += dmg; }
+            if (o.hp <= 0.5) { var by = ag[p.by]; var prevW = by.w; by.w = by.w; kill(by, o, false); }
+          });
+        }
+      }
+      for (var s = smokes.length - 1; s >= 0; s--) if (smokes[s].until <= t) smokes.splice(s, 1);
+    }
+
+    function snapshot() {
+      if (!frames) return;
+      var f = new Array(ag.length * 6);
+      for (var i = 0; i < ag.length; i++) {
+        var a = ag[i], fl2 = (a.alive ? 1 : 0) | (a.act === 'plant' ? 2 : 0) | (a.act === 'defuse' ? 4 : 0) | (a.blindUntil > t ? 8 : 0) | (bomb.st === 'carried' && bomb.car === i ? 16 : 0) | (a.eng && a.phase === 'fire' ? 32 : 0);
+        f[i * 6] = Math.round(a.x * 100) / 100; f[i * 6 + 1] = Math.round(a.y * 100) / 100; f[i * 6 + 2] = Math.round(a.ang * 100) / 100;
+        f[i * 6 + 3] = Math.max(0, Math.round(a.hp)); f[i * 6 + 4] = fl2; f[i * 6 + 5] = a.w;
+      }
+      frames.push({ t: Math.round(t * 10) / 10, a: f, b: [bomb.st === 'carried' ? 0 : bomb.st === 'dropped' ? 1 : 2, Math.round(bomb.x * 100) / 100, Math.round(bomb.y * 100) / 100, Math.round(bomb.left * 10) / 10, bomb.car], e: curEv });
+      curEv = [];
+    }
+
+    snapshot();
+    var order = ag.slice(), endReason = null, guard = 0;
+    while (!endReason && guard++ < 3000) {
+      t += DT;
+      projectiles();
+      CM.shuffle(order);
+      for (i = 0; i < order.length; i++) combat(order[i]);
+      if (!decided && t >= decideAt) decideDefault();
+      syncRelease();
+      ctRotation();
+      for (i = 0; i < ag.length; i++) movement(ag[i]);
+      endReason = bombLogic();
+      var tA = aliveOf('T').length, cA = aliveOf('CT').length;
+      if (!endReason) {
+        if (cA === 0) endReason = 'elim_ct';
+        else if (tA === 0 && !planted) endReason = 'elim_t';
+        else if (!planted && t >= RT) endReason = 'time';
+      }
+      snapshot();
+    }
+    if (!endReason) endReason = 'time';
+    var winSide = (endReason === 'bomb' || endReason === 'elim_ct') ? 'T' : 'CT';
+    var winTeam = winSide === 'T' ? tI : cI;
+    // KAST y clutch
+    ag.forEach(function (a) {
+      var s = M.stats[a.p.id]; s.r++;
+      if (a.kills || a.assistR || a.alive || a.tradedR) s.kast++;
+      if (a.kills >= 3) s.mk++;
+    });
+    var cc = clutchCand[winTeam];
+    if (cc && ag[cc.id].alive) M.stats[ag[cc.id].p.id].cl++;
+    var reasonTxt = { bomb: 'Bomba detonada', defuse: 'Bomba desactivada', elim_ct: 'Eliminación', elim_t: 'Eliminación', time: 'Tiempo agotado' }[endReason];
+    return {
+      tI: tI, cI: cI, winSide: winSide, winTeam: winTeam, reason: endReason === 'elim_ct' || endReason === 'elim_t' ? 'elim' : endReason, reasonTxt: reasonTxt,
+      planted: planted, site: bomb.site || chosenSite, frames: frames, events: ev, dur: t,
+      planTid: planT.id, planCid: planC.id, clutch: cc && ag[cc.id].alive ? cc : null,
+      agents: ag.map(function (a) { return { id: a.id, ti: a.ti, pi: a.pi, side: a.side, pid: a.p.id, nick: a.p.nick, alive: a.alive, money0: a.money0, w0: a.w0, arm0: a.arm0, prim: a.prim, pist: a.pist, arm: a.arm, kit: a.kit, nades: a.nades, earn: a.earn, kills: a.kills }; })
+    };
+  }
+  CM.simRound = simRound;
+
+  // ------------------------------------------------------------------ simulación estadística rápida (IA vs IA)
+  CM.teamStrength = function (players) {
+    var s = 0; players.forEach(function (p) {
+      var k = p.sk; s += k.aim * 0.26 + k.quick * 0.14 + k.hand * 0.12 + k.det * 0.12 + k.awa * 0.1 + k.mov * 0.08 + k.gs * 0.1 + k.tp * 0.08;
+    }); return s / players.length;
+  };
+  CM.quickMatch = function (pa, pb) {
+    var sa = CM.teamStrength(pa) + CM.gauss() * 2.5, sb = CM.teamStrength(pb) + CM.gauss() * 2.5;
+    var p = 1 / (1 + Math.exp(-(sa - sb) / 6)), a = 0, b = 0, target = ENG.MR + 1;
+    while (a < target && b < target) {
+      if (CM.rnd() < p) a++; else b++;
+      if (a === target - 1 && b === target - 1) target += 3;
+    }
+    return [a, b];
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Capa de gestión: estado de partida, jugadores, entrenamiento diario, envejecimiento,
+   experiencia/talentos, liderazgo, fama, academia, subastas, patrocinadores, staff, ligas. */
+(function (G) {
+  var CM = G.CM;
+  var SEASON_DAYS = 28;
+  CM.SEASON_DAYS = SEASON_DAYS;
+  var K = function () { return CM.SKILL_KEYS; };
+
+  // ------------------------------------------------------------------ jugadores
+  CM.totalSkill = function (p) { var s = 0; K().forEach(function (k) { s += p.sk[k]; }); return Math.round(s); };
+  CM.avgSkill = function (p) { return CM.totalSkill(p) / 8; };
+  CM.pickCountry = function () { return CM.wpick(CM.COUNTRIES, function (c) { return c[2]; })[0]; };
+
+  CM.genPlayer = function (S, L, age, o) {
+    o = o || {};
+    age = age || CM.ri(17, 31);
+    var young = age < 22, p = {
+      id: CM.uid('p'), nick: CM.genNick(S.used), country: o.country || CM.pickCountry(), age: age, bday: CM.ri(1, SEASON_DAYS),
+      sk: {}, lim: {}, prog: {}, specials: [], favW: CM.pick(CM.FAV_WEAPONS), favMap: CM.pick(['dust2', 'mirage', 'inferno', 'nuke', 'overpass', 'ancient', 'train']),
+      fame: o.fame || Math.max(0, Math.round((L - 40) / 6 + CM.gauss() * 2)), xp: 0, lvl: 1, tpts: 0, talents: {}, lead: 0, leadLvl: 0, pp: 0,
+      focus: 'aim', act: 'train', teamId: null, academy: !!o.academy, revealed: {}, limPts: 0,
+      ss: { m: 0, k: 0, d: 0, a: 0, rt: 0, mvp: 0 }, car: { m: 0, k: 0, d: 0, seasons: 0, titles: 0 }
+    };
+    K().forEach(function (k) {
+      var lim = Math.round(CM.clamp(L + 6 + (young ? CM.rf(6, 26) : CM.rf(-2, 10)) + CM.gauss() * 6, 22, 100));
+      var cur = CM.clamp(L + CM.gauss() * 6 - (age < 20 ? (20 - age) * 2.2 : 0), 5, lim);
+      p.lim[k] = lim; p.sk[k] = Math.round(cur * 10) / 10; p.prog[k] = 0;
+    });
+    // nivel/experiencia según edad
+    p.lvl = Math.max(1, Math.round((age - 15) * 1.1 + CM.gauss())); p.tpts = 0;
+    autoTalents(p, p.lvl - 1);
+    // rasgos
+    var keys = Object.keys(CM.SPECIALS), n = CM.rnd() < 0.55 ? 1 : CM.rnd() < 0.3 ? 2 : 0;
+    for (var i = 0; i < n; i++) { var s = CM.pick(keys); if (p.specials.indexOf(s) < 0 && !(s === 'longlived' && p.specials.indexOf('shortlived') >= 0) && !(s === 'shortlived' && p.specials.indexOf('longlived') >= 0)) p.specials.push(s); }
+    if (o.monster) { K().forEach(function (k) { p.lim[k] = Math.min(100, p.lim[k] + CM.ri(8, 18)); }); }
+    S.players[p.id] = p;
+    return p;
+  };
+  function autoTalents(p, pts) {
+    var order = ['calm', 'resilient', 'focus', 'runner', 'pistols', 'smgs', 'rifles', 'sniper', 'lone', 'hawk', 'trade', 'clutch', 'opening'];
+    for (var i = 0; i < pts; i++) {
+      var opts = order.filter(function (k) { var T = CM.TALENTS[k]; return p.lvl >= T.req && (p.talents[k] || 0) < T.max; });
+      if (!opts.length) { p.tpts += pts - i; return; }
+      var k = CM.rnd() < 0.6 ? opts[0] : CM.pick(opts); p.talents[k] = (p.talents[k] || 0) + 1;
+    }
+  }
+  CM.xpNeeded = function (lvl) { return 60 + lvl * 25; };
+
+  CM.salaryOf = function (S, p) {
+    var base = 0.8 * CM.totalSkill(p) + 3.5 * p.lvl + 10 * (p.leadLvl || 0) + 20 * (p.fame || 0);
+    var m = 1; p.specials.forEach(function (s) { var d = CM.SPECIALS[s]; if (s === 'cheap') m *= 0.8; else if (s === 'greedy') m *= 1.2; else if (d.good === 1) m *= 1.06; else if (d.good === 0) m *= 0.94; });
+    var team = 1 + Math.min(0.75, Math.max(0, (S ? S.mp : 0) - 15) / 80);
+    return Math.round(base * m * team);
+  };
+  CM.valueOf = function (p) {
+    var ts = CM.totalSkill(p), af = p.age < 18 ? 1.7 : p.age < 21 ? 1.5 : p.age < 24 ? 1.25 : p.age < 28 ? 1 : p.age < 31 ? 0.7 : p.age < 34 ? 0.45 : 0.25;
+    var pot = 0; K().forEach(function (k) { pot += Math.max(0, p.lim[k] - p.sk[k]); });
+    var v = Math.pow(ts / 100, 2.6) * 900 * af + pot * (p.age < 24 ? 60 : 15) + (p.fame || 0) * 400;
+    return Math.round(v / 100) * 100;
+  };
+  CM.declineStart = function (p) { return p.specials.indexOf('shortlived') >= 0 ? 26 : p.specials.indexOf('longlived') >= 0 ? 30 : 28; };
+  CM.retireAge = function (p) { return p.specials.indexOf('shortlived') >= 0 ? 38 : p.specials.indexOf('longlived') >= 0 ? 42 : 40; };
+
+  // progreso diario de entrenamiento (puntos; 100 = 1 SP)
+  CM.trainPoints = function (S, p, k) {
+    var a = p.age, ageAp = a < 18 ? 3 : a <= 23 ? 2 : a <= 28 ? 1.5 : a <= 35 ? 1 : 0;
+    var v = p.sk[k], skAp = v < 30 ? 2 : v <= 60 ? 1 : v < 90 ? 0.5 : 0;
+    var coach = p.academy ? 0 : (S.staff.coach || 0) * 0.5, hw = p.academy ? 1 : (S.rooms.hardware || 1);
+    var base = (coach + ageAp + skAp + hw) * 12, boost = 0;
+    if (!p.academy && S.analysis && S.analysis.pid === p.id && S.day <= S.analysis.until) boost = ((S.staff.analyst || 0) * 2 + [0, 0, 5, 10][S.rooms.screen || 1]) * 12;
+    var tot = base + boost;
+    if (p.specials.indexOf('prodigy') >= 0) tot *= 1.25;
+    if (p.academy) tot *= 0.85;
+    return tot;
+  };
+  function addSP(p, k, pts) {
+    p.prog[k] = (p.prog[k] || 0) + pts;
+    var gained = 0;
+    while (p.prog[k] >= 100) {
+      p.prog[k] -= 100;
+      if (p.sk[k] < p.lim[k]) { p.sk[k] = Math.min(p.lim[k], Math.round((p.sk[k] + 1) * 10) / 10); gained++; }
+      else { p.prog[k] = 0; break; }
+    }
+    return gained;
+  }
+  function nextFocus(p) { // el asistente cambia el foco si la skill está al límite
+    if (p.sk[p.focus] < p.lim[p.focus]) return;
+    var pri = ['aim', 'quick', 'hand', 'det', 'awa', 'gs', 'mov', 'tp'];
+    for (var i = 0; i < pri.length; i++) if (p.sk[pri[i]] < p.lim[pri[i]]) { p.focus = pri[i]; return; }
+  }
+
+  // ------------------------------------------------------------------ equipos y liga
+  function genTeam(S, div, name) {
+    var L = CM.DIVS[div].lvl + CM.gauss() * 2.5;
+    var t = { id: CM.uid('t'), name: name, tag: name.replace(/[^A-Za-zÁÉÍÓÚÑ0-9 ]/g, '').split(' ').map(function (w) { return w.slice(0, w.length > 4 && name.indexOf(' ') < 0 ? 4 : 2); }).join('').toUpperCase().slice(0, 4), color: CM.pick(CM.TEAM_COLORS), user: false, players: [], lineup: [], div: div };
+    for (var i = 0; i < 6; i++) { var p = CM.genPlayer(S, L); p.teamId = t.id; t.players.push(p.id); }
+    t.lineup = t.players.slice(0, 5);
+    S.teams[t.id] = t; return t;
+  }
+  function usedTeamNames(S) { var u = {}; for (var id in S.teams) u[S.teams[id].name] = 1; return u; }
+  function freshName(S) { var u = usedTeamNames(S), opts = CM.TEAM_NAMES.filter(function (n) { return !u[n]; }); return opts.length ? CM.pick(opts) : 'Clan ' + CM.ri(100, 999); }
+  function roundRobin(ids) {
+    var n = ids.length, arr = ids.slice(), rounds = [];
+    for (var r = 0; r < n - 1; r++) {
+      var md = []; for (var i = 0; i < n / 2; i++) { var h = arr[i], a = arr[n - 1 - i]; md.push(r % 2 ? [a, h] : [h, a]); }
+      rounds.push(md); arr.splice(1, 0, arr.pop());
+    }
+    return rounds.concat(rounds.map(function (md) { return md.map(function (x) { return [x[1], x[0]]; }); }));
+  }
+  function makeLeague(S, div, ids) {
+    ids = CM.shuffle(ids.slice());
+    var tbl = {}; ids.forEach(function (id) { tbl[id] = { p: 0, w: 0, l: 0, rf: 0, ra: 0, pts: 0 }; });
+    S.league = { div: div, teams: ids, fixtures: roundRobin(ids), results: [], table: tbl };
+  }
+  CM.sortedTable = function (S) {
+    var T = S.league.table;
+    return S.league.teams.slice().sort(function (a, b) {
+      var x = T[a], y = T[b]; return y.pts - x.pts || (y.rf - y.ra) - (x.rf - x.ra) || y.rf - x.rf;
+    });
+  };
+  CM.matchdayOfDay = function (day) { return day % 2 === 0 && day <= SEASON_DAYS ? day / 2 - 1 : -1; };
+  CM.userFixture = function (S) {
+    var md = CM.matchdayOfDay(S.day); if (md < 0) return null;
+    var fx = S.league.fixtures[md]; for (var i = 0; i < fx.length; i++) if (fx[i][0] === S.userId || fx[i][1] === S.userId) return { md: md, i: i, h: fx[i][0], a: fx[i][1] };
+    return null;
+  };
+  CM.matchPending = function (S) { var f = CM.userFixture(S); return f && !(S.league.results[f.md] && S.league.results[f.md][f.i]); };
+
+  CM.teamPlayers = function (S, tid) { return S.teams[tid].players.map(function (id) { return S.players[id]; }).filter(Boolean); };
+  CM.lineupPlayers = function (S, tid) {
+    var t = S.teams[tid], lu = (t.lineup || []).filter(function (id) { return t.players.indexOf(id) >= 0 && S.players[id] && !S.players[id].academy; });
+    var rest = t.players.filter(function (id) { return lu.indexOf(id) < 0 && !S.players[id].academy; }).sort(function (a, b) { return CM.totalSkill(S.players[b]) - CM.totalSkill(S.players[a]); });
+    while (lu.length < 5 && rest.length) lu.push(rest.shift());
+    t.lineup = lu.slice(0, 5);
+    return t.lineup.map(function (id) { return S.players[id]; });
+  };
+
+  // ------------------------------------------------------------------ nueva partida
+  CM.newGame = function (name, tag, color) {
+    var S = {
+      v: 2, season: 1, day: 1, money: 60000, used: {}, players: {}, teams: {}, userId: null, league: null,
+      staff: { coach: 0, analyst: 0, pr: 1, scout: 1 }, rooms: { hardware: 1, chairs: 1, screen: 1, academy: 1, interview: 1 },
+      mp: 0, inbox: [], fin: [], wkFin: { inc: {}, exp: {} }, sponsors: [], offers: [], wk: {}, trans: [], tryouts: [], interviews: [],
+      analysis: null, analysisUsed: {}, tac: {}, scrimDay: 0, trophies: [], history: [], lastMatch: null, created: Date.now()
+    };
+    var div = 7, L = CM.DIVS[div].lvl;
+    var u = { id: CM.uid('t'), name: name || 'Mi Clan', tag: (tag || 'CLAN').toUpperCase().slice(0, 5), color: color || '#f0a830', user: true, players: [], lineup: [], div: div };
+    S.teams[u.id] = u; S.userId = u.id;
+    var ages = [17, 19, 21, 23, 25, 28];
+    ages.forEach(function (a, i) { var p = CM.genPlayer(S, L - 2 + (i === 2 ? 4 : 0), a, { fame: 0 }); p.teamId = u.id; u.players.push(p.id); K().forEach(function (k) { p.revealed[k] = 1; }); });
+    u.lineup = u.players.slice().sort(function (a, b) { return CM.totalSkill(S.players[b]) - CM.totalSkill(S.players[a]); }).slice(0, 5);
+    var ids = [u.id]; for (var i = 0; i < 7; i++) ids.push(genTeam(S, div, freshName(S)).id);
+    makeLeague(S, div, ids);
+    refreshTransfers(S, true); refreshTryouts(S); refreshOffers(S); newMissionsWeek(S);
+    msg(S, '¡Bienvenido, mánager!', 'Has fundado ' + u.name + ' en la división ' + CM.DIVS[div].n + '. Entrena a tus jugadores, ficha talento y asciende hasta la Master. Los partidos de liga se juegan los días pares.');
+    return S;
+  };
+
+  function msg(S, t, x) { S.inbox.unshift({ s: S.season, d: S.day, t: t, x: x }); if (S.inbox.length > 60) S.inbox.length = 60; }
+  CM.msg = msg;
+  function income(S, cat, v) { S.money += v; S.wkFin.inc[cat] = (S.wkFin.inc[cat] || 0) + v; }
+  function expense(S, cat, v) { S.money -= v; S.wkFin.exp[cat] = (S.wkFin.exp[cat] || 0) + v; }
+  CM.income = income; CM.expense = expense;
+  CM.mediaLevel = function (S) { var l = 0; CM.MEDIA.forEach(function (m, i) { if (S.mp >= m.mp) l = i; }); return l; };
+
+  // ------------------------------------------------------------------ partido del usuario
+  CM.teamForMatch = function (S, tid) {
+    var t = S.teams[tid], pl = CM.lineupPlayers(S, tid);
+    var tac = t.user ? (S.tac.dust2 = S.tac.dust2 || defaultTac()) : { eco: 'normal' };
+    return { id: t.id, name: t.name, tag: t.tag, color: t.color, user: !!t.user, players: pl, tac: t.user ? cloneTac(tac) : {} };
+  };
+  function defaultTac() { var p = CM.presetPlans(CM.MAPS.dust2); return { T: p.T, CT: p.CT, eco: 'normal' }; }
+  CM.defaultTac = defaultTac;
+  function cloneTac(t) { return JSON.parse(JSON.stringify(t)); }
+  CM.createMatch = function (S, homeId, awayId, mapId) {
+    return new CM.Match({ map: CM.MAPS[mapId || 'dust2'], teams: [CM.teamForMatch(S, homeId), CM.teamForMatch(S, awayId)] });
+  };
+
+  // aplica los efectos de un partido terminado (oficial o scrim)
+  CM.applyMatch = function (S, M, kind) {
+    var official = kind === 'league', ut = M.teams[0].user ? 0 : 1, won = M.winner === ut, mvp = null, best = -1;
+    M.teams.forEach(function (tm) { tm.players.forEach(function (p) { var r = M.rating(p.id); if (r > best) { best = r; mvp = p; } }); });
+    M.teams.forEach(function (tm, ti) {
+      tm.players.forEach(function (p, pos) {
+        var st = M.stats[p.id], r = M.rating(p.id);
+        if (official) {
+          p.ss.m++; p.ss.k += st.k; p.ss.d += st.d; p.ss.a += st.a; p.ss.rt += r; if (p === mvp) p.ss.mvp++;
+          p.car.m++; p.car.k += st.k; p.car.d += st.d;
+        }
+        var xpT = p.age < 25 ? [30, 10] : p.age < 30 ? [26, 8] : p.age < 37 ? [22, 6] : [12, 4], xp = official ? xpT[0] : xpT[1];
+        if (p.specials.indexOf('fastlearner') >= 0) xp *= 1.25; if (p.specials.indexOf('slowlearner') >= 0) xp *= 0.75;
+        gainXP(S, p, xp);
+        if (pos === 0) { var lx = official ? 24 : 7; if (p.specials.indexOf('leader') >= 0) lx *= 1.25; p.lead += lx; while (p.leadLvl < 15 && p.lead >= 100 + 20 * p.leadLvl) { p.lead -= 100 + 20 * p.leadLvl; p.leadLvl++; if (tm.user) msg(S, 'Liderazgo', p.nick + ' sube a nivel de liderazgo ' + p.leadLvl + '.'); } }
+        if (official) {
+          p.fame = Math.round(((p.fame || 0) + 0.25 + (p === mvp ? 1 : 0)) * 100) / 100;
+          var ppg = 10; if (p.specials.indexOf('loyal') >= 0) ppg *= 1.25; if (p.specials.indexOf('antisocial') >= 0) ppg *= 0.8;
+          var before = CM.heartOf(p.pp); p.pp += ppg; var after = CM.heartOf(p.pp);
+          if (tm.user && after && after !== before) msg(S, '❤ ' + after.n, p.nick + ' siente los colores: +' + (after.b * 100) + '% a sus skills.');
+        }
+      });
+    });
+    if (kind === 'scrim') { S.wk.scrims = (S.wk.scrims || 0) + 1; }
+    if (official) {
+      var kills = 0; M.teams[ut].players.forEach(function (p) { kills += M.stats[p.id].k; });
+      S.wk.kills = (S.wk.kills || 0) + kills; S.wk.winRounds = (S.wk.winRounds || 0) + M.score[ut];
+      if (won) { S.wk.winMatches = (S.wk.winMatches || 0) + 1; S.mp += 3; income(S, 'Premios de liga', CM.DIVS[S.league.div].win); }
+      else S.mp += 0.5;
+      // eventos
+      CM.EVENTS.forEach(function (e) {
+        var p = CM.pick(M.teams[ut].players);
+        if ((e.cond === 'win' && won) || (e.cond === 'loss' && !won) || (e.cond === 'mvp' && mvp && M.teams[ut].players.indexOf(mvp) >= 0 && (p = mvp))) {
+          if (CM.rnd() < e.p) { if (e.money > 0) income(S, 'Eventos', e.money); else if (e.money < 0) expense(S, 'Multas', -e.money); S.mp += e.mp; msg(S, e.t, e.txt.replace('{n}', p.nick)); }
+        }
+      });
+      // análisis de rendimiento (analista)
+      if (S.staff.analyst > 0) {
+        var cand = M.teams[ut].players.filter(function (p) { return K().some(function (k) { return p.sk[k] < p.lim[k]; }); });
+        if (cand.length) { var q = CM.pick(cand), ks = K().filter(function (k) { return q.sk[k] < q.lim[k]; }), kk = CM.pick(ks); var g = addSP(q, kk, S.staff.analyst * 20); if (g) msg(S, 'Revisión del analista', q.nick + ' mejora ' + CM.SKILLS.filter(function (s) { return s.k === kk; })[0].n + ' tras revisar el partido.'); }
+      }
+    }
+    checkMissions(S);
+    return { won: won, mvp: mvp, best: best };
+  };
+  function gainXP(S, p, xp) {
+    p.xp += xp;
+    while (p.xp >= CM.xpNeeded(p.lvl)) { p.xp -= CM.xpNeeded(p.lvl); p.lvl++; p.tpts++; if (S.players[p.id] && S.teams[p.teamId] && S.teams[p.teamId].user) msg(S, 'Subida de nivel', p.nick + ' alcanza el nivel ' + p.lvl + ' y gana un punto de talento.'); else autoTalents(p, p.tpts), p.tpts = 0; }
+  }
+  CM.buyTalent = function (S, p, k) {
+    var T = CM.TALENTS[k]; if (!T || p.tpts < 1 || p.lvl < T.req || (p.talents[k] || 0) >= T.max) return false;
+    p.talents[k] = (p.talents[k] || 0) + 1; p.tpts--; return true;
+  };
+
+  // registra el partido del usuario en la liga
+  CM.recordLeagueMatch = function (S, fx, M) {
+    var sH = M.score[0], sA = M.score[1];
+    S.league.results[fx.md] = S.league.results[fx.md] || [];
+    S.league.results[fx.md][fx.i] = { h: fx.h, a: fx.a, sh: sH, sa: sA, map: M.def.id, user: true };
+    tableAdd(S, fx.h, fx.a, sH, sA);
+    var ut = M.teams[0].user ? 0 : 1, opp = S.teams[M.teams[1 - ut].id];
+    S.lastMatch = { s: S.season, d: S.day, opp: opp.name, us: M.score[ut], them: M.score[1 - ut], map: M.def.name };
+    S.history.unshift(S.lastMatch); if (S.history.length > 40) S.history.length = 40;
+  };
+  function tableAdd(S, h, a, sh, sa) {
+    var T = S.league.table, H = T[h], A = T[a];
+    H.p++; A.p++; H.rf += sh; H.ra += sa; A.rf += sa; A.ra += sh;
+    if (sh > sa) { H.w++; A.l++; H.pts += 3; } else { A.w++; H.l++; A.pts += 3; }
+  }
+  function simOtherMatches(S, md) {
+    var fx = S.league.fixtures[md]; S.league.results[md] = S.league.results[md] || [];
+    fx.forEach(function (f, i) {
+      if (S.league.results[md][i]) return;
+      var sc = CM.quickMatch(CM.lineupPlayers(S, f[0]), CM.lineupPlayers(S, f[1]));
+      S.league.results[md][i] = { h: f[0], a: f[1], sh: sc[0], sa: sc[1], map: 'dust2' };
+      tableAdd(S, f[0], f[1], sc[0], sc[1]);
+      // XP y corazones para la IA
+      [f[0], f[1]].forEach(function (tid) { CM.lineupPlayers(S, tid).forEach(function (p) { gainXP(S, p, p.age < 25 ? 30 : 24); p.pp += 10; p.ss.m++; }); });
+    });
+  }
+
+  // ------------------------------------------------------------------ avanzar día
+  CM.advanceDay = function (S) {
+    if (CM.matchPending(S)) return { blocked: 'Juega primero el partido de hoy.' };
+    var md = CM.matchdayOfDay(S.day);
+    if (md >= 0) simOtherMatches(S, md);
+    var report = { gained: [] };
+    var u = S.teams[S.userId], slots = 4 + (S.rooms.chairs || 1);
+    var trainees = 0;
+    // entrenamiento / stream del equipo del usuario
+    u.players.forEach(function (id) {
+      var p = S.players[id]; if (!p) return;
+      if (p.academy) {
+        var pts = CM.trainPoints(S, p, p.focus); var g = addSP(p, p.focus, pts); if (g) report.gained.push([p.nick, p.focus, g]); nextFocus(p); return;
+      }
+      if (p.act === 'stream') {
+        var viewers = Math.round(((p.fame || 0) * 30 + 40) * (p.specials.indexOf('entertaining') >= 0 ? 1.2 : 1) * (1 + CM.mediaLevel(S) * 0.05));
+        var money = Math.round(viewers * 0.6); income(S, 'Streaming', money);
+        p.fame = Math.round(((p.fame || 0) + 0.15) * 100) / 100; S.wk.streams = (S.wk.streams || 0) + 1;
+        if (CM.rnd() < 0.04) { var e = CM.EVENTS[CM.rnd() < 0.5 ? 0 : 1]; if (e.money) income(S, 'Eventos', e.money); S.mp += e.mp; msg(S, e.t, e.txt.replace('{n}', p.nick)); }
+        return;
+      }
+      if (p.act === 'rest') return;
+      if (trainees >= slots) return;
+      trainees++;
+      var pts2 = CM.trainPoints(S, p, p.focus), g2 = addSP(p, p.focus, pts2);
+      if (g2) { report.gained.push([p.nick, p.focus, g2]); S.wk.gainSP = (S.wk.gainSP || 0) + g2; }
+      nextFocus(p);
+    });
+    // IA: progreso aproximado
+    for (var id in S.players) {
+      var q = S.players[id], team = S.teams[q.teamId];
+      if (!team || team.user) continue;
+      if (CM.rnd() < 0.5) { var ks = K().filter(function (k) { return q.sk[k] < q.lim[k]; }); if (ks.length) addSP(q, CM.pick(ks), CM.trainPoints(S, q, 'aim') * 1.4); }
+    }
+    // declive por edad (todos los jugadores con equipo o en la lista)
+    for (id in S.players) {
+      var p2 = S.players[id], ds = CM.declineStart(p2);
+      if (p2.age >= ds) {
+        var a = p2.age - (ds - 28), pts3 = a <= 33 ? 20 * (a - 27) : 20 * Math.pow(1.4, a - 28);
+        if (p2.specials.indexOf('tryhard') >= 0) pts3 *= 1.25;
+        var k2 = CM.pick(K()); p2.prog[k2] = (p2.prog[k2] || 0) - pts3;
+        while (p2.prog[k2] <= -100) { p2.prog[k2] += 100; p2.sk[k2] = Math.max(1, Math.round((p2.sk[k2] - 1) * 10) / 10); }
+      }
+    }
+    // cumpleaños
+    for (id in S.players) {
+      var p3 = S.players[id];
+      if (p3.bday === S.day) {
+        p3.age++;
+        if (p3.academy || p3.age <= 20) { p3.limPts = (p3.limPts || 0) + 1; }
+        var ut = S.teams[p3.teamId];
+        if (ut && ut.user) msg(S, '🎂 Cumpleaños', p3.nick + ' cumple ' + p3.age + ' años.' + (p3.age <= 20 ? ' Tiene un punto de límite para asignar.' : ''));
+        if (p3.age >= CM.retireAge(p3)) retire(S, p3);
+        else if (p3.academy && p3.age >= 20) { p3.gradDeadline = S.day + 14 + (S.day + 14 > SEASON_DAYS ? -SEASON_DAYS : 0); if (ut && ut.user) msg(S, 'Graduación', p3.nick + ' cumple 20: súbelo al primer equipo en 14 días o saldrá a la lista de transferibles.'); }
+      }
+    }
+    // academia: plazo de graduación
+    u.players.slice().forEach(function (id2) { var p4 = S.players[id2]; if (p4 && p4.academy && p4.age >= 20 && p4.gradDeadline === S.day) { var v = Math.round(CM.valueOf(p4) * 0.7); removeFromTeam(S, p4); delete S.players[p4.id]; income(S, 'Traspasos', v); msg(S, 'Venta automática', p4.nick + ' no fue graduado y se vendió por ' + CM.money(v) + '.'); } });
+    // entrevistas
+    progressInterviews(S);
+    // subastas
+    resolveAuctions(S);
+    // análisis
+    if (S.analysis && S.day >= S.analysis.until) { msg(S, 'Análisis terminado', 'La sesión de análisis de ' + (S.players[S.analysis.pid] || { nick: '?' }).nick + ' ha terminado.'); S.analysis = null; }
+    // fin de semana
+    if (S.day % 7 === 0) weekly(S);
+    checkMissions(S);
+    S.day++;
+    if (S.day > SEASON_DAYS) endSeason(S);
+    return report;
+  };
+
+  function retire(S, p) {
+    var t = S.teams[p.teamId];
+    if (t && t.user) msg(S, 'Retirada', p.nick + ' se retira a los ' + p.age + ' años. Carrera: ' + p.car.m + ' partidos, ' + p.car.k + ' bajas.');
+    removeFromTeam(S, p);
+    if (t && !t.user) { var np = CM.genPlayer(S, CM.DIVS[t.div].lvl, CM.ri(18, 24)); np.teamId = t.id; t.players.push(np.id); }
+    delete S.players[p.id];
+    if (t && t.user && CM.teamPlayers(S, t.id).filter(function (x) { return !x.academy; }).length < 5) {
+      var w = CM.genPlayer(S, CM.DIVS[S.league.div].lvl - 10, CM.ri(18, 22)); w.teamId = t.id; t.players.push(w.id); K().forEach(function (k) { w.revealed[k] = 1; });
+      msg(S, 'Refuerzo de emergencia', 'Con menos de 5 jugadores, se ha unido ' + w.nick + ' (nivel bajo).');
+    }
+  }
+  function removeFromTeam(S, p) {
+    var t = S.teams[p.teamId]; if (!t) return;
+    t.players = t.players.filter(function (x) { return x !== p.id; }); t.lineup = (t.lineup || []).filter(function (x) { return x !== p.id; });
+    p.teamId = null;
+  }
+  CM.removeFromTeam = removeFromTeam;
+
+  function weekly(S) {
+    var u = S.teams[S.userId], sal = 0;
+    u.players.forEach(function (id) { var p = S.players[id]; if (p && !p.academy) sal += CM.salaryOf(S, p); });
+    expense(S, 'Salarios', sal);
+    var st = 0; for (var k in S.staff) st += CM.STAFF[k].wage[S.staff[k] || 0]; if (st) expense(S, 'Staff', st);
+    var up = 0; for (k in S.rooms) up += (CM.ROOMS[k].upkeep[S.rooms[k]] || 0); if (up) expense(S, 'Mantenimiento', up);
+    S.sponsors.forEach(function (sp) { income(S, 'Patrocinio', sp.fee); });
+    // puntos de medios por fama
+    var fame = 0; CM.lineupPlayers(S, S.userId).forEach(function (p) { fame += p.fame || 0; }); S.mp += fame / 25;
+    S.fin.push({ s: S.season, w: Math.ceil(S.day / 7), inc: S.wkFin.inc, exp: S.wkFin.exp, bal: S.money });
+    if (S.fin.length > 30) S.fin.shift();
+    S.wkFin = { inc: {}, exp: {} };
+    if (S.money < 0) msg(S, '⚠ Números rojos', 'Tu saldo es negativo (' + CM.money(S.money) + '). Vende jugadores, haz streams o consigue patrocinadores.');
+    refreshTransfers(S); refreshTryouts(S); refreshOffers(S); newMissionsWeek(S);
+  }
+
+  // ------------------------------------------------------------------ patrocinadores y misiones
+  function refreshOffers(S) {
+    S.offers = [];
+    var pr = S.staff.pr || 0; if (!pr) return;
+    var lvl = CM.mediaLevel(S), used = {}; S.sponsors.forEach(function (s) { used[s.name] = 1; });
+    for (var i = 0; i < pr + 1; i++) {
+      var n = CM.pick(CM.SPONSOR_NAMES.filter(function (x) { return !used[x]; })); if (!n) break; used[n] = 1;
+      var fee = Math.round(CM.MEDIA[lvl].fee * CM.rf(0.75, 1.25) * (1 + pr * 0.08) * CM.DIVS[S.league.div].sponsor / 50) * 50;
+      S.offers.push({ id: CM.uid('s'), name: n, fee: fee });
+    }
+  }
+  CM.signSponsor = function (S, oid) {
+    if (S.sponsors.length >= 3) return 'Máximo 3 patrocinadores a la vez.';
+    var o = S.offers.filter(function (x) { return x.id === oid; })[0]; if (!o) return 'Oferta no disponible.';
+    S.offers = S.offers.filter(function (x) { return x !== o; }); o.missions = genMissions(S, o); S.sponsors.push(o);
+    msg(S, 'Nuevo patrocinador', o.name + ' paga ' + CM.money(o.fee) + '/semana hasta final de temporada.'); return null;
+  };
+  function genMissions(S, sp) {
+    return CM.shuffle(CM.MISSIONS.slice()).slice(0, 3).map(function (m) {
+      var x = CM.ri(m.min, m.max); return { k: m.k, x: x, n: m.n.replace('{x}', x), reward: Math.round(sp.fee * m.r * CM.rf(0.35, 0.6) / 50) * 50 * (1 + Math.floor(S.mp / 100) * 0.1), done: false };
+    });
+  }
+  function newMissionsWeek(S) { S.wk = {}; S.sponsors.forEach(function (sp) { sp.missions = genMissions(S, sp); }); }
+  function checkMissions(S) {
+    S.sponsors.forEach(function (sp) {
+      (sp.missions || []).forEach(function (m) {
+        if (!m.done && (S.wk[m.k] || 0) >= m.x) { m.done = true; income(S, 'Misiones', m.reward); S.mp += 1; msg(S, 'Misión completada', sp.name + ': ' + m.n + ' (+' + CM.money(m.reward) + ')'); }
+      });
+    });
+  }
+  CM.checkMissions = checkMissions;
+
+  // ------------------------------------------------------------------ fichajes (subastas)
+  function refreshTransfers(S, first) {
+    var div = S.league.div, L = CM.DIVS[div].lvl;
+    S.trans = (S.trans || []).filter(function (a) { return a.end >= S.day && S.players[a.pid]; });
+    var want = 14 - S.trans.length;
+    for (var i = 0; i < want; i++) {
+      var young = CM.rnd() < 0.35, p = CM.genPlayer(S, L + CM.ri(-8, 12) - (young ? 6 : 0), young ? CM.ri(16, 20) : CM.ri(21, 33));
+      K().forEach(function (k) { p.revealed[k] = 1; });
+      var v = CM.valueOf(p);
+      S.trans.push({ id: CM.uid('a'), pid: p.id, start: Math.round(v * 0.45 / 100) * 100, bid: 0, bidder: null, aiMax: Math.round(v * CM.rf(0.55, 1.35)), end: S.day + CM.ri(1, 4), seller: null });
+    }
+  }
+  CM.refreshTransfers = refreshTransfers;
+  CM.minBid = function (a) { return a.bid ? Math.round((a.bid + Math.max(500, a.bid * 0.05)) / 100) * 100 : a.start; };
+  CM.placeBid = function (S, aid) {
+    var a = S.trans.filter(function (x) { return x.id === aid; })[0]; if (!a) return 'La subasta ya no existe.';
+    if (a.seller === 'user') return 'Es tu propio jugador.';
+    var amt = CM.minBid(a);
+    if (S.money < amt) return 'No tienes dinero suficiente (' + CM.money(amt) + ').';
+    if (CM.teamPlayers(S, S.userId).length >= 10) return 'Máximo 10 jugadores en el equipo.';
+    a.bid = amt; a.bidder = 'user';
+    // la IA puede responder al momento
+    if (a.aiMax > CM.minBid(a) && CM.rnd() < 0.55) { a.bid = CM.minBid(a); a.bidder = 'ai'; return 'ai'; }
+    return null;
+  };
+  function resolveAuctions(S) {
+    S.trans.slice().forEach(function (a) {
+      var p = S.players[a.pid]; if (!p) { S.trans.splice(S.trans.indexOf(a), 1); return; }
+      if (a.bidder !== 'ai' && a.aiMax > CM.minBid(a) && CM.rnd() < (a.seller === 'user' ? 0.8 : 0.5)) { a.bid = CM.minBid(a); a.bidder = 'ai'; }
+      if (a.end > S.day) return;
+      S.trans.splice(S.trans.indexOf(a), 1);
+      if (a.seller === 'user') {
+        if (a.bidder === 'ai') { removeFromTeam(S, p); income(S, 'Traspasos', a.bid); msg(S, 'Venta cerrada', p.nick + ' vendido por ' + CM.money(a.bid) + '.'); delete S.players[p.id]; }
+        else msg(S, 'Sin ofertas', 'Nadie pujó por ' + p.nick + '. Sigue en tu equipo.');
+        p.listed = false; return;
+      }
+      if (a.bidder === 'user') {
+        if (S.money < a.bid) { msg(S, 'Fichaje fallido', 'No tenías ' + CM.money(a.bid) + ' para pagar a ' + p.nick + '.'); delete S.players[p.id]; return; }
+        expense(S, 'Fichajes', a.bid); p.teamId = S.userId; p.pp = 0; S.teams[S.userId].players.push(p.id);
+        msg(S, '✅ Fichaje', p.nick + ' se une al equipo por ' + CM.money(a.bid) + '. Salario: ' + CM.money(CM.salaryOf(S, p)) + '/semana.');
+      } else delete S.players[p.id];
+    });
+  }
+  CM.listForSale = function (S, pid, price) {
+    var p = S.players[pid]; if (!p || p.teamId !== S.userId) return 'Jugador no válido.';
+    if (p.listed) return 'Ya está a la venta.';
+    if (CM.teamPlayers(S, S.userId).filter(function (x) { return !x.academy && !x.listed; }).length <= 5 && !p.academy) return 'Necesitas al menos 5 jugadores en el primer equipo.';
+    var v = CM.valueOf(p); p.listed = true;
+    S.trans.push({ id: CM.uid('a'), pid: p.id, start: price || Math.round(v * 0.6 / 100) * 100, bid: 0, bidder: null, aiMax: Math.round(v * CM.rf(0.7, 1.3)), end: S.day + 3, seller: 'user' });
+    return null;
+  };
+  CM.releasePlayer = function (S, pid) {
+    var p = S.players[pid]; if (!p) return 'Jugador no válido.';
+    if (!p.academy && CM.teamPlayers(S, S.userId).filter(function (x) { return !x.academy; }).length <= 5) return 'Necesitas al menos 5 jugadores.';
+    var cost = p.academy ? 0 : CM.salaryOf(S, p) * 2; expense(S, 'Indemnizaciones', cost); removeFromTeam(S, p); delete S.players[pid];
+    msg(S, 'Despido', p.nick + ' abandona el club' + (cost ? ' (indemnización ' + CM.money(cost) + ')' : '') + '.'); return null;
+  };
+
+  // ------------------------------------------------------------------ academia
+  function refreshTryouts(S) {
+    var sc = S.staff.scout || 0, n = 2 + sc;
+    S.tryouts = (S.tryouts || []).filter(function (x) { return x.until >= S.day && S.players[x.pid]; });
+    for (var i = 0; i < n; i++) {
+      var monster = CM.rnd() < 0.0027 * (1 + sc), age = monster ? 15 : CM.ri(13, 17);
+      var p = CM.genPlayer(S, 18 + sc * 2 + (age - 13) * 3, age, { academy: true, monster: monster, fame: CM.rnd() < 0.15 ? 1 : 0 });
+      K().forEach(function (k) { p.lim[k] = Math.round(CM.clamp(p.lim[k] + CM.ri(-4, 10) + sc * 1.5, 30, 100)); });
+      p.monster = monster;
+      var ins = Math.max(0, sc); K().slice().sort(function () { return CM.rnd() - 0.5; }).slice(0, ins).forEach(function (k) { p.revealed[k] = 1; });
+      S.tryouts.push({ pid: p.id, until: S.day + 4 + sc });
+    }
+  }
+  CM.signTryout = function (S, pid) {
+    var seats = [0, 4, 6, 8][S.rooms.academy || 1], cur = CM.teamPlayers(S, S.userId).filter(function (p) { return p.academy; }).length;
+    if (cur >= seats) return 'La academia está llena (' + seats + ' plazas). Mejora la sala.';
+    if (CM.teamPlayers(S, S.userId).length >= 14) return 'Demasiados jugadores en el club.';
+    var p = S.players[pid]; if (!p) return 'Prospecto no disponible.';
+    S.tryouts = S.tryouts.filter(function (x) { return x.pid !== pid; }); S.interviews = S.interviews.filter(function (x) { return x.pid !== pid; });
+    p.teamId = S.userId; p.academy = true; S.teams[S.userId].players.push(p.id);
+    if (p.age <= 15) p.limPts = (p.limPts || 0) + 5;
+    K().forEach(function (k) { p.revealed[k] = 1; });
+    msg(S, 'Academia', p.nick + ' (' + p.age + ' años) se une a la academia.'); return null;
+  };
+  CM.startInterview = function (S, pid) {
+    var slots = S.rooms.interview || 1; if (S.interviews.length >= slots) return 'Sala de entrevistas ocupada (' + slots + ').';
+    if (S.interviews.some(function (x) { return x.pid === pid; })) return 'Ya lo estás entrevistando.';
+    S.interviews.push({ pid: pid, next: S.day + Math.max(1, 5 - (S.staff.scout || 0)) }); return null;
+  };
+  function progressInterviews(S) {
+    S.interviews.slice().forEach(function (iv) {
+      var p = S.players[iv.pid]; if (!p) { S.interviews.splice(S.interviews.indexOf(iv), 1); return; }
+      if (S.day < iv.next) return;
+      var hidden = K().filter(function (k) { return !p.revealed[k]; });
+      if (!hidden.length) { S.interviews.splice(S.interviews.indexOf(iv), 1); S.wk.interviews = (S.wk.interviews || 0) + 1; msg(S, 'Entrevista completa', 'Conoces todo el potencial de ' + p.nick + '.'); return; }
+      p.revealed[CM.pick(hidden)] = 1; iv.next = S.day + Math.max(1, 5 - (S.staff.scout || 0));
+      if (hidden.length === 1) { S.interviews.splice(S.interviews.indexOf(iv), 1); S.wk.interviews = (S.wk.interviews || 0) + 1; msg(S, 'Entrevista completa', 'Conoces todo el potencial de ' + p.nick + '.'); }
+    });
+  }
+  CM.promote = function (S, pid) {
+    var p = S.players[pid]; if (!p || !p.academy) return 'No es de la academia.';
+    if (CM.teamPlayers(S, S.userId).filter(function (x) { return !x.academy; }).length >= 10) return 'Primer equipo lleno (10).';
+    p.academy = false; p.gradDeadline = null; msg(S, 'Promoción', p.nick + ' sube al primer equipo.'); return null;
+  };
+  CM.assignLimit = function (S, pid, k) { var p = S.players[pid]; if (!p || !(p.limPts > 0) || p.lim[k] >= 100) return; p.lim[k]++; p.limPts--; };
+
+  // ------------------------------------------------------------------ staff, salas, análisis
+  CM.setStaff = function (S, k, lvl) { S.staff[k] = CM.clamp(lvl, 0, 5); if (k === 'pr') refreshOffers(S); };
+  CM.upgradeRoom = function (S, k) {
+    var R = CM.ROOMS[k], cur = S.rooms[k] || 1; if (cur >= R.max) return 'Nivel máximo.';
+    var c = R.cost[cur + 1]; if (S.money < c) return 'Necesitas ' + CM.money(c) + '.';
+    expense(S, 'Instalaciones', c); S.rooms[k] = cur + 1; return null;
+  };
+  CM.downgradeRoom = function (S, k) {
+    var R = CM.ROOMS[k], cur = S.rooms[k] || 1; if (cur <= 1) return 'Nivel mínimo.';
+    income(S, 'Instalaciones', Math.round(R.cost[cur] / 2)); S.rooms[k] = cur - 1; return null;
+  };
+  CM.startAnalysis = function (S, pid) {
+    if (!S.staff.analyst) return 'Necesitas contratar un analista.';
+    if (S.analysis) return 'Ya hay una sesión de análisis activa.';
+    var key = S.season + ':' + pid; if ((S.analysisUsed[key] || 0) >= 2) return 'Máximo 2 análisis por jugador y temporada.';
+    S.analysisUsed[key] = (S.analysisUsed[key] || 0) + 1; S.analysis = { pid: pid, until: S.day + 7 }; return null;
+  };
+
+  // ------------------------------------------------------------------ scrims
+  CM.scrimOpponent = function (S) {
+    var ids = S.league.teams.filter(function (id) { return id !== S.userId; }); return CM.pick(ids);
+  };
+
+  // ------------------------------------------------------------------ fin de temporada
+  function endSeason(S) {
+    var order = CM.sortedTable(S), pos = order.indexOf(S.userId) + 1, div = S.league.div, D = CM.DIVS[div];
+    var mult = [1, 0.7, 0.5, 0.4, 0.3, 0.25, 0.2, 0.15][pos - 1];
+    income(S, 'Premios de liga', Math.round(D.prize * mult));
+    var newDiv = div;
+    if (pos <= 2 && div > 1) newDiv = div - 1; else if (pos >= 7 && div < 7) newDiv = div + 1;
+    if (pos === 1) S.trophies.push({ s: S.season, n: 'Campeón de ' + D.n });
+    msg(S, 'Fin de la temporada ' + S.season, 'Has terminado ' + pos + 'º en ' + D.n + '. Premio: ' + CM.money(D.prize * mult) + '. ' + (newDiv < div ? '¡ASCENSO a ' + CM.DIVS[newDiv].n + '!' : newDiv > div ? 'Descenso a ' + CM.DIVS[newDiv].n + '.' : 'Sigues en ' + D.n + '.'));
+    // estadísticas de temporada → carrera
+    for (var id in S.players) { var p = S.players[id]; if (p.ss.m) p.car.seasons++; p.ss = { m: 0, k: 0, d: 0, a: 0, rt: 0, mvp: 0 }; }
+    // nueva liga
+    var keep = [];
+    if (newDiv === div) keep = order.filter(function (id, i) { return id !== S.userId && i >= 2 && i <= 5; });
+    var old = S.league.teams.filter(function (id) { return id !== S.userId && keep.indexOf(id) < 0; });
+    old.forEach(function (tid) { S.teams[tid].players.forEach(function (pid) { delete S.players[pid]; }); delete S.teams[tid]; });
+    var ids = [S.userId].concat(keep);
+    while (ids.length < 8) ids.push(genTeam(S, newDiv, freshName(S)).id);
+    ids.forEach(function (tid) { S.teams[tid].div = newDiv; });
+    S.season++; S.day = 1; S.sponsors = []; S.analysisUsed = {};
+    makeLeague(S, newDiv, ids); refreshOffers(S); newMissionsWeek(S);
+    msg(S, 'Temporada ' + S.season, 'Comienza la temporada en ' + CM.DIVS[newDiv].n + '. Los contratos de patrocinio han terminado: firma nuevos.');
+  }
+  CM.endSeason = endSeason;
+
+  // ------------------------------------------------------------------ guardado
+  var KEY = 'clanmanager_save_v2';
+  CM.save = function (S) { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
+  CM.load = function () { try { var s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } };
+  CM.wipe = function () { try { localStorage.removeItem(KEY); } catch (e) { } };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Render del mapa + visor de partidos en directo (canvas 2D) con zoom táctil.
+   Gestos: 1 dedo arrastra, 2 dedos zoom, doble toque centra, rueda del ratón zoom. */
+(function (G) {
+  var CM = G.CM;
+  var COL = { T: '#f0a830', CT: '#5aa9ff', dead: '#666' };
+  CM.SIDE_COL = COL;
+
+  // ---------- imagen del mapa (cacheada) ----------
+  var imgCache = {};
+  CM.mapImage = function (def, px) {
+    var key = def.id + ':' + px; if (imgCache[key]) return imgCache[key];
+    var m = CM.compileMap(def), c = document.createElement('canvas'); c.width = def.w * px; c.height = def.h * px;
+    var g = c.getContext('2d'), th = def.theme;
+    g.fillStyle = th.bg; g.fillRect(0, 0, c.width, c.height);
+    for (var y = 0; y < def.h; y++) for (var x = 0; x < def.w; x++) {
+      if (CM.isFloor(m, x, y)) {
+        var n = ((x * 7 + y * 13) % 5) / 5; g.fillStyle = n < 0.5 ? th.floor : th.floor2; g.fillRect(x * px, y * px, px, px);
+      }
+    }
+    // muros con relieve: borde en los lados que tocan suelo
+    for (y = 0; y < def.h; y++) for (x = 0; x < def.w; x++) {
+      if (CM.isFloor(m, x, y)) continue;
+      var near = CM.isFloor(m, x + 1, y) || CM.isFloor(m, x - 1, y) || CM.isFloor(m, x, y + 1) || CM.isFloor(m, x, y - 1);
+      if (near) { g.fillStyle = th.wall; g.fillRect(x * px, y * px, px, px); }
+    }
+    g.strokeStyle = th.edge; g.lineWidth = Math.max(1, px / 6);
+    for (y = 0; y < def.h; y++) for (x = 0; x < def.w; x++) {
+      if (!CM.isFloor(m, x, y)) continue;
+      g.beginPath();
+      if (!CM.isFloor(m, x, y - 1)) { g.moveTo(x * px, y * px); g.lineTo((x + 1) * px, y * px); }
+      if (!CM.isFloor(m, x, y + 1)) { g.moveTo(x * px, (y + 1) * px); g.lineTo((x + 1) * px, (y + 1) * px); }
+      if (!CM.isFloor(m, x - 1, y)) { g.moveTo(x * px, y * px); g.lineTo(x * px, (y + 1) * px); }
+      if (!CM.isFloor(m, x + 1, y)) { g.moveTo((x + 1) * px, y * px); g.lineTo((x + 1) * px, (y + 1) * px); }
+      g.stroke();
+    }
+    // zonas
+    function zone(r, col) { g.fillStyle = col; for (var yy = r[1]; yy < r[1] + r[3]; yy++) for (var xx = r[0]; xx < r[0] + r[2]; xx++) if (CM.isFloor(m, xx, yy)) g.fillRect(xx * px, yy * px, px, px); }
+    zone(def.sites.A, th.siteA); zone(def.sites.B, th.siteB);
+    zone(def.spawnT, 'rgba(240,168,48,.16)'); zone(def.spawnCT, 'rgba(90,169,255,.16)');
+    // etiquetas
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    (def.labels || []).forEach(function (l) {
+      var big = l[3]; g.font = (big ? 'bold ' + px * 4 : '600 ' + Math.max(9, px * 1.05)) + 'px system-ui,sans-serif';
+      g.fillStyle = big ? 'rgba(160,30,20,.55)' : 'rgba(40,25,10,.75)';
+      g.fillText(l[0], (l[1] + 0.5) * px, (l[2] + 0.5) * px);
+    });
+    imgCache[key] = c; return c;
+  };
+
+  // ---------- cámara con gestos ----------
+  CM.Camera = function (canvas, world, onChange) {
+    var cam = this; this.cv = canvas; this.ww = world.w; this.wh = world.h; this.z = 1; this.ox = 0; this.oy = 0; this.onChange = onChange;
+    var pts = {}, last = null, lastTap = 0, moved = false;
+    canvas.style.touchAction = 'none';
+    function pos(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    canvas.addEventListener('pointerdown', function (e) {
+      canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); pts[e.pointerId] = pos(e); moved = false; last = snapshot();
+    });
+    canvas.addEventListener('pointermove', function (e) {
+      if (!pts[e.pointerId]) return; pts[e.pointerId] = pos(e);
+      var ids = Object.keys(pts), now = snapshot();
+      if (ids.length === 1 && last && last.n === 1) { cam.ox += now.cx - last.cx; cam.oy += now.cy - last.cy; if (Math.abs(now.cx - last.cx) + Math.abs(now.cy - last.cy) > 1) moved = true; }
+      else if (ids.length >= 2 && last && last.n >= 2) { cam.zoomAt(now.cx, now.cy, now.d / last.d); cam.ox += now.cx - last.cx; cam.oy += now.cy - last.cy; moved = true; }
+      last = now; cam.clamp(); cam.onChange && cam.onChange();
+    });
+    function up(e) {
+      var was = pts[e.pointerId]; delete pts[e.pointerId]; last = snapshot();
+      if (was && !moved && Object.keys(pts).length === 0) {
+        var now = Date.now(); if (now - lastTap < 300) { cam.reset(); cam.onChange && cam.onChange(); lastTap = 0; } else { lastTap = now; cam.onTap && cam.onTap(was.x, was.y); }
+      }
+    }
+    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+    canvas.addEventListener('wheel', function (e) { e.preventDefault(); var p = pos(e); cam.zoomAt(p.x, p.y, e.deltaY < 0 ? 1.15 : 1 / 1.15); cam.clamp(); cam.onChange && cam.onChange(); }, { passive: false });
+    function snapshot() {
+      var ids = Object.keys(pts); if (!ids.length) return null;
+      var cx = 0, cy = 0; ids.forEach(function (i) { cx += pts[i].x; cy += pts[i].y; }); cx /= ids.length; cy /= ids.length;
+      var d = 1; if (ids.length >= 2) { var a = pts[ids[0]], b = pts[ids[1]]; d = Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)); }
+      return { n: ids.length, cx: cx, cy: cy, d: d };
+    }
+  };
+  CM.Camera.prototype.base = function () { var w = this.cv.clientWidth, h = this.cv.clientHeight; return Math.min(w / this.ww, h / this.wh); };
+  CM.Camera.prototype.scale = function () { return this.base() * this.z; };
+  CM.Camera.prototype.reset = function () {
+    this.z = 1; var s = this.base(); this.ox = (this.cv.clientWidth - this.ww * s) / 2; this.oy = (this.cv.clientHeight - this.wh * s) / 2;
+  };
+  CM.Camera.prototype.zoomAt = function (sx, sy, f) {
+    var nz = CM.clamp(this.z * f, 1, 7); f = nz / this.z; this.z = nz;
+    this.ox = sx - (sx - this.ox) * f; this.oy = sy - (sy - this.oy) * f;
+  };
+  CM.Camera.prototype.clamp = function () {
+    var s = this.scale(), W = this.ww * s, H = this.wh * s, cw = this.cv.clientWidth, ch = this.cv.clientHeight;
+    if (W <= cw) this.ox = (cw - W) / 2; else this.ox = CM.clamp(this.ox, cw - W - 40, 40);
+    if (H <= ch) this.oy = (ch - H) / 2; else this.oy = CM.clamp(this.oy, ch - H - 40, 40);
+  };
+  CM.Camera.prototype.toWorld = function (sx, sy) { var s = this.scale(); return { x: (sx - this.ox) / s, y: (sy - this.oy) / s }; };
+  CM.Camera.prototype.fitCanvas = function () {
+    var cv = this.cv, dpr = Math.min(2.5, window.devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    return dpr;
+  };
+
+  // ---------- visor de partido ----------
+  CM.Viewer = function (host, M, opts) {
+    this.host = host; this.M = M; this.opts = opts || {}; this.speed = 2; this.paused = false; this.closed = false;
+    this.rd = null; this.t = 0; this.fi = -1; this.fx = []; this.smokes = []; this.feed = []; this.phase = 'play'; this.betweenLeft = 0;
+    this.kd = {}; this.pendingTimeout = false; this.ut = M.teams[0].user ? 0 : M.teams[1].user ? 1 : -1;
+    this.labels = true;
+    this.build();
+    var self = this;
+    this.cam = new CM.Camera(this.cv, M.def, function () { self.dirty = true; });
+    this.resize = function () { self.cam.fitCanvas(); self.cam.reset(); self.dirty = true; };
+    window.addEventListener('resize', this.resize);
+    setTimeout(this.resize, 30);
+    this.nextRound();
+    this.last = performance.now();
+    this.loop = function (ts) { if (self.closed) return; self.tick(ts); requestAnimationFrame(self.loop); };
+    requestAnimationFrame(this.loop);
+  };
+  var VP = CM.Viewer.prototype;
+
+  VP.build = function () {
+    var M = this.M, h = this.host, self = this;
+    h.innerHTML =
+      '<div class="vw">' +
+      '<div class="vw-top"><div class="vw-team l"><i style="background:' + M.teams[0].color + '"></i><b>' + CM.esc(M.teams[0].tag) + '</b></div>' +
+      '<div class="vw-score"><span class="s0">0</span><em>:</em><span class="s1">0</span><small class="vw-rnd"></small></div>' +
+      '<div class="vw-team r"><b>' + CM.esc(M.teams[1].tag) + '</b><i style="background:' + M.teams[1].color + '"></i></div>' +
+      '</div>' +
+      '<div class="vw-main"><div class="vw-stage"><canvas></canvas><div class="vw-clock"></div><div class="vw-feed"></div><div class="vw-banner"></div>' +
+      '<div class="vw-zoom"><button data-z="in">＋</button><button data-z="out">－</button><button data-z="reset">⤢</button><button data-z="lbl">Aa</button><button data-z="fs">⛶</button></div></div>' +
+      '<div class="vw-side"><div class="vw-plan"></div><div class="vw-teams"><div class="vw-tl t0"></div><div class="vw-tl t1"></div></div>' +
+      '<div class="vw-ctrl"><button data-c="pause">⏸</button><button data-c="speed">2x</button><button data-c="skip">⏭ Ronda</button>' +
+      (this.ut >= 0 ? '<button data-c="timeout">⏱ Tiempo muerto</button>' : '') + '<button data-c="end">⏩ Final</button></div></div></div></div>';
+    this.cv = h.querySelector('canvas'); this.ctx = this.cv.getContext('2d');
+    this.el = { s0: h.querySelector('.s0'), s1: h.querySelector('.s1'), rnd: h.querySelector('.vw-rnd'), clock: h.querySelector('.vw-clock'), feed: h.querySelector('.vw-feed'), banner: h.querySelector('.vw-banner'), t0: h.querySelector('.t0'), t1: h.querySelector('.t1'), plan: h.querySelector('.vw-plan') };
+    h.querySelector('.vw-zoom').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return; var z = b.dataset.z, c = self.cam, w = self.cv.clientWidth / 2, hh = self.cv.clientHeight / 2;
+      if (z === 'in') c.zoomAt(w, hh, 1.4); else if (z === 'out') c.zoomAt(w, hh, 1 / 1.4); else if (z === 'reset') c.reset(); else if (z === 'lbl') self.labels = !self.labels;
+      else if (z === 'fs') CM.toggleFullscreen(self.host);
+      c.clamp(); self.dirty = true;
+    });
+    h.querySelector('.vw-ctrl').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return; var c = b.dataset.c;
+      if (c === 'pause') { self.paused = !self.paused; b.textContent = self.paused ? '▶' : '⏸'; }
+      else if (c === 'speed') { self.speed = self.speed >= 8 ? 1 : self.speed * 2; b.textContent = self.speed + 'x'; }
+      else if (c === 'skip') { if (self.rd) { self.t = self.rd.frames[self.rd.frames.length - 1].t; } }
+      else if (c === 'timeout') { if (self.M.timeouts[self.ut] > 0) { self.pendingTimeout = true; b.textContent = '⏱ Al final de la ronda'; } else CM.toast('No quedan tiempos muertos'); }
+      else if (c === 'end') { self.finishNow(); }
+    });
+  };
+
+  VP.nextRound = function () {
+    var M = this.M;
+    if (M.over) return this.finish();
+    var self = this;
+    M.teams.forEach(function (tm) { tm.players.forEach(function (p) { var s = M.stats[p.id]; self.kd[p.id] = [s.k, s.d]; }); });
+    this.score = M.score.slice();
+    this.rd = M.playRound(true); this.t = 0; this.fi = -1; this.fx = []; this.smokes = []; this.phase = 'play'; this.hp = {};
+    this.el.banner.className = 'vw-banner';
+    var r = this.rd, tT = M.teams[r.tI], tC = M.teams[r.cI];
+    this.el.rnd.textContent = 'Ronda ' + r.r;
+    this.el.plan.innerHTML = '<span class="pill T">' + CM.esc(tT.tag) + ' T · ' + CM.esc(r.planT) + ' · ' + buyTxt(r.buyT) + '</span><span class="pill CT">' + CM.esc(tC.tag) + ' CT · ' + CM.esc(r.planC) + ' · ' + buyTxt(r.buyC) + '</span>';
+    if (r.r === CM.ENG.MR + 1) this.showBanner('Cambio de lado', 'Descanso');
+    this.updateScore(); this.dirty = true;
+  };
+  function buyTxt(k) { return { pistol: 'Pistolas', eco: 'Eco', force: 'Forzada', full: 'Compra completa' }[k] || k; }
+
+  VP.updateScore = function () { this.el.s0.textContent = this.score[0]; this.el.s1.textContent = this.score[1]; };
+  VP.showBanner = function (title, sub, cls) {
+    this.el.banner.innerHTML = '<b>' + CM.esc(title) + '</b>' + (sub ? '<span>' + CM.esc(sub) + '</span>' : '');
+    this.el.banner.className = 'vw-banner on ' + (cls || '');
+    var b = this.el.banner; clearTimeout(this._bt); this._bt = setTimeout(function () { b.className = 'vw-banner'; }, 1800);
+  };
+
+  VP.tick = function (ts) {
+    var dt = Math.min(0.1, (ts - this.last) / 1000); this.last = ts;
+    if (!this.rd) return;
+    if (!this.paused) {
+      if (this.phase === 'play') {
+        this.t += dt * this.speed;
+        var fr = this.rd.frames, idx = Math.min(fr.length - 1, Math.floor(this.t / CM.ENG.DT));
+        while (this.fi < idx) { this.fi++; this.processEvents(fr[this.fi]); }
+        if (this.t >= fr[fr.length - 1].t) this.endRound();
+      } else if (this.phase === 'between') {
+        this.betweenLeft -= dt;
+        if (this.betweenLeft <= 0) {
+          if (this.pendingTimeout && !this.M.over) { this.pendingTimeout = false; this.M.timeouts[this.ut]--; this.phase = 'timeout'; var self = this; CM.UI.timeoutModal(this.M, this.ut, function () { self.phase = 'play'; self.nextRound(); self.resetTimeoutBtn(); }); }
+          else { this.phase = 'play'; this.nextRound(); }
+        }
+      }
+    }
+    var now = performance.now();
+    if (this.dirty || !this.paused || this.phase !== 'play') { this.draw(); this.dirty = false; }
+    if (!this._pl || now - this._pl > 200) { this._pl = now; this.drawPanels(); }
+  };
+  VP.resetTimeoutBtn = function () { var b = this.host.querySelector('[data-c=timeout]'); if (b) b.textContent = '⏱ Tiempo muerto (' + this.M.timeouts[this.ut] + ')'; };
+
+  VP.endRound = function () {
+    this.phase = 'between'; this.betweenLeft = this.M.over ? 2.2 : 1.6;
+    var r = this.rd, M = this.M, wt = M.teams[r.winTeam];
+    this.score = M.score.slice(); this.updateScore();
+    this.showBanner(wt.tag + ' gana la ronda', r.reasonTxt + (r.clutch ? ' · ¡Clutch 1v' + r.clutch.vs + ' de ' + r.agents[r.clutch.id].nick + '!' : ''), r.winSide);
+  };
+
+  VP.processEvents = function (f) {
+    var self = this, r = this.rd;
+    (f.e || []).forEach(function (e) {
+      if (e.k === 'shot') self.fx.push({ k: 'shot', a: e.a, b: e.b, h: e.h, t: self.t, ttl: 0.12 });
+      else if (e.k === 'kill') {
+        var A = r.agents[e.a], B = r.agents[e.b];
+        self.kd[A.pid] && self.kd[A.pid][0]++; self.kd[B.pid] && self.kd[B.pid][1]++;
+        self.addFeed('<b class="' + A.side + '">' + CM.esc(A.nick) + '</b> <i>' + CM.WEAPONS[e.w].n + (e.hs ? ' ◎' : '') + '</i> <b class="' + B.side + '">' + CM.esc(B.nick) + '</b>');
+      } else if (e.k === 'throw') self.fx.push({ k: 'throw', x0: e.fx, y0: e.fy, x1: e.x, y1: e.y, n: e.n, t: self.t, ttl: e.pop - e.t });
+      else if (e.k === 'smoke') self.smokes.push({ x: e.x, y: e.y, until: e.t + e.dur, from: e.t });
+      else if (e.k === 'flash') self.fx.push({ k: 'flash', x: e.x, y: e.y, t: self.t, ttl: 0.5 });
+      else if (e.k === 'he') self.fx.push({ k: 'he', x: e.x, y: e.y, t: self.t, ttl: 0.5 });
+      else if (e.k === 'plant') { self.addFeed('<b class="T">' + CM.esc(r.agents[e.a].nick) + '</b> planta la bomba en ' + e.site); self.showBanner('Bomba plantada en ' + e.site, '', 'T'); }
+      else if (e.k === 'defuse') self.addFeed('<b class="CT">' + CM.esc(r.agents[e.a].nick) + '</b> desactiva la bomba');
+      else if (e.k === 'boom') self.fx.push({ k: 'boom', t: self.t, ttl: 1 });
+    });
+  };
+  VP.addFeed = function (html) {
+    this.feed.unshift({ h: html, at: performance.now() }); if (this.feed.length > 5) this.feed.length = 5;
+    this.el.feed.innerHTML = this.feed.map(function (f) { return '<div>' + f.h + '</div>'; }).join('');
+  };
+
+  VP.frameAt = function () {
+    var fr = this.rd.frames, x = this.t / CM.ENG.DT, i0 = Math.max(0, Math.min(fr.length - 1, Math.floor(x))), i1 = Math.min(fr.length - 1, i0 + 1), al = CM.clamp(x - i0, 0, 1);
+    return { a: fr[i0], b: fr[i1], al: al };
+  };
+
+  VP.draw = function () {
+    var c = this.ctx, cv = this.cv, cam = this.cam, dpr = cam.fitCanvas(), M = this.M, def = M.def;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#0b0d12'; c.fillRect(0, 0, cv.width, cv.height);
+    if (!this.rd) return;
+    var s = cam.scale(); c.setTransform(dpr * s, 0, 0, dpr * s, dpr * cam.ox, dpr * cam.oy);
+    var img = CM.mapImage(def, 16); c.imageSmoothingEnabled = true; c.drawImage(img, 0, 0, def.w, def.h);
+    var F = this.frameAt(), fa = F.a, fb = F.b, al = F.al, r = this.rd, n = r.agents.length, self = this;
+    // humos
+    this.smokes = this.smokes.filter(function (sm) { return sm.until > fa.t; });
+    this.smokes.forEach(function (sm) {
+      var life = fa.t - sm.from, grow = Math.min(1, life / 0.8), fade = Math.min(1, (sm.until - fa.t) / 2);
+      c.globalAlpha = 0.85 * fade; c.fillStyle = '#cfd3da';
+      c.beginPath(); c.arc(sm.x, sm.y, 3.2 * grow, 0, 7); c.fill();
+      c.globalAlpha = 0.35 * fade; c.fillStyle = '#9aa1ab'; c.beginPath(); c.arc(sm.x - 0.8, sm.y - 0.6, 2.2 * grow, 0, 7); c.fill(); c.globalAlpha = 1;
+    });
+    // bomba
+    var bs = fa.b;
+    function pos(i) { var A = fa.a, B = fb.a, k = i * 6; return { x: A[k] + (B[k] - A[k]) * al, y: A[k + 1] + (B[k + 1] - A[k + 1]) * al, ang: A[k + 2] + CM.angDiff(A[k + 2], B[k + 2]) * al, hp: A[k + 3], fl: A[k + 4], w: A[k + 5] }; }
+    var P = []; for (var i = 0; i < n; i++) P.push(pos(i));
+    // muertos
+    for (i = 0; i < n; i++) { var p = P[i]; if (p.fl & 1) continue; c.strokeStyle = r.agents[i].side === 'T' ? 'rgba(240,168,48,.7)' : 'rgba(90,169,255,.7)'; c.lineWidth = 0.18; c.beginPath(); c.moveTo(p.x - 0.45, p.y - 0.45); c.lineTo(p.x + 0.45, p.y + 0.45); c.moveTo(p.x + 0.45, p.y - 0.45); c.lineTo(p.x - 0.45, p.y + 0.45); c.stroke(); }
+    if (bs[0] === 1 || bs[0] === 2) {
+      var blink = bs[0] === 2 && Math.floor(fa.t * (bs[3] < 10 ? 6 : 2)) % 2 === 0;
+      c.fillStyle = blink ? '#ff3b30' : '#a01d17'; c.fillRect(bs[1] - 0.45, bs[2] - 0.3, 0.9, 0.6);
+      if (bs[0] === 2) { c.strokeStyle = 'rgba(255,59,48,.5)'; c.lineWidth = 0.1; c.beginPath(); c.arc(bs[1], bs[2], 1 + (fa.t % 1), 0, 7); c.stroke(); }
+    }
+    // disparos
+    var now = this.t;
+    this.fx = this.fx.filter(function (f) { return now - f.t < f.ttl + 0.05; });
+    this.fx.forEach(function (f) {
+      var life = (now - f.t) / f.ttl;
+      if (f.k === 'shot') { var A = P[f.a], B = P[f.b]; c.strokeStyle = f.h ? 'rgba(255,240,150,.95)' : 'rgba(255,255,255,.35)'; c.lineWidth = 0.08; c.beginPath(); c.moveTo(A.x, A.y); var tx = B.x + (f.h ? 0 : (Math.sin(f.t * 97) * 0.8)), ty = B.y + (f.h ? 0 : Math.cos(f.t * 71) * 0.8); c.lineTo(tx, ty); c.stroke(); }
+      else if (f.k === 'throw') { var q = Math.min(1, life); var x = f.x0 + (f.x1 - f.x0) * q, y = f.y0 + (f.y1 - f.y0) * q; c.fillStyle = f.n === 'smoke' ? '#dfe3ea' : f.n === 'flash' ? '#fff' : '#7bd389'; c.beginPath(); c.arc(x, y, 0.28, 0, 7); c.fill(); }
+      else if (f.k === 'flash') { c.fillStyle = 'rgba(255,255,255,' + (0.9 * (1 - life)) + ')'; c.beginPath(); c.arc(f.x, f.y, 1 + 6 * life, 0, 7); c.fill(); }
+      else if (f.k === 'he') { c.fillStyle = 'rgba(255,120,30,' + (0.8 * (1 - life)) + ')'; c.beginPath(); c.arc(f.x, f.y, 0.8 + 3.5 * life, 0, 7); c.fill(); }
+      else if (f.k === 'boom') { c.fillStyle = 'rgba(255,90,30,' + (0.7 * (1 - life)) + ')'; c.beginPath(); c.arc(bs[1], bs[2], 2 + 22 * life, 0, 7); c.fill(); }
+    });
+    // jugadores vivos
+    var fs = Math.max(0.55, 0.95 / Math.sqrt(cam.z)) ;
+    for (i = 0; i < n; i++) {
+      p = P[i]; if (!(p.fl & 1)) continue;
+      var A2 = r.agents[i], col = COL[A2.side], user = A2.ti === this.ut;
+      // cono de visión
+      c.fillStyle = A2.side === 'T' ? 'rgba(240,168,48,.13)' : 'rgba(90,169,255,.13)';
+      c.beginPath(); c.moveTo(p.x, p.y); c.arc(p.x, p.y, 4.5, p.ang - Math.PI / 4, p.ang + Math.PI / 4); c.closePath(); c.fill();
+      c.fillStyle = col; c.beginPath(); c.arc(p.x, p.y, 0.62, 0, 7); c.fill();
+      c.lineWidth = 0.14; c.strokeStyle = user ? '#ffffff' : 'rgba(0,0,0,.6)'; c.stroke();
+      c.strokeStyle = '#111'; c.lineWidth = 0.16; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + Math.cos(p.ang) * 0.9, p.y + Math.sin(p.ang) * 0.9); c.stroke();
+      // vida
+      c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(p.x - 0.7, p.y + 0.8, 1.4, 0.22);
+      c.fillStyle = p.hp > 50 ? '#4cd964' : p.hp > 20 ? '#ffcc00' : '#ff3b30'; c.fillRect(p.x - 0.7, p.y + 0.8, 1.4 * p.hp / 100, 0.22);
+      if (p.fl & 16) { c.fillStyle = '#ff3b30'; c.fillRect(p.x + 0.45, p.y - 0.95, 0.42, 0.3); }
+      if (p.fl & 8) { c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.arc(p.x, p.y, 0.9, 0, 7); c.fill(); }
+      if (p.fl & 6) { c.strokeStyle = '#ff3b30'; c.lineWidth = 0.12; c.beginPath(); c.arc(p.x, p.y, 1.1, -Math.PI / 2, -Math.PI / 2 + (fa.t % 1) * 6.28); c.stroke(); }
+      if (this.labels) {
+        c.font = '600 ' + fs + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom';
+        c.fillStyle = 'rgba(0,0,0,.65)'; var tw = c.measureText(A2.nick).width; c.fillRect(p.x - tw / 2 - 0.15, p.y - 0.85 - fs, tw + 0.3, fs + 0.05);
+        c.fillStyle = '#fff'; c.fillText(A2.nick, p.x, p.y - 0.8);
+      }
+    }
+    // reloj
+    var tl = bs[0] === 2 ? bs[3] : Math.max(0, CM.ENG.RT - fa.t), mm = Math.floor(tl / 60), ss = Math.floor(tl % 60);
+    this.el.clock.innerHTML = (bs[0] === 2 ? '<b class="bomb">💣 ' : '<b>') + mm + ':' + (ss < 10 ? '0' : '') + ss + '</b>';
+  };
+
+  VP.drawPanels = function () {
+    if (!this.rd) return;
+    var r = this.rd, M = this.M, self = this, F = this.frameAt();
+    [0, 1].forEach(function (ti) {
+      var tm = M.teams[ti], side = r.tI === ti ? 'T' : 'CT';
+      var rows = r.agents.filter(function (a) { return a.ti === ti; }).map(function (a) {
+        var k = a.id * 6, hp = F.a.a[k + 3], alive = F.a.a[k + 4] & 1, w = F.a.a[k + 5], kd = self.kd[a.pid] || [0, 0];
+        return '<div class="pr ' + (alive ? '' : 'dead') + '"><span class="nk">' + CM.esc(a.nick) + '</span><span class="hpb"><i class="' + side + '" style="width:' + hp + '%"></i></span>' +
+          '<span class="wp">' + (CM.WEAPONS[w] ? CM.WEAPONS[w].n : '') + (a.arm0 === 2 ? ' 🛡' : a.arm0 ? ' ◇' : '') + '</span><span class="mn">' + CM.fmt(a.money0) + '$</span><span class="kd">' + kd[0] + '/' + kd[1] + '</span></div>';
+      }).join('');
+      self.el['t' + ti].innerHTML = '<div class="tlh ' + side + '"><i style="background:' + tm.color + '"></i>' + CM.esc(tm.name) + ' <small>' + side + '</small></div>' + rows;
+    });
+  };
+
+  VP.finishNow = function () {
+    if (this.closed) return; this.M.simulateRest(); this.finish();
+  };
+  VP.finish = function () {
+    if (this.closed) return; this.closed = true; window.removeEventListener('resize', this.resize);
+    if (this.opts.onEnd) this.opts.onEnd(this.M);
+  };
+  VP.destroy = function () { this.closed = true; window.removeEventListener('resize', this.resize); };
+
+  CM.toggleFullscreen = function (el) {
+    var d = document;
+    if (!d.fullscreenElement && !d.webkitFullscreenElement) {
+      var req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (req) { var pr = req.call(el); if (pr && pr.then) pr.then(function () { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(function () { }); } catch (e) { } }).catch(function () { }); }
+      else CM.toast('Gira el móvil para verlo en horizontal');
+    } else { (d.exitFullscreen || d.webkitExitFullscreen).call(d); }
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Editor de tácticas por waypoints (estilo pizarra). Toca el mapa para añadir puntos al jugador activo. */
+(function (G) {
+  var CM = G.CM;
+  var PCOL = ['#ff6b6b', '#ffd93d', '#6bcB77', '#4d96ff', '#c77dff'];
+  var MODES = [['move', 'Ir'], ['wait', 'Esperar'], ['sync', 'Sincro'], ['hold', 'Posición'], ['look', 'Mirar'], ['smoke', 'Humo'], ['flash', 'Flash'], ['he', 'HE']];
+
+  CM.Editor = function (host, plan, def, opts) {
+    this.host = host; this.plan = JSON.parse(JSON.stringify(plan)); this.def = def; this.opts = opts || {}; this.cur = 0; this.mode = 'move';
+    while (this.plan.players.length < 5) this.plan.players.push({ wps: [] });
+    this.build();
+    var self = this;
+    this.cam = new CM.Camera(this.cv, def, function () { self.draw(); });
+    this.cam.onTap = function (x, y) { self.tap(x, y); };
+    this.resize = function () { self.cam.fitCanvas(); self.cam.reset(); self.draw(); };
+    window.addEventListener('resize', this.resize); setTimeout(this.resize, 30);
+  };
+  var EP = CM.Editor.prototype;
+
+  EP.build = function () {
+    var p = this.plan, self = this;
+    this.host.innerHTML =
+      '<div class="ed"><div class="ed-head"><input class="ed-name" value="' + CM.esc(p.name) + '" maxlength="28"> <span class="pill ' + p.side + '">' + p.side + '</span>' +
+      '<select class="ed-buy"><option value="any">Cualquier compra</option><option value="full">Compra completa</option><option value="pistol">Ronda de pistolas</option><option value="eco">Eco</option><option value="force">Forzada</option></select></div>' +
+      '<div class="ed-main"><div class="ed-stage"><canvas></canvas><div class="ed-hint"></div></div>' +
+      '<div class="ed-side"><div class="ed-players"></div><div class="ed-modes"></div>' +
+      '<div class="ed-tools"><button data-e="undo">↶ Deshacer</button><button data-e="clear">🗑 Borrar jugador</button><button data-e="wm">−1 s</button><button data-e="wp">+1 s</button></div>' +
+      '<div class="ed-list"></div>' +
+      '<div class="ed-foot"><button data-e="test" class="ghost">🧪 Probar (20 rondas)</button><button data-e="cancel" class="ghost">Cancelar</button><button data-e="save" class="primary">Guardar</button></div></div></div></div>';
+    this.cv = this.host.querySelector('canvas'); this.ctx = this.cv.getContext('2d');
+    this.host.querySelector('.ed-buy').value = p.buy || 'any';
+    this.host.querySelector('.ed-modes').innerHTML = MODES.map(function (m) { return '<button data-m="' + m[0] + '">' + m[1] + '</button>'; }).join('');
+    this.host.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.m) { self.mode = b.dataset.m; self.refresh(); }
+      else if (b.dataset.pl != null) { self.cur = +b.dataset.pl; self.refresh(); }
+      else if (b.dataset.e) self.action(b.dataset.e);
+    });
+    this.refresh();
+  };
+  EP.refresh = function () {
+    var self = this, host = this.host;
+    host.querySelector('.ed-players').innerHTML = this.plan.players.map(function (pl, i) {
+      return '<button data-pl="' + i + '" class="' + (i === self.cur ? 'on' : '') + '" style="--c:' + PCOL[i] + '">J' + (i + 1) + ' <small>' + pl.wps.length + '</small></button>';
+    }).join('');
+    host.querySelectorAll('.ed-modes button').forEach(function (b) { b.classList.toggle('on', b.dataset.m === self.mode); });
+    var hints = { move: 'Toca el mapa para añadir un punto de paso.', wait: 'Punto donde esperar unos segundos (ajusta con ±1 s).', sync: 'Espera a que todos los que tengan sincro lleguen a la suya.', hold: 'Posición final: el jugador se queda aquí (en un sitio = planta).', look: 'Toca hacia dónde mira en el último punto.', smoke: 'Toca dónde cae el humo (se lanza desde el último punto).', flash: 'Toca dónde explota la flash.', he: 'Toca dónde cae la HE.' };
+    host.querySelector('.ed-hint').textContent = 'J' + (this.cur + 1) + ': ' + hints[this.mode];
+    var tn = { move: 'Ir', wait: 'Esperar', sync: 'Sincro', hold: 'Posición' };
+    host.querySelector('.ed-list').innerHTML = this.plan.players[this.cur].wps.map(function (w, i) {
+      return '<div>' + (i + 1) + '. ' + tn[w.k] + ' (' + w.p[0] + ',' + w.p[1] + ')' + (w.k === 'wait' ? ' · ' + (w.until != null ? 'hasta ' + w.until + ' s' : (w.t || 5) + ' s') : '') + (w.look ? ' · mira' : '') + (w.nade ? ' · ' + CM.NADES[w.nade.k].n : '') + '</div>';
+    }).join('') || '<div class="muted">Sin puntos. Toca el mapa.</div>';
+    this.draw();
+  };
+  EP.tap = function (sx, sy) {
+    var w = this.cam.toWorld(sx, sy), x = Math.floor(w.x), y = Math.floor(w.y), m = CM.compileMap(this.def);
+    if (!CM.isFloor(m, x, y)) { CM.toast('Ahí hay una pared'); return; }
+    var pl = this.plan.players[this.cur], last = pl.wps[pl.wps.length - 1];
+    if (this.mode === 'look') { if (!last) return CM.toast('Primero añade un punto'); last.look = [x, y]; }
+    else if (['smoke', 'flash', 'he'].indexOf(this.mode) >= 0) { if (!last) return CM.toast('Primero añade un punto'); last.nade = { k: this.mode, p: [x, y] }; }
+    else {
+      if (last && last.k === 'hold') last.k = 'move';
+      var o = { p: [x, y], k: this.mode }; if (this.mode === 'wait') o.t = 5;
+      if (this.mode === 'hold' && CM.siteOfPoint(this.def, x, y)) o.site = 1;
+      pl.wps.push(o);
+    }
+    this.refresh();
+  };
+  EP.action = function (a) {
+    var pl = this.plan.players[this.cur], last = pl.wps[pl.wps.length - 1], self = this;
+    if (a === 'undo') { if (last && (last.nade || last.look) && this.mode !== 'move') { delete last.nade; delete last.look; } else pl.wps.pop(); }
+    else if (a === 'clear') pl.wps = [];
+    else if (a === 'wm' || a === 'wp') { if (last && last.k === 'wait') { if (last.until != null) last.until = Math.max(1, last.until + (a === 'wp' ? 1 : -1)); else last.t = CM.clamp((last.t || 5) + (a === 'wp' ? 1 : -1), 1, 60); } else CM.toast('El último punto no es una espera'); }
+    else if (a === 'cancel') { this.close(); this.opts.onCancel && this.opts.onCancel(); return; }
+    else if (a === 'save' || a === 'test') {
+      var bad = this.plan.players.findIndex(function (p) { return !p.wps.length; });
+      if (bad >= 0) return CM.toast('El jugador ' + (bad + 1) + ' no tiene puntos');
+      this.plan.name = this.host.querySelector('.ed-name').value || 'Mi táctica';
+      this.plan.buy = this.host.querySelector('.ed-buy').value;
+      this.plan.players.forEach(function (p) { var l = p.wps[p.wps.length - 1]; if (l.k === 'move') l.k = 'hold'; if (l.k === 'hold' && CM.siteOfPoint(self.def, l.p[0], l.p[1])) l.site = 1; });
+      if (this.plan.side === 'T') { var s = this.plan.players.map(function (p) { var l = p.wps[p.wps.length - 1].p; return CM.siteOfPoint(self.def, l[0], l[1]); }).filter(Boolean); this.plan.site = s[0] || null; if (!s.length) CM.toast('Aviso: ningún jugador termina en A o B; la bomba se llevará al final.'); }
+      if (a === 'test') return this.test();
+      this.close(); this.opts.onSave && this.opts.onSave(this.plan); return;
+    }
+    this.refresh();
+  };
+  EP.test = function () {
+    var self = this; CM.toast('Simulando 20 rondas…');
+    setTimeout(function () {
+      var r = CM.testPlan(self.plan, self.def, 20);
+      CM.toast(self.plan.name + ': ' + r.win + '/20 rondas ganadas' + (self.plan.side === 'T' ? ' · plantó ' + r.plant + ' veces' : ''), 4000);
+    }, 50);
+  };
+  EP.close = function () { window.removeEventListener('resize', this.resize); };
+
+  EP.draw = function () {
+    var c = this.ctx, cam = this.cam; if (!cam) return; var dpr = cam.fitCanvas(), def = this.def, self = this;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#0b0d12'; c.fillRect(0, 0, this.cv.width, this.cv.height);
+    var s = cam.scale(); c.setTransform(dpr * s, 0, 0, dpr * s, dpr * cam.ox, dpr * cam.oy);
+    c.drawImage(CM.mapImage(def, 16), 0, 0, def.w, def.h);
+    var sp = this.plan.side === 'T' ? def.spawnT : def.spawnCT, start = [sp[0] + sp[2] / 2, sp[1] + sp[3] / 2];
+    this.plan.players.forEach(function (pl, i) {
+      var on = i === self.cur; c.globalAlpha = on ? 1 : 0.45;
+      c.strokeStyle = PCOL[i]; c.lineWidth = on ? 0.28 : 0.18; c.setLineDash([]);
+      c.beginPath(); c.moveTo(start[0], start[1]);
+      pl.wps.forEach(function (w) { c.lineTo(w.p[0] + 0.5, w.p[1] + 0.5); }); c.stroke();
+      pl.wps.forEach(function (w, j) {
+        var x = w.p[0] + 0.5, y = w.p[1] + 0.5;
+        c.fillStyle = PCOL[i]; c.beginPath(); c.arc(x, y, on ? 0.7 : 0.5, 0, 7); c.fill();
+        if (on) { c.fillStyle = '#111'; c.font = 'bold 0.8px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText({ move: '', wait: 'W', sync: 'S', hold: 'P' }[w.k] || '', x, y + 0.03); }
+        if (w.look) { c.strokeStyle = PCOL[i]; c.lineWidth = 0.12; c.setLineDash([0.4, 0.3]); c.beginPath(); c.moveTo(x, y); c.lineTo(w.look[0] + 0.5, w.look[1] + 0.5); c.stroke(); c.setLineDash([]); }
+        if (w.nade) { var nx = w.nade.p[0] + 0.5, ny = w.nade.p[1] + 0.5; c.strokeStyle = '#ddd'; c.lineWidth = 0.1; c.setLineDash([0.3, 0.3]); c.beginPath(); c.moveTo(x, y); c.lineTo(nx, ny); c.stroke(); c.setLineDash([]); c.fillStyle = w.nade.k === 'smoke' ? 'rgba(220,224,230,.75)' : w.nade.k === 'flash' ? 'rgba(255,255,255,.9)' : 'rgba(120,210,130,.85)'; c.beginPath(); c.arc(nx, ny, w.nade.k === 'smoke' ? 3.2 : 0.8, 0, 7); c.fill(); }
+      });
+    });
+    c.globalAlpha = 1;
+  };
+
+  // simulación de prueba: tu plan contra tácticas IA por defecto con jugadores iguales
+  CM.testPlan = function (plan, def, n) {
+    function pl(i) { var sk = {}; CM.SKILL_KEYS.forEach(function (k) { sk[k] = 60; }); return { id: 'tp' + i + Math.random(), nick: 'J' + i, sk: sk, favW: 'ak47', specials: [], talents: {}, pp: 0 }; }
+    function team(n2, tac) { return { id: n2, name: n2, tag: n2, players: [0, 1, 2, 3, 4].map(pl), tac: tac }; }
+    var pre = CM.presetPlans(def), win = 0, plant = 0;
+    var mine = plan.side === 'T' ? { T: [plan], CT: pre.CT, eco: 'normal' } : { T: pre.T, CT: [plan], eco: 'normal' };
+    for (var i = 0; i < n; i++) {
+      var M = new CM.Match({ map: def, teams: [team('YO', JSON.parse(JSON.stringify(mine))), team('IA', { eco: 'normal' })] });
+      M.round = plan.side === 'T' ? 2 : CM.ENG.MR + 2; // el equipo 0 juega en el lado del plan, ronda no de pistolas
+      M.resetMoney(10000);
+      var r = M.playRound(false);
+      if (r.winTeam === 0) win++; if (r.planted) plant++;
+    }
+    return { win: win, plant: plant };
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Interfaz (móvil primero). Pantallas: Inicio, Equipo, Tácticas, Fichajes, Liga, Club. */
+(function (G) {
+  var CM = G.CM, UI = CM.UI = {}, S = null, tab = 'home', sub = {};
+  var $ = function (q, r) { return (r || document).querySelector(q); };
+  var E = CM.esc;
+
+  CM.toast = function (t, ms) {
+    var el = $('#toast'); el.textContent = t; el.className = 'on'; clearTimeout(el._t);
+    el._t = setTimeout(function () { el.className = ''; }, ms || 2400);
+  };
+  function save() { CM.save(S); }
+  function sk(k) { return CM.SKILLS.filter(function (s) { return s.k === k; })[0]; }
+  function avg(p) { return Math.round(CM.avgSkill(p)); }
+  function teamAvg(tid) { var pl = CM.lineupPlayers(S, tid); var s = 0; pl.forEach(function (p) { s += CM.avgSkill(p); }); return Math.round(s / Math.max(1, pl.length)); }
+  function divName() { return CM.DIVS[S.league.div].n; }
+  function skColor(v) { return v >= 90 ? '#c77dff' : v >= 75 ? '#4cd964' : v >= 60 ? '#a6e22e' : v >= 45 ? '#ffcc00' : v >= 30 ? '#ff9500' : '#ff3b30'; }
+
+  // ------------------------------------------------------------------ arranque
+  UI.start = function () {
+    S = CM.load();
+    if (S && S.v !== 2) S = null;
+    document.addEventListener('click', onClick);
+    document.addEventListener('change', onChange);
+    if (!S) return newGameScreen();
+    CM.S = S; render();
+  };
+  function newGameScreen() {
+    var cols = CM.TEAM_COLORS.slice(0, 10);
+    $('#app').className = 'intro';
+    $('#app').innerHTML = '<div class="intro-card"><div class="logo">CLAN<b>MANAGER</b></div><p class="muted">El manager táctico de Counter-Strike en 2D. Ficha, entrena y lleva a tu clan de Hierro a la Master.</p>' +
+      '<label>Nombre del clan<input id="ng-name" maxlength="22" placeholder="Ej: Los Invencibles"></label>' +
+      '<label>Tag (máx. 5)<input id="ng-tag" maxlength="5" placeholder="INV"></label>' +
+      '<label>Color</label><div class="colors">' + cols.map(function (c, i) { return '<button data-act="ngcolor" data-c="' + c + '" class="' + (i === 0 ? 'on' : '') + '" style="background:' + c + '"></button>'; }).join('') + '</div>' +
+      '<button class="primary big" data-act="newgame">Fundar clan</button><p class="tiny muted">Partida guardada en este dispositivo. Mapas: Dust II (más en camino).</p></div>';
+  }
+
+  function render() {
+    $('#app').className = '';
+    if (!$('#app .shell')) {
+      $('#app').innerHTML = '<div class="shell"><header id="top"></header><main id="view"></main><nav id="tabs">' +
+        [['home', '🏠', 'Inicio'], ['squad', '👥', 'Equipo'], ['tactics', '🗺', 'Tácticas'], ['market', '💸', 'Fichajes'], ['league', '🏆', 'Liga'], ['club', '🏢', 'Club']].map(function (t) {
+          return '<button data-tab="' + t[0] + '"><span>' + t[1] + '</span><small>' + t[2] + '</small></button>';
+        }).join('') + '</nav></div>';
+    }
+    var u = S.teams[S.userId];
+    $('#top').innerHTML = '<div class="clan"><i style="background:' + u.color + '"></i><b>' + E(u.tag) + '</b><span>' + E(u.name) + '</span></div>' +
+      '<div class="meta"><span class="money ' + (S.money < 0 ? 'neg' : '') + '">' + CM.money(S.money) + '</span><span>T' + S.season + ' · Día ' + S.day + '/' + CM.SEASON_DAYS + ' · ' + divName() + '</span></div>';
+    document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tab); });
+    var v = $('#view'), fn = { home: home, squad: squad, tactics: tactics, market: market, league: league, club: club }[tab];
+    v.innerHTML = fn(); v.scrollTop = v._keep || 0; v._keep = 0;
+    if (tab === 'tactics') drawMiniMaps();
+  }
+  UI.render = function () { render(); };
+
+  // ------------------------------------------------------------------ INICIO
+  function home() {
+    var fx = CM.userFixture(S), pend = CM.matchPending(S), h = '';
+    if (pend) {
+      var oid = fx.h === S.userId ? fx.a : fx.h, o = S.teams[oid], pos = CM.sortedTable(S).indexOf(oid) + 1;
+      h += '<section class="card hero"><div class="kicker">Hoy · Jornada ' + (fx.md + 1) + ' de ' + S.league.fixtures.length + ' · Dust II</div>' +
+        '<div class="vs"><div><i style="background:' + S.teams[S.userId].color + '"></i><b>' + E(S.teams[S.userId].tag) + '</b><small>Media ' + teamAvg(S.userId) + '</small></div><em>VS</em><div><i style="background:' + o.color + '"></i><b>' + E(o.tag) + '</b><small>' + pos + 'º · Media ' + teamAvg(oid) + '</small></div></div>' +
+        '<div class="row2"><button class="primary" data-act="play" data-mode="live">▶ Ver en directo</button><button data-act="play" data-mode="quick">⚡ Resultado rápido</button></div></section>';
+    } else {
+      var nd = S.day % 2 === 0 ? S.day + 2 : S.day + 1, next = nd <= CM.SEASON_DAYS ? 'Próximo partido de liga: día ' + nd : 'Último día de la temporada';
+      h += '<section class="card hero"><div class="kicker">Día ' + S.day + ' de ' + CM.SEASON_DAYS + '</div><p>' + (S.day === CM.SEASON_DAYS && !pend ? 'Al avanzar termina la temporada: ascensos, premios y nueva liga.' : next + '.') + '</p>' +
+        '<button class="primary big" data-act="advance">Avanzar día ▸</button></section>';
+    }
+    if (S.scrimDay !== S.season * 100 + S.day) h += '<section class="card"><div class="ch"><b>Scrim del día</b><small>Experiencia para los jugadores y misiones de patrocinador</small></div><div class="row2"><button data-act="scrim" data-mode="live">▶ Scrim en directo</button><button data-act="scrim" data-mode="quick">⚡ Scrim rápido</button></div></section>';
+    if (S.lastMatch) { var L = S.lastMatch; h += '<section class="card"><div class="ch"><b>Último partido</b></div><p class="big-res ' + (L.us > L.them ? 'win' : 'loss') + '">' + L.us + ' – ' + L.them + ' <small>vs ' + E(L.opp) + ' · ' + L.map + '</small></p></section>'; }
+    var pos2 = CM.sortedTable(S).indexOf(S.userId) + 1, T = S.league.table[S.userId];
+    h += '<section class="card mini-stats"><div><b>' + pos2 + 'º</b><small>en ' + divName() + '</small></div><div><b>' + T.w + '-' + T.l + '</b><small>V-D</small></div><div><b>' + CM.MEDIA[CM.mediaLevel(S)].n + '</b><small>Medios</small></div></section>';
+    h += '<section class="card"><div class="ch"><b>Noticias</b></div>' + S.inbox.slice(0, 10).map(function (m) { return '<div class="news"><small>T' + m.s + ' · D' + m.d + '</small><b>' + E(m.t) + '</b><p>' + E(m.x) + '</p></div>'; }).join('') + '</section>';
+    return h;
+  }
+
+  // ------------------------------------------------------------------ EQUIPO
+  function squad() {
+    var u = S.teams[S.userId], lu = CM.lineupPlayers(S, S.userId).map(function (p) { return p.id; });
+    var all = CM.teamPlayers(S, S.userId), first = all.filter(function (p) { return !p.academy; }), acad = all.filter(function (p) { return p.academy; });
+    var bench = first.filter(function (p) { return lu.indexOf(p.id) < 0; });
+    var slots = 4 + (S.rooms.chairs || 1), sal = 0; first.forEach(function (p) { sal += CM.salaryOf(S, p); });
+    var h = '<section class="card"><div class="ch"><b>Alineación</b><small>La posición 1 es el líder (gana liderazgo). Plazas de entreno: ' + slots + ' · Salarios: ' + CM.money(sal) + '/sem</small></div>';
+    h += lu.map(function (id, i) { return prow(S.players[id], i + 1); }).join('');
+    h += '</section>';
+    if (bench.length) h += '<section class="card"><div class="ch"><b>Banquillo</b></div>' + bench.map(function (p) { return prow(p, 0); }).join('') + '</section>';
+    h += '<section class="card"><div class="ch"><b>Academia</b><small>' + acad.length + '/' + [0, 4, 6, 8][S.rooms.academy || 1] + ' plazas · se entrenan solos</small></div>' + (acad.length ? acad.map(function (p) { return prow(p, 0); }).join('') : '<p class="muted">Sin canteranos. Búscalos en Fichajes → Academia.</p>') + '</section>';
+    return h;
+  }
+  function prow(p, pos) {
+    var actTxt = p.academy ? 'Academia · ' + sk(p.focus).s : p.act === 'stream' ? '📺 Stream' : p.act === 'rest' ? '💤 Descanso' : '🏋 ' + sk(p.focus).n;
+    var heart = CM.heartOf(p.pp), an = S.analysis && S.analysis.pid === p.id ? ' 🔬' : '';
+    return '<div class="prow" data-act="player" data-id="' + p.id + '">' + (pos ? '<span class="pos ' + (pos === 1 ? 'lead' : '') + '">' + (pos === 1 ? '★' : pos) + '</span>' : '<span class="pos dim">·</span>') +
+      '<div class="pinfo"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (heart ? ' <span class="heart">❤</span>' : '') + an + (p.listed ? ' <span class="tag">EN VENTA</span>' : '') + (p.tpts ? ' <span class="tag gold">+' + p.tpts + ' talento</span>' : '') + (p.limPts ? ' <span class="tag gold">+' + p.limPts + ' límite</span>' : '') + '</b>' +
+      '<small>' + p.age + ' años · Nv ' + p.lvl + ' · ' + actTxt + '</small>' + skBars(p) + '</div>' +
+      '<div class="ts"><b style="color:' + skColor(avg(p)) + '">' + avg(p) + '</b><small>' + CM.totalSkill(p) + '</small></div></div>';
+  }
+  function skBars(p) {
+    return '<div class="minibars">' + CM.SKILL_KEYS.map(function (k) {
+      var v = p.sk[k], l = p.revealed && p.revealed[k] ? p.lim[k] : null;
+      return '<i title="' + sk(k).n + '"><u style="height:' + v + '%;background:' + skColor(v) + '"></u>' + (l != null ? '<s style="bottom:' + l + '%"></s>' : '') + '</i>';
+    }).join('') + '</div>';
+  }
+
+  function playerModal(id, ro) {
+    var p = S.players[id]; if (!p) return;
+    var mine = p.teamId === S.userId, heart = CM.heartOf(p.pp), u = S.teams[S.userId];
+    var inLu = (u.lineup || []).indexOf(id), t = S.teams[p.teamId];
+    var h = '<div class="pm-head"><div><b>' + CM.flag(p.country) + ' ' + E(p.nick) + '</b><small>' + p.age + ' años · Nivel ' + p.lvl + ' · Fama ' + (p.fame || 0).toFixed(1) + (t && !mine ? ' · ' + E(t.name) : '') + '</small></div><div class="ts big"><b style="color:' + skColor(avg(p)) + '">' + avg(p) + '</b><small>Total ' + CM.totalSkill(p) + '</small></div></div>';
+    h += '<div class="chips">' + p.specials.map(function (s) { var d = CM.SPECIALS[s]; return '<span class="chip ' + (d.good === 1 ? 'good' : d.good === 0 ? 'bad' : '') + '" title="' + E(d.d) + '">' + d.n + '</span>'; }).join('') +
+      '<span class="chip">🔫 ' + CM.WEAPONS[p.favW].n + '</span><span class="chip">🗺 ' + (CM.MAPS[p.favMap] ? CM.MAPS[p.favMap].name : p.favMap) + '</span>' + (heart ? '<span class="chip heart">❤ ' + heart.n + ' (+' + heart.b * 100 + '%)</span>' : '') + (p.leadLvl ? '<span class="chip">★ Liderazgo ' + p.leadLvl + '</span>' : '') + (p.monster ? '<span class="chip gold">💎 Joya</span>' : '') + '</div>';
+    h += '<div class="kv"><span>Salario</span><b>' + CM.money(CM.salaryOf(S, p)) + '/sem</b><span>Valor</span><b>' + CM.money(CM.valueOf(p)) + '</b><span>Temporada</span><b>' + p.ss.m + ' p · ' + p.ss.k + '/' + p.ss.d + ' · ' + (p.ss.m ? (p.ss.rt / p.ss.m).toFixed(2) : '–') + '</b><span>Carrera</span><b>' + p.car.m + ' p · ' + p.car.k + ' bajas</b></div>';
+    h += '<div class="skills">' + CM.SKILLS.map(function (s) {
+      var v = p.sk[s.k], rev = p.revealed && p.revealed[s.k], l = p.lim[s.k], pr = p.prog[s.k] || 0, isF = p.focus === s.k;
+      return '<div class="skr ' + (isF ? 'focus' : '') + '"' + (mine ? ' data-act="focus" data-id="' + id + '" data-k="' + s.k + '"' : '') + '><span class="sn">' + s.n + (isF ? ' 🎯' : '') + '</span><span class="bar"><u style="width:' + Math.min(100, v) + '%;background:' + skColor(v) + '"></u>' + (rev ? '<s style="left:' + l + '%"></s>' : '') + '<em style="width:' + Math.max(0, pr) + '%;left:' + Math.min(100, v) + '%"></em></span><span class="sv">' + v.toFixed(0) + '<small>/' + (rev ? l : '?') + '</small></span>' +
+        (mine && p.limPts > 0 && l < 100 ? '<button class="mini" data-act="limit" data-id="' + id + '" data-k="' + s.k + '">+1</button>' : '') + '</div>';
+    }).join('') + '<p class="tiny muted">' + (mine ? 'Toca una skill para fijar el foco de entrenamiento. ' : '') + 'La marca blanca es el límite natural del jugador.' + (p.limPts ? ' Tienes ' + p.limPts + ' puntos de límite por asignar (cumpleaños de canterano).' : '') + '</p></div>';
+    if (mine) {
+      if (!p.academy) {
+        h += '<div class="seg">' + [['train', '🏋 Entrenar'], ['stream', '📺 Stream'], ['rest', '💤 Descansar']].map(function (a) { return '<button data-act="pact" data-id="' + id + '" data-v="' + a[0] + '" class="' + (p.act === a[0] ? 'on' : '') + '">' + a[1] + '</button>'; }).join('') + '</div>';
+        h += '<div class="row2">' + (inLu >= 0 ? '<button data-act="lu-out" data-id="' + id + '">Quitar de la alineación</button>' + (inLu > 0 ? '<button data-act="lu-lead" data-id="' + id + '">★ Hacer líder</button>' : '') : '<button data-act="lu-in" data-id="' + id + '">Meter en la alineación</button>') + '</div>';
+        h += '<div class="row2"><button data-act="analysis" data-id="' + id + '">🔬 Sesión de análisis</button><button data-act="sell" data-id="' + id + '">💸 Poner en venta</button></div>';
+      } else h += '<div class="row2"><button class="primary" data-act="promote" data-id="' + id + '">⬆ Subir al primer equipo</button><button data-act="sell" data-id="' + id + '">💸 Vender</button></div>';
+      h += '<button class="danger" data-act="release" data-id="' + id + '">Despedir</button>';
+      // talentos
+      h += '<div class="ch"><b>Talentos</b><small>' + p.tpts + ' punto(s) disponibles · se ganan al subir de nivel</small></div><div class="talents">' + Object.keys(CM.TALENTS).map(function (k) {
+        var T = CM.TALENTS[k], lv = p.talents[k] || 0, can = p.tpts > 0 && p.lvl >= T.req && lv < T.max;
+        return '<div class="tal ' + (lv ? 'has' : '') + (p.lvl < T.req ? ' lock' : '') + '"><b>' + T.n + ' <small>' + lv + '/' + T.max + '</small></b><small>' + T.d + (p.lvl < T.req ? ' (nivel ' + T.req + ')' : '') + '</small>' + (can ? '<button class="mini" data-act="talent" data-id="' + id + '" data-k="' + k + '">+</button>' : '') + '</div>';
+      }).join('') + '</div>';
+    }
+    modal(h);
+  }
+
+  // ------------------------------------------------------------------ TÁCTICAS
+  function tactics() {
+    var tac = S.tac.dust2 = S.tac.dust2 || CM.defaultTac();
+    var h = '<section class="card"><div class="ch"><b>Dust II</b><small>Tácticas por bando. El motor elige un plan cada ronda según su peso y el tipo de compra.</small></div>' +
+      '<label class="inline">Política económica <select data-ch="eco"><option value="save">Conservadora (ahorrar)</option><option value="normal">Normal</option><option value="force">Agresiva (forzar)</option></select></label></section>';
+    ['T', 'CT'].forEach(function (side) {
+      h += '<section class="card"><div class="ch"><b>' + (side === 'T' ? '💣 Ataque (T)' : '🛡 Defensa (CT)') + '</b><button class="mini" data-act="newplan" data-side="' + side + '">＋ Nueva</button></div>';
+      h += tac[side].map(function (p, i) {
+        return '<div class="plan ' + (p.off ? 'off' : '') + '"><canvas class="mm" data-side="' + side + '" data-i="' + i + '" width="96" height="96"></canvas><div class="pinfo"><b>' + E(p.name) + (p.custom ? ' <span class="tag">propia</span>' : '') + '</b><small>' + ({ any: 'Cualquier compra', full: 'Compra completa', pistol: 'Pistolas', eco: 'Eco', force: 'Forzada' }[p.buy || 'any']) + (p.dyn ? ' · decide con información' : '') + '</small>' +
+          '<div class="wctl"><button class="mini" data-act="pw" data-side="' + side + '" data-i="' + i + '" data-d="-1">−</button><span>Peso ' + (p.w == null ? 1 : p.w).toFixed(1) + '</span><button class="mini" data-act="pw" data-side="' + side + '" data-i="' + i + '" data-d="1">＋</button>' +
+          '<button class="mini" data-act="ptoggle" data-side="' + side + '" data-i="' + i + '">' + (p.off ? 'Activar' : 'Desactivar') + '</button>' + (!p.dyn ? '<button class="mini" data-act="pedit" data-side="' + side + '" data-i="' + i + '">✎ Editar</button>' : '') + (p.custom ? '<button class="mini" data-act="pdel" data-side="' + side + '" data-i="' + i + '">🗑</button>' : '') + '</div></div></div>';
+      }).join('') + '</section>';
+    });
+    h += '<section class="card"><button data-act="resettac">Restaurar tácticas por defecto</button></section>';
+    setTimeout(function () { var sel = document.querySelector('[data-ch=eco]'); if (sel) sel.value = tac.eco || 'normal'; }, 0);
+    return h;
+  }
+  function drawMiniMaps() {
+    var def = CM.MAPS.dust2, tac = S.tac.dust2, img = CM.mapImage(def, 8);
+    var PC = ['#ff6b6b', '#ffd93d', '#6bcb77', '#4d96ff', '#c77dff'];
+    document.querySelectorAll('canvas.mm').forEach(function (cv) {
+      var p = tac[cv.dataset.side][+cv.dataset.i], c = cv.getContext('2d'), s = cv.width / def.w;
+      c.drawImage(img, 0, 0, cv.width, cv.height);
+      var sp = p.side === 'T' ? def.spawnT : def.spawnCT;
+      p.players.forEach(function (pl, i) {
+        c.strokeStyle = PC[i]; c.lineWidth = 1.6; c.beginPath(); c.moveTo((sp[0] + sp[2] / 2) * s, (sp[1] + sp[3] / 2) * s);
+        pl.wps.forEach(function (w) { c.lineTo((w.p[0] + 0.5) * s, (w.p[1] + 0.5) * s); }); c.stroke();
+      });
+    });
+  }
+  function openEditor(side, i) {
+    var tac = S.tac.dust2, def = CM.MAPS.dust2, base;
+    if (i == null) base = { id: 'c' + Date.now(), name: 'Mi táctica ' + side, side: side, buy: 'any', w: 1, custom: true, players: [0, 1, 2, 3, 4].map(function () { return { wps: [] }; }) };
+    else base = tac[side][i];
+    var ov = $('#overlay'); ov.className = 'on'; ov.innerHTML = '<div class="ov-host"></div>';
+    new CM.Editor($('.ov-host', ov), base, def, {
+      onSave: function (plan) {
+        if (i == null) tac[side].push(plan);
+        else { if (!plan.custom) { plan.custom = true; plan.id = 'c' + Date.now(); plan.name = plan.name.indexOf('(mía)') < 0 ? plan.name + ' (mía)' : plan.name; tac[side].push(plan); tac[side][i].off = true; } else tac[side][i] = plan; }
+        save(); ov.className = ''; ov.innerHTML = ''; render(); CM.toast('Táctica guardada');
+      },
+      onCancel: function () { ov.className = ''; ov.innerHTML = ''; }
+    });
+  }
+
+  // ------------------------------------------------------------------ FICHAJES
+  function market() {
+    var st = sub.market || 'auc', h = '<div class="tabs2"><button data-act="sub" data-s="market" data-v="auc" class="' + (st === 'auc' ? 'on' : '') + '">Subastas</button><button data-act="sub" data-s="market" data-v="acad" class="' + (st === 'acad' ? 'on' : '') + '">Academia</button></div>';
+    if (st === 'auc') {
+      var list = S.trans.slice().sort(function (a, b) { return a.end - b.end; });
+      h += '<section class="card"><div class="ch"><b>Lista de transferibles</b><small>Pujas contra otros clanes. Se resuelve al final del día indicado. Saldo: ' + CM.money(S.money) + '</small></div>';
+      h += list.map(function (a) {
+        var p = S.players[a.pid]; if (!p) return '';
+        var pot = 0; CM.SKILL_KEYS.forEach(function (k) { pot += p.lim[k]; });
+        var mine = a.seller === 'user', lead = a.bidder === 'user', left = a.end - S.day;
+        return '<div class="prow"><div class="pinfo" data-act="player" data-id="' + p.id + '"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (mine ? ' <span class="tag">TUYO</span>' : '') + '</b><small>' + p.age + ' años · Potencial ' + Math.round(pot / 8) + ' · ' + CM.money(CM.salaryOf(S, p)) + '/sem</small>' + skBars(p) + '</div>' +
+          '<div class="bid"><b class="ts" style="color:' + skColor(avg(p)) + '">' + avg(p) + '</b><small>' + (a.bid ? CM.money(a.bid) + (lead ? ' · tú' : mine ? '' : ' · IA') : 'Salida ' + CM.money(a.start)) + '</small><small>' + (left <= 0 ? 'Hoy' : left + ' d') + '</small>' +
+          (mine ? '' : '<button class="mini ' + (lead ? '' : 'primary') + '" data-act="bid" data-id="' + a.id + '">' + (lead ? 'Ganando' : 'Pujar ' + CM.money(CM.minBid(a))) + '</button>') + '</div></div>';
+      }).join('') + '</section>';
+    } else {
+      var seats = [0, 4, 6, 8][S.rooms.academy || 1], acad = CM.teamPlayers(S, S.userId).filter(function (p) { return p.academy; }).length;
+      h += '<section class="card"><div class="ch"><b>Prospectos (13-17 años)</b><small>Gratis. Entrevístalos para descubrir sus límites. Academia: ' + acad + '/' + seats + ' · Entrevistas: ' + S.interviews.length + '/' + (S.rooms.interview || 1) + '</small></div>';
+      h += S.tryouts.map(function (x) {
+        var p = S.players[x.pid]; if (!p) return '';
+        var iv = S.interviews.some(function (i) { return i.pid === p.id; });
+        return '<div class="prow"><div class="pinfo" data-act="player" data-id="' + p.id + '"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (p.monster ? ' <span class="tag gold">💎 JOYA</span>' : '') + '</b><small>' + p.age + ' años · se va en ' + (x.until - S.day + 1) + ' d · límites conocidos: ' + Object.keys(p.revealed).length + '/8</small>' + skBars(p) + '</div>' +
+          '<div class="bid"><b class="ts">' + avg(p) + '</b>' + (iv ? '<small>Entrevistando…</small>' : '<button class="mini" data-act="interview" data-id="' + p.id + '">Entrevistar</button>') + '<button class="mini primary" data-act="tryout" data-id="' + p.id + '">Fichar</button></div></div>';
+      }).join('') + '</section>';
+    }
+    return h;
+  }
+
+  // ------------------------------------------------------------------ LIGA
+  function league() {
+    var order = CM.sortedTable(S), T = S.league.table, md = sub.md != null ? sub.md : Math.max(0, Math.min(S.league.fixtures.length - 1, Math.floor((S.day - 1) / 2)));
+    var h = '<section class="card"><div class="ch"><b>' + divName() + ' · Temporada ' + S.season + '</b><small>Suben los 2 primeros · bajan los 2 últimos</small></div><table class="tbl"><tr><th>#</th><th>Equipo</th><th>P</th><th>V</th><th>D</th><th>±</th><th>Pts</th></tr>' +
+      order.map(function (id, i) {
+        var t = S.teams[id], r = T[id], cls = (i < 2 && S.league.div > 1 ? 'up' : '') + (i >= 6 && S.league.div < 7 ? ' down' : '') + (id === S.userId ? ' me' : '');
+        return '<tr class="' + cls + '" data-act="team" data-id="' + id + '"><td>' + (i + 1) + '</td><td><i class="dot" style="background:' + t.color + '"></i>' + E(t.name) + '</td><td>' + r.p + '</td><td>' + r.w + '</td><td>' + r.l + '</td><td>' + (r.rf - r.ra) + '</td><td><b>' + r.pts + '</b></td></tr>';
+      }).join('') + '</table></section>';
+    var res = S.league.results[md] || [];
+    h += '<section class="card"><div class="ch"><b>Jornada ' + (md + 1) + ' <small>(día ' + (md * 2 + 2) + ')</small></b><span><button class="mini" data-act="md" data-d="-1">◀</button> <button class="mini" data-act="md" data-d="1">▶</button></span></div>' +
+      S.league.fixtures[md].map(function (f, i) {
+        var r = res[i], a = S.teams[f[0]], b = S.teams[f[1]], me = f[0] === S.userId || f[1] === S.userId;
+        return '<div class="fx ' + (me ? 'me' : '') + '"><span>' + E(a.name) + '</span><b>' + (r ? r.sh + ' – ' + r.sa : 'vs') + '</b><span>' + E(b.name) + '</span></div>';
+      }).join('') + '</section>';
+    if (S.trophies.length) h += '<section class="card"><div class="ch"><b>Vitrina</b></div>' + S.trophies.map(function (t) { return '<div>🏆 T' + t.s + ' · ' + E(t.n) + '</div>'; }).join('') + '</section>';
+    return h;
+  }
+  function teamModal(id) {
+    var t = S.teams[id], pl = CM.teamPlayers(S, id).sort(function (a, b) { return CM.totalSkill(b) - CM.totalSkill(a); });
+    modal('<div class="pm-head"><div><b><i class="dot" style="background:' + t.color + '"></i>' + E(t.name) + '</b><small>' + E(t.tag) + ' · Media de la alineación ' + teamAvg(id) + '</small></div></div>' + pl.map(function (p) { return prow(p, 0); }).join(''));
+  }
+
+  // ------------------------------------------------------------------ CLUB
+  function club() {
+    var ml = CM.mediaLevel(S), next = CM.MEDIA[ml + 1];
+    var h = '<section class="card"><div class="ch"><b>Finanzas</b><small>Balance semanal (salarios y patrocinios se cobran cada 7 días)</small></div><div class="kv"><span>Saldo</span><b class="' + (S.money < 0 ? 'neg' : '') + '">' + CM.money(S.money) + '</b>';
+    var sal = 0; CM.teamPlayers(S, S.userId).forEach(function (p) { if (!p.academy) sal += CM.salaryOf(S, p); });
+    var stf = 0; for (var k in S.staff) stf += CM.STAFF[k].wage[S.staff[k] || 0];
+    var up = 0; for (k in S.rooms) up += CM.ROOMS[k].upkeep[S.rooms[k]] || 0;
+    var spn = 0; S.sponsors.forEach(function (s) { spn += s.fee; });
+    h += '<span>Salarios</span><b class="neg">−' + CM.money(sal) + '</b><span>Staff</span><b class="neg">−' + CM.money(stf) + '</b><span>Instalaciones</span><b class="neg">−' + CM.money(up) + '</b><span>Patrocinios</span><b class="pos">+' + CM.money(spn) + '</b><span>Neto semanal fijo</span><b>' + CM.money(spn - sal - stf - up) + '</b></div>';
+    var hist = S.fin.slice(-6);
+    if (hist.length) h += '<div class="finhist">' + hist.map(function (f) { var i = 0, e = 0, k2; for (k2 in f.inc) i += f.inc[k2]; for (k2 in f.exp) e += f.exp[k2]; return '<div><small>T' + f.s + ' S' + f.w + '</small><b class="pos">+' + CM.fmt(i) + '</b><b class="neg">−' + CM.fmt(e) + '</b></div>'; }).join('') + '</div>';
+    h += '</section>';
+    h += '<section class="card"><div class="ch"><b>Medios: ' + CM.MEDIA[ml].n + '</b><small>' + Math.round(S.mp) + ' puntos' + (next ? ' · siguiente nivel (' + next.n + ') a ' + next.mp : '') + '. Suben con victorias, fama de tus jugadores y misiones.</small></div>' + (next ? '<div class="prog"><u style="width:' + Math.min(100, (S.mp - CM.MEDIA[ml].mp) / (next.mp - CM.MEDIA[ml].mp) * 100) + '%"></u></div>' : '') + '</section>';
+    h += '<section class="card"><div class="ch"><b>Patrocinadores (' + S.sponsors.length + '/3)</b><small>Cada uno paga una cuota semanal y propone 3 misiones por semana.</small></div>';
+    h += S.sponsors.map(function (sp) { return '<div class="spon"><b>' + E(sp.name) + ' <small>' + CM.money(sp.fee) + '/sem</small></b>' + (sp.missions || []).map(function (m) { var cur = Math.min(S.wk[m.k] || 0, m.x); return '<div class="mis ' + (m.done ? 'done' : '') + '">' + (m.done ? '✅' : '◻') + ' ' + E(m.n) + ' <small>' + cur + '/' + m.x + ' · ' + CM.money(m.reward) + '</small></div>'; }).join('') + '</div>'; }).join('');
+    if (!S.staff.pr) h += '<p class="muted">Contrata a un responsable de relaciones públicas para recibir ofertas.</p>';
+    h += S.offers.map(function (o) { return '<div class="offer"><span><b>' + E(o.name) + '</b> ofrece ' + CM.money(o.fee) + '/sem</span><button class="mini primary" data-act="sponsor" data-id="' + o.id + '">Firmar</button></div>'; }).join('') + '</section>';
+    h += '<section class="card"><div class="ch"><b>Staff</b></div>' + Object.keys(CM.STAFF).map(function (k) {
+      var s = CM.STAFF[k], l = S.staff[k] || 0;
+      return '<div class="staff"><div><b>' + s.n + ' <small>Nivel ' + l + '</small></b><small>' + s.d + ' Coste: ' + CM.money(s.wage[l]) + '/sem</small></div><span><button class="mini" data-act="staff" data-k="' + k + '" data-d="-1">−</button><button class="mini" data-act="staff" data-k="' + k + '" data-d="1">＋</button></span></div>';
+    }).join('') + '</section>';
+    h += '<section class="card"><div class="ch"><b>Instalaciones</b></div>' + Object.keys(CM.ROOMS).map(function (k) {
+      var r = CM.ROOMS[k], l = S.rooms[k] || 1, nx = r.cost[l + 1];
+      return '<div class="staff"><div><b>' + r.n + ' <small>Nivel ' + l + '/' + r.max + '</small></b><small>' + r.d + ' Mantenimiento: ' + CM.money(r.upkeep[l] || 0) + '/sem</small></div><span>' + (l > 1 ? '<button class="mini" data-act="room-" data-k="' + k + '">−</button>' : '') + (nx != null ? '<button class="mini primary" data-act="room+" data-k="' + k + '">Mejorar ' + CM.money(nx) + '</button>' : '') + '</span></div>';
+    }).join('') + '</section>';
+    h += '<section class="card"><div class="ch"><b>Partida</b></div><div class="row2"><button data-act="export">Exportar partida</button><button data-act="import">Importar</button></div><button class="danger" data-act="reset">Borrar partida y empezar de cero</button><p class="tiny muted">Clan Manager · prototipo v0.1 · Guardado automático en este dispositivo.</p></section>';
+    return h;
+  }
+
+  // ------------------------------------------------------------------ modales
+  function modal(html, cls) {
+    var m = $('#modal'); m.innerHTML = '<div class="sheet ' + (cls || '') + '"><button class="x" data-act="close">✕</button>' + html + '</div>'; m.className = 'on';
+  }
+  function closeModal() { $('#modal').className = ''; $('#modal').innerHTML = ''; }
+  UI.modal = modal; UI.closeModal = closeModal;
+
+  UI.timeoutModal = function (M, ut, done) {
+    var tac = M.teams[ut].tac, h = '<div class="ch"><b>⏱ Tiempo muerto</b><small>Fuerza un plan para las próximas rondas o deja que el entrenador varíe.</small></div>';
+    ['T', 'CT'].forEach(function (side) {
+      h += '<label class="inline">' + (side === 'T' ? 'Ataque' : 'Defensa') + ' <select data-to="' + side + '"><option value="">Variar (automático)</option>' + tac[side].map(function (p, i) { return p.off ? '' : '<option value="' + i + '"' + (p._forced ? ' selected' : '') + '>' + E(p.name) + '</option>'; }).join('') + '</select></label>';
+    });
+    h += '<label class="inline">Economía <select data-to="eco"><option value="save">Conservadora</option><option value="normal">Normal</option><option value="force">Agresiva</option></select></label><button class="primary big" data-act="to-ok">Reanudar</button>';
+    modal(h);
+    $('[data-to=eco]').value = tac.eco || 'normal';
+    UI._toDone = function () {
+      ['T', 'CT'].forEach(function (side) {
+        var v = $('[data-to=' + side + ']').value;
+        tac[side].forEach(function (p, i) { if (p._w0 == null) p._w0 = p.w == null ? 1 : p.w; p._forced = v !== '' && +v === i; p.w = v === '' ? p._w0 : (p._forced ? 1000 : 0.001); });
+      });
+      tac.eco = $('[data-to=eco]').value; closeModal(); done();
+    };
+  };
+
+  // ------------------------------------------------------------------ partidos
+  function startMatch(kind, mode) {
+    var oppId, fx = null;
+    if (kind === 'league') { fx = CM.userFixture(S); oppId = fx.h === S.userId ? fx.a : fx.h; }
+    else oppId = CM.scrimOpponent(S);
+    var home = fx ? fx.h : S.userId, away = fx ? fx.a : oppId;
+    var M = CM.createMatch(S, home, away, 'dust2');
+    function done(M2) {
+      if (kind === 'league') CM.recordLeagueMatch(S, fx, M2); else S.scrimDay = S.season * 100 + S.day;
+      var res = CM.applyMatch(S, M2, kind); save();
+      showResult(M2, res, kind);
+    }
+    if (mode === 'quick') { M.simulateRest(); done(M); return; }
+    var ov = $('#overlay'); ov.className = 'on'; ov.innerHTML = '<div class="ov-host"></div>';
+    UI.viewer = new CM.Viewer($('.ov-host', ov), M, { onEnd: function (M2) { done(M2); } });
+  }
+  function showResult(M, res, kind) {
+    var ov = $('#overlay'); ov.className = 'on';
+    var ut = M.teams[0].user ? 0 : 1, won = M.winner === ut;
+    var h = '<div class="res"><div class="kicker">' + (kind === 'league' ? 'Liga' : 'Scrim') + ' · ' + M.def.name + '</div><div class="final ' + (won ? 'win' : 'loss') + '"><span>' + E(M.teams[0].tag) + '</span><b>' + M.score[0] + ' – ' + M.score[1] + '</b><span>' + E(M.teams[1].tag) + '</span></div>' +
+      '<p class="center">' + (won ? '¡Victoria!' : 'Derrota') + (res.mvp ? ' · MVP: <b>' + E(res.mvp.nick) + '</b> (' + res.best.toFixed(2) + ')' : '') + '</p>';
+    M.teams.forEach(function (tm) {
+      h += '<table class="tbl sb"><tr><th>' + E(tm.name) + '</th><th>K</th><th>D</th><th>A</th><th>ADR</th><th>KAST</th><th>HS%</th><th>Rating</th></tr>' + tm.players.map(function (p) {
+        var s = M.stats[p.id], R = Math.max(1, M.round), rt = M.rating(p.id);
+        return '<tr><td>' + E(p.nick) + '</td><td>' + s.k + '</td><td>' + s.d + '</td><td>' + s.a + '</td><td>' + Math.round(s.dmg / R) + '</td><td>' + Math.round(s.kast / R * 100) + '%</td><td>' + (s.k ? Math.round(s.hs / s.k * 100) : 0) + '%</td><td class="' + (rt >= 1.1 ? 'pos' : rt < 0.9 ? 'neg' : '') + '">' + rt.toFixed(2) + '</td></tr>';
+      }).join('') + '</table>';
+    });
+    var rounds = M.history.map(function (r) { return '<i class="' + (r.w === ut ? 'w' : 'l') + ' ' + r.side + '" title="R' + r.r + ' ' + r.reason + '">' + ({ bomb: '💣', defuse: '✂', elim: '☠', time: '⏱' }[r.reason] || '') + '</i>'; }).join('');
+    h += '<div class="rounds">' + rounds + '</div><button class="primary big" data-act="res-ok">Continuar</button></div>';
+    ov.innerHTML = '<div class="ov-host scroll">' + h + '</div>';
+  }
+
+  // ------------------------------------------------------------------ eventos
+  function onChange(e) {
+    var t = e.target;
+    if (t.dataset.ch === 'eco') { S.tac.dust2.eco = t.value; save(); CM.toast('Política económica actualizada'); }
+    if (t.id === 'import-file') {
+      var f = t.files[0]; if (!f) return; var r = new FileReader();
+      r.onload = function () { try { var d = JSON.parse(r.result); if (d.v !== 2) throw 0; S = CM.S = d; save(); closeModal(); render(); CM.toast('Partida importada'); } catch (x) { CM.toast('Archivo no válido'); } };
+      r.readAsText(f);
+    }
+  }
+  function onClick(e) {
+    var tb = e.target.closest('[data-tab]');
+    if (tb) { tab = tb.dataset.tab; closeModal(); render(); $('#view').scrollTop = 0; return; }
+    var el = e.target.closest('[data-act]'); if (!el) return;
+    var a = el.dataset.act, id = el.dataset.id, err;
+    function keep() { var v = $('#view'); if (v) v._keep = v.scrollTop; }
+    switch (a) {
+      case 'ngcolor': document.querySelectorAll('.colors button').forEach(function (b) { b.classList.remove('on'); }); el.classList.add('on'); break;
+      case 'newgame': {
+        var c = $('.colors button.on'); S = CM.S = CM.newGame($('#ng-name').value.trim() || 'Mi Clan', $('#ng-tag').value.trim() || 'CLAN', c ? c.dataset.c : '#f0a830');
+        S.tac.dust2 = CM.defaultTac(); save(); tab = 'home'; $('#app').innerHTML = ''; render(); break;
+      }
+      case 'close': closeModal(); break;
+      case 'advance': {
+        var r = CM.advanceDay(S); if (r.blocked) { CM.toast(r.blocked); break; }
+        save(); render();
+        if (r.gained.length) CM.toast('Entrenamiento: ' + r.gained.map(function (g) { return g[0] + ' +' + g[2] + ' ' + sk(g[1]).s; }).join(', '), 3500);
+        break;
+      }
+      case 'play': startMatch('league', el.dataset.mode); break;
+      case 'scrim': startMatch('scrim', el.dataset.mode); break;
+      case 'res-ok': $('#overlay').className = ''; $('#overlay').innerHTML = ''; UI.viewer = null; render(); break;
+      case 'player': playerModal(id); break;
+      case 'team': teamModal(id); break;
+      case 'focus': S.players[id].focus = el.dataset.k; save(); playerModal(id); keep(); render(); break;
+      case 'limit': CM.assignLimit(S, id, el.dataset.k); save(); playerModal(id); keep(); render(); break;
+      case 'pact': S.players[id].act = el.dataset.v; save(); playerModal(id); keep(); render(); break;
+      case 'talent': if (CM.buyTalent(S, S.players[id], el.dataset.k)) { save(); playerModal(id); keep(); render(); } break;
+      case 'lu-in': { var u = S.teams[S.userId]; CM.lineupPlayers(S, S.userId); if (u.lineup.length >= 5) u.lineup.pop(); u.lineup.push(id); save(); closeModal(); keep(); render(); CM.toast('Entra en la alineación'); break; }
+      case 'lu-out': { var u2 = S.teams[S.userId]; u2.lineup = u2.lineup.filter(function (x) { return x !== id; }); var bench = CM.teamPlayers(S, S.userId).filter(function (p) { return !p.academy && u2.lineup.indexOf(p.id) < 0 && p.id !== id; }); if (bench.length) u2.lineup.push(bench[0].id); else u2.lineup.push(id); save(); closeModal(); keep(); render(); break; }
+      case 'lu-lead': { var u3 = S.teams[S.userId]; u3.lineup = [id].concat(u3.lineup.filter(function (x) { return x !== id; })); save(); closeModal(); keep(); render(); CM.toast(S.players[id].nick + ' es el nuevo líder'); break; }
+      case 'analysis': err = CM.startAnalysis(S, id); if (err) CM.toast(err); else { save(); CM.toast('Sesión de análisis de 7 días iniciada'); closeModal(); render(); } break;
+      case 'sell': err = CM.listForSale(S, id); if (err) CM.toast(err); else { save(); closeModal(); render(); CM.toast('Puesto en la lista de transferibles (3 días)'); } break;
+      case 'release': if (confirm('¿Despedir a ' + S.players[id].nick + '?')) { err = CM.releasePlayer(S, id); if (err) CM.toast(err); else { save(); closeModal(); render(); } } break;
+      case 'promote': err = CM.promote(S, id); if (err) CM.toast(err); else { save(); closeModal(); render(); } break;
+      case 'sub': sub[el.dataset.s] = el.dataset.v; render(); break;
+      case 'bid': { err = CM.placeBid(S, id); keep(); if (err === 'ai') CM.toast('¡Otro clan ha subido la puja!'); else if (err) CM.toast(err); else CM.toast('Puja realizada'); save(); render(); break; }
+      case 'interview': err = CM.startInterview(S, id); if (err) CM.toast(err); else { save(); keep(); render(); } break;
+      case 'tryout': err = CM.signTryout(S, id); if (err) CM.toast(err); else { save(); keep(); render(); } break;
+      case 'md': { var cur = sub.md != null ? sub.md : Math.max(0, Math.floor((S.day - 1) / 2)); sub.md = CM.clamp(cur + (+el.dataset.d), 0, S.league.fixtures.length - 1); keep(); render(); break; }
+      case 'sponsor': err = CM.signSponsor(S, id); if (err) CM.toast(err); else { save(); keep(); render(); } break;
+      case 'staff': CM.setStaff(S, el.dataset.k, (S.staff[el.dataset.k] || 0) + (+el.dataset.d)); save(); keep(); render(); break;
+      case 'room+': err = CM.upgradeRoom(S, el.dataset.k); if (err) CM.toast(err); else { save(); keep(); render(); } break;
+      case 'room-': err = CM.downgradeRoom(S, el.dataset.k); if (err) CM.toast(err); else { save(); keep(); render(); } break;
+      case 'pw': { var p = S.tac.dust2[el.dataset.side][+el.dataset.i]; p.w = CM.clamp(Math.round(((p.w == null ? 1 : p.w) + 0.2 * (+el.dataset.d)) * 10) / 10, 0.2, 5); save(); keep(); render(); break; }
+      case 'ptoggle': { var p2 = S.tac.dust2[el.dataset.side][+el.dataset.i]; var act = S.tac.dust2[el.dataset.side].filter(function (x) { return !x.off; }).length; if (!p2.off && act <= 1) { CM.toast('Debe quedar al menos un plan activo'); break; } p2.off = !p2.off; save(); keep(); render(); break; }
+      case 'pedit': openEditor(el.dataset.side, +el.dataset.i); break;
+      case 'newplan': openEditor(el.dataset.side, null); break;
+      case 'pdel': if (confirm('¿Borrar esta táctica?')) { S.tac.dust2[el.dataset.side].splice(+el.dataset.i, 1); save(); keep(); render(); } break;
+      case 'resettac': if (confirm('¿Restaurar las tácticas por defecto? Se borrarán las tuyas.')) { S.tac.dust2 = CM.defaultTac(); save(); render(); } break;
+      case 'to-ok': UI._toDone && UI._toDone(); break;
+      case 'export': {
+        var blob = new Blob([JSON.stringify(S)], { type: 'application/json' }), url = URL.createObjectURL(blob), aa = document.createElement('a');
+        aa.href = url; aa.download = 'clanmanager_T' + S.season + 'D' + S.day + '.json'; document.body.appendChild(aa); aa.click(); aa.remove(); break;
+      }
+      case 'import': modal('<div class="ch"><b>Importar partida</b><small>Selecciona un archivo exportado antes.</small></div><input type="file" id="import-file" accept=".json,application/json">'); break;
+      case 'reset': if (confirm('¿Seguro? Se perderá la partida actual.')) { CM.wipe(); location.reload(); } break;
+    }
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Arranque. */
+(function (G) {
+  var CM = G.CM;
+  function boot() { CM.UI.start(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})(window);
+
+</script>
+</body>
+</html>

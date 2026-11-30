@@ -1,0 +1,32 @@
+# Hoja de ruta
+
+## v0.1 — Prototipo jugable (hecho)
+- [x] Motor 2D con Dust II, armas y economía de CS:GO, granadas y bomba
+- [x] Equilibrio medido (T ~49%, plant ~76%)
+- [x] Gestión: 8 skills con límites, entrenamiento diario, envejecimiento, talentos, liderazgo, corazones, rasgos
+- [x] Liga de 7 divisiones con ascensos y descensos
+- [x] Subastas, academia con prospectos y entrevistas, patrocinadores con misiones, staff e instalaciones
+- [x] Visor en directo con zoom táctil y diseño vertical/horizontal, tiempos muertos
+- [x] Editor de tácticas por waypoints, con prueba de 20 rondas
+
+## v0.2 — Pulir Dust II
+- [ ] Afinar el trazado de Dust II (escala, coberturas, pit, B window)
+- [ ] Perfiles por rol (AWPer, entry, soporte, lurker, IGL) que ajusten la IA
+- [ ] Posts post-plant y retakes definidos en la táctica
+- [ ] Ajustes de eco avanzados (umbrales)
+- [ ] Repetición de rondas de partidos pasados
+- [ ] Estadísticas de tácticas (rondas ganadas por plan y mapa)
+
+## v0.3 — Más mapas
+- [ ] Mirage, Inferno, Nuke (con 2 alturas), Overpass, Ancient, Train
+- [ ] Veto de mapas al mejor de 3
+
+## v0.4 — Competición
+- [ ] Copa por temporada, ladder y torneos de academia 2v2
+- [ ] Gear (equipamiento con desgaste)
+- [ ] Perks de liderazgo
+
+## v1.0 — Online
+- [ ] Servidor (cuentas, mundo persistente, subastas entre humanos, ligas reales)
+- [ ] PWA → Android/iOS (Capacitor) → Steam → YouTube Playables
+- [ ] Port a Roblox (Luau)
