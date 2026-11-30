@@ -257,6 +257,10 @@
   function modal(html, cls) {
     var m = $('#modal'); m.innerHTML = '<div class="sheet ' + (cls || '') + '"><button class="x" data-act="close">✕</button>' + html + '</div>'; m.className = 'on';
   }
+  function ask(text, yes) {
+    UI._yes = yes;
+    modal('<div class="ch"><b>¿Seguro?</b><small>' + E(text) + '</small></div><div class="row2"><button data-act="close">Cancelar</button><button class="primary" data-act="ask-yes">Sí</button></div>');
+  }
   function closeModal() { $('#modal').className = ''; $('#modal').innerHTML = ''; }
   UI.modal = modal; UI.closeModal = closeModal;
 
@@ -332,6 +336,7 @@
         S.tac.dust2 = CM.defaultTac(); save(); tab = 'home'; $('#app').innerHTML = ''; render(); break;
       }
       case 'close': closeModal(); break;
+      case 'ask-yes': { var fy = UI._yes; UI._yes = null; closeModal(); fy && fy(); break; }
       case 'advance': {
         var r = CM.advanceDay(S); if (r.blocked) { CM.toast(r.blocked); break; }
         save(); render();
@@ -352,7 +357,7 @@
       case 'lu-lead': { var u3 = S.teams[S.userId]; u3.lineup = [id].concat(u3.lineup.filter(function (x) { return x !== id; })); save(); closeModal(); keep(); render(); CM.toast(S.players[id].nick + ' es el nuevo líder'); break; }
       case 'analysis': err = CM.startAnalysis(S, id); if (err) CM.toast(err); else { save(); CM.toast('Sesión de análisis de 7 días iniciada'); closeModal(); render(); } break;
       case 'sell': err = CM.listForSale(S, id); if (err) CM.toast(err); else { save(); closeModal(); render(); CM.toast('Puesto en la lista de transferibles (3 días)'); } break;
-      case 'release': if (confirm('¿Despedir a ' + S.players[id].nick + '?')) { err = CM.releasePlayer(S, id); if (err) CM.toast(err); else { save(); closeModal(); render(); } } break;
+      case 'release': ask('Despedir a ' + S.players[id].nick + '.', function () { err = CM.releasePlayer(S, id); if (err) CM.toast(err); else { save(); render(); } }); break;
       case 'promote': err = CM.promote(S, id); if (err) CM.toast(err); else { save(); closeModal(); render(); } break;
       case 'sub': sub[el.dataset.s] = el.dataset.v; render(); break;
       case 'bid': { err = CM.placeBid(S, id); keep(); if (err === 'ai') CM.toast('¡Otro clan ha subido la puja!'); else if (err) CM.toast(err); else CM.toast('Puja realizada'); save(); render(); break; }
@@ -367,15 +372,14 @@
       case 'ptoggle': { var p2 = S.tac.dust2[el.dataset.side][+el.dataset.i]; var act = S.tac.dust2[el.dataset.side].filter(function (x) { return !x.off; }).length; if (!p2.off && act <= 1) { CM.toast('Debe quedar al menos un plan activo'); break; } p2.off = !p2.off; save(); keep(); render(); break; }
       case 'pedit': openEditor(el.dataset.side, +el.dataset.i); break;
       case 'newplan': openEditor(el.dataset.side, null); break;
-      case 'pdel': if (confirm('¿Borrar esta táctica?')) { S.tac.dust2[el.dataset.side].splice(+el.dataset.i, 1); save(); keep(); render(); } break;
-      case 'resettac': if (confirm('¿Restaurar las tácticas por defecto? Se borrarán las tuyas.')) { S.tac.dust2 = CM.defaultTac(); save(); render(); } break;
+      case 'pdel': { var sd = el.dataset.side, ix = +el.dataset.i; ask('Borrar esta táctica.', function () { S.tac.dust2[sd].splice(ix, 1); save(); render(); }); } break;
+      case 'resettac': ask('Restaurar las tácticas por defecto. Se borrarán las tuyas.', function () { S.tac.dust2 = CM.defaultTac(); save(); render(); }); break;
       case 'to-ok': UI._toDone && UI._toDone(); break;
-      case 'export': {
-        var blob = new Blob([JSON.stringify(S)], { type: 'application/json' }), url = URL.createObjectURL(blob), aa = document.createElement('a');
-        aa.href = url; aa.download = 'clanmanager_T' + S.season + 'D' + S.day + '.json'; document.body.appendChild(aa); aa.click(); aa.remove(); break;
-      }
-      case 'import': modal('<div class="ch"><b>Importar partida</b><small>Selecciona un archivo exportado antes.</small></div><input type="file" id="import-file" accept=".json,application/json">'); break;
-      case 'reset': if (confirm('¿Seguro? Se perderá la partida actual.')) { CM.wipe(); location.reload(); } break;
+      case 'export': modal('<div class="ch"><b>Exportar partida</b><small>Copia este texto y guárdalo (notas, correo…). Para recuperarla, usa Importar y pégalo.</small></div><textarea id="exp-txt" readonly rows="6">' + E(JSON.stringify(S)) + '</textarea><button class="primary big" data-act="copy-exp">Copiar</button>'); break;
+      case 'copy-exp': { var ta = $('#exp-txt'); ta.select(); var okc = function () { CM.toast('Copiado'); }; if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(okc, function () { document.execCommand('copy'); okc(); }); else { document.execCommand('copy'); okc(); } break; }
+      case 'imp-go': { try { var d = JSON.parse($('#imp-txt').value); if (d.v !== 2) throw 0; S = CM.S = d; save(); closeModal(); render(); CM.toast('Partida importada'); } catch (x) { CM.toast('Texto no válido'); } break; }
+      case 'import': modal('<div class="ch"><b>Importar partida</b><small>Pega el texto exportado o elige un archivo .json.</small></div><textarea id="imp-txt" rows="6"></textarea><button class="primary big" data-act="imp-go">Importar texto</button><input type="file" id="import-file" accept=".json,application/json">'); break;
+      case 'reset': ask('Se perderá la partida actual.', function () { CM.wipe(); location.reload(); }); break;
     }
   }
 })(typeof window !== 'undefined' ? window : globalThis);
