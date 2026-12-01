@@ -23,13 +23,15 @@
     var dist = []; for (y = 0; y < H; y++) for (x = 0; x < W; x++) dist[y * W + x] = F(x, y) ? 0 : 99;
     for (var pass = 0; pass < 6; pass++) for (y = 0; y < H; y++) for (x = 0; x < W; x++) { var d0 = dist[y * W + x]; if (!d0) continue; for (k = 0; k < 4; k++) { var nx = x + [1, -1, 0, 0][k], ny = y + [0, 0, 1, -1][k]; if (nx >= 0 && ny >= 0 && nx < W && ny < H && dist[ny * W + nx] + 1 < d0) d0 = dist[ny * W + nx] + 1; } dist[y * W + x] = d0; }
 
+    // altura de cada celda (capa 'alt' del mapa): lo alto se pinta más claro y lo bajo más oscuro, como en un radar de alturas
+    var HZ = function (x, y) { return m.hz && x >= 0 && y >= 0 && x < W && y < H ? m.hz[y * W + x] : 4.5; };
     // ---- 1. suelo de arena / losas
     var base = { sand: '#c9b08a', sand2: '#cdb48d', tile: '#c2ad8f', stone: '#bfae94', concrete: '#b2a690', indoor: '#a29680' };
     g.fillStyle = '#c4ab85'; g.fillRect(0, 0, c.width, c.height);
     for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
       if (!F(x, y)) continue;
       var mt = mat[x + ',' + y] || 'sand', n = hash(x, y); X = x * px; Y = y * px;
-      g.fillStyle = shade(base[mt], (n - 0.5) * 0.07 + (hash(x >> 2, y >> 2, 4) - 0.5) * 0.06); g.fillRect(X, Y, px + 0.5, px + 0.5);
+      g.fillStyle = shade(base[mt], (n - 0.5) * 0.07 + (hash(x >> 2, y >> 2, 4) - 0.5) * 0.06 + (HZ(x, y) - 4.5) * 0.06); g.fillRect(X, Y, px + 0.5, px + 0.5);
       for (k = 0; k < 8; k++) { g.fillStyle = hash(x, y, k) < 0.55 ? 'rgba(110,85,55,.14)' : 'rgba(255,248,230,.22)'; var sz = px * (0.05 + hash(x, y, k + 40) * 0.08); g.fillRect(X + hash(x, y, k + 9) * px, Y + hash(x, y, k + 19) * px, sz, sz); }
       if (mt === 'tile' || mt === 'stone') { g.strokeStyle = 'rgba(90,75,55,.22)'; g.lineWidth = px * 0.04; var off = (y % 2) * px * 0.5; g.beginPath(); g.moveTo(X, Y); g.lineTo(X + px, Y); g.moveTo(X + off, Y); g.lineTo(X + off, Y + px); g.stroke(); }
       else if (mt === 'concrete' && hash(x, y, 8) < 0.12) { g.strokeStyle = 'rgba(70,60,45,.25)'; g.lineWidth = px * 0.035; g.beginPath(); g.moveTo(X + px * 0.1, Y + px * 0.8); g.lineTo(X + px * 0.5, Y + px * 0.5); g.lineTo(X + px * 0.9, Y + px * 0.6); g.stroke(); }
@@ -41,6 +43,33 @@
     g.save(); g.globalAlpha = 0.085;
     for (var sx = 0; sx < 6; sx++) for (var sy = 0; sy < 3; sy++) g.drawImage(sh, px * (0.25 + sx * 0.22), px * (0.35 + sx * 0.28 + sy * 0.15));
     g.restore();
+    // ---- 2b. desniveles: donde el suelo baja 2 niveles o más, borde claro arriba y sombra sobre la parte baja
+    if (m.hz) {
+      var walk = function (x, y) { return x >= 0 && y >= 0 && x < W && y < H && m.g[y * W + x] !== 0; };
+      for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+        if (!walk(x, y)) continue;
+        var h0 = HZ(x, y);
+        for (k = 0; k < 4; k++) {
+          var ox = [1, -1, 0, 0][k], oy = [0, 0, 1, -1][k], nx2 = x + ox, ny2 = y + oy;
+          if (!walk(nx2, ny2)) continue;
+          var dh = h0 - HZ(nx2, ny2); if (dh < 1) continue;
+          X = x * px; Y = y * px; var NX = nx2 * px, NY = ny2 * px, big = dh >= 2;
+          // sombra que cae sobre la celda baja, más larga cuanto mayor el salto
+          var sl = px * Math.min(0.85, 0.18 + dh * 0.14);
+          g.fillStyle = 'rgba(30,20,8,' + (big ? 0.34 : 0.12) + ')';
+          if (ox === 1) g.fillRect(NX, NY, sl, px); else if (ox === -1) g.fillRect(NX + px - sl, NY, sl, px);
+          else if (oy === 1) g.fillRect(NX, NY, px, sl); else g.fillRect(NX, NY + px - sl, px, sl);
+          if (!big) continue;
+          // canto del nivel alto
+          var lw = px * 0.14; g.fillStyle = 'rgba(255,246,222,.55)';
+          if (ox === 1) g.fillRect(X + px - lw, Y, lw, px); else if (ox === -1) g.fillRect(X, Y, lw, px);
+          else if (oy === 1) g.fillRect(X, Y + px - lw, px, lw); else g.fillRect(X, Y, px, lw);
+          g.fillStyle = 'rgba(70,52,30,.55)';
+          if (ox === 1) g.fillRect(NX, NY, px * 0.06, px); else if (ox === -1) g.fillRect(NX + px * 0.94, NY, px * 0.06, px);
+          else if (oy === 1) g.fillRect(NX, NY, px, px * 0.06); else g.fillRect(NX, NY + px * 0.94, px, px * 0.06);
+        }
+      }
+    }
     // ---- 3. sitios (cuadro rojo) y bases (rectángulo verde) sobre el suelo
     function zoneRect(r, fill, line) { var X0 = r[0] * px, Y0 = r[1] * px, w = r[2] * px, h = r[3] * px; g.fillStyle = fill; g.fillRect(X0, Y0, w, h); g.strokeStyle = line; g.lineWidth = px * 0.22; g.strokeRect(X0 + px * 0.11, Y0 + px * 0.11, w - px * 0.22, h - px * 0.22); }
     ['A', 'B'].forEach(function (s) {

@@ -218,7 +218,7 @@ label.inline.pp{margin:4px 0;gap:6px}label.inline.pp select{min-height:34px;padd
 .vw-banner{position:absolute;left:50%;top:auto;bottom:14px;transform:translate(-50%,8px) scale(.96);background:rgba(16,22,32,.92);border:1px solid var(--line2);padding:12px 20px;border-radius:14px;text-align:center;opacity:0;transition:.2s;pointer-events:none;max-width:86%}
 .vw-banner.on{opacity:1;transform:translate(-50%,0) scale(1)}.vw-banner b{display:block;font:700 22px var(--fd)}.vw-banner span{font-size:13.5px;color:#c8d2df}
 .vw-banner.T b{color:var(--T)}.vw-banner.CT b{color:var(--CT)}
-.vw-zoom{position:absolute;right:8px;top:44px;display:flex;flex-direction:column;gap:6px}
+.vw-zoom{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column-reverse;gap:6px}
 .vw-zoom button{width:44px;height:44px;min-height:44px;padding:0;background:rgba(22,30,43,.88);border-color:var(--line)}
 .vw-side{background:var(--s1);border-top:1px solid var(--line);padding:8px 10px calc(8px + var(--safe-b));flex:1;min-height:0;display:flex;flex-direction:column}
 .vw-plan{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}

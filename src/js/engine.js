@@ -29,7 +29,13 @@
       var i = L.a[1] * w + L.a[0], j = L.b[1] * w + L.b[0], c = L.c || Math.round(Math.hypot(L.a[0] - L.b[0], L.a[1] - L.b[1]) * 10);
       (link[i] = link[i] || []).push([j, c]); (link[j] = link[j] || []).push([i, c]);
     });
-    var m = { def: def, w: w, h: h, g: g, fields: {}, link: link };
+    // alturas por celda (capa 'alt' del mapa); sin capa, todo a la misma altura y la visión no cambia
+    var hz = null;
+    if (def.alt) {
+      hz = new Float32Array(w * h);
+      def.alt.forEach(function (row, y) { for (var x = 0; x < w; x++) { var ch = row.charCodeAt(x) - 48; hz[y * w + x] = ch >= 0 && ch <= 9 ? ch : 0; } });
+    }
+    var m = { def: def, w: w, h: h, g: g, fields: {}, link: link, hz: hz, eye: def.eye || 2.5 };
     Object.defineProperty(def, '_c', { value: m, enumerable: false, writable: true });
     return m;
   };
@@ -92,9 +98,14 @@
     if ((ax | 0) > (bx | 0) || ((ax | 0) === (bx | 0) && (ay | 0) > (by | 0))) { var tx = ax, ty = ay; ax = bx; ay = by; bx = tx; by = ty; }
     var x0 = ax | 0, y0 = ay | 0, x1 = bx | 0, y1 = by | 0;
     var dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx + dy;
+    // alturas: la línea va de los ojos de uno a los del otro; si el terreno de una celda intermedia queda por encima, tapa
+    var hz = m.hz, N = dx > -dy ? dx : -dy, ha = 0, hb = 0, step = 0;
+    if (hz) { ha = hz[y0 * m.w + x0] + m.eye; hb = hz[y1 * m.w + x1] + m.eye; }
     for (;;) {
       if (!see(m, x0, y0)) return false;
       if (x0 === x1 && y0 === y1) break;
+      if (hz && step > 0 && hz[y0 * m.w + x0] > ha + (hb - ha) * step / N + 0.05) return false;
+      step++;
       var e2 = 2 * err;
       if (e2 >= dy) { err += dy; x0 += sx; }
       if (e2 <= dx) { err += dx; y0 += sy; }
