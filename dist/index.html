@@ -595,6 +595,13 @@ body.ss-dragging{cursor:grabbing}
 .rp-item{display:flex;align-items:center;gap:12px;width:100%;justify-content:flex-start;text-align:left;margin:6px 0}
 .rp-item b{font:700 18px var(--fd);min-width:58px}.rp-item small{display:block;color:var(--muted);font-size:12.5px}
 
+/* tutorial: tarjeta flotante sobre la barra de pestañas, no bloquea el resto */
+#tut{display:none;position:fixed;left:10px;right:10px;bottom:calc(72px + var(--safe-b, 0px));z-index:40;max-width:460px;margin:0 auto;background:var(--s2, #1b2434);border:1px solid #d9b26f;border-radius:14px;padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.5)}
+#tut.on{display:block}
+#tut .tut-h{display:flex;justify-content:space-between;align-items:baseline}#tut .tut-h b{font:700 17px var(--fd, inherit);color:#d9b26f}#tut .tut-h small{opacity:.7}
+#tut p{margin:4px 0 8px;font-size:13.5px;line-height:1.35}
+#tut .tut-b{display:flex;gap:8px;justify-content:flex-end}#tut .tut-b button{min-height:38px;padding:6px 12px}
+
 </style>
 </head>
 <body>
@@ -2816,6 +2823,39 @@ body.ss-dragging{cursor:grabbing}
   }
 
   // ------------------------------------------------------------------ avanzar día
+  // ingresos de un día de stream: 60 € fijos (donaciones y suscripciones) + 0,6 € por espectador; los espectadores crecen con la fama
+  CM.streamViewers = function (S, p) { return Math.round(((p.fame || 0) * 30 + 40) * (p.specials.indexOf('entertaining') >= 0 ? 1.2 : 1) * (1 + CM.mediaLevel(S) * 0.05)); };
+  CM.streamMoney = function (S, p) { return Math.round((60 + CM.streamViewers(S, p) * 0.6) * (CM.staffSpec && CM.staffSpec(S, 'pr') === 'social' ? 1.15 : 1)); };
+  // dinero libre: el saldo menos lo comprometido en pujas que vas ganando (se paga al cerrar la subasta)
+  CM.committed = function (S) { var c = 0; (S.trans || []).forEach(function (a) { if (a.bidder === 'user' && a.seller !== 'user') c += a.bid; }); return c; };
+  CM.freeMoney = function (S) { return S.money - CM.committed(S); };
+  CM.RED = { formFrom: 3, warn: 14, force: 21 };
+  // números rojos: cada día en negativo cuenta; desde el 3.º la plantilla cobra tarde y pierde forma;
+  // a los 14 días aviso de la directiva y a los 21 venta forzosa del jugador más valioso (o despido del personal más caro)
+  function redDay(S) {
+    if (S.money >= 0) { if (S.red) msg(S, 'Saldo positivo', 'Has salido de los números rojos. Se acabaron las restricciones.'); S.red = 0; return; }
+    S.red = (S.red || 0) + 1;
+    var u = S.teams[S.userId];
+    if (S.red === 1) msg(S, 'Números rojos', 'Tu saldo es negativo (' + CM.money(S.money) + '). Mientras siga así no puedes fichar, construir ni contratar personal. Desde el 3.er día los jugadores cobran tarde y pierden forma; a los ' + CM.RED.force + ' días la directiva venderá a tu jugador más valioso.');
+    if (S.red >= CM.RED.formFrom) u.players.forEach(function (id) { var q = S.players[id]; if (q && !q.academy && q.fm != null) q.fm = CM.clamp(q.fm - 1, 0, 100); });
+    if (S.red === CM.RED.warn) msg(S, 'Aviso de la directiva', 'Llevas ' + S.red + ' días en números rojos. Si en ' + (CM.RED.force - CM.RED.warn) + ' días sigues en negativo, se venderá a tu jugador más valioso.');
+    if (S.red >= CM.RED.force) {
+      var first = CM.teamPlayers(S, S.userId).filter(function (q) { return !q.academy; }), acad = CM.teamPlayers(S, S.userId).filter(function (q) { return q.academy; });
+      var pool = first.length > 5 ? first : acad;
+      if (pool.length) {
+        var best = pool.slice().sort(function (a, b) { return CM.valueOf(b) - CM.valueOf(a); })[0], v = Math.round(CM.valueOf(best) * 0.7);
+        (S.trans || []).slice().forEach(function (a) { if (a.pid === best.id) S.trans.splice(S.trans.indexOf(a), 1); });
+        removeFromTeam(S, best); delete S.players[best.id]; income(S, 'Traspasos', v);
+        msg(S, 'Venta forzosa', 'La directiva ha vendido a ' + best.nick + ' por ' + CM.money(v) + ' (70 % de su valor) para cubrir la deuda.');
+      } else {
+        var ks = Object.keys(S.staff).filter(function (k) { return S.staff[k] > 0 && CM.STAFF[k] && CM.STAFF[k].wage; }).sort(function (a, b) { return CM.STAFF[b].wage[S.staff[b]] - CM.STAFF[a].wage[S.staff[a]]; });
+        if (ks.length) { var k0 = ks[0]; S.staff[k0] = 0; if (k0 === 'pr') CM.onPrChanged(S); msg(S, 'Recorte de personal', 'La directiva ha despedido a tu ' + CM.STAFF[k0].n.toLowerCase() + ' para recortar gastos (sin indemnización).'); }
+      }
+      S.red = CM.RED.warn; // si sigue en rojo, otra semana de margen antes de la siguiente medida
+    }
+  }
+  CM._redDay = redDay;
+
   CM.advanceDay = function (S) {
     if (CM.matchPending(S)) return { blocked: 'Juega primero el partido de hoy.' };
     var md = CM.matchdayOfDay(S.day);
@@ -2830,7 +2870,7 @@ body.ss-dragging{cursor:grabbing}
       }
       if (p.act === 'stream') {
         var viewers = Math.round(((p.fame || 0) * 30 + 40) * (p.specials.indexOf('entertaining') >= 0 ? 1.2 : 1) * (1 + CM.mediaLevel(S) * 0.05));
-        var money = Math.round(viewers * 0.6 * (CM.staffSpec && CM.staffSpec(S, 'pr') === 'social' ? 1.15 : 1)); income(S, 'Streaming', money);
+        var money = CM.streamMoney(S, p); income(S, 'Streaming', money);
         p.fame = Math.round(((p.fame || 0) + 0.15) * 100) / 100; if (S.wk.sd !== S.day) { S.wk.sd = S.day; S.wk.streams = (S.wk.streams || 0) + 1; }
         if (CM.rnd() < 0.04) { var e = CM.EVENTS[CM.rnd() < 0.5 ? 0 : 1]; if (e.money) income(S, 'Eventos', e.money); S.mp += e.mp; msg(S, e.t, e.txt.replace('{n}', p.nick)); }
         return;
@@ -2874,6 +2914,9 @@ body.ss-dragging{cursor:grabbing}
     progressInterviews(S);
     // subastas (y reponer la lista para que nunca se quede vacía)
     resolveAuctions(S);
+    (S.trans || []).forEach(function (a) {
+      if (a.bidder === 'user' && a.seller !== 'user' && a.end === S.day + 1 && S.money < CM.committed(S)) msg(S, 'Te falta dinero', 'Mañana cierra la subasta de ' + ((S.players[a.pid] || {}).nick || '?') + ' y vas ganando con ' + CM.money(a.bid) + ', pero solo tienes ' + CM.money(S.money) + '. Si no llegas, el fichaje se cae.');
+    });
     if (S.trans.filter(function (a) { return a.seller !== 'user'; }).length < 8) refreshTransfers(S);
     // análisis
     if (S.analysis && S.day >= S.analysis.until) { msg(S, 'Análisis terminado', 'La sesión de análisis de ' + (S.players[S.analysis.pid] || { nick: '?' }).nick + ' ha terminado.'); S.analysis = null; }
@@ -2881,6 +2924,7 @@ body.ss-dragging{cursor:grabbing}
     checkMissions(S);
     if (S.day % 7 === 0) weekly(S);
     checkMissions(S);
+    redDay(S);
     S.day++;
     if (S.day > SEASON_DAYS) endSeason(S);
     return report;
@@ -2918,7 +2962,6 @@ body.ss-dragging{cursor:grabbing}
     S.fin.push({ s: S.season, w: Math.ceil(S.day / 7), inc: S.wkFin.inc, exp: S.wkFin.exp, bal: S.money });
     if (S.fin.length > 30) S.fin.shift();
     S.wkFin = { inc: {}, exp: {} };
-    if (S.money < 0) msg(S, 'Números rojos', 'Tu saldo es negativo (' + CM.money(S.money) + '). Vende jugadores, haz streams o consigue patrocinadores.');
     refreshTransfers(S); refreshTryouts(S); refreshOffers(S, Math.floor(S.day / 7)); newMissionsWeek(S);
   }
 
@@ -3039,8 +3082,11 @@ body.ss-dragging{cursor:grabbing}
     var a = S.trans.filter(function (x) { return x.id === aid; })[0]; if (!a) return 'La subasta ya no existe.';
     if (a.seller === 'user') return 'Es tu propio jugador.';
     var amt = CM.minBid(a);
-    if (S.money < amt) return 'No tienes dinero suficiente (' + CM.money(amt) + ').';
-    if (CM.teamPlayers(S, S.userId).length >= 10) return 'Máximo 10 jugadores en el equipo.';
+    if (S.money < 0) return 'Estás en números rojos: no puedes fichar hasta tener saldo positivo.';
+    var free = CM.freeMoney(S) + (a.bidder === 'user' ? a.bid : 0);
+    if (free < amt) return 'No tienes dinero libre suficiente: la puja es de ' + CM.money(amt) + ' y tienes ' + CM.money(free) + ' libres (el resto está reservado en otras pujas que vas ganando).';
+    var winning = S.trans.filter(function (x) { return x.bidder === 'user' && x.seller !== 'user' && x !== a; }).length;
+    if (CM.teamPlayers(S, S.userId).length + winning >= 10) return 'Máximo 10 jugadores en el equipo (contando las pujas que vas ganando).';
     a.bid = amt; a.bidder = 'user';
     // la IA puede responder al momento
     if (a.aiMax > CM.minBid(a) && CM.rnd() < 0.55) { a.bid = CM.minBid(a); a.bidder = 'ai'; return 'ai'; }
@@ -3060,7 +3106,7 @@ body.ss-dragging{cursor:grabbing}
         p.listed = false; return;
       }
       if (a.bidder === 'user') {
-        if (S.money < a.bid) { msg(S, 'Fichaje fallido', 'No tenías ' + CM.money(a.bid) + ' para pagar a ' + p.nick + '.'); delete S.players[p.id]; return; }
+        if (S.money < a.bid) { msg(S, 'Fichaje fallido', 'Ganaste la subasta de ' + p.nick + ' con ' + CM.money(a.bid) + ', pero al cerrar solo tenías ' + CM.money(S.money) + '. El jugador se va a otro equipo. Consejo: el dinero de las pujas que vas ganando queda reservado; no lo gastes en otra cosa.'); delete S.players[p.id]; return; }
         expense(S, 'Fichajes', a.bid); p.teamId = S.userId; p.pp = 0; S.teams[S.userId].players.push(p.id);
         msg(S, 'Fichaje cerrado', p.nick + ' se une al equipo por ' + CM.money(a.bid) + '. Salario: ' + CM.money(CM.salaryOf(S, p)) + '/semana.');
       } else delete S.players[p.id];
@@ -3133,7 +3179,7 @@ body.ss-dragging{cursor:grabbing}
   CM.onPrChanged = function (S) { refreshOffers(S); };
   CM.upgradeRoom = function (S, k) {
     var R = CM.ROOMS[k], cur = S.rooms[k] || 1; if (cur >= R.max) return 'Nivel máximo.';
-    var c = R.cost[cur + 1]; if (S.money < c) return 'Necesitas ' + CM.money(c) + '.';
+    var c = R.cost[cur + 1]; if (S.money < 0) return 'Estás en números rojos: no puedes mejorar instalaciones.'; if (CM.freeMoney(S) < c) return 'Necesitas ' + CM.money(c) + ' libres.';
     expense(S, 'Instalaciones', c); S.rooms[k] = cur + 1; return null;
   };
   CM.downgradeRoom = function (S, k) {
@@ -3215,6 +3261,7 @@ body.ss-dragging{cursor:grabbing}
       var tal = {}; Object.keys(p.talents || {}).forEach(function (k) { if (CM.TALENTS[k]) tal[k] = CM.clamp(Math.round(+p.talents[k] || 0), 0, CM.TALENTS[k].max); }); p.talents = tal;
     });
     d.money = +d.money || 0;
+    d.red = CM.clamp(Math.round(+d.red) || 0, 0, 60); d.tut = CM.clamp(Math.round(+d.tut) || 0, 0, 99);
     sanitizeSponsors(d);
     sanitizeTacStats(d);
     return d;
@@ -3380,13 +3427,18 @@ body.ss-dragging{cursor:grabbing}
   CM.fmOf = function (p) { return p.fm == null ? 50 : p.fm; };
   CM.formLabel = function (fm) { return fm >= 75 ? 'En racha' : fm >= 60 ? 'Bien' : fm >= 40 ? 'Normal' : fm >= 25 ? 'Bajo' : 'Hundido'; };
   CM.enLabel = function (en) { return en >= 75 ? 'Fresco' : en >= 50 ? 'Bien' : en >= 30 ? 'Cansado' : en >= 15 ? 'Agotado' : 'Al límite'; };
-  // multiplicador sobre las skills en partido (lo usa CM.effSkills): energía baja resta hasta −12%, la forma ±6%
+  // multiplicador sobre las skills en partido (lo usa CM.effSkills): energía baja resta hasta −12%, la forma ±6%, sobrecarga −10%
   CM.condMult = function (p) {
     var m = 0;
     if (p.en != null && p.en < 50) m -= (50 - p.en) / 50 * 0.12;
     if (p.fm != null) m += (p.fm - 50) / 50 * 0.06;
+    if (p.inj > 0) m -= 0.1; // con sobrecarga juega tocado
     return m;
   };
+  // recuperación diaria de energía: base + k × (100 − energía); descansar suma 'rest'
+  CM.ENREC = { base: 7, k: 0.15, rest: 22 };
+  // entrenar en Intensa con menos de esta energía (después de la sesión) puede causar sobrecarga
+  CM.OVERLOAD_EN = 30;
   // eficacia del entrenamiento según la energía
   function enFactor(en) { return en >= 50 ? 1 : 0.35 + 0.65 * en / 50; }
 
@@ -3430,7 +3482,8 @@ body.ss-dragging{cursor:grabbing}
   CM.hireStaff = function (S, k, cid) {
     var c = (S.staffCand[k] || []).filter(function (x) { return x.id === cid; })[0]; if (!c) return 'Ese candidato ya no está disponible.';
     var sev = S.staff[k] ? CM.severance(S, k) : 0, tot = c.fee + sev;
-    if (S.money < tot) return 'Necesitas ' + CM.money(tot) + (sev ? ' (incluye ' + CM.money(sev) + ' de despido del actual)' : '') + '.';
+    if (S.money < 0) return 'Estás en números rojos: no puedes contratar personal.';
+    if (CM.freeMoney(S) < tot) return 'Necesitas ' + CM.money(tot) + (sev ? ' (incluye ' + CM.money(sev) + ' de despido del actual)' : '') + '.';
     if (sev) CM.expense(S, 'Despidos', sev);
     CM.expense(S, 'Fichajes de staff', c.fee);
     var prev = S.staffP[k];
@@ -3454,7 +3507,7 @@ body.ss-dragging{cursor:grabbing}
   CM.upgradeTRoom = function (S, k) {
     var R = CM.TROOMS[k], cur = CM.roomLvl(S, k); if (!R) return 'Sala desconocida.';
     if (cur >= CM.ROOM_MAX) return 'Nivel máximo.';
-    var c = R.cost[cur + 1]; if (S.money < c) return 'Necesitas ' + CM.money(c) + '.';
+    var c = R.cost[cur + 1]; if (S.money < 0) return 'Estás en números rojos: no puedes construir ni mejorar salas.'; if (CM.freeMoney(S) < c) return 'Necesitas ' + CM.money(c) + ' libres.';
     CM.expense(S, 'Instalaciones', c); S.club.rooms[k] = cur + 1;
     CM.msg(S, cur ? 'Sala mejorada' : 'Sala construida', R.n + (cur ? ' sube a nivel ' + (cur + 1) : ' ya está lista') + '. Plazas: ' + CAP[cur + 1] + '.');
     return null;
@@ -3508,10 +3561,10 @@ body.ss-dragging{cursor:grabbing}
       gained = CM._addSP(p, p.focus, pts);
       p.en = Math.max(0, p.en - I.en * (1 - 0.08 * gym));
       // sobrecarga: entrenar fuerte sin energía
-      if (p.int === 'hard' && p.en < 20) {
-        var risk = (20 - p.en) / 20 * 0.35 * (CM.staffSpec(S, 'physio') === 'prevent' ? 0.5 : 1) * (1 - physio * 0.08);
+      if (p.int === 'hard' && p.en < CM.OVERLOAD_EN) {
+        var risk = (CM.OVERLOAD_EN - p.en) / CM.OVERLOAD_EN * 0.3 * (CM.staffSpec(S, 'physio') === 'prevent' ? 0.5 : 1) * (1 - physio * 0.08);
         if (CM.rnd() < risk) {
-          p.inj = CM.ri(2, 3); p.act = 'rest'; p.fm = Math.max(0, p.fm - 8);
+          p.inj = CM.ri(3, 5); p.act = 'rest'; p.fm = Math.max(0, p.fm - 8);
           CM.msg(S, 'Sobrecarga', p.nick + ' se ha sobrecargado por entrenar al límite: ' + p.inj + ' días de descanso obligatorio.');
           if (report) (report.injuries = report.injuries || []).push(p.nick);
         }
@@ -3524,8 +3577,10 @@ body.ss-dragging{cursor:grabbing}
     var u = S.teams[S.userId], lounge = CM.roomLvl(S, 'lounge'), physio = S.staff.physio || 0, psych = S.staff.psych || 0;
     u.players.forEach(function (id) {
       var p = S.players[id]; if (!p || p.academy) return; fixPlayer(p);
-      var rec = 12 + lounge * 4 + physio * 2 + (CM.staffSpec(S, 'physio') === 'recovery' ? 3 : 0);
-      if (p.act === 'rest' || p.inj) rec += 22;
+      // se recupera más cuanto más cansado está: entrenar «Normal» con liga se estabiliza hacia 65-70 de energía;
+      // «Intensa» todos los días baja hacia 20 (sobrecargas), así que hay que alternarla con descanso
+      var rec = CM.ENREC.base + (100 - CM.enOf(p)) * CM.ENREC.k + lounge * 4 + physio * 2 + (CM.staffSpec(S, 'physio') === 'recovery' ? 3 : 0);
+      if (p.act === 'rest' || p.inj) rec += CM.ENREC.rest;
       else if (p.act === 'stream') rec -= 3;
       p.en = CM.clamp(p.en + rec, 0, 100);
       // la forma vuelve poco a poco a la normalidad (el psicólogo acelera la vuelta cuando está baja)
@@ -5104,7 +5159,7 @@ body.ss-dragging{cursor:grabbing}
     var st = sub.market || 'auc', h = '<div class="tabs2"><button data-act="sub" data-s="market" data-v="auc" class="' + (st === 'auc' ? 'on' : '') + '">Subastas</button><button data-act="sub" data-s="market" data-v="acad" class="' + (st === 'acad' ? 'on' : '') + '">Academia</button></div>';
     if (st === 'auc') {
       var list = S.trans.slice().sort(function (a, b) { return a.end - b.end; });
-      h += '<section class="card"><div class="ch"><b>Lista de transferibles</b><small>Pujas contra otros clanes. Se resuelve al final del día indicado. Saldo: ' + CM.money(S.money) + '</small></div>';
+      h += '<section class="card"><div class="ch"><b>Lista de transferibles</b><small>Pujas contra otros clanes. Se resuelve al final del día indicado. Saldo: ' + CM.money(S.money) + (CM.committed(S) ? ' · reservado en pujas que vas ganando: ' + CM.money(CM.committed(S)) + ' · libre: ' + CM.money(CM.freeMoney(S)) : '') + (S.money < 0 ? ' · <b class="neg">En números rojos: no puedes pujar</b>' : '') + '</small></div>';
       h += list.map(function (a) {
         var p = S.players[a.pid]; if (!p) return '';
         var pot = 0; CM.SKILL_KEYS.forEach(function (k) { pot += p.lim[k]; });
@@ -5184,7 +5239,7 @@ body.ss-dragging{cursor:grabbing}
     if (cds.length) h += '<p class="muted">Sin negociar contigo: ' + cds.map(function (n) { return E(n) + ' (' + CM.sponsorCooldown(S, n) + ' d)'; }).join(', ') + '.</p>';
     h += '</section>';
     h += CM.clubUI ? CM.clubUI.staffCard(S) + CM.clubUI.ileagueCard(S) : '';
-    h += '<section class="card"><div class="ch"><b>Partida</b></div><div class="row2"><button data-act="export">Exportar partida</button><button data-act="import">Importar</button></div><button class="danger" data-act="reset">Borrar partida y empezar de cero</button><p class="tiny muted">FPSManager · prototipo v0.3 · Guardado automático en este dispositivo.</p></section>';
+    h += '<section class="card"><div class="ch"><b>Partida</b></div><div class="row2"><button data-act="export">Exportar partida</button><button data-act="import">Importar</button></div><button data-act="tut-restart">Repetir el tutorial</button><button class="danger" data-act="reset">Borrar partida y empezar de cero</button><p class="tiny muted">FPSManager · prototipo v0.3 · Guardado automático en este dispositivo.</p></section>';
     return h;
   }
 
@@ -5309,7 +5364,7 @@ body.ss-dragging{cursor:grabbing}
       case 'ngcolor': document.querySelectorAll('.colors button').forEach(function (b) { b.classList.remove('on'); }); el.classList.add('on'); break;
       case 'newgame': {
         var c = $('.colors button.on'); S = CM.S = CM.newGame($('#ng-name').value.trim() || 'Mi Clan', $('#ng-tag').value.trim() || 'CLAN', c ? c.dataset.c : '#f0a830');
-        S.tac.dust2 = CM.defaultTac(); save(); tab = 'home'; $('#app').innerHTML = ''; render(); break;
+        S.tac.dust2 = CM.defaultTac(); save(); tab = 'home'; $('#app').innerHTML = ''; render(); if (CM.tutStart) CM.tutStart(); break;
       }
       case 'close': closeModal(); if (UI._co) { var cc = UI._co; UI._co = null; cc.cancel(); } break;
       case 'ask-yes': { var fy = UI._yes; UI._yes = null; closeModal(); fy && fy(); break; }
@@ -5762,22 +5817,21 @@ body.ss-dragging{cursor:grabbing}
     }
     return h;
   };
-  function recBase(s) { return 12 + CM.roomLvl(s, 'lounge') * 4 + (s.staff.physio || 0) * 2 + (CM.staffSpec(s, 'physio') === 'recovery' ? 3 : 0); }
+  function recBase(s, p) { return Math.round(CM.ENREC.base + (100 - CM.enOf(p)) * CM.ENREC.k) + CM.roomLvl(s, 'lounge') * 4 + (s.staff.physio || 0) * 2 + (CM.staffSpec(s, 'physio') === 'recovery' ? 3 : 0); }
   function trainEst(s, p) {
     var T = CM.TROOMS[p.room]; if (!T) return null;
     var I = intN(p), en = CM.enOf(p), ef = en >= 50 ? 1 : 0.35 + 0.65 * en / 50;
     var pts = CM.trainPoints(s, p, p.focus) * CM.roomMult(s, p.room) * I.mult * ef * (CM.staffSpec(s, 'coach') === p.room ? 1.2 : 1) * (1 + (CM.fmOf(p) - 50) / 50 * 0.1);
     var cost = Math.round(I.en * (1 - 0.08 * CM.roomLvl(s, 'gym')));
-    return { gain: pts / 100, cost: cost, net: recBase(s) - cost };
+    return { gain: pts / 100, cost: cost, net: recBase(s, p) - cost };
   }
   function streamEst(s, p) {
-    var v = Math.round(((p.fame || 0) * 30 + 40) * (p.specials.indexOf('entertaining') >= 0 ? 1.2 : 1) * (1 + CM.mediaLevel(s) * 0.05));
-    return Math.round(v * 0.6 * (CM.staffSpec(s, 'pr') === 'social' ? 1.15 : 1));
+    return CM.streamMoney(s, p);
   }
   function hint(t) { return '<p class="hint">' + t + '</p>'; }
   CU.activityHtml = function (s, p) {
     var h = '<div class="seg">' + [['train', 'train', 'Entrenar'], ['stream', 'stream', 'Stream'], ['rest', 'rest', 'Descansar']].map(function (a) { return '<button data-act="cpact" data-id="' + p.id + '" data-v="' + a[0] + '" class="' + (p.act === a[0] ? 'on' : '') + '">' + CM.ic(a[1]) + a[2] + '</button>'; }).join('') + '</div>';
-    var rb = recBase(s);
+    var rb = recBase(s, p);
     if (p.inj > 0) h += '<p class="warn">Sobrecarga: ' + p.inj + ' d de descanso obligatorio. No entrena ni hace stream hasta recuperarse.</p>';
     if (p.act === 'stream') return h + hint('<b>Stream:</b> gana ≈ ' + CM.money(streamEst(s, p)) + ' al día y +0,15 de fama (más seguidores). No entrena, y recuperas 3 menos de energía al día (+' + (rb - 3) + ' en vez de +' + rb + ').');
     if (p.act === 'rest') return h + hint('<b>Descansar:</b> recupera +' + (rb + 22) + ' de energía al día (+22 más que entrenando o haciendo stream). No entrena ni cobra stream.');
@@ -5945,9 +5999,10 @@ body.ss-dragging{cursor:grabbing}
 
   // ------------------------------------------------------------------ aviso de cansancio en inicio
   CU.lineupWarn = function (s) {
-    var tired = CM.lineupPlayers(s, s.userId).filter(function (p) { return CM.enOf(p) < 30; });
+    var tired = CM.lineupPlayers(s, s.userId).filter(function (p) { return CM.enOf(p) < 30 || p.inj > 0; });
     if (!tired.length) return '';
     return '<section class="card warnc">' + tired.slice(0, 3).map(function (p) {
+      if (p.inj > 0) return '<div class="wrow" data-act="player" data-id="' + p.id + '">' + CM.ic('bolt', 'sm') + '<span><b>' + E(p.nick) + '</b> tiene una sobrecarga (' + p.inj + ' d): si juega, rinde un 10% menos. Mejor saca a otro en la alineación.</span></div>';
       return '<div class="wrow" data-act="player" data-id="' + p.id + '">' + CM.ic('bolt', 'sm') + '<span><b>' + E(p.nick) + '</b> está ' + (CM.enOf(p) < 15 ? 'al límite' : 'agotado') + ' (' + Math.round(CM.enOf(p)) + '): descánsalo antes del partido.</span></div>';
     }).join('') + (tired.length > 3 ? '<small class="muted">Y ' + (tired.length - 3) + ' más.</small>' : '') + '</section>';
   };
@@ -6082,7 +6137,8 @@ body.ss-dragging{cursor:grabbing}
       ul(['<b>En el partido:</b> por debajo de 50, todas sus skills bajan hasta un <b>−12%</b> (con 25 de energía, −6%).',
         '<b>Entrenando:</b> por debajo de 50 progresa menos (con 25 de energía, el 67% de lo normal; con 0, el 35%).',
         '<b>Se gasta</b> al entrenar (Suave ' + I.light.en + ', Normal ' + I.normal.en + ', Intensa ' + I.hard.en + ' por día), al jugar un partido oficial (−10), un scrim (−6) y una liga interna (−6).',
-        '<b>Se recupera cada día:</b> +12 de base, +4 por nivel de la zona de descanso, +2 por nivel del fisioterapeuta; descansando, +22 extra; haciendo stream, 3 menos.']) +
+        '<b>Se recupera cada día</b> más cuanto más cansado está: +' + CM.ENREC.base + ' de base y +' + String(CM.ENREC.k).replace('.', ',') + ' por cada punto que le falte hasta 100 (con 80 de energía, +10; con 30, +17), +4 por nivel de la zona de descanso, +2 por nivel del fisioterapeuta; descansando, +' + CM.ENREC.rest + ' extra; haciendo stream, 3 menos.',
+        '<b>Cómo se equilibra:</b> entrenando en Normal y jugando la liga, la energía se queda hacia 70 (sin castigo). En Intensa todos los días baja de 30 tras los partidos y llegan las sobrecargas, así que conviene alternarla con días de descanso: es lo que más progreso da sin lesiones.']) +
       p('En Inicio sale un aviso si alguien de la alineación tiene menos de 30 de energía.') +
       h4('Forma') +
       tbl(['Forma', 'Estado'], [['75 o más', 'En racha'], ['60–74', 'Bien'], ['40–59', 'Normal'], ['25–39', 'Bajo'], ['menos de 25', 'Hundido']]) +
@@ -6090,8 +6146,8 @@ body.ss-dragging{cursor:grabbing}
         '<b>Sube o baja tras cada partido</b> según su rating y si ganasteis (hasta ±9, y ±2 por ganar o perder). Los scrims cuentan la mitad.',
         '<b>Vuelve sola a 50</b>: un 6% de la distancia cada día (más rápido si está por debajo y tienes psicólogo).']) +
       h4('Sobrecarga') +
-      p('Entrenar en <b>intensidad Intensa con menos de 20 de energía</b> puede lesionar: cada día hay una probabilidad de hasta el 35% (mayor cuanto menos energía). Si ocurre, el jugador queda <b>2–3 días de descanso obligatorio</b>, no entrena ni hace stream, y pierde 8 de forma. El fisioterapeuta la reduce un 8% por nivel y su especialidad «Prevención» a la mitad.') +
-      tip('Receta sencilla: intensidad Normal, un jugador que baje de 40 de energía descansa un día, y construye la zona de descanso y el gimnasio (' + lnk('salas', 'Salas') + ').');
+      p('Entrenar en <b>intensidad Intensa y quedarse por debajo de ' + CM.OVERLOAD_EN + ' de energía</b> puede lesionar: cada día hay una probabilidad de hasta el 30% (mayor cuanto menos energía). Si ocurre, el jugador queda <b>3–5 días de descanso obligatorio</b>, no entrena ni hace stream, pierde 8 de forma y, si lo alineas, <b>juega un 10% peor</b>. El fisioterapeuta la reduce un 8% por nivel y su especialidad «Prevención» a la mitad.') +
+      tip('Receta sencilla: Intensa mientras tenga 55 o más de energía, Normal por debajo y un día de descanso si baja de 35. Es lo que más mejora sin lesiones (Intensa todos los días mejora parecido pero con 1–2 sobrecargas por jugador y temporada), y construye la zona de descanso y el gimnasio (' + lnk('salas', 'Salas') + ').');
   });
 
   topic('actividades', 'Tus jugadores', 'Entrenar, Stream y Descansar', 'train', 'Las 3 actividades diarias de un jugador y cuánto da cada una.', 'entrenar stream descansar actividad intensidad suave normal intensa progreso entrenamiento puntos dia hardware', function () {
@@ -6108,7 +6164,7 @@ body.ss-dragging{cursor:grabbing}
         'Una skill <b>nunca pasa de su límite</b>. Si la skill entrenada llega al tope, el asistente cambia a la otra de la sala, o a otra sala; si no queda nada que mejorar, el jugador pasa a descansar y te avisa.']) +
       h4('Stream') +
       p('Gana dinero y fama, pero <b>no entrena</b> y recupera 3 de energía menos al día.') +
-      ul(['Espectadores = (fama × 30 + 40) × (1,2 si es Showman) × (1 + 5% por nivel de medios).', 'Ingresos = espectadores × 0,6 € (+15% con un community manager). Con fama 0 son ≈24 € al día; con fama 5, ≈114 €.', 'Cada día de stream da +0,15 de fama, y hay un 4% de que ocurra un evento (podcast: +2 medios; donación: +300 €).', 'Cuenta para las misiones de patrocinadores «Haz N días de stream».']) +
+      ul(['Espectadores = (fama × 30 + 40) × (1,2 si es Showman) × (1 + 5% por nivel de medios).', 'Ingresos = 60 € fijos (donaciones y suscripciones) + espectadores × 0,6 € (+15% con un community manager). Con fama 0 son ≈84 € al día; con fama 5, ≈174 €.', 'Cada día de stream da +0,15 de fama, y hay un 4% de que ocurra un evento (podcast: +2 medios; donación: +300 €).', 'Cuenta para las misiones de patrocinadores «Haz N días de stream».']) +
       h4('Descansar') +
       p('Recupera <b>+22 de energía extra</b> al día (además de lo normal). No entrena ni cobra stream. Es lo que hace automáticamente un jugador sin sala o sin nada que entrenar.') +
       h4('Academia') +
@@ -6235,7 +6291,7 @@ body.ss-dragging{cursor:grabbing}
       ul(['<b>Premio por victoria de liga</b> (según división, ver ' + lnk('liga', 'Liga') + ').', '<b>Premio de final de temporada</b> según tu posición.', '<b>Patrocinadores:</b> la cuota semanal y las misiones cumplidas (' + lnk('patrocinadores', 'Patrocinadores') + ').', '<b>Stream</b> de los jugadores (' + lnk('actividades', 'Stream') + ').', '<b>Ventas</b> de jugadores y eventos (donaciones de 300 €, entrevistas tras ser MVP de 500 €).']) +
       h4('Gastos') +
       ul(['<b>Salarios</b> del primer equipo, cada semana. Los de la academia no cobran.', '<b>Personal:</b> sueldo semanal de cada puesto.', '<b>Instalaciones:</b> mantenimiento semanal de cada sala y mejora construida (' + lnk('salas', 'Salas') + ').', '<b>Fichajes</b>, compras de personal y obras: se pagan al momento.', '<b>Despidos:</b> 2 semanas de sueldo.', '<b>Multas</b> por eventos tras perder (800 € por toxicidad, 500 € por pelea; ≈5% y 3% tras cada derrota).', '<b>Penalización</b> por rescindir un patrocinio.']) +
-      p('Si el saldo es negativo, recibes el aviso «Números rojos». No hay bancarrota, pero no podrás pagar fichajes ni obras.') +
+      h4('Números rojos') + ul(['Con saldo negativo <b>no puedes fichar, construir ni contratar personal</b>.', 'Desde el <b>3.er día</b> en rojo los jugadores cobran tarde y pierden <b>1 de forma al día</b>.', 'A los <b>14 días</b>, aviso de la directiva; a los <b>21</b>, <b>venta forzosa</b> de tu jugador más valioso al 70% de su valor (si solo tienes 5 en el primer equipo, se vende uno de la academia o se despide al personal más caro). Si sigues en rojo, otra medida cada 7 días.', 'Para salir: vende jugadores, haz stream, baja salas de nivel o firma patrocinadores.']) +
       h4('Medios') +
       p('Los <b>puntos de medios</b> miden lo conocido que es tu club. Suben con victorias (+3; derrota +0,5), misiones de patrocinador (+1), eventos y, cada semana, un 4% de la fama de los 5 titulares. Un nivel de medios mayor sube las cuotas de patrocinio, los salarios (hasta +75%) y las visitas de los streams.') +
       tbl(['Nivel de medios', 'Puntos', 'Cuota base de patrocinio/sem'], M0.map(function (m) { return [E(m.n), m.mp, M(m.fee)]; }));
@@ -6261,7 +6317,7 @@ body.ss-dragging{cursor:grabbing}
     var seats = [4, 6, 8];
     return h4('Subastas') +
       p('En Fichajes → Subastas hay <b>14 jugadores a la venta</b> en cada momento. Cada subasta dura de 1 a 4 días y se resuelve al <b>pasar el día</b> en que acaba.') +
-      ul(['Salida: el 45% del valor del jugador. Cada puja debe superar la anterior en un 5% (mínimo 500 €).', 'Los clanes de la IA <b>pueden pujar contra ti</b>, en el momento o al final del día. Si lideras al acabar, <b>pagas la puja</b> y el jugador entra en tu equipo (si no tienes el dinero, lo pierdes).', 'En la lista ves sus 8 límites (potencial) y el salario que cobraría.', 'Máximo <b>10 jugadores</b> en total (contando la academia) para pujar; el primer equipo admite hasta 10.']) +
+      ul(['Salida: el 45% del valor del jugador. Cada puja debe superar la anterior en un 5% (mínimo 500 €).', 'Los clanes de la IA <b>pueden pujar contra ti</b>, en el momento o al final del día. Si lideras al acabar, <b>pagas la puja</b> y el jugador entra en tu equipo (si no tienes el dinero, lo pierdes).', 'En la lista ves sus 8 límites (potencial) y el salario que cobraría.', 'Máximo <b>10 jugadores</b> en total (contando la academia) para pujar; el primer equipo admite hasta 10.', '<b>Dinero reservado:</b> lo que pujas en las subastas que vas ganando queda reservado hasta que cierran: no puedes usarlo para otras pujas, salas ni personal. Si aun así al cerrar no te llega (por salarios o gastos de la semana), te avisamos el día antes y, si no pagas, el fichaje se cae.']) +
       h4('Vender') +
       p('En la ficha de un jugador, «Poner en venta»: sale <b>3 días</b> en la lista con salida del 60% de su valor. Si alguien puja, se vende al final; si no, se queda. Necesitas <b>al menos 5 jugadores</b> en el primer equipo.') +
       h4('Despedir') +
@@ -6834,11 +6890,58 @@ body.ss-dragging{cursor:grabbing}
 
 </script>
 <script>
+/* Tutorial de la primera partida: una tarjeta flotante que lleva por las pestañas principales.
+   No bloquea la pantalla (se puede tocar todo mientras está abierta). Se guarda en la partida (S.tut: 0 sin empezar,
+   1..N paso actual, 99 terminado o saltado) y se puede repetir desde Club → Partida. */
+(function (G) {
+  var CM = G.CM;
+  var STEPS = [
+    { tab: 'home', t: 'Bienvenido a tu clan', x: 'Cada día pulsas <b>Avanzar día</b>: tus jugadores entrenan, descansan o hacen stream. Los días de liga sale <b>Jugar</b>: míralo en directo o pide el resultado rápido.' },
+    { tab: 'squad', t: 'Tu plantilla', x: 'Toca un jugador para ver su ficha: skills, <b>energía</b> y <b>forma</b>. Toca una skill para mandarle a la sala que la entrena. Con menos de 50 de energía rinde peor.' },
+    { tab: 'tactics', t: 'Tácticas', x: 'Elige el plan de T y de CT y cómo gastar el dinero en cada ronda. Con el editor puedes dibujar tus propias jugadas sobre Dust II.' },
+    { tab: 'club', t: 'Tu club', x: 'Arrastra jugadores a las <b>salas de entrenamiento</b> para sesiones que mejoran una skill. Aquí también contratas personal, firmas patrocinadores y ves las finanzas.' },
+    { tab: 'market', t: 'Fichajes', x: 'Puja por jugadores en las subastas. El dinero de las pujas que vas ganando queda <b>reservado</b> hasta que cierran. En Academia fichas jóvenes con potencial.' },
+    { tab: 'league', t: 'La liga', x: '8 equipos, 14 jornadas. Los primeros suben de división y los últimos bajan. Cuidado con el saldo: en <b>números rojos</b> no puedes fichar ni construir.' },
+    { tab: 'home', t: '¿Dudas?', x: 'El botón <b>?</b> de arriba abre la guía del juego con buscador, y muchas tarjetas tienen su propio «?». ¡Suerte!' }
+  ];
+  CM.TUT_STEPS = STEPS.length;
+  function S() { return CM.UI && CM.UI.x ? CM.UI.x.S() : null; }
+  function box() { var b = document.getElementById('tut'); if (!b) { b = document.createElement('div'); b.id = 'tut'; b.addEventListener('click', onClick); document.body.appendChild(b); } return b; }
+  function hide() { var b = document.getElementById('tut'); if (b) b.className = ''; }
+  function show() {
+    var s = S(); if (!s || !(s.tut >= 1 && s.tut <= STEPS.length)) { hide(); return; }
+    var st = STEPS[s.tut - 1], X = CM.UI.x, last = s.tut === STEPS.length;
+    if (X.tab() !== st.tab) { X.tab(st.tab); X.render(); }
+    var b = box();
+    b.innerHTML = '<div class="tut-h"><b></b><small>' + s.tut + '/' + STEPS.length + '</small></div><p>' + st.x + '</p>' +
+      '<div class="tut-b"><button data-tut="skip">' + (last ? 'Cerrar' : 'Saltar tutorial') + '</button><button class="primary" data-tut="next">' + (last ? '¡A jugar!' : 'Siguiente') + '</button></div>';
+    b.querySelector('.tut-h b').textContent = st.t;
+    b.className = 'on';
+  }
+  function onClick(e) {
+    var el = e.target.closest('[data-tut]'); if (!el) return;
+    var s = S(); if (!s) return;
+    if (el.dataset.tut === 'next' && s.tut < STEPS.length) s.tut++; else s.tut = 99;
+    CM.UI.x.save(); show();
+  }
+  CM.tutStart = function (force) {
+    var s = S(); if (!s) return;
+    // las pruebas automáticas de interfaz lo saltan salvo que lo pidan (force)
+    if (!force && typeof navigator !== 'undefined' && navigator.webdriver) { s.tut = 99; return; }
+    s.tut = 1; CM.UI.x.save(); show();
+  };
+  CM.tutShow = show;
+  CM.UIX = CM.UIX || {};
+  CM.UIX['tut-restart'] = function () { CM.UI.x.closeModal(); CM.tutStart(true); };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = '05f3203be9';
-  function boot() { CM.UI.start(); setTimeout(checkUpdate, 2500); }
+  CM.BUILD = 'd1d879f303';
+  function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
   function checkUpdate() {

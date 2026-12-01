@@ -40,6 +40,11 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
 // 4. intensidad: más progreso y más cansancio
 {
   function run(int, days) {
+    // misma semilla en las tres: mismo jugador y mismo azar, solo cambia la intensidad (antes fallaba ~1 de 30 por azar)
+    const rnd0 = CM.rnd; CM.rnd = CM.seeded(4242);
+    try { return run0(int, days); } finally { CM.rnd = rnd0; }
+  }
+  function run0(int, days) {
     const S = fresh(), P = mine(S); P.forEach(p => { p.act = 'rest'; p.room = null; });
     const p = P[0]; flat(p, 40); p.age = 20; p.int = int; CM.assignRoom(S, p.id, 'aimlab', 'aim');
     let minEn = 100; for (let d = 0; d < days; d++) { CM.clubTrainDay(S, p); minEn = Math.min(minEn, p.en); CM.clubRecoverDay(S); }

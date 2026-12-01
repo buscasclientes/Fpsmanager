@@ -125,7 +125,8 @@
       ul(['<b>En el partido:</b> por debajo de 50, todas sus skills bajan hasta un <b>−12%</b> (con 25 de energía, −6%).',
         '<b>Entrenando:</b> por debajo de 50 progresa menos (con 25 de energía, el 67% de lo normal; con 0, el 35%).',
         '<b>Se gasta</b> al entrenar (Suave ' + I.light.en + ', Normal ' + I.normal.en + ', Intensa ' + I.hard.en + ' por día), al jugar un partido oficial (−10), un scrim (−6) y una liga interna (−6).',
-        '<b>Se recupera cada día:</b> +12 de base, +4 por nivel de la zona de descanso, +2 por nivel del fisioterapeuta; descansando, +22 extra; haciendo stream, 3 menos.']) +
+        '<b>Se recupera cada día</b> más cuanto más cansado está: +' + CM.ENREC.base + ' de base y +' + String(CM.ENREC.k).replace('.', ',') + ' por cada punto que le falte hasta 100 (con 80 de energía, +10; con 30, +17), +4 por nivel de la zona de descanso, +2 por nivel del fisioterapeuta; descansando, +' + CM.ENREC.rest + ' extra; haciendo stream, 3 menos.',
+        '<b>Cómo se equilibra:</b> entrenando en Normal y jugando la liga, la energía se queda hacia 70 (sin castigo). En Intensa todos los días baja de 30 tras los partidos y llegan las sobrecargas, así que conviene alternarla con días de descanso: es lo que más progreso da sin lesiones.']) +
       p('En Inicio sale un aviso si alguien de la alineación tiene menos de 30 de energía.') +
       h4('Forma') +
       tbl(['Forma', 'Estado'], [['75 o más', 'En racha'], ['60–74', 'Bien'], ['40–59', 'Normal'], ['25–39', 'Bajo'], ['menos de 25', 'Hundido']]) +
@@ -133,8 +134,8 @@
         '<b>Sube o baja tras cada partido</b> según su rating y si ganasteis (hasta ±9, y ±2 por ganar o perder). Los scrims cuentan la mitad.',
         '<b>Vuelve sola a 50</b>: un 6% de la distancia cada día (más rápido si está por debajo y tienes psicólogo).']) +
       h4('Sobrecarga') +
-      p('Entrenar en <b>intensidad Intensa con menos de 20 de energía</b> puede lesionar: cada día hay una probabilidad de hasta el 35% (mayor cuanto menos energía). Si ocurre, el jugador queda <b>2–3 días de descanso obligatorio</b>, no entrena ni hace stream, y pierde 8 de forma. El fisioterapeuta la reduce un 8% por nivel y su especialidad «Prevención» a la mitad.') +
-      tip('Receta sencilla: intensidad Normal, un jugador que baje de 40 de energía descansa un día, y construye la zona de descanso y el gimnasio (' + lnk('salas', 'Salas') + ').');
+      p('Entrenar en <b>intensidad Intensa y quedarse por debajo de ' + CM.OVERLOAD_EN + ' de energía</b> puede lesionar: cada día hay una probabilidad de hasta el 30% (mayor cuanto menos energía). Si ocurre, el jugador queda <b>3–5 días de descanso obligatorio</b>, no entrena ni hace stream, pierde 8 de forma y, si lo alineas, <b>juega un 10% peor</b>. El fisioterapeuta la reduce un 8% por nivel y su especialidad «Prevención» a la mitad.') +
+      tip('Receta sencilla: Intensa mientras tenga 55 o más de energía, Normal por debajo y un día de descanso si baja de 35. Es lo que más mejora sin lesiones (Intensa todos los días mejora parecido pero con 1–2 sobrecargas por jugador y temporada), y construye la zona de descanso y el gimnasio (' + lnk('salas', 'Salas') + ').');
   });
 
   topic('actividades', 'Tus jugadores', 'Entrenar, Stream y Descansar', 'train', 'Las 3 actividades diarias de un jugador y cuánto da cada una.', 'entrenar stream descansar actividad intensidad suave normal intensa progreso entrenamiento puntos dia hardware', function () {
@@ -151,7 +152,7 @@
         'Una skill <b>nunca pasa de su límite</b>. Si la skill entrenada llega al tope, el asistente cambia a la otra de la sala, o a otra sala; si no queda nada que mejorar, el jugador pasa a descansar y te avisa.']) +
       h4('Stream') +
       p('Gana dinero y fama, pero <b>no entrena</b> y recupera 3 de energía menos al día.') +
-      ul(['Espectadores = (fama × 30 + 40) × (1,2 si es Showman) × (1 + 5% por nivel de medios).', 'Ingresos = espectadores × 0,6 € (+15% con un community manager). Con fama 0 son ≈24 € al día; con fama 5, ≈114 €.', 'Cada día de stream da +0,15 de fama, y hay un 4% de que ocurra un evento (podcast: +2 medios; donación: +300 €).', 'Cuenta para las misiones de patrocinadores «Haz N días de stream».']) +
+      ul(['Espectadores = (fama × 30 + 40) × (1,2 si es Showman) × (1 + 5% por nivel de medios).', 'Ingresos = 60 € fijos (donaciones y suscripciones) + espectadores × 0,6 € (+15% con un community manager). Con fama 0 son ≈84 € al día; con fama 5, ≈174 €.', 'Cada día de stream da +0,15 de fama, y hay un 4% de que ocurra un evento (podcast: +2 medios; donación: +300 €).', 'Cuenta para las misiones de patrocinadores «Haz N días de stream».']) +
       h4('Descansar') +
       p('Recupera <b>+22 de energía extra</b> al día (además de lo normal). No entrena ni cobra stream. Es lo que hace automáticamente un jugador sin sala o sin nada que entrenar.') +
       h4('Academia') +
@@ -278,7 +279,7 @@
       ul(['<b>Premio por victoria de liga</b> (según división, ver ' + lnk('liga', 'Liga') + ').', '<b>Premio de final de temporada</b> según tu posición.', '<b>Patrocinadores:</b> la cuota semanal y las misiones cumplidas (' + lnk('patrocinadores', 'Patrocinadores') + ').', '<b>Stream</b> de los jugadores (' + lnk('actividades', 'Stream') + ').', '<b>Ventas</b> de jugadores y eventos (donaciones de 300 €, entrevistas tras ser MVP de 500 €).']) +
       h4('Gastos') +
       ul(['<b>Salarios</b> del primer equipo, cada semana. Los de la academia no cobran.', '<b>Personal:</b> sueldo semanal de cada puesto.', '<b>Instalaciones:</b> mantenimiento semanal de cada sala y mejora construida (' + lnk('salas', 'Salas') + ').', '<b>Fichajes</b>, compras de personal y obras: se pagan al momento.', '<b>Despidos:</b> 2 semanas de sueldo.', '<b>Multas</b> por eventos tras perder (800 € por toxicidad, 500 € por pelea; ≈5% y 3% tras cada derrota).', '<b>Penalización</b> por rescindir un patrocinio.']) +
-      p('Si el saldo es negativo, recibes el aviso «Números rojos». No hay bancarrota, pero no podrás pagar fichajes ni obras.') +
+      h4('Números rojos') + ul(['Con saldo negativo <b>no puedes fichar, construir ni contratar personal</b>.', 'Desde el <b>3.er día</b> en rojo los jugadores cobran tarde y pierden <b>1 de forma al día</b>.', 'A los <b>14 días</b>, aviso de la directiva; a los <b>21</b>, <b>venta forzosa</b> de tu jugador más valioso al 70% de su valor (si solo tienes 5 en el primer equipo, se vende uno de la academia o se despide al personal más caro). Si sigues en rojo, otra medida cada 7 días.', 'Para salir: vende jugadores, haz stream, baja salas de nivel o firma patrocinadores.']) +
       h4('Medios') +
       p('Los <b>puntos de medios</b> miden lo conocido que es tu club. Suben con victorias (+3; derrota +0,5), misiones de patrocinador (+1), eventos y, cada semana, un 4% de la fama de los 5 titulares. Un nivel de medios mayor sube las cuotas de patrocinio, los salarios (hasta +75%) y las visitas de los streams.') +
       tbl(['Nivel de medios', 'Puntos', 'Cuota base de patrocinio/sem'], M0.map(function (m) { return [E(m.n), m.mp, M(m.fee)]; }));
@@ -304,7 +305,7 @@
     var seats = [4, 6, 8];
     return h4('Subastas') +
       p('En Fichajes → Subastas hay <b>14 jugadores a la venta</b> en cada momento. Cada subasta dura de 1 a 4 días y se resuelve al <b>pasar el día</b> en que acaba.') +
-      ul(['Salida: el 45% del valor del jugador. Cada puja debe superar la anterior en un 5% (mínimo 500 €).', 'Los clanes de la IA <b>pueden pujar contra ti</b>, en el momento o al final del día. Si lideras al acabar, <b>pagas la puja</b> y el jugador entra en tu equipo (si no tienes el dinero, lo pierdes).', 'En la lista ves sus 8 límites (potencial) y el salario que cobraría.', 'Máximo <b>10 jugadores</b> en total (contando la academia) para pujar; el primer equipo admite hasta 10.']) +
+      ul(['Salida: el 45% del valor del jugador. Cada puja debe superar la anterior en un 5% (mínimo 500 €).', 'Los clanes de la IA <b>pueden pujar contra ti</b>, en el momento o al final del día. Si lideras al acabar, <b>pagas la puja</b> y el jugador entra en tu equipo (si no tienes el dinero, lo pierdes).', 'En la lista ves sus 8 límites (potencial) y el salario que cobraría.', 'Máximo <b>10 jugadores</b> en total (contando la academia) para pujar; el primer equipo admite hasta 10.', '<b>Dinero reservado:</b> lo que pujas en las subastas que vas ganando queda reservado hasta que cierran: no puedes usarlo para otras pujas, salas ni personal. Si aun así al cerrar no te llega (por salarios o gastos de la semana), te avisamos el día antes y, si no pagas, el fichaje se cae.']) +
       h4('Vender') +
       p('En la ficha de un jugador, «Poner en venta»: sale <b>3 días</b> en la lista con salida del 60% de su valor. Si alguien puja, se vende al final; si no, se queda. Necesitas <b>al menos 5 jugadores</b> en el primer equipo.') +
       h4('Despedir') +

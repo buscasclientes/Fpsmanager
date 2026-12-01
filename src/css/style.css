@@ -576,3 +576,10 @@ body.ss-dragging{cursor:grabbing}
 .rs-play{min-height:36px;min-width:36px;padding:6px;align-self:center}
 .rp-item{display:flex;align-items:center;gap:12px;width:100%;justify-content:flex-start;text-align:left;margin:6px 0}
 .rp-item b{font:700 18px var(--fd);min-width:58px}.rp-item small{display:block;color:var(--muted);font-size:12.5px}
+
+/* tutorial: tarjeta flotante sobre la barra de pestañas, no bloquea el resto */
+#tut{display:none;position:fixed;left:10px;right:10px;bottom:calc(72px + var(--safe-b, 0px));z-index:40;max-width:460px;margin:0 auto;background:var(--s2, #1b2434);border:1px solid #d9b26f;border-radius:14px;padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.5)}
+#tut.on{display:block}
+#tut .tut-h{display:flex;justify-content:space-between;align-items:baseline}#tut .tut-h b{font:700 17px var(--fd, inherit);color:#d9b26f}#tut .tut-h small{opacity:.7}
+#tut p{margin:4px 0 8px;font-size:13.5px;line-height:1.35}
+#tut .tut-b{display:flex;gap:8px;justify-content:flex-end}#tut .tut-b button{min-height:38px;padding:6px 12px}

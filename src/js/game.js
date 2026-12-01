@@ -297,6 +297,39 @@
   }
 
   // ------------------------------------------------------------------ avanzar día
+  // ingresos de un día de stream: 60 € fijos (donaciones y suscripciones) + 0,6 € por espectador; los espectadores crecen con la fama
+  CM.streamViewers = function (S, p) { return Math.round(((p.fame || 0) * 30 + 40) * (p.specials.indexOf('entertaining') >= 0 ? 1.2 : 1) * (1 + CM.mediaLevel(S) * 0.05)); };
+  CM.streamMoney = function (S, p) { return Math.round((60 + CM.streamViewers(S, p) * 0.6) * (CM.staffSpec && CM.staffSpec(S, 'pr') === 'social' ? 1.15 : 1)); };
+  // dinero libre: el saldo menos lo comprometido en pujas que vas ganando (se paga al cerrar la subasta)
+  CM.committed = function (S) { var c = 0; (S.trans || []).forEach(function (a) { if (a.bidder === 'user' && a.seller !== 'user') c += a.bid; }); return c; };
+  CM.freeMoney = function (S) { return S.money - CM.committed(S); };
+  CM.RED = { formFrom: 3, warn: 14, force: 21 };
+  // números rojos: cada día en negativo cuenta; desde el 3.º la plantilla cobra tarde y pierde forma;
+  // a los 14 días aviso de la directiva y a los 21 venta forzosa del jugador más valioso (o despido del personal más caro)
+  function redDay(S) {
+    if (S.money >= 0) { if (S.red) msg(S, 'Saldo positivo', 'Has salido de los números rojos. Se acabaron las restricciones.'); S.red = 0; return; }
+    S.red = (S.red || 0) + 1;
+    var u = S.teams[S.userId];
+    if (S.red === 1) msg(S, 'Números rojos', 'Tu saldo es negativo (' + CM.money(S.money) + '). Mientras siga así no puedes fichar, construir ni contratar personal. Desde el 3.er día los jugadores cobran tarde y pierden forma; a los ' + CM.RED.force + ' días la directiva venderá a tu jugador más valioso.');
+    if (S.red >= CM.RED.formFrom) u.players.forEach(function (id) { var q = S.players[id]; if (q && !q.academy && q.fm != null) q.fm = CM.clamp(q.fm - 1, 0, 100); });
+    if (S.red === CM.RED.warn) msg(S, 'Aviso de la directiva', 'Llevas ' + S.red + ' días en números rojos. Si en ' + (CM.RED.force - CM.RED.warn) + ' días sigues en negativo, se venderá a tu jugador más valioso.');
+    if (S.red >= CM.RED.force) {
+      var first = CM.teamPlayers(S, S.userId).filter(function (q) { return !q.academy; }), acad = CM.teamPlayers(S, S.userId).filter(function (q) { return q.academy; });
+      var pool = first.length > 5 ? first : acad;
+      if (pool.length) {
+        var best = pool.slice().sort(function (a, b) { return CM.valueOf(b) - CM.valueOf(a); })[0], v = Math.round(CM.valueOf(best) * 0.7);
+        (S.trans || []).slice().forEach(function (a) { if (a.pid === best.id) S.trans.splice(S.trans.indexOf(a), 1); });
+        removeFromTeam(S, best); delete S.players[best.id]; income(S, 'Traspasos', v);
+        msg(S, 'Venta forzosa', 'La directiva ha vendido a ' + best.nick + ' por ' + CM.money(v) + ' (70 % de su valor) para cubrir la deuda.');
+      } else {
+        var ks = Object.keys(S.staff).filter(function (k) { return S.staff[k] > 0 && CM.STAFF[k] && CM.STAFF[k].wage; }).sort(function (a, b) { return CM.STAFF[b].wage[S.staff[b]] - CM.STAFF[a].wage[S.staff[a]]; });
+        if (ks.length) { var k0 = ks[0]; S.staff[k0] = 0; if (k0 === 'pr') CM.onPrChanged(S); msg(S, 'Recorte de personal', 'La directiva ha despedido a tu ' + CM.STAFF[k0].n.toLowerCase() + ' para recortar gastos (sin indemnización).'); }
+      }
+      S.red = CM.RED.warn; // si sigue en rojo, otra semana de margen antes de la siguiente medida
+    }
+  }
+  CM._redDay = redDay;
+
   CM.advanceDay = function (S) {
     if (CM.matchPending(S)) return { blocked: 'Juega primero el partido de hoy.' };
     var md = CM.matchdayOfDay(S.day);
@@ -311,7 +344,7 @@
       }
       if (p.act === 'stream') {
         var viewers = Math.round(((p.fame || 0) * 30 + 40) * (p.specials.indexOf('entertaining') >= 0 ? 1.2 : 1) * (1 + CM.mediaLevel(S) * 0.05));
-        var money = Math.round(viewers * 0.6 * (CM.staffSpec && CM.staffSpec(S, 'pr') === 'social' ? 1.15 : 1)); income(S, 'Streaming', money);
+        var money = CM.streamMoney(S, p); income(S, 'Streaming', money);
         p.fame = Math.round(((p.fame || 0) + 0.15) * 100) / 100; if (S.wk.sd !== S.day) { S.wk.sd = S.day; S.wk.streams = (S.wk.streams || 0) + 1; }
         if (CM.rnd() < 0.04) { var e = CM.EVENTS[CM.rnd() < 0.5 ? 0 : 1]; if (e.money) income(S, 'Eventos', e.money); S.mp += e.mp; msg(S, e.t, e.txt.replace('{n}', p.nick)); }
         return;
@@ -355,6 +388,9 @@
     progressInterviews(S);
     // subastas (y reponer la lista para que nunca se quede vacía)
     resolveAuctions(S);
+    (S.trans || []).forEach(function (a) {
+      if (a.bidder === 'user' && a.seller !== 'user' && a.end === S.day + 1 && S.money < CM.committed(S)) msg(S, 'Te falta dinero', 'Mañana cierra la subasta de ' + ((S.players[a.pid] || {}).nick || '?') + ' y vas ganando con ' + CM.money(a.bid) + ', pero solo tienes ' + CM.money(S.money) + '. Si no llegas, el fichaje se cae.');
+    });
     if (S.trans.filter(function (a) { return a.seller !== 'user'; }).length < 8) refreshTransfers(S);
     // análisis
     if (S.analysis && S.day >= S.analysis.until) { msg(S, 'Análisis terminado', 'La sesión de análisis de ' + (S.players[S.analysis.pid] || { nick: '?' }).nick + ' ha terminado.'); S.analysis = null; }
@@ -362,6 +398,7 @@
     checkMissions(S);
     if (S.day % 7 === 0) weekly(S);
     checkMissions(S);
+    redDay(S);
     S.day++;
     if (S.day > SEASON_DAYS) endSeason(S);
     return report;
@@ -399,7 +436,6 @@
     S.fin.push({ s: S.season, w: Math.ceil(S.day / 7), inc: S.wkFin.inc, exp: S.wkFin.exp, bal: S.money });
     if (S.fin.length > 30) S.fin.shift();
     S.wkFin = { inc: {}, exp: {} };
-    if (S.money < 0) msg(S, 'Números rojos', 'Tu saldo es negativo (' + CM.money(S.money) + '). Vende jugadores, haz streams o consigue patrocinadores.');
     refreshTransfers(S); refreshTryouts(S); refreshOffers(S, Math.floor(S.day / 7)); newMissionsWeek(S);
   }
 
@@ -520,8 +556,11 @@
     var a = S.trans.filter(function (x) { return x.id === aid; })[0]; if (!a) return 'La subasta ya no existe.';
     if (a.seller === 'user') return 'Es tu propio jugador.';
     var amt = CM.minBid(a);
-    if (S.money < amt) return 'No tienes dinero suficiente (' + CM.money(amt) + ').';
-    if (CM.teamPlayers(S, S.userId).length >= 10) return 'Máximo 10 jugadores en el equipo.';
+    if (S.money < 0) return 'Estás en números rojos: no puedes fichar hasta tener saldo positivo.';
+    var free = CM.freeMoney(S) + (a.bidder === 'user' ? a.bid : 0);
+    if (free < amt) return 'No tienes dinero libre suficiente: la puja es de ' + CM.money(amt) + ' y tienes ' + CM.money(free) + ' libres (el resto está reservado en otras pujas que vas ganando).';
+    var winning = S.trans.filter(function (x) { return x.bidder === 'user' && x.seller !== 'user' && x !== a; }).length;
+    if (CM.teamPlayers(S, S.userId).length + winning >= 10) return 'Máximo 10 jugadores en el equipo (contando las pujas que vas ganando).';
     a.bid = amt; a.bidder = 'user';
     // la IA puede responder al momento
     if (a.aiMax > CM.minBid(a) && CM.rnd() < 0.55) { a.bid = CM.minBid(a); a.bidder = 'ai'; return 'ai'; }
@@ -541,7 +580,7 @@
         p.listed = false; return;
       }
       if (a.bidder === 'user') {
-        if (S.money < a.bid) { msg(S, 'Fichaje fallido', 'No tenías ' + CM.money(a.bid) + ' para pagar a ' + p.nick + '.'); delete S.players[p.id]; return; }
+        if (S.money < a.bid) { msg(S, 'Fichaje fallido', 'Ganaste la subasta de ' + p.nick + ' con ' + CM.money(a.bid) + ', pero al cerrar solo tenías ' + CM.money(S.money) + '. El jugador se va a otro equipo. Consejo: el dinero de las pujas que vas ganando queda reservado; no lo gastes en otra cosa.'); delete S.players[p.id]; return; }
         expense(S, 'Fichajes', a.bid); p.teamId = S.userId; p.pp = 0; S.teams[S.userId].players.push(p.id);
         msg(S, 'Fichaje cerrado', p.nick + ' se une al equipo por ' + CM.money(a.bid) + '. Salario: ' + CM.money(CM.salaryOf(S, p)) + '/semana.');
       } else delete S.players[p.id];
@@ -614,7 +653,7 @@
   CM.onPrChanged = function (S) { refreshOffers(S); };
   CM.upgradeRoom = function (S, k) {
     var R = CM.ROOMS[k], cur = S.rooms[k] || 1; if (cur >= R.max) return 'Nivel máximo.';
-    var c = R.cost[cur + 1]; if (S.money < c) return 'Necesitas ' + CM.money(c) + '.';
+    var c = R.cost[cur + 1]; if (S.money < 0) return 'Estás en números rojos: no puedes mejorar instalaciones.'; if (CM.freeMoney(S) < c) return 'Necesitas ' + CM.money(c) + ' libres.';
     expense(S, 'Instalaciones', c); S.rooms[k] = cur + 1; return null;
   };
   CM.downgradeRoom = function (S, k) {
@@ -696,6 +735,7 @@
       var tal = {}; Object.keys(p.talents || {}).forEach(function (k) { if (CM.TALENTS[k]) tal[k] = CM.clamp(Math.round(+p.talents[k] || 0), 0, CM.TALENTS[k].max); }); p.talents = tal;
     });
     d.money = +d.money || 0;
+    d.red = CM.clamp(Math.round(+d.red) || 0, 0, 60); d.tut = CM.clamp(Math.round(+d.tut) || 0, 0, 99);
     sanitizeSponsors(d);
     sanitizeTacStats(d);
     return d;

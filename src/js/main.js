@@ -2,7 +2,7 @@
 (function (G) {
   var CM = G.CM;
   CM.BUILD = '__BUILD__';
-  function boot() { CM.UI.start(); setTimeout(checkUpdate, 2500); }
+  function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
   function checkUpdate() {

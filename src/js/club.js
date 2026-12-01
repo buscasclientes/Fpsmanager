@@ -49,13 +49,18 @@
   CM.fmOf = function (p) { return p.fm == null ? 50 : p.fm; };
   CM.formLabel = function (fm) { return fm >= 75 ? 'En racha' : fm >= 60 ? 'Bien' : fm >= 40 ? 'Normal' : fm >= 25 ? 'Bajo' : 'Hundido'; };
   CM.enLabel = function (en) { return en >= 75 ? 'Fresco' : en >= 50 ? 'Bien' : en >= 30 ? 'Cansado' : en >= 15 ? 'Agotado' : 'Al límite'; };
-  // multiplicador sobre las skills en partido (lo usa CM.effSkills): energía baja resta hasta −12%, la forma ±6%
+  // multiplicador sobre las skills en partido (lo usa CM.effSkills): energía baja resta hasta −12%, la forma ±6%, sobrecarga −10%
   CM.condMult = function (p) {
     var m = 0;
     if (p.en != null && p.en < 50) m -= (50 - p.en) / 50 * 0.12;
     if (p.fm != null) m += (p.fm - 50) / 50 * 0.06;
+    if (p.inj > 0) m -= 0.1; // con sobrecarga juega tocado
     return m;
   };
+  // recuperación diaria de energía: base + k × (100 − energía); descansar suma 'rest'
+  CM.ENREC = { base: 7, k: 0.15, rest: 22 };
+  // entrenar en Intensa con menos de esta energía (después de la sesión) puede causar sobrecarga
+  CM.OVERLOAD_EN = 30;
   // eficacia del entrenamiento según la energía
   function enFactor(en) { return en >= 50 ? 1 : 0.35 + 0.65 * en / 50; }
 
@@ -99,7 +104,8 @@
   CM.hireStaff = function (S, k, cid) {
     var c = (S.staffCand[k] || []).filter(function (x) { return x.id === cid; })[0]; if (!c) return 'Ese candidato ya no está disponible.';
     var sev = S.staff[k] ? CM.severance(S, k) : 0, tot = c.fee + sev;
-    if (S.money < tot) return 'Necesitas ' + CM.money(tot) + (sev ? ' (incluye ' + CM.money(sev) + ' de despido del actual)' : '') + '.';
+    if (S.money < 0) return 'Estás en números rojos: no puedes contratar personal.';
+    if (CM.freeMoney(S) < tot) return 'Necesitas ' + CM.money(tot) + (sev ? ' (incluye ' + CM.money(sev) + ' de despido del actual)' : '') + '.';
     if (sev) CM.expense(S, 'Despidos', sev);
     CM.expense(S, 'Fichajes de staff', c.fee);
     var prev = S.staffP[k];
@@ -123,7 +129,7 @@
   CM.upgradeTRoom = function (S, k) {
     var R = CM.TROOMS[k], cur = CM.roomLvl(S, k); if (!R) return 'Sala desconocida.';
     if (cur >= CM.ROOM_MAX) return 'Nivel máximo.';
-    var c = R.cost[cur + 1]; if (S.money < c) return 'Necesitas ' + CM.money(c) + '.';
+    var c = R.cost[cur + 1]; if (S.money < 0) return 'Estás en números rojos: no puedes construir ni mejorar salas.'; if (CM.freeMoney(S) < c) return 'Necesitas ' + CM.money(c) + ' libres.';
     CM.expense(S, 'Instalaciones', c); S.club.rooms[k] = cur + 1;
     CM.msg(S, cur ? 'Sala mejorada' : 'Sala construida', R.n + (cur ? ' sube a nivel ' + (cur + 1) : ' ya está lista') + '. Plazas: ' + CAP[cur + 1] + '.');
     return null;
@@ -177,10 +183,10 @@
       gained = CM._addSP(p, p.focus, pts);
       p.en = Math.max(0, p.en - I.en * (1 - 0.08 * gym));
       // sobrecarga: entrenar fuerte sin energía
-      if (p.int === 'hard' && p.en < 20) {
-        var risk = (20 - p.en) / 20 * 0.35 * (CM.staffSpec(S, 'physio') === 'prevent' ? 0.5 : 1) * (1 - physio * 0.08);
+      if (p.int === 'hard' && p.en < CM.OVERLOAD_EN) {
+        var risk = (CM.OVERLOAD_EN - p.en) / CM.OVERLOAD_EN * 0.3 * (CM.staffSpec(S, 'physio') === 'prevent' ? 0.5 : 1) * (1 - physio * 0.08);
         if (CM.rnd() < risk) {
-          p.inj = CM.ri(2, 3); p.act = 'rest'; p.fm = Math.max(0, p.fm - 8);
+          p.inj = CM.ri(3, 5); p.act = 'rest'; p.fm = Math.max(0, p.fm - 8);
           CM.msg(S, 'Sobrecarga', p.nick + ' se ha sobrecargado por entrenar al límite: ' + p.inj + ' días de descanso obligatorio.');
           if (report) (report.injuries = report.injuries || []).push(p.nick);
         }
@@ -193,8 +199,10 @@
     var u = S.teams[S.userId], lounge = CM.roomLvl(S, 'lounge'), physio = S.staff.physio || 0, psych = S.staff.psych || 0;
     u.players.forEach(function (id) {
       var p = S.players[id]; if (!p || p.academy) return; fixPlayer(p);
-      var rec = 12 + lounge * 4 + physio * 2 + (CM.staffSpec(S, 'physio') === 'recovery' ? 3 : 0);
-      if (p.act === 'rest' || p.inj) rec += 22;
+      // se recupera más cuanto más cansado está: entrenar «Normal» con liga se estabiliza hacia 65-70 de energía;
+      // «Intensa» todos los días baja hacia 20 (sobrecargas), así que hay que alternarla con descanso
+      var rec = CM.ENREC.base + (100 - CM.enOf(p)) * CM.ENREC.k + lounge * 4 + physio * 2 + (CM.staffSpec(S, 'physio') === 'recovery' ? 3 : 0);
+      if (p.act === 'rest' || p.inj) rec += CM.ENREC.rest;
       else if (p.act === 'stream') rec -= 3;
       p.en = CM.clamp(p.en + rec, 0, 100);
       // la forma vuelve poco a poco a la normalidad (el psicólogo acelera la vuelta cuando está baja)

@@ -286,6 +286,21 @@ async def main():
         rec('Tarjetas del Club con «?» contextual (patrocinadores, personal, liga interna…)', await ev("()=>document.querySelectorAll('#view .wk-q').length")>=5, await ev("()=>[...document.querySelectorAll('#view .wk-q')].map(b=>b.dataset.id).join(',')"))
         await click('[data-tab=home]')
 
+        grp('Tutorial y finanzas')
+        await ev("()=>CM.tutStart(true)"); await pg.wait_for_timeout(200)
+        t1 = await ev("()=>({on:!!document.querySelector('#tut.on'),tab:CM.UI.x.tab(),txt:(document.querySelector('#tut .tut-h b')||{}).textContent})")
+        await click('#tut [data-tut=next]'); await pg.wait_for_timeout(200)
+        t2 = await ev("()=>({tab:CM.UI.x.tab(),n:CM.S.tut})")
+        await click('#tut [data-tut=skip]'); await pg.wait_for_timeout(200)
+        t3 = await ev("()=>({on:!!document.querySelector('#tut.on'),n:CM.S.tut})")
+        rec('Tutorial: tarjeta guiada que cambia de pestaña, avanza y se puede saltar (se guarda)', t1['on'] and t2['tab'] == 'squad' and t2['n'] == 2 and not t3['on'] and t3['n'] == 99, f"{t1['txt']} → {t2['tab']}")
+        await click('[data-tab=home]')
+        fin = await ev("""()=>{const S=CM.S,m0=S.money;const a=S.trans.find(x=>x.seller!=='user'&&!x.bidder);if(!a)return {skip:1};
+            S.money=CM.minBid(a)+100;const e1=CM.placeBid(S,a.id);const free=CM.freeMoney(S);const b=S.trans.find(x=>x!==a&&x.seller!=='user');const e2=b?CM.placeBid(S,b.id):'x';
+            S.money=-500;const e3=CM.upgradeRoom(S,Object.keys(CM.ROOMS)[0]);S.money=m0;a.bid=0;a.bidder=null;return {e1,free,e2,e3}}""")
+        rec('Subastas: el dinero de las pujas que vas ganando queda reservado', fin.get('skip') or (fin['free'] <= 100 and fin['e2'] and 'libre' in fin['e2']), str(fin.get('e2'))[:90])
+        rec('Números rojos: no deja construir ni fichar', fin.get('skip') or 'rojos' in (fin['e3'] or ''), str(fin.get('e3')))
+
         grp('Temporada')
         se = await ev("""()=>{const S=CM.S,s0=S.season;let n=0;while(S.season===s0&&n<60){if(CM.matchPending(S)){const f=CM.userFixture(S);const M=CM.createMatch(S,f.h,f.a);M.simulateRest();CM.recordLeagueMatch(S,f,M);CM.applyMatch(S,M,'league');}CM.advanceDay(S);n++}
             return {s:S.season,day:S.day,div:CM.DIVS[S.league.div].n,msg:(S.inbox.find(m=>m.t.startsWith('Fin de la temporada'))||{}).x,teams:S.league.teams.length,played:S.league.table[S.userId].p}}""")

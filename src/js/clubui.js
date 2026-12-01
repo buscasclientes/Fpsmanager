@@ -390,22 +390,21 @@
     }
     return h;
   };
-  function recBase(s) { return 12 + CM.roomLvl(s, 'lounge') * 4 + (s.staff.physio || 0) * 2 + (CM.staffSpec(s, 'physio') === 'recovery' ? 3 : 0); }
+  function recBase(s, p) { return Math.round(CM.ENREC.base + (100 - CM.enOf(p)) * CM.ENREC.k) + CM.roomLvl(s, 'lounge') * 4 + (s.staff.physio || 0) * 2 + (CM.staffSpec(s, 'physio') === 'recovery' ? 3 : 0); }
   function trainEst(s, p) {
     var T = CM.TROOMS[p.room]; if (!T) return null;
     var I = intN(p), en = CM.enOf(p), ef = en >= 50 ? 1 : 0.35 + 0.65 * en / 50;
     var pts = CM.trainPoints(s, p, p.focus) * CM.roomMult(s, p.room) * I.mult * ef * (CM.staffSpec(s, 'coach') === p.room ? 1.2 : 1) * (1 + (CM.fmOf(p) - 50) / 50 * 0.1);
     var cost = Math.round(I.en * (1 - 0.08 * CM.roomLvl(s, 'gym')));
-    return { gain: pts / 100, cost: cost, net: recBase(s) - cost };
+    return { gain: pts / 100, cost: cost, net: recBase(s, p) - cost };
   }
   function streamEst(s, p) {
-    var v = Math.round(((p.fame || 0) * 30 + 40) * (p.specials.indexOf('entertaining') >= 0 ? 1.2 : 1) * (1 + CM.mediaLevel(s) * 0.05));
-    return Math.round(v * 0.6 * (CM.staffSpec(s, 'pr') === 'social' ? 1.15 : 1));
+    return CM.streamMoney(s, p);
   }
   function hint(t) { return '<p class="hint">' + t + '</p>'; }
   CU.activityHtml = function (s, p) {
     var h = '<div class="seg">' + [['train', 'train', 'Entrenar'], ['stream', 'stream', 'Stream'], ['rest', 'rest', 'Descansar']].map(function (a) { return '<button data-act="cpact" data-id="' + p.id + '" data-v="' + a[0] + '" class="' + (p.act === a[0] ? 'on' : '') + '">' + CM.ic(a[1]) + a[2] + '</button>'; }).join('') + '</div>';
-    var rb = recBase(s);
+    var rb = recBase(s, p);
     if (p.inj > 0) h += '<p class="warn">Sobrecarga: ' + p.inj + ' d de descanso obligatorio. No entrena ni hace stream hasta recuperarse.</p>';
     if (p.act === 'stream') return h + hint('<b>Stream:</b> gana ≈ ' + CM.money(streamEst(s, p)) + ' al día y +0,15 de fama (más seguidores). No entrena, y recuperas 3 menos de energía al día (+' + (rb - 3) + ' en vez de +' + rb + ').');
     if (p.act === 'rest') return h + hint('<b>Descansar:</b> recupera +' + (rb + 22) + ' de energía al día (+22 más que entrenando o haciendo stream). No entrena ni cobra stream.');
@@ -573,9 +572,10 @@
 
   // ------------------------------------------------------------------ aviso de cansancio en inicio
   CU.lineupWarn = function (s) {
-    var tired = CM.lineupPlayers(s, s.userId).filter(function (p) { return CM.enOf(p) < 30; });
+    var tired = CM.lineupPlayers(s, s.userId).filter(function (p) { return CM.enOf(p) < 30 || p.inj > 0; });
     if (!tired.length) return '';
     return '<section class="card warnc">' + tired.slice(0, 3).map(function (p) {
+      if (p.inj > 0) return '<div class="wrow" data-act="player" data-id="' + p.id + '">' + CM.ic('bolt', 'sm') + '<span><b>' + E(p.nick) + '</b> tiene una sobrecarga (' + p.inj + ' d): si juega, rinde un 10% menos. Mejor saca a otro en la alineación.</span></div>';
       return '<div class="wrow" data-act="player" data-id="' + p.id + '">' + CM.ic('bolt', 'sm') + '<span><b>' + E(p.nick) + '</b> está ' + (CM.enOf(p) < 15 ? 'al límite' : 'agotado') + ' (' + Math.round(CM.enOf(p)) + '): descánsalo antes del partido.</span></div>';
     }).join('') + (tired.length > 3 ? '<small class="muted">Y ' + (tired.length - 3) + ' más.</small>' : '') + '</section>';
   };
