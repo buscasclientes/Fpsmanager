@@ -602,6 +602,27 @@ body.ss-dragging{cursor:grabbing}
 #tut p{margin:4px 0 8px;font-size:13.5px;line-height:1.35}
 #tut .tut-b{display:flex;gap:8px;justify-content:flex-end}#tut .tut-b button{min-height:38px;padding:6px 12px}
 
+/* ventana de progreso: barras que suben despacio */
+.pg-sks{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+.pg-sk{display:grid;grid-template-columns:96px 1fr 44px 46px;align-items:center;gap:6px;font-size:12px;position:relative}
+.pg-skn{display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#cfd6e0}
+.pg-bar{position:relative;height:8px;border-radius:5px;background:rgba(255,255,255,.07);overflow:hidden}
+.pg-bar i{position:absolute;top:0;bottom:0;left:0;border-radius:5px}
+.pg-bar .pg-old{background:#e8a04a}
+.pg-bar .pg-new{background:#47d18c;box-shadow:0 0 8px rgba(71,209,140,.8)}
+.pg-sk.down .pg-new{background:#ff6b6b;box-shadow:none}
+.pg-bar em{position:absolute;top:-1px;bottom:-1px;width:2px;background:#fff;opacity:.85}
+.pg-val{font:700 13px var(--fd,inherit);text-align:right;font-variant-numeric:tabular-nums}
+.pg-d{color:#47d18c;font-size:11.5px;opacity:0;transition:opacity .3s}.pg-sk.down .pg-d{color:#ff7b7b}
+.pg-sk.pg-done .pg-d{opacity:1}
+.pg-lv{position:absolute;right:52px;top:-6px;font:800 15px var(--fd,inherit);color:#ffd23a;opacity:0;pointer-events:none}
+.pg-sk.pg-pop .pg-lv{animation:pglv 1.1s ease-out forwards}
+.pg-sk.pg-pop .pg-val{color:#ffd23a}
+@keyframes pglv{0%{opacity:0;transform:translateY(6px) scale(.7)}25%{opacity:1;transform:translateY(-2px) scale(1.25)}100%{opacity:0;transform:translateY(-14px) scale(1)}}
+.pg-row.pg-in{animation:pgin .45s ease-out both;animation-delay:var(--d,0ms)}
+@keyframes pgin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.pg-row.pg-in,.pg-sk.pg-pop .pg-lv{animation:none}}
+
 </style>
 </head>
 <body>
@@ -6686,19 +6707,54 @@ body.ss-dragging{cursor:grabbing}
     var h = '<div class="ch"><b>' + CM.ic('train') + E(title) + '</b>' + (sub ? '<small>' + E(sub) + '</small>' : '') + '</div><div class="pg-list">';
     rows.forEach(function (r) {
       var p = r.p, chips = '';
+      // una barra por skill: se llena despacio desde el valor de antes hasta el nuevo y el número va subiendo
       Object.keys(r.d).sort(function (a, b) { return r.d[b] - r.d[a]; }).forEach(function (k) {
-        var v = r.d[k], s = sk(k), lv = Math.floor((pts(p, k)) / 100) - Math.floor((pts(p, k) - v) / 100);
-        chips += '<span class="pg-chip ' + (v > 0 ? 'up' : 'down') + (lv > 0 ? ' lv' : '') + '">' + CM.ic(s.ic, 'sm') + s.s + ' <b>' + (v > 0 ? '+' : '−') + (lv > 0 ? lv + ' nivel' + (lv > 1 ? 'es' : '') : Math.abs(v) + '%') + '</b></span>';
+        var v = r.d[k], s = sk(k), to = pts(p, k), from = to - v, lim = (p.lim && p.lim[k]) || 100;
+        chips += '<div class="pg-sk ' + (v > 0 ? 'up' : 'down') + '" data-from="' + from + '" data-to="' + to + '" data-lim="' + lim + '">' +
+          '<span class="pg-skn">' + CM.ic(s.ic, 'sm') + s.n + '</span><span class="pg-bar" title="Avance hacia el siguiente punto"><i class="pg-old"></i><i class="pg-new"></i></span>' +
+          '<span class="pg-val">' + fmt2(from) + '</span><b class="pg-d">' + (v > 0 ? '+' : '−') + fmt(Math.abs(v)) + '</b><span class="pg-lv">+1</span></div>';
       });
       var cond = (r.en ? '<span class="pg-en ' + (r.en > 0 ? 'up' : 'down') + '">Energía ' + (r.en > 0 ? '+' : '') + r.en + '</span>' : '') + (r.fm ? '<span class="pg-en ' + (r.fm > 0 ? 'up' : 'down') + '">Forma ' + (r.fm > 0 ? '+' : '') + r.fm + '</span>' : '');
       var wk = CM.wkGain(S, p.id);
       h += '<div class="pg-row">' + (CM.UI.x && CM.UI.x.av ? CM.UI.x.av(p, 40) : '') + '<div class="pg-info"><b>' + E(p.nick) + (r.lvlUp ? ' <span class="tag gold">¡sube a nivel ' + p.lvl + '!</span>' : '') + '</b>' +
-        '<div class="pg-chips">' + (chips || '<span class="muted tiny">Sin mejora hoy</span>') + '</div><div class="pg-cond">' + cond + (wk ? '<span class="pg-wk">Esta semana <b>+' + fmt(wk) + '</b></span>' : '') + '</div></div></div>';
+        '<div class="pg-sks">' + (chips || '<span class="muted tiny">Sin mejora hoy</span>') + '</div><div class="pg-cond">' + cond + (wk ? '<span class="pg-wk">Esta semana <b>+' + fmt(wk) + '</b></span>' : '') + '</div></div></div>';
     });
-    h += '</div><p class="tiny muted">El porcentaje es el avance hacia el siguiente punto de la habilidad (100% = +1). En verde, lo ganado esta semana.</p><button class="primary big" data-act="close">Vale</button>';
+    h += '</div><p class="tiny muted">Cada barra es el avance hacia el siguiente punto de la skill: lo naranja es lo que ya tenía y lo verde lo que acaba de ganar. Al llenarse, la skill sube +1. Toca la ventana para ver el resultado al momento.</p><button class="primary big" data-act="close">Vale</button>';
     CM.UI.modal(h, 'pgm');
+    animate();
     return true;
   };
+  function fmt2(v) { return (Math.floor(v + 1e-6) / 100).toFixed(2).replace('.', ','); } // truncado: 45,999 se ve 45,99 (aún no ha subido)
+  // animación: los jugadores aparecen de uno en uno y sus barras suben despacio; al pasar un entero, destello «+1»
+  var ROW_GAP = 650, DUR = 1700;
+  function animate() {
+    var m = document.querySelector('#modal .pgm'); if (!m) return;
+    var rows = Array.prototype.slice.call(m.querySelectorAll('.pg-row')), t0 = performance.now(), skip = false;
+    var reduce = G.matchMedia && G.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    rows.forEach(function (row, i) { row.style.setProperty('--d', (i * ROW_GAP) + 'ms'); row.classList.add('pg-in'); });
+    m.addEventListener('click', function () { skip = true; }, { once: true });
+    // la barra es el avance hacia el siguiente punto (0-100 %): si cruza un entero vuelve a empezar desde 0 tras el «+1»
+    function set(el, val, done) {
+      var from = +el.dataset.from, up = val >= from, cur = Math.floor(val / 100), frac = val - cur * 100;
+      var base = up ? (cur === Math.floor(from / 100) ? from - cur * 100 : 0) : frac, gain = up ? frac - base : (from - val);
+      el.querySelector('.pg-old').style.width = base + '%';
+      el.querySelector('.pg-new').style.cssText = 'left:' + base + '%;width:' + Math.max(0, Math.min(100 - base, gain)) + '%';
+      el.querySelector('.pg-val').textContent = fmt2(val);
+      if (Math.floor(val / 100) > Math.floor(from / 100) && !el.classList.contains('pg-pop')) el.classList.add('pg-pop');
+      if (done) el.classList.add('pg-done');
+    }
+    function frame(now) {
+      if (!document.body.contains(m)) return;
+      var all = true;
+      rows.forEach(function (row, i) {
+        var t = (skip || reduce) ? 1 : CM.clamp((now - t0 - i * ROW_GAP) / DUR, 0, 1), e = 1 - Math.pow(1 - t, 3);
+        if (t < 1) all = false;
+        Array.prototype.forEach.call(row.querySelectorAll('.pg-sk'), function (el) { var f = +el.dataset.from, to = +el.dataset.to; set(el, f + (to - f) * e, t >= 1); });
+      });
+      if (!all) requestAnimationFrame(frame); else rows.forEach(function (row) { row.style.setProperty('--d', '0ms'); });
+    }
+    requestAnimationFrame(frame);
+  }
 
   // ------------------------------------------------------------------ reloj de sesiones (cada 5 s)
   var lastTick = 0;
@@ -6940,7 +6996,7 @@ body.ss-dragging{cursor:grabbing}
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = 'd1d879f303';
+  CM.BUILD = '826cfc8552';
   function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;

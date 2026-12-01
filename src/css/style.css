@@ -583,3 +583,24 @@ body.ss-dragging{cursor:grabbing}
 #tut .tut-h{display:flex;justify-content:space-between;align-items:baseline}#tut .tut-h b{font:700 17px var(--fd, inherit);color:#d9b26f}#tut .tut-h small{opacity:.7}
 #tut p{margin:4px 0 8px;font-size:13.5px;line-height:1.35}
 #tut .tut-b{display:flex;gap:8px;justify-content:flex-end}#tut .tut-b button{min-height:38px;padding:6px 12px}
+
+/* ventana de progreso: barras que suben despacio */
+.pg-sks{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+.pg-sk{display:grid;grid-template-columns:96px 1fr 44px 46px;align-items:center;gap:6px;font-size:12px;position:relative}
+.pg-skn{display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#cfd6e0}
+.pg-bar{position:relative;height:8px;border-radius:5px;background:rgba(255,255,255,.07);overflow:hidden}
+.pg-bar i{position:absolute;top:0;bottom:0;left:0;border-radius:5px}
+.pg-bar .pg-old{background:#e8a04a}
+.pg-bar .pg-new{background:#47d18c;box-shadow:0 0 8px rgba(71,209,140,.8)}
+.pg-sk.down .pg-new{background:#ff6b6b;box-shadow:none}
+.pg-bar em{position:absolute;top:-1px;bottom:-1px;width:2px;background:#fff;opacity:.85}
+.pg-val{font:700 13px var(--fd,inherit);text-align:right;font-variant-numeric:tabular-nums}
+.pg-d{color:#47d18c;font-size:11.5px;opacity:0;transition:opacity .3s}.pg-sk.down .pg-d{color:#ff7b7b}
+.pg-sk.pg-done .pg-d{opacity:1}
+.pg-lv{position:absolute;right:52px;top:-6px;font:800 15px var(--fd,inherit);color:#ffd23a;opacity:0;pointer-events:none}
+.pg-sk.pg-pop .pg-lv{animation:pglv 1.1s ease-out forwards}
+.pg-sk.pg-pop .pg-val{color:#ffd23a}
+@keyframes pglv{0%{opacity:0;transform:translateY(6px) scale(.7)}25%{opacity:1;transform:translateY(-2px) scale(1.25)}100%{opacity:0;transform:translateY(-14px) scale(1)}}
+.pg-row.pg-in{animation:pgin .45s ease-out both;animation-delay:var(--d,0ms)}
+@keyframes pgin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.pg-row.pg-in,.pg-sk.pg-pop .pg-lv{animation:none}}

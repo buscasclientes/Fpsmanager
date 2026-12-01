@@ -63,19 +63,54 @@
     var h = '<div class="ch"><b>' + CM.ic('train') + E(title) + '</b>' + (sub ? '<small>' + E(sub) + '</small>' : '') + '</div><div class="pg-list">';
     rows.forEach(function (r) {
       var p = r.p, chips = '';
+      // una barra por skill: se llena despacio desde el valor de antes hasta el nuevo y el número va subiendo
       Object.keys(r.d).sort(function (a, b) { return r.d[b] - r.d[a]; }).forEach(function (k) {
-        var v = r.d[k], s = sk(k), lv = Math.floor((pts(p, k)) / 100) - Math.floor((pts(p, k) - v) / 100);
-        chips += '<span class="pg-chip ' + (v > 0 ? 'up' : 'down') + (lv > 0 ? ' lv' : '') + '">' + CM.ic(s.ic, 'sm') + s.s + ' <b>' + (v > 0 ? '+' : '−') + (lv > 0 ? lv + ' nivel' + (lv > 1 ? 'es' : '') : Math.abs(v) + '%') + '</b></span>';
+        var v = r.d[k], s = sk(k), to = pts(p, k), from = to - v, lim = (p.lim && p.lim[k]) || 100;
+        chips += '<div class="pg-sk ' + (v > 0 ? 'up' : 'down') + '" data-from="' + from + '" data-to="' + to + '" data-lim="' + lim + '">' +
+          '<span class="pg-skn">' + CM.ic(s.ic, 'sm') + s.n + '</span><span class="pg-bar" title="Avance hacia el siguiente punto"><i class="pg-old"></i><i class="pg-new"></i></span>' +
+          '<span class="pg-val">' + fmt2(from) + '</span><b class="pg-d">' + (v > 0 ? '+' : '−') + fmt(Math.abs(v)) + '</b><span class="pg-lv">+1</span></div>';
       });
       var cond = (r.en ? '<span class="pg-en ' + (r.en > 0 ? 'up' : 'down') + '">Energía ' + (r.en > 0 ? '+' : '') + r.en + '</span>' : '') + (r.fm ? '<span class="pg-en ' + (r.fm > 0 ? 'up' : 'down') + '">Forma ' + (r.fm > 0 ? '+' : '') + r.fm + '</span>' : '');
       var wk = CM.wkGain(S, p.id);
       h += '<div class="pg-row">' + (CM.UI.x && CM.UI.x.av ? CM.UI.x.av(p, 40) : '') + '<div class="pg-info"><b>' + E(p.nick) + (r.lvlUp ? ' <span class="tag gold">¡sube a nivel ' + p.lvl + '!</span>' : '') + '</b>' +
-        '<div class="pg-chips">' + (chips || '<span class="muted tiny">Sin mejora hoy</span>') + '</div><div class="pg-cond">' + cond + (wk ? '<span class="pg-wk">Esta semana <b>+' + fmt(wk) + '</b></span>' : '') + '</div></div></div>';
+        '<div class="pg-sks">' + (chips || '<span class="muted tiny">Sin mejora hoy</span>') + '</div><div class="pg-cond">' + cond + (wk ? '<span class="pg-wk">Esta semana <b>+' + fmt(wk) + '</b></span>' : '') + '</div></div></div>';
     });
-    h += '</div><p class="tiny muted">El porcentaje es el avance hacia el siguiente punto de la habilidad (100% = +1). En verde, lo ganado esta semana.</p><button class="primary big" data-act="close">Vale</button>';
+    h += '</div><p class="tiny muted">Cada barra es el avance hacia el siguiente punto de la skill: lo naranja es lo que ya tenía y lo verde lo que acaba de ganar. Al llenarse, la skill sube +1. Toca la ventana para ver el resultado al momento.</p><button class="primary big" data-act="close">Vale</button>';
     CM.UI.modal(h, 'pgm');
+    animate();
     return true;
   };
+  function fmt2(v) { return (Math.floor(v + 1e-6) / 100).toFixed(2).replace('.', ','); } // truncado: 45,999 se ve 45,99 (aún no ha subido)
+  // animación: los jugadores aparecen de uno en uno y sus barras suben despacio; al pasar un entero, destello «+1»
+  var ROW_GAP = 650, DUR = 1700;
+  function animate() {
+    var m = document.querySelector('#modal .pgm'); if (!m) return;
+    var rows = Array.prototype.slice.call(m.querySelectorAll('.pg-row')), t0 = performance.now(), skip = false;
+    var reduce = G.matchMedia && G.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    rows.forEach(function (row, i) { row.style.setProperty('--d', (i * ROW_GAP) + 'ms'); row.classList.add('pg-in'); });
+    m.addEventListener('click', function () { skip = true; }, { once: true });
+    // la barra es el avance hacia el siguiente punto (0-100 %): si cruza un entero vuelve a empezar desde 0 tras el «+1»
+    function set(el, val, done) {
+      var from = +el.dataset.from, up = val >= from, cur = Math.floor(val / 100), frac = val - cur * 100;
+      var base = up ? (cur === Math.floor(from / 100) ? from - cur * 100 : 0) : frac, gain = up ? frac - base : (from - val);
+      el.querySelector('.pg-old').style.width = base + '%';
+      el.querySelector('.pg-new').style.cssText = 'left:' + base + '%;width:' + Math.max(0, Math.min(100 - base, gain)) + '%';
+      el.querySelector('.pg-val').textContent = fmt2(val);
+      if (Math.floor(val / 100) > Math.floor(from / 100) && !el.classList.contains('pg-pop')) el.classList.add('pg-pop');
+      if (done) el.classList.add('pg-done');
+    }
+    function frame(now) {
+      if (!document.body.contains(m)) return;
+      var all = true;
+      rows.forEach(function (row, i) {
+        var t = (skip || reduce) ? 1 : CM.clamp((now - t0 - i * ROW_GAP) / DUR, 0, 1), e = 1 - Math.pow(1 - t, 3);
+        if (t < 1) all = false;
+        Array.prototype.forEach.call(row.querySelectorAll('.pg-sk'), function (el) { var f = +el.dataset.from, to = +el.dataset.to; set(el, f + (to - f) * e, t >= 1); });
+      });
+      if (!all) requestAnimationFrame(frame); else rows.forEach(function (row) { row.style.setProperty('--d', '0ms'); });
+    }
+    requestAnimationFrame(frame);
+  }
 
   // ------------------------------------------------------------------ reloj de sesiones (cada 5 s)
   var lastTick = 0;
