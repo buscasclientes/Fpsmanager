@@ -160,7 +160,7 @@
   function tactics() {
     var tac = S.tac.dust2 = S.tac.dust2 || CM.defaultTac();
     var h = '<section class="card"><div class="ch"><b>Dust II</b><small>Tácticas por bando. El motor elige un plan cada ronda según su peso y el tipo de compra.</small></div>' +
-      '<label class="inline">Política económica <select data-ch="eco"><option value="save">Conservadora (ahorrar)</option><option value="normal">Normal</option><option value="force">Agresiva (forzar)</option></select></label></section>';
+      '<label class="inline">Política económica <select data-ch="eco"><option value="save">Conservadora (ahorrar)</option><option value="normal">Normal</option><option value="force">Agresiva (forzar)</option><option value="custom">Personalizada</option></select></label>' + ecoThHtml(tac) + '</section>';
     ['T', 'CT'].forEach(function (side) {
       var act = tac[side].filter(function (p) { return !p.off; }), wsum = 0; act.forEach(function (p) { wsum += (p.w == null ? 1 : p.w); });
       var hasCustom = tac[side].some(function (p) { return p.custom; });
@@ -175,6 +175,15 @@
     h += '<section class="card"><button data-act="resettac">Restaurar tácticas por defecto</button></section>';
     setTimeout(function () { var sel = document.querySelector('[data-ch=eco]'); if (sel) sel.value = tac.eco || 'normal'; }, 0);
     return h;
+  }
+  // umbrales de la política económica personalizada
+  function ecoThHtml(tac) {
+    if (tac.eco !== 'custom') return '';
+    var th = tac.ecoTh || {}, nf = th.full || 4, fa = th.force || 0, opt = function (v, t, cur) { return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + t + '</option>'; };
+    return '<div class="ecoth"><label class="inline">Compra completa si pueden <select data-ch="eco-full">' + [2, 3, 4, 5].map(function (v) { return opt(v, v + ' de 5', nf); }).join('') + '</select></label>' +
+      '<label class="inline">Forzar con dinero medio de <select data-ch="eco-force">' + [0, 1400, 2000, 2500, 3000, 3500].map(function (v) { return opt(v, v ? CM.money(v) : 'nunca', fa); }).join('') + '</select></label>' +
+      '<label class="inline"><input type="checkbox" data-ch="eco-crit"' + (th.crit !== false ? ' checked' : '') + '> Forzar en rondas decisivas (a 2 del final)</label>' +
+      '<small class="muted">Si no se cumple nada, ronda de eco: pistolas y ahorro.</small></div>';
   }
   // rondas jugadas con el plan y su rendimiento (se acumula en todos tus partidos)
   function tacStatLine(side, p) {
@@ -393,7 +402,14 @@
   // ------------------------------------------------------------------ eventos
   function onChange(e) {
     var t = e.target;
-    if (t.dataset.ch === 'eco') { S.tac.dust2.eco = t.value; save(); CM.toast('Política económica actualizada'); }
+    if (t.dataset.ch === 'eco') { S.tac.dust2.eco = t.value; if (t.value === 'custom' && !S.tac.dust2.ecoTh) S.tac.dust2.ecoTh = { full: 4, force: 0, crit: true }; save(); render(); CM.toast('Política económica actualizada'); }
+    if (/^eco-/.test(t.dataset.ch || '')) {
+      var th = S.tac.dust2.ecoTh = S.tac.dust2.ecoTh || { full: 4, force: 0, crit: true };
+      if (t.dataset.ch === 'eco-full') th.full = CM.clamp(+t.value || 4, 1, 5);
+      if (t.dataset.ch === 'eco-force') th.force = CM.clamp(+t.value || 0, 0, 10000);
+      if (t.dataset.ch === 'eco-crit') th.crit = !!t.checked;
+      save(); CM.toast('Umbrales de eco guardados');
+    }
     if (t.id === 'import-file') {
       var f = t.files[0]; if (!f) return; var r = new FileReader();
       r.onload = function () { try { if (String(r.result).length > 3e6) throw 0; var d = CM.sanitizeSave(JSON.parse(r.result)); S = CM.S = d; save(); closeModal(); render(); CM.toast('Partida importada'); } catch (x) { CM.toast('Archivo no válido'); } };

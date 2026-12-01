@@ -390,10 +390,18 @@
       if (e.money >= need) afford++; sum += e.money;
     });
     var avg = sum / 5, opp = 1 - ti, half = r <= mr ? r : r - mr;
+    var critical = this.score[opp] >= this.target - 2 || this.score[ti] >= this.target - 2;
+    // umbrales propios: cuántos deben poder comprar rifle+chaleco para ir a compra completa, dinero medio para forzar y si se fuerza en rondas decisivas
+    if (pol === 'custom') {
+      var th = this.teams[ti].tac.ecoTh || {}, nFull = CM.clamp(Math.round(+th.full) || 4, 1, 5), fAt = CM.clamp(Math.round(+th.force) || 0, 0, 10000);
+      if (afford >= nFull) return 'full';
+      if (fAt > 0 && avg >= fAt) return 'force';
+      if (th.crit !== false && critical && avg >= 1400) return 'force';
+      return 'eco';
+    }
     if (afford >= (pol === 'force' ? 3 : 4)) return 'full';
     if (pol === 'save') return avg >= 4500 ? 'full' : 'eco';
     if (pol === 'force' && avg >= 1400) return 'force';
-    var critical = this.score[opp] >= this.target - 2 || this.score[ti] >= this.target - 2;
     var wonPistol = half === 2 && this.lossStreak[ti] === 0;
     if (avg >= 2300 && (critical || wonPistol || this.lossStreak[ti] >= 3)) return 'force';
     return 'eco';

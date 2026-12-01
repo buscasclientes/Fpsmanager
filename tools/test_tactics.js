@@ -26,5 +26,22 @@ function playUser(S, kind) { const f = CM.userFixture(S); const opp = f ? (f.h =
   const d2 = JSON.parse(JSON.stringify(S)); delete d2.tacStats; t('Partida antigua sin estadísticas: carga', !!CM.sanitizeSave(d2).tacStats);
 }
 
+// ---------------------------------------------------------------- umbrales de eco
+{
+  const S = fresh(), M = CM.createMatch(S, S.userId, Object.keys(S.teams).find(id => id !== S.userId)), ti = M.teams[0].user ? 0 : 1;
+  const money = v => M.eco[ti].forEach((e, i) => { e.money = v[i]; e.prim = null; e.arm = 0; });
+  M.teams[ti].tac.eco = 'custom'; M.round = 5;
+  M.teams[ti].tac.ecoTh = { full: 3, force: 0, crit: false };
+  money([5000, 5000, 5000, 1000, 1000]); t('Eco personalizada: compra completa si pueden 3 de 5', M.buyKind(ti, 'T', 5) === 'full');
+  M.teams[ti].tac.ecoTh = { full: 4, force: 0, crit: false }; t('… y no si se exige 4 de 5', M.buyKind(ti, 'T', 5) === 'eco');
+  money([2200, 2200, 2200, 2200, 2200]); M.teams[ti].tac.ecoTh = { full: 5, force: 2000, crit: false };
+  t('Forzar a partir del dinero medio elegido', M.buyKind(ti, 'T', 5) === 'force');
+  M.teams[ti].tac.ecoTh = { full: 5, force: 2500, crit: false }; t('… y eco por debajo', M.buyKind(ti, 'T', 5) === 'eco');
+  M.score[1 - ti] = M.target - 2; M.teams[ti].tac.ecoTh = { full: 5, force: 0, crit: true }; t('Forzar en ronda decisiva si se marca', M.buyKind(ti, 'T', 5) === 'force');
+  M.teams[ti].tac.ecoTh = { full: 5, force: 0, crit: false }; t('… y no si se desmarca', M.buyKind(ti, 'T', 5) === 'eco');
+  M.teams[ti].tac.ecoTh = { full: 'x', force: -50 }; money([6000, 6000, 6000, 6000, 100]); t('Umbrales no válidos: valores por defecto (4 de 5)', M.buyKind(ti, 'T', 5) === 'full');
+  t('Pistolas en la ronda 1 aunque sea personalizada', M.buyKind(ti, 'T', 1) === 'pistol');
+}
+
 console.log('\n' + ok + '/' + (ok + bad) + (bad ? ' — HAY FALLOS' : ''));
 process.exit(bad ? 1 : 0);

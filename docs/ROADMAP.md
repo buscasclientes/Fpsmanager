@@ -18,7 +18,7 @@
 - [ ] Afinar el trazado de Dust II (escala, coberturas, pit, B window)
 - [ ] Perfiles por rol (AWPer, entry, soporte, lurker, IGL) que ajusten la IA
 - [ ] Posts post-plant y retakes definidos en la táctica
-- [ ] Ajustes de eco avanzados (umbrales)
+- [x] Ajustes de eco avanzados: política «Personalizada» con umbrales (cuántos deben poder comprar, dinero para forzar, forzar en rondas decisivas)
 - [ ] Repetición de rondas de partidos pasados
 - [x] Estadísticas de tácticas (rondas, % ganadas y plantes por plan y mapa, en la pestaña Tácticas)
 
