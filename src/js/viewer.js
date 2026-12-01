@@ -263,9 +263,23 @@
     }
     return { get: function (w) { var k = G[w] ? w : 'ak47'; return built[k] || (built[k] = build(k)); }, hand: hand, ok: P2 };
   })();
-  CM.drawGun = function (c, w, x, y, ang, u) {
-    var B = GUN.get(w), i, q, h;
+  // cómo se empuña cada tipo de arma (vista cenital): desplazamiento hacia delante (dx) y lateral (dy, + = derecha),
+  // grosor relativo y hombros de los que salen los brazos. Los rifles van al hombro derecho; las pistolas, con los brazos estirados.
+  var HOLD = { pistol: { dx: 0.18, dy: 0, k: 1.25 }, smg: { dx: 0.02, dy: 0.16, k: 1.25 }, rifle: { dx: -0.12, dy: 0.2, k: 1.25 }, sniper: { dx: -0.12, dy: 0.2, k: 1.2 } };
+  CM.drawGun = function (c, w, x, y, ang, u, ground) {
+    var B = GUN.get(w), W = CM.WEAPONS[w] || CM.WEAPONS.ak47, H = HOLD[W.c] || HOLD.rifle, i, q, h;
     c.save(); c.translate(x, y); c.rotate(ang); c.scale(u, u);
+    if (!ground) {
+      // brazos: de cada hombro a su mano (se dibujan antes que el arma para que el arma quede encima)
+      c.lineCap = 'round'; var sh = [[0.05, -0.42], [0.0, 0.42]];
+      for (i = 0; i < B.hands.length && i < 2; i++) {
+        h = B.hands[i]; var hx = H.dx + h[0], hy = H.dy + h[1] * H.k, s0 = sh[B.hands.length > 1 ? 1 - i : 1];
+        c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 0.2; c.beginPath(); c.moveTo(s0[0], s0[1]); c.lineTo(hx, hy); c.stroke();
+        c.strokeStyle = '#3a3f45'; c.lineWidth = 0.13; c.beginPath(); c.moveTo(s0[0], s0[1]); c.lineTo(hx, hy); c.stroke();
+      }
+      c.translate(H.dx, H.dy);
+    } else c.translate(-0.9, 0);
+    c.scale(1, H.k);
     // sombra proyectada
     c.save(); c.translate(0.035, 0.05); c.fillStyle = 'rgba(0,0,0,.3)'; c.fill(B.shadow); c.restore();
     c.lineJoin = 'round'; c.lineCap = 'butt';
@@ -275,7 +289,7 @@
       else { c.fillStyle = q[0]; c.fill(q[1]); c.lineWidth = 0.022; c.strokeStyle = 'rgba(0,0,0,.55)'; c.stroke(q[1]); }
     }
     c.fillStyle = 'rgba(255,255,255,.2)'; c.fill(B.hl); // brillo superior
-    for (i = 0; i < B.hands.length; i++) { h = B.hands[i]; GUN.hand(c, h[0], h[1], h[2]); }
+    if (!ground) for (i = 0; i < B.hands.length; i++) { h = B.hands[i]; GUN.hand(c, h[0], h[1], h[2]); }
     c.restore();
   };
   // ---------- ruta real entre dos celdas (sigue el pathfinding del motor) ----------
@@ -323,7 +337,7 @@
       if (grab === e.pointerId) { var pg = pos(e); moved = true; cam.onDrag && cam.onDrag(pg.x, pg.y); return; }
       if (!pts[e.pointerId]) return; pts[e.pointerId] = pos(e);
       var ids = Object.keys(pts), now = snapshot();
-      if (ids.length === 1 && last && last.n === 1) { cam.ox += now.cx - last.cx; cam.oy += now.cy - last.cy; if (Math.abs(now.cx - last.cx) + Math.abs(now.cy - last.cy) > 1) moved = true; }
+      if (ids.length === 1 && last && last.n === 1) { cam.ox += now.cx - last.cx; cam.oy += now.cy - last.cy; if (Math.abs(now.cx - last.cx) + Math.abs(now.cy - last.cy) > 1) { moved = true; cam.onPan && cam.onPan(); } }
       else if (ids.length >= 2 && last && last.n >= 2) { cam.zoomAt(now.cx, now.cy, now.d / last.d); cam.ox += now.cx - last.cx; cam.oy += now.cy - last.cy; moved = true; }
       last = now; cam.clamp(); cam.onChange && cam.onChange();
     });
@@ -381,6 +395,14 @@
     this.build();
     var self = this;
     this.cam = new CM.Camera(this.cv, M.def, function () { self.dirty = true; });
+    this.followPid = null; // jugador al que sigue la cámara (por id de jugador, para mantenerlo entre rondas)
+    this.cam.onTap = function (sx, sy) { // tocar a un jugador en el mapa: seguirlo
+      var w = self.cam.toWorld(sx, sy), best = null, bd = 1.8 + 1.2 / self.cam.z, F = self.rd && self.frameAt();
+      if (!F) return;
+      self.rd.agents.forEach(function (a) { var k = a.id * 6; if (!(F.a.a[k + 4] & 1)) return; var d = Math.hypot(F.a.a[k] - w.x, F.a.a[k + 1] - w.y); if (d < bd) { bd = d; best = a; } });
+      if (best) self.setFollow(best.pid === self.followPid ? null : best.pid);
+    };
+    this.cam.onPan = function () { if (self.followPid) self.setFollow(null); };
     this.resize = function () { self.cam.fitCanvas(); self.cam.reset(); self.dirty = true; };
     window.addEventListener('resize', this.resize);
     setTimeout(this.resize, 30);
@@ -399,20 +421,25 @@
       '<div class="vw-score"><span class="s0">0</span><em>:</em><span class="s1">0</span><small class="vw-rnd"></small></div>' +
       '<div class="vw-team r"><b>' + CM.esc(M.teams[1].tag) + '</b><i style="background:' + M.teams[1].color + '"></i></div>' +
       '</div>' +
-      '<div class="vw-main"><div class="vw-stage"><canvas></canvas><div class="vw-clock"></div><div class="vw-feed"></div><div class="vw-banner"></div>' +
+      '<div class="vw-main"><div class="vw-stage"><canvas></canvas><div class="vw-clock"></div><button class="vw-follow" data-c="unfollow" hidden></button><div class="vw-feed"></div><div class="vw-banner"></div>' +
       '<div class="vw-zoom"><button aria-label="Acercar" data-z="in">' + CM.ic('plus') + '</button><button aria-label="Alejar" data-z="out">' + CM.ic('minus') + '</button><button aria-label="Ver todo el mapa" data-z="reset">' + CM.ic('fit') + '</button><button aria-label="Nombres" data-z="lbl">' + CM.ic('text') + '</button><button aria-label="Sonido" data-z="snd">' + CM.ic(CM.SFX && CM.SFX.isOn() ? 'sound' : 'mute') + '</button><button aria-label="Pantalla completa" data-z="fs">' + CM.ic('full') + '</button></div></div>' +
       '<div class="vw-side"><div class="vw-plan"></div><div class="vw-teams"><div class="vw-tl t0"></div><div class="vw-tl t1"></div></div>' +
       '<div class="vw-ctrl"><button aria-label="Pausa" data-c="pause">' + CM.ic('pause') + '</button><button data-c="speed">2x</button><button data-c="skip" aria-label="Saltar ronda">' + CM.ic('next') + '<span class="tx">Ronda</span></button>' +
       (this.ut >= 0 ? '<button data-c="coach" aria-label="Instrucciones del coach">' + CM.ic('mega') + '<span class="tx">Coach</span></button>' : '') +
       (this.ut >= 0 ? '<button data-c="timeout" aria-label="Tiempo muerto">' + CM.ic('clock') + '<span class="tx">Timeout</span></button>' : '') + '<button data-c="end" aria-label="Ir al final">' + CM.ic('end') + '<span class="tx">Final</span></button></div></div></div></div>';
     this.cv = h.querySelector('canvas'); this.ctx = this.cv.getContext('2d');
-    this.el = { s0: h.querySelector('.s0'), s1: h.querySelector('.s1'), rnd: h.querySelector('.vw-rnd'), clock: h.querySelector('.vw-clock'), feed: h.querySelector('.vw-feed'), banner: h.querySelector('.vw-banner'), t0: h.querySelector('.t0'), t1: h.querySelector('.t1'), plan: h.querySelector('.vw-plan') };
+    this.el = { follow: h.querySelector('.vw-follow'), s0: h.querySelector('.s0'), s1: h.querySelector('.s1'), rnd: h.querySelector('.vw-rnd'), clock: h.querySelector('.vw-clock'), feed: h.querySelector('.vw-feed'), banner: h.querySelector('.vw-banner'), t0: h.querySelector('.t0'), t1: h.querySelector('.t1'), plan: h.querySelector('.vw-plan') };
     h.querySelector('.vw-zoom').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return; var z = b.dataset.z, c = self.cam, w = self.cv.clientWidth / 2, hh = self.cv.clientHeight / 2;
       if (z === 'in') c.zoomAt(w, hh, 1.4); else if (z === 'out') c.zoomAt(w, hh, 1 / 1.4); else if (z === 'reset') c.reset(); else if (z === 'lbl') self.labels = !self.labels;
       else if (z === 'fs') CM.toggleFullscreen(self.host);
       else if (z === 'snd' && CM.SFX) { b.innerHTML = CM.ic(CM.SFX.toggle() ? 'sound' : 'mute'); }
       c.clamp(); self.dirty = true;
+    });
+    this.el.follow.addEventListener('click', function () { self.setFollow(null); });
+    h.querySelector('.vw-teams').addEventListener('pointerdown', function (e) { // tocar a un jugador en la lista: seguirlo (pointerdown: la lista se repinta en cada fotograma)
+      var row = e.target.closest('[data-pid]'); if (!row) return; var pid = row.dataset.pid;
+      self.setFollow(pid === self.followPid ? null : pid);
     });
     h.querySelector('.vw-ctrl').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return; var c = b.dataset.c;
@@ -446,10 +473,45 @@
       this._lastCoach = mineC; this.updateCoachBtn();
     }
     if (r.r === CM.ENG.MR + 1) this.showBanner('Cambio de lado', 'Descanso');
+    this.updateFollowChip && this.updateFollowChip();
     this.updateScore(); this.dirty = true;
   };
   function buyTxt(k) { return { pistol: 'Pistolas', eco: 'Eco', force: 'Forzada', full: 'Compra completa' }[k] || k; }
 
+  VP.setFollow = function (pid) {
+    this.followPid = pid || null; this._fdead = 0;
+    if (pid && this.cam.z < 2.6) { this._fz = 2.6; } // acerca la cámara al empezar a seguir
+    this.updateFollowChip(); this.dirty = true;
+  };
+  VP.followAgent = function () { // agente al que se sigue en esta ronda (o null)
+    if (!this.followPid || !this.rd) return null;
+    for (var i = 0; i < this.rd.agents.length; i++) if (this.rd.agents[i].pid === this.followPid) return this.rd.agents[i];
+    return null;
+  };
+  VP.updateFollowChip = function () {
+    var a = this.followAgent(), b = this.el.follow;
+    if (!a) { b.hidden = true; return; }
+    b.hidden = false; b.className = 'vw-follow ' + (this.rd.tI === a.ti ? 'T' : 'CT');
+    b.innerHTML = CM.ic('eye', 'sm') + '<span>Siguiendo a <b>' + CM.esc(a.nick) + '</b></span><em>Dejar de seguir</em>';
+  };
+  // mueve la cámara suavemente hacia el jugador seguido; si muere, pasa a un compañero vivo (como el espectador de CS)
+  VP.followCam = function (F, dt) {
+    var a = this.followAgent(); if (!a) { if (this.followPid && this.rd) { this.followPid = null; this.updateFollowChip(); } return; }
+    var A = F.a.a, B = F.b.a, k = a.id * 6;
+    if (!(A[k + 4] & 1)) {
+      this._fdead = (this._fdead || 0) + dt;
+      if (this._fdead > 1.2) { // tras un momento, salta al compañero vivo más cercano
+        var best = null, bd = 1e9;
+        this.rd.agents.forEach(function (o) { var q = o.id * 6; if (o.ti !== a.ti || !(A[q + 4] & 1)) return; var d = Math.hypot(A[q] - A[k], A[q + 1] - A[k + 1]); if (d < bd) { bd = d; best = o; } });
+        if (best) { this.followPid = best.pid; this._fdead = 0; this.updateFollowChip(); }
+      }
+      return;
+    }
+    var x = A[k] + (B[k] - A[k]) * F.al + 0.5, y = A[k + 1] + (B[k + 1] - A[k + 1]) * F.al + 0.5, cam = this.cam;
+    if (this._fz) { var cz = cam.z; cam.z = cz + (this._fz - cz) * Math.min(1, dt * 6); if (Math.abs(cam.z - this._fz) < 0.02) { cam.z = this._fz; this._fz = 0; } }
+    var s = cam.scale(), tx = cam.cv.clientWidth / 2 - x * s, ty = cam.cv.clientHeight / 2 - y * s, f = Math.min(1, dt * 7);
+    cam.ox += (tx - cam.ox) * f; cam.oy += (ty - cam.oy) * f; cam.clamp();
+  };
   VP.updateScore = function () { this.el.s0.textContent = this.score[0]; this.el.s1.textContent = this.score[1]; };
   VP.showBanner = function (title, sub, cls) {
     this.el.banner.innerHTML = '<b>' + CM.esc(title) + '</b>' + (sub ? '<span>' + CM.esc(sub) + '</span>' : '');
@@ -533,6 +595,8 @@
     var c = this.ctx, cv = this.cv, cam = this.cam, dpr = cam.fitCanvas(), M = this.M, def = M.def;
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#0b0d12'; c.fillRect(0, 0, cv.width, cv.height);
     if (!this.rd) return;
+    var now = performance.now(), fdt = Math.min(0.1, (now - (this._fl || now)) / 1000); this._fl = now;
+    if (this.followPid) this.followCam(this.frameAt(), fdt || 0.016);
     var s = cam.scale(); c.setTransform(dpr * s, 0, 0, dpr * s, dpr * cam.ox, dpr * cam.oy);
     var img = CM.mapImage(def, 24); c.imageSmoothingEnabled = true; c.drawImage(img, 0, 0, def.w, def.h);
     if (this.opts.test && this.opts.test.paths) { // ruta planificada de tu táctica, en tenue
@@ -562,8 +626,7 @@
       c.globalAlpha = 0.18 * fade; c.fillStyle = '#ff3b00'; c.beginPath(); c.arc(fz.x, fz.y, 2.4 * grow, 0, 7); c.fill(); c.globalAlpha = 1;
     });
     // armas en el suelo
-    c.font = '600 0.55px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    this.drops.forEach(function (d) { c.fillStyle = 'rgba(30,30,30,.75)'; c.fillRect(d.x - 0.45, d.y - 0.16, 0.9, 0.32); if (cam.z > 2.2 && CM.WEAPONS[d.w]) { c.fillStyle = '#ddd'; c.fillText(CM.WEAPONS[d.w].n, d.x, d.y - 0.45); } });
+    this.drops.forEach(function (d, di) { if (CM.WEAPONS[d.w]) CM.drawGun(c, d.w, d.x, d.y, ((di * 2.39) % 6.28), 0.9, true); });
     // bomba
     var bs = fa.b;
     function pos(i) { var A = fa.a, B = fb.a, k = i * 6; return { x: A[k] + (B[k] - A[k]) * al, y: A[k + 1] + (B[k + 1] - A[k + 1]) * al, ang: A[k + 2] + CM.angDiff(A[k + 2], B[k + 2]) * al, hp: A[k + 3], fl: A[k + 4], w: A[k + 5] }; }
@@ -608,6 +671,7 @@
       else { c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.75)'; c.strokeText(t, sx, sy - 3); c.fillStyle = '#fff'; c.fillText(t, sx, sy - 3); }
       c.restore();
     }
+    if (cam.z > 2.2) this.drops.forEach(function (d) { if (CM.WEAPONS[d.w]) screenText(CM.WEAPONS[d.w].n, d.x, d.y - 0.35, 10, false); });
     for (i = 0; i < n; i++) {
       p = P[i]; if (!(p.fl & 1)) continue;
       var A2 = r.agents[i], col = COL[A2.side], user = A2.ti === this.ut, under = p.fl & 256;
@@ -619,6 +683,7 @@
       c.fillStyle = col; c.beginPath(); c.arc(p.x, p.y, 0.62 * u, 0, 7); c.fill(); c.globalAlpha = under ? 0.4 : 1;
       if (p.fl & 64) { c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 0.08; c.setLineDash([0.2, 0.2]); c.beginPath(); c.arc(p.x, p.y, 0.85 * u, 0, 7); c.stroke(); c.setLineDash([]); }
       c.lineWidth = 0.14 * u; c.strokeStyle = user ? '#ffffff' : 'rgba(0,0,0,.6)'; c.stroke();
+      if (A2.pid === this.followPid) { c.strokeStyle = '#ffd23a'; c.lineWidth = 0.12; c.setLineDash([0.35, 0.22]); c.beginPath(); c.arc(p.x, p.y, 1.15 * u, fa.t * 1.5, fa.t * 1.5 + 6.2832); c.stroke(); c.setLineDash([]); }
       CM.drawGun(c, p.w, p.x, p.y, p.ang, u);
       // vida
       c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(p.x - 0.7 * u, p.y + 0.8 * u, 1.4 * u, 0.22 * u);
@@ -648,7 +713,7 @@
       var tm = M.teams[ti], side = r.tI === ti ? 'T' : 'CT';
       var rows = r.agents.filter(function (a) { return a.ti === ti; }).map(function (a) {
         var k = a.id * 6, hp = F.a.a[k + 3], alive = F.a.a[k + 4] & 1, w = F.a.a[k + 5], kd = self.kd[a.pid] || [0, 0];
-        return '<div class="pr ' + (alive ? '' : 'dead') + '"><span class="nk">' + CM.esc(a.nick) + '</span><span class="hpb"><i class="' + side + '" style="width:' + hp + '%"></i></span>' +
+        return '<div class="pr ' + (alive ? '' : 'dead') + (a.pid === self.followPid ? ' fol' : '') + '" data-pid="' + CM.esc(a.pid) + '" role="button" tabindex="0"><span class="nk">' + CM.esc(a.nick) + '</span><span class="hpb"><i class="' + side + '" style="width:' + hp + '%"></i></span>' +
           '<span class="wp">' + (CM.WEAPONS[w] ? CM.WEAPONS[w].n : '') + (a.arm0 === 2 ? ' · casco' : a.arm0 ? ' · chaleco' : '') + '</span><span class="mn">' + CM.fmt(a.money0) + '$</span><span class="kd">' + kd[0] + '/' + kd[1] + '</span></div>';
       }).join('');
       self.el['t' + ti].innerHTML = '<div class="tlh ' + side + '"><i style="background:' + tm.color + '"></i>' + CM.esc(tm.name) + ' <small>' + side + '</small></div>' + rows;
