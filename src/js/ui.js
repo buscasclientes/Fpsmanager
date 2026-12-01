@@ -4,11 +4,21 @@
   var $ = function (q, r) { return (r || document).querySelector(q); };
   var E = CM.esc;
 
-  CM.toast = function (t, ms) {
-    var el = $('#toast'); el.textContent = t; el.className = 'on'; clearTimeout(el._t);
-    el._t = setTimeout(function () { el.className = ''; }, ms || 2400);
+  // urgent: un aviso importante no lo tapa el siguiente toast normal mientras esté en pantalla
+  CM.toast = function (t, ms, urgent) {
+    var el = $('#toast'); if (!el) return;
+    if (!urgent && el._urgent && el.className === 'on') return;
+    el.textContent = t; el.className = 'on'; el._urgent = !!urgent; clearTimeout(el._t);
+    el._t = setTimeout(function () { el.className = ''; el._urgent = false; }, ms || 2400);
   };
-  function save() { CM.save(S); }
+  // si el navegador no deja guardar (modo privado, almacenamiento lleno…) se avisa una vez; si vuelve a funcionar y falla otra vez, se avisa de nuevo
+  var saveWarned = false;
+  function save() {
+    var ok = CM.save(S);
+    if (ok) { saveWarned = false; return true; }
+    if (!saveWarned) { saveWarned = true; CM.toast('No se pudo guardar la partida en este navegador: expórtala desde Club para no perderla.', 6000, true); }
+    return false;
+  }
   function sk(k) { return CM.SKILLS.filter(function (s) { return s.k === k; })[0]; }
   function avg(p) { return Math.round(CM.avgSkill(p)); }
   function teamAvg(tid) { var pl = CM.lineupPlayers(S, tid); var s = 0; pl.forEach(function (p) { s += CM.avgSkill(p); }); return Math.round(s / Math.max(1, pl.length)); }

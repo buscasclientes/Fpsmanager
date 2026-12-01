@@ -303,6 +303,10 @@ async def main():
         rec('Sin scroll horizontal en 360, 390 y 430 px', not over, ', '.join(over))
         small = await ev("()=>[...document.querySelectorAll('#tabs button,.row2 button,button.big')].filter(b=>b.offsetParent&&b.getBoundingClientRect().height<44).length")
         rec('Botones principales de al menos 44 px de alto', small == 0, f'{small} por debajo')
+        sv = await ev("""()=>{const o=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new Error('lleno')};
+          const el=document.querySelector('#toast');el.className='';el._urgent=false;CM.UI.x.save();const t1=el.textContent,on=el.className==='on';CM.toast('otro');const kept=el.textContent===t1;
+          el.className='';CM.UI.x.save();const again=el.className==='on';Storage.prototype.setItem=o;CM.UI.x.save();return {t1,on,kept,again}}""")
+        rec('Aviso (una vez) si el navegador no deja guardar', sv['on'] and 'Club' in sv['t1'] and sv['kept'] and not sv['again'], sv['t1'])
         rec('Sin errores de JavaScript en toda la sesión', not errs, '; '.join(errs[:3]))
         await b.close()
 
