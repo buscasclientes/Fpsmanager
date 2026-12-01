@@ -254,5 +254,16 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   t('Entreno: una skill baja (<39) sube más rápido que una media', CM.trainPoints(S, q, 'aim') > CM.trainPoints(S, Object.assign({}, q, { sk: { aim: 45 } }), 'aim'));
   t('Declive: nada antes de 28, suave hasta 31 y creciente después', CM.declinePts(27) === 0 && CM.declinePts(28) === 8 && CM.declinePts(31) === 32 && CM.declinePts(33) === 62 && CM.declinePts(36) > CM.declinePts(35));
 }
+// la IA progresa como un club normal: entrena cada día y mejora con los partidos, con sus propias instalaciones
+{
+  const S = fresh(), tid = S.league.teams.find(t => t !== S.userId), ai = CM.lineupPlayers(S, tid);
+  const tot = ps => ps.reduce((s, p) => s + CM.SKILL_KEYS.reduce((a, k) => a + p.sk[k] * 100 + (p.prog[k] || 0), 0), 0);
+  const q = ai[0], hw0 = CM.trainPoints(S, q, 'aim'); S.rooms.hardware = 3; S.staff.coach = 5;
+  t('IA: no usa tu hardware ni tu entrenador', CM.trainPoints(S, q, 'aim') === hw0);
+  const b = tot(ai); CM._aiMatchSP(S, q, true, true);
+  t('IA: gana progreso por partido oficial (la mitad que tú)', Math.abs(tot(ai) - b - CM.MATCH_SP.official * 1.1 * (q.age < 25 ? 1.15 : q.age < 30 ? 1 : 0.8) * 3 * CM.AI_MATCH) < 1);
+  const old = ai.filter(p => p.age >= 28).length, b2 = tot(ai), r = CM.advanceDay(S);
+  t('IA: entrena todos los días', !r.blocked && tot(ai) - b2 > ai.length * 25 - old * 40, Math.round(tot(ai) - b2) + ' puntos en 1 día');
+}
 console.log('\n' + ok + ' bien, ' + bad + ' mal');
 process.exit(bad ? 1 : 0);

@@ -66,11 +66,23 @@
   CM.MATCH_SP = { official: 40, scrim: 14 };
   CM.retireAge = function (p) { return p.specials.indexOf('shortlived') >= 0 ? 38 : p.specials.indexOf('longlived') >= 0 ? 42 : 40; };
 
+  // instalaciones «virtuales» de los equipos de la IA (como un club normal de esa división)
+  CM.aiFacil = function (S) { var d = (S.league && S.league.div) || 7; return { hw: d >= 6 ? 1 : d >= 4 ? 2 : 3, coach: Math.min(5, Math.floor((7 - d) * 0.75)) }; };
+  CM.AI_TRAIN = 0.6; // la IA entrena todos los días (×0,6: descansos, salas llenas, sin sesiones ni análisis)
+  CM.AI_MATCH = 0.5; // y saca la mitad de progreso de cada partido (sin estadísticas ni analista)
+  // progreso por partido de los jugadores de la IA (mismos puntos que los tuyos; sin estadísticas detalladas, se reparte entre las 8 skills)
+  function aiMatchSP(S, p, official, won) {
+    if (p.academy) return;
+    var age = p.age < 25 ? 1.15 : p.age < 30 ? 1 : 0.8, tot = (official ? CM.MATCH_SP.official : CM.MATCH_SP.scrim) * (won ? 1.1 : 0.9) * age * 3 * CM.AI_MATCH;
+    K().forEach(function (k) { addSP(p, k, tot / 8); });
+  }
+  CM._aiMatchSP = aiMatchSP;
   // progreso diario de entrenamiento (puntos; 100 = 1 SP)
   CM.trainPoints = function (S, p, k) {
     var a = p.age, ageAp = a < 18 ? 3 : a <= 23 ? 2 : a <= 28 ? 1.5 : a <= 35 ? 1 : 0;
     var v = p.sk[k], skAp = v < 39 ? 2.5 : v <= 55 ? 1.5 : v < 75 ? 0.75 : v < 90 ? 0.5 : 0;
-    var coach = p.academy ? 0 : (S.staff.coach || 0) * 0.5, hw = p.academy ? 1 : (S.rooms.hardware || 1);
+    var tm = S.teams[p.teamId], F = tm && !tm.user ? CM.aiFacil(S) : null; // la IA no usa tus instalaciones: tiene las suyas según la división
+    var coach = p.academy ? 0 : F ? F.coach * 0.5 : (S.staff.coach || 0) * 0.5, hw = p.academy ? 1 : F ? F.hw : (S.rooms.hardware || 1);
     var base = (coach + ageAp + skAp + hw) * 12, boost = 0;
     if (!p.academy && S.analysis && S.analysis.pid === p.id && S.day <= S.analysis.until) boost = ((S.staff.analyst || 0) * 2 + [0, 0, 5, 10][S.rooms.screen || 1]) * 12 * (CM.staffSpec && CM.staffSpec(S, 'analyst') === 'session' ? 1.25 : 1);
     var tot = base + boost;
@@ -201,8 +213,8 @@
         if (p.specials.indexOf('fastlearner') >= 0) xp *= 1.25; if (p.specials.indexOf('slowlearner') >= 0) xp *= 0.75;
         gainXP(S, p, xp);
         // jugar también hace mejorar: puntos de skill según lo que hizo en el partido (solo tus jugadores)
-        if (tm.user && !p.academy) {
-          var base = (official ? CM.MATCH_SP.official : CM.MATCH_SP.scrim) * CM.clamp(r, 0.6, 1.6), age = p.age < 25 ? 1.15 : p.age < 30 ? 1 : 0.8;
+        if (!p.academy) { // tus jugadores y los de la IA progresan igual al jugar
+          var base = (official ? CM.MATCH_SP.official : CM.MATCH_SP.scrim) * (tm.user ? 1 : CM.AI_MATCH) * CM.clamp(r, 0.6, 1.6), age = p.age < 25 ? 1.15 : p.age < 30 ? 1 : 0.8;
           var by = { aim: 1 + st.k * 0.12, hand: 0.6 + st.hs * 0.15, quick: 0.6 + st.fk * 0.5, det: 0.6 + st.cl * 0.8, tp: 0.6 + st.a * 0.25 + (st.kast || 0) * 0.02, awa: 0.6, gs: 0.6 + (st.pl + st.df) * 0.4, mov: 0.6 + st.k * 0.05 }, tot = 0, kk;
           for (kk in by) tot += by[kk];
           for (kk in by) addSP(p, kk, base * age * by[kk] / tot * 3);
@@ -300,7 +312,7 @@
       S.league.results[md][i] = { h: f[0], a: f[1], sh: sc[0], sa: sc[1], map: 'dust2' };
       tableAdd(S, f[0], f[1], sc[0], sc[1]);
       // XP y corazones para la IA
-      [f[0], f[1]].forEach(function (tid) { CM.lineupPlayers(S, tid).forEach(function (p) { gainXP(S, p, p.age < 25 ? 30 : 24); p.pp += 10; p.ss.m++; }); });
+      [f[0], f[1]].forEach(function (tid, j) { var won = (sc[0] > sc[1]) === (j === 0); CM.lineupPlayers(S, tid).forEach(function (p) { gainXP(S, p, p.age < 25 ? 30 : 24); p.pp += 10; p.ss.m++; aiMatchSP(S, p, true, won); }); });
     });
   }
 
@@ -363,11 +375,14 @@
       if (g2) { report.gained.push([p.nick, f0, g2]); S.wk.gainSP = (S.wk.gainSP || 0) + g2; }
     });
     CM.clubRecoverDay(S);
-    // IA: progreso aproximado
+    // IA: entrenamiento diario (instalaciones según la división, CM.aiFacil)
     for (var id in S.players) {
       var q = S.players[id], team = S.teams[q.teamId];
       if (!team || team.user) continue;
-      if (CM.rnd() < 0.5) { var ks = K().filter(function (k) { return q.sk[k] < q.lim[k]; }); if (ks.length) addSP(q, CM.pick(ks), CM.trainPoints(S, q, 'aim') * 1.4); }
+      if (q.academy) continue;
+      // entrena cada día una skill (la suya mientras no llegue al límite), como un usuario en Normal
+      if (!q.focus || !(q.sk[q.focus] < q.lim[q.focus])) { var ks = K().filter(function (k) { return q.sk[k] < q.lim[k]; }); q.focus = ks.length ? CM.pick(ks) : q.focus; }
+      if (q.focus && q.sk[q.focus] < q.lim[q.focus]) addSP(q, q.focus, CM.trainPoints(S, q, q.focus) * CM.AI_TRAIN);
     }
     // declive por edad (todos los jugadores con equipo o en la lista)
     for (id in S.players) {
@@ -732,7 +747,7 @@
     for (var i = 0; i + 1 < ids.length; i += 2) {
       var a = ids[i], b = ids[i + 1], sc = CM.quickMatch(CM.lineupPlayers(S, a), CM.lineupPlayers(S, b));
       list.push({ a: a, b: b, sa: sc[0], sb: sc[1] });
-      [a, b].forEach(function (tid) { CM.lineupPlayers(S, tid).forEach(function (p) { gainXP(S, p, p.age < 25 ? 10 : p.age < 30 ? 8 : p.age < 37 ? 6 : 4); }); });
+      [a, b].forEach(function (tid, j) { var won = (sc[0] > sc[1]) === (j === 0); CM.lineupPlayers(S, tid).forEach(function (p) { gainXP(S, p, p.age < 25 ? 10 : p.age < 30 ? 8 : p.age < 37 ? 6 : 4); aiMatchSP(S, p, false, won); }); });
     }
     S.pcwRes = { s: S.season, d: S.day, list: list };
   }
@@ -814,6 +829,7 @@
         if (m.w != null) return;
         if (m.a === S.userId || m.b === S.userId) { wait = true; return; }
         var sc = CM.quickMatch(CM.lineupPlayers(S, m.a), CM.lineupPlayers(S, m.b)); m.sa = sc[0]; m.sb = sc[1]; m.w = sc[0] > sc[1] ? m.a : m.b;
+        [m.a, m.b].forEach(function (tid) { CM.lineupPlayers(S, tid).forEach(function (p) { gainXP(S, p, p.age < 25 ? 30 : p.age < 30 ? 26 : 22); aiMatchSP(S, p, true, tid === m.w); }); });
       });
       if (wait) return;
       var W = ms.map(function (m) { return m.w; }), L = ms.map(function (m) { return m.w === m.a ? m.b : m.a; });

@@ -62,6 +62,7 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - Economía con torneos (4 temporadas): `sim_economy.js` tiene estrategias con torneos y fichajes. Sin patrocinios pero con torneos el club ya no se arruina (+15k/temporada de torneos); fichando con los premios se llega a Oro con 7,5 fichajes/temporada.
 
 - **Progresión ajustada (2026-12-01, noche 6)**: los oficiales hacen progresar más que la liga interna (`CM.MATCH_SP` oficial 40 / PCW 14; interna 20+10 puntos y 5 XP); entrenamiento más rápido con skills bajas (factor 2,5 bajo 39, 1,5 hasta 55, 0,75 hasta 74); declive más suave (`CM.declinePts`: 8/día a los 28 … 32 a los 31, +15 por año hasta los 35, luego ×1,35; a los 33 ≈ −2,2 de media por temporada). Una temporada sin tocar nada: +3,4 de media (antes +2,2); liga 74 frente a interna 32. Datos en `docs/simulacion_temporada.md` y tablas de la wiki (`consejos`, `progresion`) actualizadas. Pruebas en `test_club` (72).
+- **La IA progresa como un club (noche 7)**: entrena cada día (`CM.AI_TRAIN` 0,6) con instalaciones propias según la división (`CM.aiFacil`; antes usaba TU hardware y entrenador) y gana skill en liga, torneos y PCW (`aiMatchSP`, `CM.AI_MATCH` 0,5; en `applyMatch` también el rival de tus partidos). Titulares de la IA ≈+1,9 por temporada (antes +0,8); un club pasivo acaba ≈4.º la primera temporada. `test_club` 75.
 
 ## En curso / pendiente (v0.2, ver `docs/ROADMAP.md`)
 - [ ] Afinar el trazado de Dust II (escala, coberturas, pit, B window). Alturas hechas; posible siguiente paso: caídas de un solo sentido explícitas (corto → medio, largo → fosa) y ventaja leve por altura en los duelos, midiendo el equilibrio con `npm run balance`.
@@ -78,3 +79,4 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - 2026-12-01 (noche, 4) — Premios más altos, torneos semanales con inscripción, la IA se anota y acepta los PCW sola e inscribe sus equipos en los torneos.
 - 2026-12-01 (noche, 5) — Mercado cada 12 h, Copa del Miércoles a 1,5; revisión de salas y auditoría (prospectos sueltos, `S.rooms` sin validar, sala muerta); wiki a 27 temas; publicado en `gh-pages`.
 - 2026-12-01 (noche, 6) — Progresión: partidos oficiales pesan más, liga interna menos, comienzo más rápido (umbral 39) y declive más suave; imagen del mapa actual en `docs/capturas/dust2_mapa_actual.png`; publicado.
+- 2026-12-01 (noche, 7) — La IA entrena cada día y progresa con los partidos como un club normal; publicado.

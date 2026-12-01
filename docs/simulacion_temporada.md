@@ -15,6 +15,18 @@ A 3 temporadas (4 partidas): sin tocar nada +8,2 de media (30,3 → 38,5; entren
 
 Retoque posterior: factor 2,5 hasta skill 39 (antes 35) y declive más suave (8/día a los 28, 32 a los 31, +15 por año hasta los 35, ×1,35 después). Sin tocar nada: entreno 89 → 95 por temporada; a 3 temporadas +8,2 de media (declive −5).
 
+### La IA progresa como un club (2026-12-01, noche 7)
+Antes los equipos de la IA solo entrenaban la mitad de los días (×1,4, con TU hardware y entrenador) y no ganaban skill jugando: sus titulares subían +0,8 por temporada y el jugador les pasaba sin esfuerzo. Ahora entrenan cada día (`CM.AI_TRAIN` = 0,6 de lo que da el entreno, con instalaciones propias por división, `CM.aiFacil`) y ganan skill en liga, torneos y PCW (`CM.AI_MATCH` = 0,5 de lo que gana un jugador tuyo). Sus titulares suben ≈+1,9 por temporada (con 0,9/1,0 subían +3,4 y el club pasivo acababa 7,8.º).
+
+| Estrategia (1 temporada, 6 partidas) | + puntos skill | media jug. | % vict. | pos. | asciende |
+|---|---|---|---|---|---|
+| sin tocar nada | 159 | +3,3 | 49 | 4,0 | 33 % |
+| gestionado | 176 | +3,7 | 52 | 4,0 | 33 % |
+| + scrim diario | 196 | +4,1 | 35 | 5,8 | 0 % |
+| todo a la vez | 259 | +5,4 | 46 | 4,7 | 17 % |
+
+A 3 temporadas, gestionado: +8,7 de media, posición media 3,4 y 75 % termina ascendiendo. Los PCW diarios bajan la forma (37–38) y eso pesa más que la skill extra en la primera temporada.
+
 Las tablas de abajo son de antes del ajuste.
 
 `node tools/sim_season.js 5 1` — 12 formas de llevar el club, 5 partidas cada una, mismas plantillas iniciales (6 jugadores de 17–28 años, división 7, 60.000 €, aimlab 1 y táctica 1, sin entrenador). Media inicial de los jugadores: 30,4.

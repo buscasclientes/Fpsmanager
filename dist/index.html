@@ -2623,11 +2623,23 @@ body.ss-dragging{cursor:grabbing}
   CM.MATCH_SP = { official: 40, scrim: 14 };
   CM.retireAge = function (p) { return p.specials.indexOf('shortlived') >= 0 ? 38 : p.specials.indexOf('longlived') >= 0 ? 42 : 40; };
 
+  // instalaciones «virtuales» de los equipos de la IA (como un club normal de esa división)
+  CM.aiFacil = function (S) { var d = (S.league && S.league.div) || 7; return { hw: d >= 6 ? 1 : d >= 4 ? 2 : 3, coach: Math.min(5, Math.floor((7 - d) * 0.75)) }; };
+  CM.AI_TRAIN = 0.6; // la IA entrena todos los días (×0,6: descansos, salas llenas, sin sesiones ni análisis)
+  CM.AI_MATCH = 0.5; // y saca la mitad de progreso de cada partido (sin estadísticas ni analista)
+  // progreso por partido de los jugadores de la IA (mismos puntos que los tuyos; sin estadísticas detalladas, se reparte entre las 8 skills)
+  function aiMatchSP(S, p, official, won) {
+    if (p.academy) return;
+    var age = p.age < 25 ? 1.15 : p.age < 30 ? 1 : 0.8, tot = (official ? CM.MATCH_SP.official : CM.MATCH_SP.scrim) * (won ? 1.1 : 0.9) * age * 3 * CM.AI_MATCH;
+    K().forEach(function (k) { addSP(p, k, tot / 8); });
+  }
+  CM._aiMatchSP = aiMatchSP;
   // progreso diario de entrenamiento (puntos; 100 = 1 SP)
   CM.trainPoints = function (S, p, k) {
     var a = p.age, ageAp = a < 18 ? 3 : a <= 23 ? 2 : a <= 28 ? 1.5 : a <= 35 ? 1 : 0;
     var v = p.sk[k], skAp = v < 39 ? 2.5 : v <= 55 ? 1.5 : v < 75 ? 0.75 : v < 90 ? 0.5 : 0;
-    var coach = p.academy ? 0 : (S.staff.coach || 0) * 0.5, hw = p.academy ? 1 : (S.rooms.hardware || 1);
+    var tm = S.teams[p.teamId], F = tm && !tm.user ? CM.aiFacil(S) : null; // la IA no usa tus instalaciones: tiene las suyas según la división
+    var coach = p.academy ? 0 : F ? F.coach * 0.5 : (S.staff.coach || 0) * 0.5, hw = p.academy ? 1 : F ? F.hw : (S.rooms.hardware || 1);
     var base = (coach + ageAp + skAp + hw) * 12, boost = 0;
     if (!p.academy && S.analysis && S.analysis.pid === p.id && S.day <= S.analysis.until) boost = ((S.staff.analyst || 0) * 2 + [0, 0, 5, 10][S.rooms.screen || 1]) * 12 * (CM.staffSpec && CM.staffSpec(S, 'analyst') === 'session' ? 1.25 : 1);
     var tot = base + boost;
@@ -2758,8 +2770,8 @@ body.ss-dragging{cursor:grabbing}
         if (p.specials.indexOf('fastlearner') >= 0) xp *= 1.25; if (p.specials.indexOf('slowlearner') >= 0) xp *= 0.75;
         gainXP(S, p, xp);
         // jugar también hace mejorar: puntos de skill según lo que hizo en el partido (solo tus jugadores)
-        if (tm.user && !p.academy) {
-          var base = (official ? CM.MATCH_SP.official : CM.MATCH_SP.scrim) * CM.clamp(r, 0.6, 1.6), age = p.age < 25 ? 1.15 : p.age < 30 ? 1 : 0.8;
+        if (!p.academy) { // tus jugadores y los de la IA progresan igual al jugar
+          var base = (official ? CM.MATCH_SP.official : CM.MATCH_SP.scrim) * (tm.user ? 1 : CM.AI_MATCH) * CM.clamp(r, 0.6, 1.6), age = p.age < 25 ? 1.15 : p.age < 30 ? 1 : 0.8;
           var by = { aim: 1 + st.k * 0.12, hand: 0.6 + st.hs * 0.15, quick: 0.6 + st.fk * 0.5, det: 0.6 + st.cl * 0.8, tp: 0.6 + st.a * 0.25 + (st.kast || 0) * 0.02, awa: 0.6, gs: 0.6 + (st.pl + st.df) * 0.4, mov: 0.6 + st.k * 0.05 }, tot = 0, kk;
           for (kk in by) tot += by[kk];
           for (kk in by) addSP(p, kk, base * age * by[kk] / tot * 3);
@@ -2857,7 +2869,7 @@ body.ss-dragging{cursor:grabbing}
       S.league.results[md][i] = { h: f[0], a: f[1], sh: sc[0], sa: sc[1], map: 'dust2' };
       tableAdd(S, f[0], f[1], sc[0], sc[1]);
       // XP y corazones para la IA
-      [f[0], f[1]].forEach(function (tid) { CM.lineupPlayers(S, tid).forEach(function (p) { gainXP(S, p, p.age < 25 ? 30 : 24); p.pp += 10; p.ss.m++; }); });
+      [f[0], f[1]].forEach(function (tid, j) { var won = (sc[0] > sc[1]) === (j === 0); CM.lineupPlayers(S, tid).forEach(function (p) { gainXP(S, p, p.age < 25 ? 30 : 24); p.pp += 10; p.ss.m++; aiMatchSP(S, p, true, won); }); });
     });
   }
 
@@ -2920,11 +2932,14 @@ body.ss-dragging{cursor:grabbing}
       if (g2) { report.gained.push([p.nick, f0, g2]); S.wk.gainSP = (S.wk.gainSP || 0) + g2; }
     });
     CM.clubRecoverDay(S);
-    // IA: progreso aproximado
+    // IA: entrenamiento diario (instalaciones según la división, CM.aiFacil)
     for (var id in S.players) {
       var q = S.players[id], team = S.teams[q.teamId];
       if (!team || team.user) continue;
-      if (CM.rnd() < 0.5) { var ks = K().filter(function (k) { return q.sk[k] < q.lim[k]; }); if (ks.length) addSP(q, CM.pick(ks), CM.trainPoints(S, q, 'aim') * 1.4); }
+      if (q.academy) continue;
+      // entrena cada día una skill (la suya mientras no llegue al límite), como un usuario en Normal
+      if (!q.focus || !(q.sk[q.focus] < q.lim[q.focus])) { var ks = K().filter(function (k) { return q.sk[k] < q.lim[k]; }); q.focus = ks.length ? CM.pick(ks) : q.focus; }
+      if (q.focus && q.sk[q.focus] < q.lim[q.focus]) addSP(q, q.focus, CM.trainPoints(S, q, q.focus) * CM.AI_TRAIN);
     }
     // declive por edad (todos los jugadores con equipo o en la lista)
     for (id in S.players) {
@@ -3289,7 +3304,7 @@ body.ss-dragging{cursor:grabbing}
     for (var i = 0; i + 1 < ids.length; i += 2) {
       var a = ids[i], b = ids[i + 1], sc = CM.quickMatch(CM.lineupPlayers(S, a), CM.lineupPlayers(S, b));
       list.push({ a: a, b: b, sa: sc[0], sb: sc[1] });
-      [a, b].forEach(function (tid) { CM.lineupPlayers(S, tid).forEach(function (p) { gainXP(S, p, p.age < 25 ? 10 : p.age < 30 ? 8 : p.age < 37 ? 6 : 4); }); });
+      [a, b].forEach(function (tid, j) { var won = (sc[0] > sc[1]) === (j === 0); CM.lineupPlayers(S, tid).forEach(function (p) { gainXP(S, p, p.age < 25 ? 10 : p.age < 30 ? 8 : p.age < 37 ? 6 : 4); aiMatchSP(S, p, false, won); }); });
     }
     S.pcwRes = { s: S.season, d: S.day, list: list };
   }
@@ -3371,6 +3386,7 @@ body.ss-dragging{cursor:grabbing}
         if (m.w != null) return;
         if (m.a === S.userId || m.b === S.userId) { wait = true; return; }
         var sc = CM.quickMatch(CM.lineupPlayers(S, m.a), CM.lineupPlayers(S, m.b)); m.sa = sc[0]; m.sb = sc[1]; m.w = sc[0] > sc[1] ? m.a : m.b;
+        [m.a, m.b].forEach(function (tid) { CM.lineupPlayers(S, tid).forEach(function (p) { gainXP(S, p, p.age < 25 ? 30 : p.age < 30 ? 26 : 22); aiMatchSP(S, p, true, tid === m.w); }); });
       });
       if (wait) return;
       var W = ms.map(function (m) { return m.w; }), L = ms.map(function (m) { return m.w === m.a ? m.b : m.a; });
@@ -6402,8 +6418,8 @@ body.ss-dragging{cursor:grabbing}
         ['Fichar con los premios', '≈70.000–160.000 €', 'El que más progresa: nivel medio de 30 a 50–56 y Oro en 4 temporadas.']]) +
       ul(['<b>Firma patrocinadores cuanto antes</b> (necesitas ' + lnk('staff', 'RR. PP.') + '): cuota + misiones dan 30.000–60.000 € por temporada, más que la liga.', '<b>Inscríbete en todos los ' + lnk('torneos', 'torneos') + '</b>: son gratis y pagan bien. Solo cuidado con la energía (−10 por partido).', 'Construir salas sale caro el primer año pero se nota en el nivel; el mantenimiento semanal suma: mira el balance en Club → Finanzas.', 'Nunca te quedes en ' + lnk('economia', 'números rojos') + ': a los 21 días la directiva vende a tu mejor jugador.']) +
       h4('El entrenamiento') +
-      tbl(['Hábito (1 temporada)', 'Puntos de skill del equipo'], [['Solo jugar los partidos', '≈+54'], ['Entrenar siempre en Normal', '≈+162'], ['Gestionar la energía (Intensa con energía, descanso si baja)', '≈+177'], ['Gestionar + liga interna diaria', '≈+188'], ['Todo a la vez gestionando (salas, sesiones, liga interna, PCW)', '≈+262']]) +
-      p('Un club que entrena en Normal sube la media de sus jugadores unos 3,4 puntos la primera temporada y unos 8 en tres temporadas. Casi la mitad sale de los <b>partidos oficiales</b>: jugarlos (y ganarlos con buena nota) es lo que más hace progresar.') +
+      tbl(['Hábito (1 temporada)', 'Puntos de skill del equipo'], [['Solo jugar los partidos', '≈+54'], ['Entrenar siempre en Normal', '≈+160'], ['Gestionar la energía (Intensa con energía, descanso si baja)', '≈+176'], ['Gestionar + liga interna diaria', '≈+188'], ['Todo a la vez gestionando (salas, sesiones, liga interna, PCW)', '≈+259']]) +
+      p('Un club que entrena en Normal sube la media de sus jugadores unos 3,4 puntos la primera temporada y unos 8 en tres temporadas. Casi la mitad sale de los <b>partidos oficiales</b>: jugarlos (y ganarlos con buena nota) es lo que más hace progresar. Ojo: los rivales de la IA también mejoran (unos 2 por temporada, ' + lnk('progresion', 'ver aquí') + '): sin gestionar, la primera temporada se acaba a mitad de tabla; gestionando, en dos o tres temporadas los pasas.') +
       ul(['<b>Intensa</b> rinde un 45 % más, pero con menos de ' + CM.OVERLOAD_EN + ' de energía puede causar <b>sobrecarga</b> (3–5 días fuera y −10 % en partido). Regla que funciona: Intensa con 55 o más de energía, descanso por debajo de 35 (' + lnk('energia', 'Energía') + ').', 'Los <b>jóvenes progresan mucho más rápido</b>: el factor de edad del entrenamiento es 3 por debajo de 18 años, 2 hasta 23, 1,5 hasta 28 y 1 hasta 35. Desde los 28 empieza el declive (' + lnk('progresion', 'Edad') + ').', 'Cuando una skill llega a su <b>límite</b> ya no sube: cambia la skill que entrena o pásalo a otra sala (el juego lo hace solo si hay hueco).', 'La ' + lnk('liga-interna', 'liga interna') + ' y el ' + lnk('scrims', 'PCW') + ' son baratos y sirven sobre todo para que progresen los suplentes, que no juegan los oficiales.']) +
       h4('Los fichajes') +
       ul(['Mira el <b>potencial</b> (límites) y la edad, no solo el nivel actual: un jugador de 19 años con potencial alto valdrá el doble en dos temporadas.', 'Las pujas que vas ganando <b>reservan</b> ese dinero: no pujes por más de lo que puedes pagar.', 'Vuelve cada 12 horas: el mercado se renueva y puede salir una ganga.', 'El ' + lnk('prestigio', 'prestigio') + ' trae mejores prospectos y personal: ascender y salir en los medios compensa.']);
@@ -6582,6 +6598,8 @@ body.ss-dragging{cursor:grabbing}
       tbl(['Edad', 'Pérdida al día', 'Media perdida por temporada'], [28, 29, 30, 31, 32, 33, 34, 35, 36, 37].map(function (a) { var d = CM.declinePts(a); return [a, (d / 100).toFixed(2).replace('.', ',') + ' de skill', '−' + (d * CM.SEASON_DAYS / 100 / 8).toFixed(1).replace('.', ',')]; })) +
       h4('Jugar también hace mejorar') +
       p('Tras cada partido tus jugadores suben skills según lo que hicieron (bajas → puntería, headshots → manejo, primeras bajas → rapidez, clutches → decisión, asistencias → trabajo en equipo, plantes y desactivados → sentido de juego). Un <b>partido oficial</b> (liga o torneo) reparte unos ' + Math.round(CM.MATCH_SP.official * 3) + ' puntos de progreso por jugador; un PCW, ' + Math.round(CM.MATCH_SP.scrim * 3) + '. Se multiplica por su nota en el partido (×0,6 a ×1,6) y por la edad (×1,15 hasta 24 años, ×0,8 desde 30). Los oficiales son la actividad que más hace progresar por partido.') +
+      h4('Los rivales también mejoran') +
+      p('Los equipos de la IA progresan como un club normal: <b>entrenan cada día</b> con instalaciones propias que dependen de la división (en Hierro, hardware 1 y sin entrenador; en Master, hardware 3 y entrenador 4) y <b>mejoran jugando</b> liga, torneos y PCW, aunque sacan la mitad de cada partido que tus jugadores. También envejecen igual. En una temporada sus titulares suben unos 2 puntos de media; un club que entrena sube unos 3–4, así que <b>gestionar bien es lo que te hace pasarles</b>.') +
       h4('Corazones (afinidad con el club)') +
       p('Cada <b>partido oficial</b> con tu club suma afinidad (10 puntos; ×1,25 con «Leal», ×0,8 con «Antisocial»). Al llegar a ciertos umbrales ganan un corazón, que da un bonus a <b>todas sus skills en el partido</b>:') +
       tbl(['Corazón', 'Partidos oficiales', 'Bonus'], CM.HEARTS.map(function (h) { return [E(h.n), Math.round(h.pp / 10), '+' + pct(h.b, 1) + '%']; })) +
@@ -6634,7 +6652,7 @@ body.ss-dragging{cursor:grabbing}
 
   topic('scrims', 'Tu club', 'PCW (scrims)', 'play', 'Partidos de entrenamiento contra otros equipos: el tablón diario y los PCW de la IA.', 'scrim scrims pcw amistoso entrenamiento rival mision tablon anotado aceptar', function () {
     return p('Un <b>PCW</b> (<i>practice clan war</i>, también llamado <b>scrim</b>) es un partido amistoso contra cualquier equipo de tu liga. Se juega desde <b>Inicio → PCW del día</b>, <b>una vez al día</b>, en directo o rápido.') +
-      ul(['Cada día <b>los equipos de la IA se anotan solos</b> en el tablón de PCW con una hora («busca PCW 19:00»); cambian de un día a otro.', 'Puedes <b>elegir rival</b> entre todos los equipos de tu liga (por defecto, el anotado más cercano a ti en la tabla). <b>Aceptan al momento</b>, estén anotados o no.', 'Los anotados que no juegan contigo hacen PCW entre ellos al acabar el día (ganan algo de experiencia). Los resultados salen al día siguiente en la misma tarjeta.']) +
+      ul(['Cada día <b>los equipos de la IA se anotan solos</b> en el tablón de PCW con una hora («busca PCW 19:00»); cambian de un día a otro.', 'Puedes <b>elegir rival</b> entre todos los equipos de tu liga (por defecto, el anotado más cercano a ti en la tabla). <b>Aceptan al momento</b>, estén anotados o no.', 'Los anotados que no juegan contigo hacen PCW entre ellos al acabar el día (ganan experiencia y algo de skill). Los resultados salen al día siguiente en la misma tarjeta.']) +
       tbl(['', 'Partido oficial', 'Scrim'], [
         ['Puntos de liga y premios', 'Sí', 'No'], ['Experiencia de los jugadores', '12–30 (según edad)', '4–10 (según edad)'], ['Experiencia de liderazgo', '24', '7'],
         ['Energía', '−10', '−6'], ['Forma', 'Normal', 'La mitad'], ['Fama, corazones y estadísticas de temporada', 'Sí', 'No'],
@@ -7392,7 +7410,7 @@ body.ss-dragging{cursor:grabbing}
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = '9ce77c863d';
+  CM.BUILD = '240e143f11';
   function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
