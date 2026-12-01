@@ -11,7 +11,7 @@
     smoke: 'Toca dónde cae el humo (se lanza desde el punto elegido).', flash: 'Toca dónde explota la flash.', he: 'Toca dónde cae la HE.', molo: 'Toca dónde cae el molotov (bloquea 7 s).' };
 
   CM.Editor = function (host, plan, def, opts) {
-    this.host = host; this.plan = JSON.parse(JSON.stringify(plan)); this.def = def; this.opts = opts || {}; this.cur = 0; this.mode = 'move'; this.sel = null; this.hist = [];
+    this.host = host; this.plan = JSON.parse(JSON.stringify(plan)); this.def = def; this.opts = opts || {}; this.cur = 0; this.mode = 'move'; this.sel = null; this.hist = []; this.multi = false; this.grp = [0];
     while (this.plan.players.length < 5) this.plan.players.push({ wps: [] });
     this.m = CM.compileMap(def);
     this.build();
@@ -37,7 +37,7 @@
       '<div class="ed-ov"><span class="pill ' + p.side + '">' + p.side + '</span><select class="ed-buy" aria-label="Cuándo se usa"><option value="any">Toda ronda</option><option value="full">Compra completa</option><option value="pistol">Pistolas</option><option value="eco">Eco</option><option value="force">Forzada</option></select></div>' +
       '<div class="ed-zoom"><button data-z="in" aria-label="Acercar">' + CM.ic('plus') + '</button><button data-z="out" aria-label="Alejar">' + CM.ic('minus') + '</button><button data-z="fit" aria-label="Ver todo">' + CM.ic('fit') + '</button></div>' +
       '<div class="ed-hint"></div></div>' +
-      '<div class="ed-side"><div class="ed-row"><div class="ed-players"></div><div class="ed-quick"><button data-e="undo" aria-label="Deshacer">' + CM.ic('undo') + '</button></div></div>' +
+      '<div class="ed-side"><div class="ed-row"><div class="ed-players"></div><div class="ed-quick"><button data-e="multi" class="ed-multi" aria-label="Elegir varios jugadores">' + CM.ic('team') + '<small>Varios</small></button><button data-e="all" aria-label="Todo el equipo"><b>5</b><small>Todos</small></button><button data-e="undo" aria-label="Deshacer">' + CM.ic('undo') + '<small>Deshacer</small></button></div></div>' +
       '<div class="ed-modes"></div><div class="ed-ctx"></div><div class="ed-chips"></div></div></div></div>';
     this.cv = this.host.querySelector('canvas'); this.ctx = this.cv.getContext('2d');
     this.host.querySelector('.ed-buy').value = p.buy || 'any';
@@ -45,12 +45,32 @@
     this.host.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.m) { self.mode = b.dataset.m; self.refresh(); }
-      else if (b.dataset.pl != null) { self.cur = +b.dataset.pl; self.sel = null; self.refresh(); }
+      else if (b.dataset.pl != null) { self.pickPlayer(+b.dataset.pl); }
       else if (b.dataset.wp != null) { self.sel = +b.dataset.wp === self.sel ? null : +b.dataset.wp; self.refresh(); }
       else if (b.dataset.z) { var c = self.cam, w = self.cv.clientWidth / 2, h = self.cv.clientHeight / 2; if (b.dataset.z === 'in') c.zoomAt(w, h, 1.5); else if (b.dataset.z === 'out') c.zoomAt(w, h, 1 / 1.5); else c.reset(); c.clamp(); self.draw(); }
       else if (b.dataset.e) self.action(b.dataset.e);
     });
     this.refresh();
+  };
+  // selección de jugadores: uno (normal) o varios a la vez (modo Varios / Todos)
+  EP.pickPlayer = function (i) {
+    if (!this.multi) { this.cur = i; this.grp = [i]; this.sel = null; return this.refresh(); }
+    var k = this.grp.indexOf(i);
+    if (k >= 0 && this.grp.length > 1) { this.grp.splice(k, 1); if (this.cur === i) this.cur = this.grp[0]; }
+    else if (k < 0) { this.grp.push(i); this.cur = i; }
+    this.sel = null; this.refresh();
+  };
+  EP.inGrp = function (i) { return this.grp.indexOf(i) >= 0; };
+  // celda libre cerca del punto para cada miembro del grupo (para que no se amontonen)
+  var RING = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1], [2, 0], [-2, 0], [0, 2], [0, -2], [2, 1], [-2, -1], [1, 2], [-1, -2]];
+  EP.spread = function (x, y, n) {
+    var out = [], used = {};
+    for (var k = 0; k < RING.length && out.length < n; k++) {
+      var cx = x + RING[k][0], cy = y + RING[k][1];
+      if (CM.isFloor(this.m, cx, cy) && !used[cx + ',' + cy]) { used[cx + ',' + cy] = 1; out.push([cx, cy]); }
+    }
+    while (out.length < n) out.push([x, y]);
+    return out;
   };
   EP.snap = function () { this.hist.push(JSON.stringify(this.plan.players)); if (this.hist.length > 60) this.hist.shift(); };
   EP.target = function () { var w = this.plan.players[this.cur].wps; return this.sel != null && w[this.sel] ? this.sel : w.length - 1; };
@@ -58,12 +78,16 @@
     var self = this, host = this.host, ro = this.opts.roster || [], col = this.opts.color;
     host.querySelector('.ed-players').innerHTML = this.plan.players.map(function (pl, i) {
       var r = ro[i];
-      return '<button data-pl="' + i + '" class="' + (i === self.cur ? 'on' : '') + '" style="--c:' + PCOL[i] + '">' + (r ? CM.avatar(r, 30, col) : '<b class="num">' + (i + 1) + '</b>') +
+      return '<button data-pl="' + i + '" class="' + (i === self.cur ? 'on' : self.multi && self.inGrp(i) ? 'on2' : '') + '" style="--c:' + PCOL[i] + '">' + (r ? CM.avatar(r, 30, col) : '<b class="num">' + (i + 1) + '</b>') +
         '<span><b>' + CM.esc(self.slotName(i)) + '</b><small>' + (pl.wps.length ? pl.wps.length + ' pts' : 'sin ruta') + '</small></span></button>';
     }).join('');
     host.querySelectorAll('.ed-modes button').forEach(function (b) { b.classList.toggle('on', b.dataset.m === self.mode); });
+    host.querySelector('.ed-multi').classList.toggle('on', this.multi && this.grp.length < 5);
+    host.querySelector('[data-e="all"]').classList.toggle('on', this.grp.length === 5);
+    var gnames = this.grp.map(function (i) { return '<b style="color:' + PCOL[i] + '">' + CM.esc(self.slotName(i)) + '</b>'; }).join(', ');
     var wps = this.plan.players[this.cur].wps, t = this.target(), w = wps[t];
-    host.querySelector('.ed-hint').innerHTML = '<b style="color:' + PCOL[this.cur] + '">' + CM.esc(this.slotName(this.cur)) + '</b> · ' + HINT[this.mode] + (this.sel != null && MODES.some(function (m) { return m[0] === self.mode && m[3] === 'p'; }) ? ' Se inserta tras el punto ' + (this.sel + 1) + '.' : '');
+    var isNade = ['smoke', 'flash', 'he', 'molo'].indexOf(this.mode) >= 0;
+    host.querySelector('.ed-hint').innerHTML = (this.grp.length > 1 ? (isNade ? '<b style="color:' + PCOL[this.cur] + '">' + CM.esc(this.slotName(this.cur)) + '</b> lanza' : gnames + ' (juntos)') : '<b style="color:' + PCOL[this.cur] + '">' + CM.esc(this.slotName(this.cur)) + '</b>') + ' · ' + HINT[this.mode] + (this.sel != null && MODES.some(function (m) { return m[0] === self.mode && m[3] === 'p'; }) ? ' Se inserta tras el punto ' + (this.sel + 1) + '.' : '');
     // contexto del punto elegido (o del último)
     var ctx = '';
     if (w) {
@@ -78,7 +102,7 @@
     host.querySelector('.ed-ctx').innerHTML = ctx;
     host.querySelector('.ed-chips').innerHTML = wps.map(function (q, i) {
       return '<button data-wp="' + i + '" class="' + (i === self.sel ? 'on' : '') + '" style="--c:' + PCOL[self.cur] + '"><b>' + (i + 1) + '</b>' + (q.walk ? 'Sigilo' : TN[q.k]) + (q.k === 'wait' ? ' ' + (q.until != null ? '→' + q.until : (q.t || 5)) + 's' : '') + (q.nade ? ' · ' + CM.NADES[q.nade.k].n : '') + (q.look ? ' · mira' : '') + '</button>';
-    }).join('') + (wps.length ? '<button data-e="clear" class="ghost danger">' + CM.ic('trash') + 'Toda la ruta</button>' : '');
+    }).join('') + (wps.length ? '<button data-e="clear" class="ghost danger">' + CM.ic('trash') + (this.grp.length > 1 ? 'Rutas del grupo' : 'Toda la ruta') + '</button>' : '');
     this.draw();
   };
   // punto bajo el dedo (primero del jugador activo, luego de los demás)
@@ -101,21 +125,41 @@
     if (!CM.isFloor(this.m, x, y)) { CM.toast('Ahí hay una pared'); return; }
     var pl = this.plan.players[this.cur], t = this.target(), tw = pl.wps[t];
     this.snap();
-    if (this.mode === 'look') { if (!tw) { this.hist.pop(); return CM.toast('Primero añade un punto'); } tw.look = [x, y]; }
+    var self = this, many = this.grp.length > 1;
+    if (this.mode === 'look') {
+      if (many) { var any = false; this.grp.forEach(function (gi) { var ww = self.plan.players[gi].wps; if (ww.length) { ww[gi === self.cur ? t : ww.length - 1].look = [x, y]; any = true; } }); if (!any) { this.hist.pop(); return CM.toast('Primero añade un punto'); } }
+      else { if (!tw) { this.hist.pop(); return CM.toast('Primero añade un punto'); } tw.look = [x, y]; }
+    }
     else if (isAct) { if (!tw) { this.hist.pop(); return CM.toast('Primero añade un punto'); } tw.nade = { k: this.mode, p: [x, y] }; }
     else {
-      var o = { p: [x, y], k: this.mode === 'walk' ? 'move' : this.mode }; if (this.mode === 'wait') o.t = 5; if (this.mode === 'walk') o.walk = true;
-      if (this.mode === 'hold' && CM.siteOfPoint(this.def, x, y)) o.site = 1;
-      var at = this.sel != null ? this.sel + 1 : pl.wps.length;
-      if (at === pl.wps.length && tw && tw.k === 'hold') tw.k = 'move';
-      pl.wps.splice(at, 0, o); if (this.sel != null) this.sel = at;
+      var cells = this.spread(x, y, this.grp.length);
+      this.grp.forEach(function (gi, k) {
+        var P = self.plan.players[gi], last = P.wps[P.wps.length - 1], c = cells[k];
+        var o = { p: c, k: self.mode === 'walk' ? 'move' : self.mode }; if (self.mode === 'wait') o.t = 5; if (self.mode === 'walk') o.walk = true;
+        if (self.mode === 'hold' && CM.siteOfPoint(self.def, c[0], c[1])) o.site = 1;
+        if (gi === self.cur && !many) {
+          var at = self.sel != null ? self.sel + 1 : P.wps.length;
+          if (at === P.wps.length && last && last.k === 'hold') last.k = 'move';
+          P.wps.splice(at, 0, o); if (self.sel != null) self.sel = at;
+        } else { if (last && last.k === 'hold') last.k = 'move'; P.wps.push(o); }
+      });
+      if (many) this.sel = null;
     }
     this.refresh();
   };
   EP.action = function (a) {
     var pl = this.plan.players[this.cur], t = this.target(), w = pl.wps[t], self = this;
     if (a === 'undo') { if (!this.hist.length) return CM.toast('Nada que deshacer'); this.plan.players = JSON.parse(this.hist.pop()); this.sel = null; }
-    else if (a === 'clear') { if (!pl.wps.length) return; this.snap(); pl.wps = []; this.sel = null; CM.toast('Ruta borrada (puedes deshacer)'); }
+    else if (a === 'multi') { this.multi = !this.multi; if (!this.multi) this.grp = [this.cur]; else CM.toast('Toca jugadores para añadirlos o quitarlos del grupo'); }
+    else if (a === 'all') { var allOn = this.grp.length === 5; this.multi = !allOn; this.grp = allOn ? [this.cur] : [0, 1, 2, 3, 4]; this.sel = null; CM.toast(allOn ? 'Vuelves a editar un jugador' : 'Todo el equipo: cada punto se añade a los 5'); }
+    else if (a === 'clear') {
+      var gr = this.grp.length > 1 ? this.grp : [this.cur];
+      if (!gr.some(function (gi) { return self.plan.players[gi].wps.length; })) return;
+      this.snap(); gr.forEach(function (gi) { self.plan.players[gi].wps = []; }); this.sel = null; CM.toast((gr.length > 1 ? 'Rutas borradas' : 'Ruta borrada') + ' (puedes deshacer)');
+    }
+    else if (a === 'delpt' && this.grp.length > 1 && this.sel == null) {
+      this.snap(); this.grp.forEach(function (gi) { self.plan.players[gi].wps.pop(); });
+    }
     else if (a === 'delpt') { if (!w) return; this.snap(); pl.wps.splice(t, 1); this.sel = pl.wps.length ? Math.min(t, pl.wps.length - 1) : null; if (this.sel === pl.wps.length - 1) this.sel = null; }
     else if (a === 'tohold') { if (!w) return; this.snap(); w.k = 'hold'; delete w.walk; delete w.t; if (CM.siteOfPoint(this.def, w.p[0], w.p[1])) w.site = 1; }
     else if (a === 'nolook') { this.snap(); delete w.look; }
@@ -162,9 +206,11 @@
     var s = cam.scale(); c.setTransform(dpr * s, 0, 0, dpr * s, dpr * cam.ox, dpr * cam.oy);
     c.drawImage(CM.mapImage(def, 24), 0, 0, def.w, def.h);
     var u = Math.max(1, 9 / (0.7 * s)); // tamaño mínimo en pantalla de los puntos
-    var paths = CM.planPaths(def, this.plan), order = [0, 1, 2, 3, 4].filter(function (i) { return i !== self.cur; }).concat([this.cur]);
+    var paths = CM.planPaths(def, this.plan), order = [0, 1, 2, 3, 4].filter(function (i) { return i !== self.cur && !(self.grp.length > 1 && self.inGrp(i)); }).concat(this.grp.length > 1 ? this.grp.filter(function (i) { return i !== self.cur; }) : []).concat([this.cur]);
+    var tagged = [];
+    order.slice().reverse().forEach(function (i) { var l = self.plan.players[i].wps.slice(-1)[0]; if (l && !tagged.some(function (q) { return Math.abs(q[0] - l.p[0]) + Math.abs(q[1] - l.p[1]) < 3; })) tagged.push([l.p[0], l.p[1], i]); });
     order.forEach(function (i) {
-      var pl = self.plan.players[i], on = i === self.cur; c.globalAlpha = on ? 1 : 0.35;
+      var pl = self.plan.players[i], on = i === self.cur, ing = self.grp.length > 1 && self.inGrp(i); c.globalAlpha = on || ing ? 1 : 0.35;
       c.strokeStyle = PCOL[i]; c.lineWidth = (on ? 0.3 : 0.18) * Math.min(u, 1.6); c.setLineDash([]); c.lineJoin = 'round';
       c.beginPath(); paths[i].forEach(function (q, k) { if (k) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); c.stroke();
       pl.wps.forEach(function (w, j) {
@@ -178,7 +224,7 @@
       });
       // etiqueta con el nombre al final de la ruta
       var lw = pl.wps[pl.wps.length - 1];
-      if (lw) {
+      if (lw && tagged.some(function (q) { return q[2] === i; })) {
         var name = self.slotName(i), fs = 0.85 * u; c.font = '700 ' + fs + 'px system-ui,sans-serif'; var tw = c.measureText(name).width;
         var lx = lw.p[0] + 0.5, ly = lw.p[1] + 0.5 - (on ? 0.72 : 0.5) * u - 0.25 * u;
         c.fillStyle = 'rgba(10,15,22,.85)'; c.fillRect(lx - tw / 2 - 0.25 * u, ly - fs - 0.1 * u, tw + 0.5 * u, fs + 0.2 * u);

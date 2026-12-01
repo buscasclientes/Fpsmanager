@@ -166,6 +166,39 @@
   // si la fuente carga después, regenerar los mapas cacheados con ella
   if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) document.fonts.ready.then(function () { imgCache = {}; });
 
+
+  // ---------- armas vistas desde arriba (sustituyen a la línea de dirección) ----------
+  // coordenadas locales: +x hacia donde apunta, 1 = radio del jugador aprox. Cada arma: lista de piezas [color, x, y, largo, ancho]
+  var GUN = (function () {
+    var BK = '#1d1f22', GM = '#3a3d42', WD = '#8a5a2b', WD2 = '#6e4420', TAN = '#9c8a64', OD = '#56603f', SK = '#d9a27a';
+    function pistol(body, len) { return { hands: [[0.55, 0.06]], parts: [[body, 0.45, -0.09, len, 0.18], [BK, 0.45 + len, -0.05, 0.08, 0.1]] }; }
+    return {
+      glock: pistol('#2a2c30', 0.42), p2000: pistol('#34373c', 0.44), deagle: { hands: [[0.55, 0.07]], parts: [['#9aa0a8', 0.45, -0.11, 0.6, 0.22], ['#6c727a', 0.5, -0.04, 0.5, 0.06]] },
+      mac10: { hands: [[0.45, 0.12], [0.8, -0.02]], parts: [[GM, 0.35, -0.13, 0.62, 0.26], [BK, 0.97, -0.05, 0.14, 0.1], [BK, 0.6, 0.13, 0.12, 0.18]] },
+      mp9: { hands: [[0.45, 0.12], [0.85, -0.02]], parts: [[BK, 0.2, -0.06, 0.25, 0.1], [BK, 0.42, -0.12, 0.62, 0.24], [GM, 1.04, -0.05, 0.2, 0.09], [BK, 0.62, 0.12, 0.12, 0.2]] },
+      galil: { hands: [[0.45, 0.13], [0.95, -0.02]], parts: [[TAN, 0.05, -0.08, 0.38, 0.16], [GM, 0.42, -0.1, 0.62, 0.2], [TAN, 1.0, -0.08, 0.3, 0.16], [BK, 1.3, -0.04, 0.32, 0.08], [BK, 0.75, 0.1, 0.12, 0.22]] },
+      famas: { hands: [[0.6, 0.12], [1.0, -0.02]], parts: [[BK, 0.12, -0.11, 1.0, 0.22], [GM, 0.3, -0.16, 0.7, 0.05], [BK, 1.12, -0.04, 0.3, 0.08], [BK, 0.25, 0.1, 0.12, 0.2]] },
+      ak47: { hands: [[0.45, 0.13], [1.0, -0.02]], parts: [[WD, 0.0, -0.08, 0.42, 0.17], [BK, 0.42, -0.1, 0.58, 0.2], [WD2, 0.98, -0.09, 0.32, 0.18], [BK, 1.3, -0.035, 0.42, 0.07], [BK, 1.72, -0.06, 0.06, 0.12], ['#c26b2a', 0.72, 0.1, 0.13, 0.28]] },
+      m4a1: { hands: [[0.45, 0.13], [1.0, -0.02]], parts: [[BK, 0.0, -0.08, 0.4, 0.16], [GM, 0.4, -0.1, 0.62, 0.2], [BK, 1.02, -0.08, 0.3, 0.16], ['#2b2e33', 1.32, -0.065, 0.52, 0.13], [BK, 0.72, 0.1, 0.12, 0.22], ['#111', 0.55, -0.05, 0.3, 0.1]] },
+      ssg08: { hands: [[0.45, 0.12], [1.0, -0.02]], parts: [[GM, 0.0, -0.08, 0.45, 0.16], [BK, 0.45, -0.08, 0.6, 0.16], [GM, 1.05, -0.04, 0.75, 0.07], ['#111', 0.5, -0.07, 0.42, 0.14]], scope: [0.7, 0.09] },
+      awp: { hands: [[0.45, 0.14], [1.05, -0.02]], parts: [[OD, -0.05, -0.12, 0.55, 0.24], [OD, 0.5, -0.11, 0.65, 0.22], [BK, 1.15, -0.05, 0.85, 0.1], [BK, 2.0, -0.075, 0.08, 0.15], ['#111', 0.52, -0.09, 0.5, 0.18], [BK, 0.75, 0.11, 0.12, 0.16]], scope: [0.77, 0.12] }
+    };
+  })();
+  CM.drawGun = function (c, w, x, y, ang, u) {
+    var G2 = GUN[w] || GUN.ak47, i, q;
+    c.save(); c.translate(x, y); c.rotate(ang); c.scale(u * 1.05, u * 1.4);
+    // sombra
+    c.fillStyle = 'rgba(0,0,0,.28)';
+    for (i = 0; i < G2.parts.length; i++) { q = G2.parts[i]; c.fillRect(q[1] + 0.05, q[2] + 0.07, q[3], q[4]); }
+    for (i = 0; i < G2.parts.length; i++) { q = G2.parts[i]; c.fillStyle = q[0]; c.fillRect(q[1], q[2], q[3], q[4]); }
+    // brillo superior para que se lea sobre la arena
+    c.fillStyle = 'rgba(255,255,255,.14)';
+    for (i = 0; i < G2.parts.length; i++) { q = G2.parts[i]; c.fillRect(q[1], q[2], q[3], Math.min(0.04, q[4] / 3)); }
+    if (G2.scope) { c.fillStyle = '#0d0e10'; c.beginPath(); c.arc(G2.scope[0], 0, G2.scope[1], 0, 7); c.fill(); c.fillStyle = 'rgba(120,180,255,.55)'; c.beginPath(); c.arc(G2.scope[0] + 0.03, -0.02, G2.scope[1] * 0.45, 0, 7); c.fill(); }
+    c.fillStyle = '#d9a27a'; c.strokeStyle = 'rgba(60,35,20,.6)'; c.lineWidth = 0.03;
+    for (i = 0; i < G2.hands.length; i++) { q = G2.hands[i]; c.beginPath(); c.arc(q[0], q[1], 0.1, 0, 7); c.fill(); c.stroke(); }
+    c.restore();
+  };
   // ---------- ruta real entre dos celdas (sigue el pathfinding del motor) ----------
   CM.tracePath = function (def, from, to) {
     var m = CM.compileMap(def), f = CM.field(m, to[0], to[1]), x = from[0] | 0, y = from[1] | 0, out = [[x + 0.5, y + 0.5]], guard = 0;
@@ -496,7 +529,7 @@
       c.fillStyle = col; c.beginPath(); c.arc(p.x, p.y, 0.62 * u, 0, 7); c.fill(); c.globalAlpha = under ? 0.4 : 1;
       if (p.fl & 64) { c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 0.08; c.setLineDash([0.2, 0.2]); c.beginPath(); c.arc(p.x, p.y, 0.85 * u, 0, 7); c.stroke(); c.setLineDash([]); }
       c.lineWidth = 0.14 * u; c.strokeStyle = user ? '#ffffff' : 'rgba(0,0,0,.6)'; c.stroke();
-      c.strokeStyle = '#111'; c.lineWidth = 0.16 * u; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + Math.cos(p.ang) * 0.9 * u, p.y + Math.sin(p.ang) * 0.9 * u); c.stroke();
+      CM.drawGun(c, p.w, p.x, p.y, p.ang, u);
       // vida
       c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(p.x - 0.7 * u, p.y + 0.8 * u, 1.4 * u, 0.22 * u);
       c.fillStyle = p.hp > 50 ? '#4cd964' : p.hp > 20 ? '#ffcc00' : '#ff3b30'; c.fillRect(p.x - 0.7 * u, p.y + 0.8 * u, 1.4 * u * p.hp / 100, 0.22 * u);
