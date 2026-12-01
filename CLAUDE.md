@@ -48,11 +48,12 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - **Ventana de progreso animada** (`progress.js`, `animate()`): tras el día, el partido o una sesión, los jugadores aparecen de uno en uno (650 ms) y cada skill tiene una barra del avance hacia el siguiente punto que se llena en 1,7 s mientras el número sube (truncado a 2 decimales); al cruzar un entero, destello «+1» y número en amarillo. Tocar la ventana salta la animación; respeta `prefers-reduced-motion`.
 - `test_club`: la prueba de intensidades usa semilla fija (ya no falla ~1/30).
 - Controles del visor (rueda dentada) abajo a la derecha: en vertical tapaban el site A.
+- `tools/sim_season.js [partidas] [temporadas] [estrategia]` (`JSON_OUT=archivo`): temporada completa con 12 formas de llevar el club; resultados en `docs/simulacion_temporada.md` (solo partidos +20 puntos de skill, Normal +106, gestionado +118, todo a la vez gestionando +219; un partido tarda ~1 s: lanzar estrategias en paralelo).
 - `test_tactics` (34 pruebas) con semilla fija (`SEED=n` para probar otra); el lurker ahora espera a que entre el grupo (antes a veces llegaba primero) y la prueba de retake ignora a los CT que ya estaban junto a la bomba.
 
 ## En curso / pendiente (v0.2, ver `docs/ROADMAP.md`)
 - [ ] Afinar el trazado de Dust II (escala, coberturas, pit, B window). Alturas hechas; posible siguiente paso: caídas de un solo sentido explícitas (corto → medio, largo → fosa) y ventaja leve por altura en los duelos, midiendo el equilibrio con `npm run balance`.
-- [ ] Publicar en `gh-pages`: la web publicada es anterior (las fotos del usuario muestran los controles del visor tapando el site A y la ficha de jugador antigua).
+- [x] Publicado en `gh-pages` (2026-12-01, versión 826cfc8552). Para publicar: worktree de `gh-pages` (fetch con refspec explícito `+refs/heads/gh-pages:refs/remotes/origin/gh-pages`), copiar `dist/index.html`, `sw.js` y `version.json`.
 - [ ] Revisar o cerrar las PR de Dependabot.
 - Luego v0.3: Mirage, Inferno, Nuke, Overpass, Ancient, Train y veto al mejor de 3.
 
@@ -60,3 +61,4 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - 2026-12-01 — Revisión completa (todas las pruebas en verde; `feature_check` 87/87) y arreglos de la revisión en `claude/revision-v02`. Estadísticas por táctica y umbrales de eco hechos.
 - 2026-12-01 (tarde) — Alturas de Dust II desde el radar de alturas del usuario; visión por desniveles; controles del visor abajo. La sesión de desarrollo hizo la repetición de rondas y arregló `test_tactics`.
 - 2026-12-01 (noche) — Con la conversación anterior del usuario: recoger armas/granadas del suelo, planta comparada con el radar (4.083/4.096), energía/forma equilibradas, stream, subastas con dinero reservado, números rojos con consecuencias y tutorial. Lo hizo la sesión de revisión (el usuario lo pidió así).
+- 2026-12-01 (noche, 2) — Publicado en `gh-pages`; resultados del entrenamiento animados; simulación de temporada con 12 estrategias (`docs/simulacion_temporada.md`).
