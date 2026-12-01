@@ -168,35 +168,114 @@
 
 
   // ---------- armas vistas desde arriba (sustituyen a la línea de dirección) ----------
-  // coordenadas locales: +x hacia donde apunta, 1 = radio del jugador aprox. Cada arma: lista de piezas [color, x, y, largo, ancho]
+  // Vista cenital estricta: se ve la parte SUPERIOR del arma (corredera, caja, culata, cañón, visor como tubo con campanas).
+  // Coordenadas locales: +x hacia donde apunta, +y a la derecha del jugador, 1 = radio del jugador aprox. Escala uniforme.
+  // Formas: T = trapecio simétrico [color, x0, x1, semiancho0, semiancho1, desplazamientoY, sinBrillo]
+  //         C = círculo [color, cx, cy, radio]    ·    L = línea fina [color, x0, y0, x1, y1, grosor]
   var GUN = (function () {
-    var BK = '#1d1f22', GM = '#3a3d42', WD = '#8a5a2b', WD2 = '#6e4420', TAN = '#9c8a64', OD = '#56603f', SK = '#d9a27a';
-    function pistol(body, len) { return { hands: [[0.55, 0.06]], parts: [[body, 0.45, -0.09, len, 0.18], [BK, 0.45 + len, -0.05, 0.08, 0.1]] }; }
-    return {
-      glock: pistol('#2a2c30', 0.42), p2000: pistol('#34373c', 0.44), deagle: { hands: [[0.55, 0.07]], parts: [['#9aa0a8', 0.45, -0.11, 0.6, 0.22], ['#6c727a', 0.5, -0.04, 0.5, 0.06]] },
-      mac10: { hands: [[0.45, 0.12], [0.8, -0.02]], parts: [[GM, 0.35, -0.13, 0.62, 0.26], [BK, 0.97, -0.05, 0.14, 0.1], [BK, 0.6, 0.13, 0.12, 0.18]] },
-      mp9: { hands: [[0.45, 0.12], [0.85, -0.02]], parts: [[BK, 0.2, -0.06, 0.25, 0.1], [BK, 0.42, -0.12, 0.62, 0.24], [GM, 1.04, -0.05, 0.2, 0.09], [BK, 0.62, 0.12, 0.12, 0.2]] },
-      galil: { hands: [[0.45, 0.13], [0.95, -0.02]], parts: [[TAN, 0.05, -0.08, 0.38, 0.16], [GM, 0.42, -0.1, 0.62, 0.2], [TAN, 1.0, -0.08, 0.3, 0.16], [BK, 1.3, -0.04, 0.32, 0.08], [BK, 0.75, 0.1, 0.12, 0.22]] },
-      famas: { hands: [[0.6, 0.12], [1.0, -0.02]], parts: [[BK, 0.12, -0.11, 1.0, 0.22], [GM, 0.3, -0.16, 0.7, 0.05], [BK, 1.12, -0.04, 0.3, 0.08], [BK, 0.25, 0.1, 0.12, 0.2]] },
-      ak47: { hands: [[0.45, 0.13], [1.0, -0.02]], parts: [[WD, 0.0, -0.08, 0.42, 0.17], [BK, 0.42, -0.1, 0.58, 0.2], [WD2, 0.98, -0.09, 0.32, 0.18], [BK, 1.3, -0.035, 0.42, 0.07], [BK, 1.72, -0.06, 0.06, 0.12], ['#c26b2a', 0.72, 0.1, 0.13, 0.28]] },
-      m4a1: { hands: [[0.45, 0.13], [1.0, -0.02]], parts: [[BK, 0.0, -0.08, 0.4, 0.16], [GM, 0.4, -0.1, 0.62, 0.2], [BK, 1.02, -0.08, 0.3, 0.16], ['#2b2e33', 1.32, -0.065, 0.52, 0.13], [BK, 0.72, 0.1, 0.12, 0.22], ['#111', 0.55, -0.05, 0.3, 0.1]] },
-      ssg08: { hands: [[0.45, 0.12], [1.0, -0.02]], parts: [[GM, 0.0, -0.08, 0.45, 0.16], [BK, 0.45, -0.08, 0.6, 0.16], [GM, 1.05, -0.04, 0.75, 0.07], ['#111', 0.5, -0.07, 0.42, 0.14]], scope: [0.7, 0.09] },
-      awp: { hands: [[0.45, 0.14], [1.05, -0.02]], parts: [[OD, -0.05, -0.12, 0.55, 0.24], [OD, 0.5, -0.11, 0.65, 0.22], [BK, 1.15, -0.05, 0.85, 0.1], [BK, 2.0, -0.075, 0.08, 0.15], ['#111', 0.52, -0.09, 0.5, 0.18], [BK, 0.75, 0.11, 0.12, 0.16]], scope: [0.77, 0.12] }
+    var BK = '#1b1d20', GM = '#34373c', GM2 = '#44484e', ST = '#aeb4bc', WD = '#9b5f2b', WD2 = '#6f4220', TAN = '#8c7d58', OD = '#55663a', OD2 = '#3e4b2a', SC = '#0e0f11';
+    function T(col, x0, x1, a, b, oy, nh) { return ['T', col, x0, x1, a, b === undefined ? a : b, oy || 0, nh]; }
+    function C(col, x, y, r) { return ['C', col, x, y, r]; }
+    function L(col, x0, y0, x1, y1, w) { return ['L', col, x0, y0, x1, y1, w]; }
+    // mano enguantada vista desde arriba: [x, y, escala, ángulo de los dedos]
+    var G = {
+      glock: { h: [[0.5, 0.0, 1, 0], [0.62, -0.035, 0.85, 0]], s: [
+        T('#2b2d31', 0.36, 0.82, 0.05, 0.047), T('#202225', 0.46, 0.8, 0.026, 0.024, 0, 1), T('#17181a', 0.82, 0.86, 0.025, 0.02), T(GM2, 0.66, 0.84, 0.032, 0.03, 0, 1),
+        L('#0b0b0c', 0.5, -0.045, 0.5, 0.045, 0.02), L('#0b0b0c', 0.54, -0.045, 0.54, 0.045, 0.02), L('#0b0b0c', 0.58, -0.045, 0.58, 0.045, 0.02), C('#d8d8d0', 0.8, 0, 0.012), T('#101113', 0.37, 0.41, 0.03, 0.03, 0, 1)] },
+      p2000: { h: [[0.5, 0.0, 1, 0], [0.62, -0.035, 0.85, 0]], s: [
+        T('#3b3f45', 0.36, 0.86, 0.052, 0.044), T('#2a2d31', 0.42, 0.8, 0.03, 0.03, 0, 1), T('#505660', 0.78, 0.9, 0.036, 0.03), T('#15161a', 0.9, 0.93, 0.02, 0.018),
+        L('#111', 0.5, -0.048, 0.5, 0.048, 0.02), L('#111', 0.54, -0.048, 0.54, 0.048, 0.02), L('#111', 0.58, -0.048, 0.58, 0.048, 0.02), T('#14151a', 0.36, 0.4, 0.034, 0.034, 0, 1)] },
+      deagle: { h: [[0.52, 0.0, 1.05, 0], [0.66, -0.04, 0.9, 0]], s: [
+        T('#9aa1aa', 0.38, 0.97, 0.082, 0.074), T('#c9ced5', 0.44, 0.92, 0.05, 0.046, 0, 1), T('#20232a', 0.52, 0.94, 0.016, 0.014, 0, 1), T('#6d747d', 0.94, 1.04, 0.05, 0.046), T('#12141a', 1.04, 1.07, 0.03, 0.03),
+        L('#4a4f56', 0.6, -0.078, 0.6, 0.078, 0.02), L('#4a4f56', 0.66, -0.078, 0.66, 0.078, 0.02), T('#15171b', 0.38, 0.44, 0.07, 0.07, 0, 1), C('#e8e8e0', 0.99, 0, 0.012)] },
+      mac10: { h: [[0.62, 0.02, 1, 0], [0.92, -0.04, 0.95, 0]], s: [
+        L('#2c2f33', 0.0, -0.06, 0.34, -0.06, 0.028), L('#2c2f33', 0.0, 0.06, 0.34, 0.06, 0.028), L('#2c2f33', 0.0, -0.06, 0.0, 0.06, 0.03),
+        T('#2f3236', 0.3, 0.92, 0.1, 0.1), T('#44484e', 0.38, 0.9, 0.06, 0.06, 0, 1), T('#1c1e21', 0.5, 0.58, 0.115, 0.115, 0, 1), T('#202226', 0.92, 1.13, 0.04, 0.04), T('#111', 1.13, 1.17, 0.032, 0.032),
+        C('#8a8e94', 0.62, 0, 0.026), L('#16181a', 0.7, -0.09, 0.7, 0.09, 0.02), L('#16181a', 0.76, -0.09, 0.76, 0.09, 0.02)] },
+      mp9: { h: [[0.62, 0.02, 1, 0], [0.9, -0.04, 0.95, 0]], s: [
+        L('#33363a', 0.14, -0.05, 0.48, -0.05, 0.028), L('#33363a', 0.14, 0.05, 0.48, 0.05, 0.028), T('#25272b', 0.1, 0.2, 0.072, 0.07),
+        T('#202225', 0.42, 1.0, 0.08, 0.07), T('#34373c', 0.5, 0.96, 0.03, 0.03, 0, 1), T('#15161a', 0.46, 0.52, 0.09, 0.09, 0, 1), T('#2d3035', 1.0, 1.2, 0.042, 0.042), T('#101113', 1.2, 1.25, 0.036, 0.036),
+        L('#0c0c0d', 0.62, -0.075, 0.62, 0.075, 0.016), C('#8a8e94', 0.58, 0.075, 0.02)] },
+      galil: { h: [[0.62, 0.03, 1, 0], [1.08, -0.02, 1, 0]], s: [
+        L('#2b2e2a', 0.03, -0.055, 0.5, -0.04, 0.03), L('#2b2e2a', 0.03, 0.055, 0.5, 0.04, 0.03), T('#222622', 0.0, 0.07, 0.08, 0.075), T('#2b2e2a', 0.2, 0.28, 0.07, 0.07),
+        T('#3c4138', 0.48, 0.96, 0.088, 0.088), T('#2a2d27', 0.5, 0.94, 0.05, 0.05, 0, 1), T('#171916', 0.82, 0.9, 0.098, 0.098, 0, 1), T('#1c1d1b', 0.54, 0.6, 0.065, 0.065, 0, 1),
+        T('#62573f', 0.96, 1.44, 0.082, 0.07), T('#7a6e52', 1.0, 1.4, 0.04, 0.036, 0, 1), T('#26282a', 1.0, 1.58, 0.028, 0.028, -0.0, 1),
+        T('#1d1f21', 1.44, 1.78, 0.022, 0.022), T('#181a1c', 1.52, 1.6, 0.052, 0.052), T('#181a1c', 1.78, 1.9, 0.036, 0.036), L('#8a8e94', 0.68, 0.09, 0.82, 0.19, 0.03), C('#8a8e94', 0.84, 0.2, 0.03)] },
+      famas: { h: [[0.62, 0.03, 1, 0], [1.0, -0.02, 1, 0]], s: [
+        T('#2a2e29', 0.08, 0.34, 0.1, 0.092), T('#161816', 0.04, 0.1, 0.092, 0.092), T('#343a33', 0.3, 1.02, 0.096, 0.094), T('#4a5247', 0.34, 0.98, 0.058, 0.058, 0, 1),
+        T('#1a1c1a', 0.4, 0.92, 0.036, 0.036, 0, 1), T('#101110', 0.34, 0.42, 0.05, 0.05, 0, 1), T('#101110', 0.88, 0.98, 0.05, 0.05, 0, 1), T('#2f352e', 1.0, 1.28, 0.075, 0.06), T('#222', 1.28, 1.64, 0.024, 0.024),
+        T('#1a1c1a', 1.36, 1.44, 0.05, 0.05), T('#161816', 1.64, 1.76, 0.034, 0.034), L('#0d0e0d', 0.66, 0.098, 0.84, 0.098, 0.02), C('#8a8e94', 0.78, 0.115, 0.022)] },
+      ak47: { h: [[0.66, 0.03, 1, 0], [1.1, -0.02, 1, 0]], s: [
+        T(WD2, 0.0, 0.06, 0.1, 0.1), T(WD, 0.05, 0.56, 0.1, 0.06), T('#b9783a', 0.1, 0.5, 0.045, 0.03, 0, 1),
+        T('#3a3c3f', 0.56, 1.0, 0.075, 0.075), T('#4e5156', 0.62, 0.96, 0.04, 0.04, 0, 1), T('#232528', 0.9, 0.98, 0.058, 0.058, 0, 1), L('#17181a', 0.62, -0.075, 0.62, 0.075, 0.016),
+        T(WD, 1.0, 1.36, 0.082, 0.082), T('#b9783a', 1.04, 1.34, 0.034, 0.034, 0, 1), T('#1d1e20', 1.1, 1.5, 0.03, 0.03, 0, 1), T('#111214', 1.4, 1.5, 0.05, 0.05), T('#222427', 1.36, 1.7, 0.022, 0.022),
+        T('#15161a', 1.7, 1.84, 0.04, 0.04), T('#15161a', 1.56, 1.6, 0.04, 0.04), L('#8f949a', 0.7, 0.085, 0.7, 0.13, 0.03)] },
+      m4a1: { h: [[0.62, 0.03, 1, 0], [1.08, -0.02, 1, 0]], s: [
+        T('#1b1d20', 0.0, 0.06, 0.082, 0.082), T('#202226', 0.05, 0.46, 0.07, 0.056), T('#191b1e', 0.44, 0.62, 0.044, 0.044), T('#26292e', 0.58, 1.04, 0.074, 0.074), T('#383c43', 0.6, 1.02, 0.025, 0.025, 0, 1),
+        L('#0a0a0b', 0.64, -0.026, 1.0, -0.026, 0.012), L('#0a0a0b', 0.64, 0.026, 1.0, 0.026, 0.012), T('#15171a', 0.9, 0.96, 0.06, 0.06, 0, 1), T('#16181b', 0.9, 0.97, 0.014, 0.014, 0, 1),
+        T('#212429', 1.04, 1.4, 0.07, 0.07), T('#2e3238', 1.08, 1.38, 0.022, 0.022, 0, 1), T('#3a3e45', 1.4, 1.84, 0.052, 0.052), T('#4b5058', 1.46, 1.8, 0.02, 0.02, 0, 1),
+        L('#14161a', 1.52, -0.05, 1.52, 0.05, 0.016), L('#14161a', 1.64, -0.05, 1.64, 0.05, 0.016), L('#14161a', 1.76, -0.05, 1.76, 0.05, 0.016), T('#15171a', 1.84, 1.88, 0.04, 0.04)] },
+      ssg08: { h: [[0.62, 0.03, 1, 0], [1.15, -0.02, 1, 0]], s: [
+        T('#2c3328', 0.02, 0.62, 0.075, 0.056), T('#3d4636', 0.08, 0.58, 0.032, 0.024, 0, 1), T('#1f2228', 0.6, 1.0, 0.062, 0.062), T('#2c3036', 0.62, 0.98, 0.02, 0.02, 0, 1),
+        L('#6f747a', 0.74, 0.07, 0.8, 0.15, 0.028), C('#6f747a', 0.82, 0.16, 0.034),
+        T('#2c3328', 1.0, 1.5, 0.056, 0.05), T('#3d4636', 1.04, 1.46, 0.022, 0.02, 0, 1), T('#17191c', 1.5, 1.94, 0.02, 0.02), T('#101113', 1.94, 2.04, 0.032, 0.032),
+        T('#0e0f11', 0.66, 0.78, 0.062, 0.05, 0, 1), T('#101113', 0.78, 1.26, 0.034, 0.034), T('#0e0f11', 1.2, 1.26, 0.04, 0.062, 0, 1), T('#0e0f11', 1.26, 1.36, 0.062, 0.062), C('#3c6aa0', 1.35, 0, 0.03), C('#3c6aa0', 0.67, 0, 0.026), C('#262a30', 0.94, 0, 0.036), T('#262a30', 0.92, 0.98, 0.012, 0.012, 0.045, 1)] },
+      awp: { h: [[0.62, 0.03, 1.05, 0], [1.2, -0.02, 1.05, 0]], s: [
+        T('#2c3820', 0.0, 0.08, 0.1, 0.1), T(OD, 0.06, 0.62, 0.11, 0.085), T('#6d8048', 0.1, 0.58, 0.045, 0.035, 0, 1), T('#1a2112', 0.5, 0.64, 0.032, 0.026, 0, 1),
+        T('#2a2d31', 0.6, 1.1, 0.075, 0.075), T('#3d4148', 0.64, 1.08, 0.028, 0.028, 0, 1),
+        T(OD, 1.06, 1.56, 0.082, 0.07), T('#6d8048', 1.1, 1.52, 0.035, 0.03, 0, 1),
+        T('#6f747a', 0.78, 0.9, 0.012, 0.012, 0.09, 1), L('#6f747a', 0.78, 0.075, 0.84, 0.2, 0.034), C('#8a8f96', 0.85, 0.22, 0.045),
+        T('#16181b', 1.5, 2.02, 0.03, 0.026), T('#2a2d31', 1.52, 1.98, 0.012, 0.01, 0, 1), T('#0f1012', 2.02, 2.2, 0.054, 0.054), L('#35383d', 2.07, -0.05, 2.07, 0.05, 0.016), L('#35383d', 2.13, -0.05, 2.13, 0.05, 0.016),
+        T('#17191c', 0.62, 0.74, 0.07, 0.056, 0, 1), T('#1e2125', 0.72, 1.28, 0.05, 0.05), T('#2c3036', 0.76, 1.24, 0.016, 0.016, 0, 1), T('#17191c', 1.24, 1.32, 0.05, 0.09, 0, 1), T('#17191c', 1.32, 1.44, 0.09, 0.09), C('#4a7cb8', 1.43, 0, 0.044), C('#4a7cb8', 0.63, 0, 0.034),
+        C('#2c3036', 0.98, 0, 0.05), C('#3c4046', 0.98, 0, 0.026), T('#2c3036', 0.94, 1.02, 0.014, 0.014, 0.075, 1)] }
     };
+    // construye (una sola vez) los Path2D de cada arma
+    var P2 = typeof Path2D !== 'undefined';
+    function poly(p, x0, x1, a, b, oy) {
+      a *= 1.25; b *= 1.25; var k = Math.min(0.018, a * 0.5, b * 0.5, (x1 - x0) * 0.3);
+      p.moveTo(x0 + k, oy - a); p.lineTo(x1 - k, oy - b); p.lineTo(x1, oy - b + k); p.lineTo(x1, oy + b - k); p.lineTo(x1 - k, oy + b); p.lineTo(x0 + k, oy + a); p.lineTo(x0, oy + a - k); p.lineTo(x0, oy - a + k); p.closePath();
+    }
+    var built = {};
+    function build(w) {
+      var g = G[w], out = { shapes: [], shadow: new Path2D(), hl: new Path2D(), hands: g.h }, i, q, p;
+      for (i = 0; i < g.s.length; i++) {
+        q = g.s[i]; p = new Path2D();
+        if (q[0] === 'T') {
+          poly(p, q[2], q[3], q[4], q[5], q[6]); out.shapes.push([q[1], p, 0, 0]);
+          if (q[7] !== 1 && q[4] > 0.04) { var hy = q[6] - q[4] * 0.52, hw = Math.min(0.018, q[4] * 0.2); out.hl.rect(q[2] + 0.02, hy - hw, q[3] - q[2] - 0.04, hw * 1.6); }
+          out.shadow.addPath ? out.shadow.addPath(p) : poly(out.shadow, q[2], q[3], q[4], q[5], q[6]);
+        } else if (q[0] === 'C') {
+          p.arc(q[2], q[3], q[4], 0, 6.2832); out.shapes.push([q[1], p, 0, 0]); out.shadow.moveTo(q[2] + q[4], q[3]); out.shadow.arc(q[2], q[3], q[4], 0, 6.2832);
+        } else {
+          p.moveTo(q[2], q[3]); p.lineTo(q[4], q[5]); out.shapes.push([q[1], p, q[6], 1]);
+        }
+      }
+      return out;
+    }
+    var GLOVE = '#2b2f33', GLOVE_HI = '#5a626b';
+    function hand(c, hx, hy, s) { // guante visto desde arriba: dorso + dedos agarrando por la derecha + nudillos claros
+      c.fillStyle = GLOVE; c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 0.025;
+      c.beginPath(); c.ellipse(hx, hy, 0.075 * s, 0.06 * s, 0, 0, 6.2832); c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(hx + 0.02 * s, hy + 0.06 * s, 0.05 * s, 0.028 * s, 0.25, 0, 6.2832); c.fill(); c.stroke(); // dedos
+      c.beginPath(); c.ellipse(hx - 0.005 * s, hy - 0.052 * s, 0.046 * s, 0.024 * s, -0.25, 0, 6.2832); c.fill(); c.stroke(); // pulgar
+      c.strokeStyle = GLOVE_HI; c.lineWidth = 0.022; c.beginPath(); c.moveTo(hx + 0.03 * s, hy - 0.035 * s); c.quadraticCurveTo(hx + 0.045 * s, hy, hx + 0.03 * s, hy + 0.045 * s); c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.moveTo(hx - 0.05 * s, hy - 0.015 * s); c.lineTo(hx + 0.01 * s, hy - 0.015 * s); c.stroke();
+    }
+    return { get: function (w) { var k = G[w] ? w : 'ak47'; return built[k] || (built[k] = build(k)); }, hand: hand, ok: P2 };
   })();
   CM.drawGun = function (c, w, x, y, ang, u) {
-    var G2 = GUN[w] || GUN.ak47, i, q;
-    c.save(); c.translate(x, y); c.rotate(ang); c.scale(u * 1.05, u * 1.4);
-    // sombra
-    c.fillStyle = 'rgba(0,0,0,.28)';
-    for (i = 0; i < G2.parts.length; i++) { q = G2.parts[i]; c.fillRect(q[1] + 0.05, q[2] + 0.07, q[3], q[4]); }
-    for (i = 0; i < G2.parts.length; i++) { q = G2.parts[i]; c.fillStyle = q[0]; c.fillRect(q[1], q[2], q[3], q[4]); }
-    // brillo superior para que se lea sobre la arena
-    c.fillStyle = 'rgba(255,255,255,.14)';
-    for (i = 0; i < G2.parts.length; i++) { q = G2.parts[i]; c.fillRect(q[1], q[2], q[3], Math.min(0.04, q[4] / 3)); }
-    if (G2.scope) { c.fillStyle = '#0d0e10'; c.beginPath(); c.arc(G2.scope[0], 0, G2.scope[1], 0, 7); c.fill(); c.fillStyle = 'rgba(120,180,255,.55)'; c.beginPath(); c.arc(G2.scope[0] + 0.03, -0.02, G2.scope[1] * 0.45, 0, 7); c.fill(); }
-    c.fillStyle = '#d9a27a'; c.strokeStyle = 'rgba(60,35,20,.6)'; c.lineWidth = 0.03;
-    for (i = 0; i < G2.hands.length; i++) { q = G2.hands[i]; c.beginPath(); c.arc(q[0], q[1], 0.1, 0, 7); c.fill(); c.stroke(); }
+    var B = GUN.get(w), i, q, h;
+    c.save(); c.translate(x, y); c.rotate(ang); c.scale(u, u);
+    // sombra proyectada
+    c.save(); c.translate(0.035, 0.05); c.fillStyle = 'rgba(0,0,0,.3)'; c.fill(B.shadow); c.restore();
+    c.lineJoin = 'round'; c.lineCap = 'butt';
+    for (i = 0; i < B.shapes.length; i++) {
+      q = B.shapes[i];
+      if (q[3]) { c.strokeStyle = q[0]; c.lineWidth = q[2]; c.stroke(q[1]); }
+      else { c.fillStyle = q[0]; c.fill(q[1]); c.lineWidth = 0.022; c.strokeStyle = 'rgba(0,0,0,.55)'; c.stroke(q[1]); }
+    }
+    c.fillStyle = 'rgba(255,255,255,.2)'; c.fill(B.hl); // brillo superior
+    for (i = 0; i < B.hands.length; i++) { h = B.hands[i]; GUN.hand(c, h[0], h[1], h[2]); }
     c.restore();
   };
   // ---------- ruta real entre dos celdas (sigue el pathfinding del motor) ----------
@@ -518,6 +597,17 @@
     // jugadores vivos
     // tamaño mínimo en pantalla: con el mapa entero en un móvil vertical los jugadores no bajan de ~5.5 px de radio
     var u = Math.max(1, 5.5 / (0.62 * s)), fs = Math.max(0.55, 0.95 / Math.sqrt(cam.z), 10 / s);
+    // textos (nombres, avisos) en píxeles de pantalla: con tamaños de letra diminutos en unidades del mapa,
+    // Safari en iPhone redondea la fuente hacia arriba y el texto se descoloca respecto a su fondo
+    function screenText(t, wx, wy, px, bubble) {
+      c.save(); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var sx = wx * s + cam.ox, sy = wy * s + cam.oy;
+      c.font = (bubble ? '700 ' : '600 ') + px + 'px system-ui,-apple-system,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+      var tw = c.measureText(t).width, h = px + 4;
+      if (bubble) { c.fillStyle = 'rgba(255,255,255,.92)'; c.beginPath(); if (c.roundRect) c.roundRect(sx - tw / 2 - 4, sy - h, tw + 8, h, 4); else c.rect(sx - tw / 2 - 4, sy - h, tw + 8, h); c.fill(); c.fillStyle = '#111'; c.fillText(t, sx, sy - 4); }
+      else { c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.75)'; c.strokeText(t, sx, sy - 3); c.fillStyle = '#fff'; c.fillText(t, sx, sy - 3); }
+      c.restore();
+    }
     for (i = 0; i < n; i++) {
       p = P[i]; if (!(p.fl & 1)) continue;
       var A2 = r.agents[i], col = COL[A2.side], user = A2.ti === this.ut, under = p.fl & 256;
@@ -539,14 +629,10 @@
       var call = this.calls[i];
       if (call && this.t - call.t < 1.8) {
         var txt = { trade: '¡Voy!', fallback: '¡Atrás!', peek: 'Asomo', retreat: 'Herido', save: 'Salvo' }[call.c] || '';
-        c.font = '700 ' + (fs * 0.9) + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom';
-        var tw2 = c.measureText(txt).width; c.fillStyle = 'rgba(255,255,255,.92)'; c.fillRect(p.x - tw2 / 2 - 0.2, p.y - 1.5 * u - 0.85 - fs * 0.9, tw2 + 0.4, fs * 0.9 + 0.12);
-        c.fillStyle = '#111'; c.fillText(txt, p.x, p.y - 1.5 * u - 0.8);
+        screenText(txt, p.x, p.y - 1.45 * u, 11, true);
       }
       if (this.labels) {
-        c.font = '600 ' + fs + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom';
-        c.fillStyle = 'rgba(0,0,0,.65)'; var tw = c.measureText(A2.nick).width; c.fillRect(p.x - tw / 2 - 0.15, p.y - 0.85 * u - fs, tw + 0.3, fs + 0.05);
-        c.fillStyle = '#fff'; c.fillText(A2.nick, p.x, p.y - 0.8 * u);
+        screenText(A2.nick, p.x, p.y - 0.85 * u, 11, false);
       }
     }
     c.globalAlpha = 1;
