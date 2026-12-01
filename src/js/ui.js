@@ -328,7 +328,7 @@
     if (t.dataset.ch === 'eco') { S.tac.dust2.eco = t.value; save(); CM.toast('Política económica actualizada'); }
     if (t.id === 'import-file') {
       var f = t.files[0]; if (!f) return; var r = new FileReader();
-      r.onload = function () { try { var d = JSON.parse(r.result); if (d.v !== 2) throw 0; S = CM.S = d; save(); closeModal(); render(); CM.toast('Partida importada'); } catch (x) { CM.toast('Archivo no válido'); } };
+      r.onload = function () { try { if (String(r.result).length > 3e6) throw 0; var d = CM.sanitizeSave(JSON.parse(r.result)); S = CM.S = d; save(); closeModal(); render(); CM.toast('Partida importada'); } catch (x) { CM.toast('Archivo no válido'); } };
       r.readAsText(f);
     }
   }
@@ -387,7 +387,7 @@
       case 'to-ok': UI._toDone && UI._toDone(); break;
       case 'export': modal('<div class="ch"><b>Exportar partida</b><small>Copia este texto y guárdalo (notas, correo…). Para recuperarla, usa Importar y pégalo.</small></div><textarea id="exp-txt" readonly rows="6">' + E(JSON.stringify(S)) + '</textarea><button class="primary big" data-act="copy-exp">Copiar</button>'); break;
       case 'copy-exp': { var ta = $('#exp-txt'); ta.select(); var okc = function () { CM.toast('Copiado'); }; if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(okc, function () { document.execCommand('copy'); okc(); }); else { document.execCommand('copy'); okc(); } break; }
-      case 'imp-go': { try { var d = JSON.parse($('#imp-txt').value); if (d.v !== 2) throw 0; S = CM.S = d; save(); closeModal(); render(); CM.toast('Partida importada'); } catch (x) { CM.toast('Texto no válido'); } break; }
+      case 'imp-go': { try { var raw = $('#imp-txt').value; if (raw.length > 3e6) throw 0; var d = CM.sanitizeSave(JSON.parse(raw)); S = CM.S = d; save(); closeModal(); render(); CM.toast('Partida importada'); } catch (x) { CM.toast('Texto no válido'); } break; }
       case 'import': modal('<div class="ch"><b>Importar partida</b><small>Pega el texto exportado o elige un archivo .json.</small></div><textarea id="imp-txt" rows="6"></textarea><button class="primary big" data-act="imp-go">Importar texto</button><input type="file" id="import-file" accept=".json,application/json">'); break;
       case 'reset': ask('Se perderá la partida actual.', function () { CM.wipe(); location.reload(); }); break;
     }

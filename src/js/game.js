@@ -426,6 +426,8 @@
       var p = S.players[a.pid]; if (!p) { S.trans.splice(S.trans.indexOf(a), 1); return; }
       if (a.bidder !== 'ai' && a.aiMax > CM.minBid(a) && CM.rnd() < (a.seller === 'user' ? 0.8 : 0.5)) { a.bid = CM.minBid(a); a.bidder = 'ai'; }
       if (a.end > S.day) return;
+      // último día: si la IA estaba interesada y nadie había pujado, compra al precio de salida
+      if (!a.bidder && a.aiMax >= a.start) { a.bid = a.start; a.bidder = 'ai'; }
       S.trans.splice(S.trans.indexOf(a), 1);
       if (a.seller === 'user') {
         if (a.bidder === 'ai') { removeFromTeam(S, p); income(S, 'Traspasos', a.bid); msg(S, 'Venta cerrada', p.nick + ' vendido por ' + CM.money(a.bid) + '.'); delete S.players[p.id]; }
@@ -549,8 +551,45 @@
   CM.endSeason = endSeason;
 
   // ------------------------------------------------------------------ guardado
+  // Limpieza de partidas importadas o cargadas: evita inyectar código mediante una partida manipulada.
+  var BAD_KEYS = { __proto__: 1, constructor: 1, prototype: 1 };
+  function cleanTree(v, depth) {
+    if (depth > 12) return null;
+    if (Array.isArray(v)) return v.slice(0, 5000).map(function (x) { return cleanTree(x, depth + 1); });
+    if (v && typeof v === 'object') {
+      var o = {}; Object.keys(v).slice(0, 5000).forEach(function (k) { if (!BAD_KEYS[k] && k.length < 80) o[k] = cleanTree(v[k], depth + 1); }); return o;
+    }
+    if (typeof v === 'string') return v.length > 400 ? v.slice(0, 400) : v;
+    if (typeof v === 'number') return isFinite(v) ? v : 0;
+    if (typeof v === 'boolean' || v === null) return v;
+    return null;
+  }
+  var HEX = /^#[0-9a-fA-F]{6}$/;
+  CM.sanitizeSave = function (d) {
+    if (!d || typeof d !== 'object' || d.v !== 2 || !d.teams || !d.players || !d.league || !d.userId) throw new Error('Partida no válida');
+    d = cleanTree(d, 0);
+    if (!d.teams[d.userId]) throw new Error('Partida no válida');
+    Object.keys(d.teams).forEach(function (id) {
+      var t = d.teams[id]; if (!t || typeof t !== 'object') { delete d.teams[id]; return; }
+      t.color = HEX.test(t.color) ? t.color : '#888888';
+      t.name = String(t.name || 'Equipo').slice(0, 40); t.tag = String(t.tag || 'TAG').slice(0, 5);
+      t.players = Array.isArray(t.players) ? t.players.filter(function (x) { return typeof x === 'string' && d.players[x]; }) : [];
+      t.lineup = Array.isArray(t.lineup) ? t.lineup.filter(function (x) { return t.players.indexOf(x) >= 0; }) : [];
+    });
+    Object.keys(d.players).forEach(function (id) {
+      var p = d.players[id]; if (!p || typeof p !== 'object' || !p.sk || !p.lim) { delete d.players[id]; return; }
+      p.nick = String(p.nick || 'jugador').slice(0, 24); p.country = /^[A-Z]{2}$/.test(p.country) ? p.country : 'ES';
+      CM.SKILL_KEYS.forEach(function (k) { p.sk[k] = CM.clamp(+p.sk[k] || 1, 1, 110); p.lim[k] = CM.clamp(Math.round(+p.lim[k] || 1), 1, 100); p.prog = p.prog || {}; p.prog[k] = +p.prog[k] || 0; });
+      if (!CM.WEAPONS[p.favW]) p.favW = 'ak47';
+      p.specials = (p.specials || []).filter(function (s) { return CM.SPECIALS[s]; });
+      var tal = {}; Object.keys(p.talents || {}).forEach(function (k) { if (CM.TALENTS[k]) tal[k] = CM.clamp(Math.round(+p.talents[k] || 0), 0, CM.TALENTS[k].max); }); p.talents = tal;
+    });
+    d.money = +d.money || 0;
+    return d;
+  };
+
   var KEY = 'clanmanager_save_v2';
   CM.save = function (S) { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
-  CM.load = function () { try { var s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } };
+  CM.load = function () { try { var s = localStorage.getItem(KEY); return s ? CM.sanitizeSave(JSON.parse(s)) : null; } catch (e) { return null; } };
   CM.wipe = function () { try { localStorage.removeItem(KEY); } catch (e) { } };
 })(typeof window !== 'undefined' ? window : globalThis);
