@@ -60,6 +60,15 @@ function sponsors(S) { // firma la mejor oferta mientras haya hueco (lo que har�
   let guard = 5; while (guard-- && S.sponsors.length < 3 && S.offers && S.offers.length) { const o = S.offers.slice().sort((a, b) => b.fee * b.weeks - a.fee * a.weeks)[0]; if (CM.signSponsor(S, o.id)) break; }
 }
 
+function grow(S, reserve) { // club completo: sube RR. PP., ojeador, academia y hardware; ficha al mejor prospecto
+  ['pr', 'scout'].forEach(k => { const cur = S.staff[k] || 0; const c = (S.staffCand[k] || []).filter(x => x.lvl > cur).sort((a, b) => b.lvl - a.lvl || a.fee - b.fee)[0]; if (c && CM.freeMoney(S) - c.fee - CM.severance(S, k) > reserve) CM.hireStaff(S, k, c.id); });
+  ['academy', 'hardware'].forEach(k => { const R = CM.ROOMS[k], cur = S.rooms[k] || 1; if (cur < R.max && CM.freeMoney(S) - R.cost[cur + 1] > reserve) CM.upgradeRoom(S, k); });
+  const limAvg = p => K().reduce((a, k) => a + p.lim[k], 0) / 8;
+  const best = (S.tryouts || []).map(t => S.players[t.pid]).filter(Boolean).sort((a, b) => limAvg(b) - limAvg(a))[0];
+  if (best && limAvg(best) >= 70) CM.signTryout(S, best.id);
+  CM.teamPlayers(S, S.userId).forEach(p => { if (p.academy && p.age >= 20 && CM.teamPlayers(S, S.userId).filter(x => !x.academy).length < 10) CM.promote && CM.promote(S, p.id); });
+}
+
 const STRATS = {
   'ahorrador': { int: 'gestion', il: 1, d: 'Gestionado + liga interna, no gasta nada' },
   'ahorrador + patroc.': { int: 'gestion', il: 1, sp: 1, d: 'Igual pero firmando patrocinadores' },
@@ -68,19 +77,32 @@ const STRATS = {
   'inversor prudente': { int: 'gestion', invest: 30000, sp: 1, d: 'Colchón de 30k + patrocinadores' },
   'inversor a fondo': { int: 'gestion', invest: 2000, sp: 1, d: 'Gasta hasta quedarse con 2k + patrocinadores' },
   'todo + patroc.': { int: 'gestion', invest: 15000, sp: 1, scrim: 1, il: 1, sess: 2, tal: 1, d: 'Todo a la vez + patrocinadores' },
+  'club completo': { int: 'gestion', invest: 15000, grow: 15000, sp: 1, scrim: 1, il: 1, sess: 2, tal: 1, d: 'Todo + patrocinadores + RR. PP., ojeador, academia y hardware' },
   'todo + patroc. + stream': { int: 'gestion', invest: 15000, sp: 1, scrim: 1, il: 1, sess: 2, tal: 1, stream: 1, d: 'Todo + patrocinadores + el peor en stream' }
 };
+
+// lo que el juego le ofrece al club cada día: patrocinios, mercado y prospectos (para ver si mejora con el club)
+function snapshot(S, st) {
+  const i = S.season, z = st.snap[i] = st.snap[i] || { fees: [], best: 0, media: 0, trOvr: [], trLim: [], tyLim: [], tyBest: 0, monsters: 0, pr: 0, scout: 0, div: S.league.div, mp: 0 };
+  const limAvg = p => K().reduce((a, k) => a + p.lim[k], 0) / 8;
+  (S.offers || []).forEach(o => { if (st.seen[o.id]) return; st.seen[o.id] = 1; z.fees.push(o.fee); z.best = Math.max(z.best, o.fee); });
+  (S.trans || []).forEach(a => { const p = S.players[a.pid]; if (!p || a.seller === 'user' || st.seen[a.id]) return; st.seen[a.id] = 1; z.trOvr.push(CM.avgSkill(p)); z.trLim.push(limAvg(p)); });
+  (S.tryouts || []).forEach(t => { const p = S.players[t.pid]; if (!p || st.seen[t.pid]) return; st.seen[t.pid] = 1; const l = limAvg(p); z.tyLim.push(l); z.tyBest = Math.max(z.tyBest, l); if (p.monster) z.monsters++; });
+  z.media = CM.mediaLevel(S); z.mp = S.mp; z.pr = S.staff.pr || 0; z.scout = S.staff.scout || 0; z.div = S.league.div;
+}
 
 function run(name, cfg, seed) {
   const rnd0 = CM.rnd; CM.rnd = CM.seeded(seed);
   const S = CM.newGame('Sim', 'SIM'); SS = S;
-  const st = { money0: S.money, seasons: [], inc: {}, exp: {}, red: 0, maxRed: 0, forced: 0, cuts: 0, minMoney: S.money, curve: [], ovr0: avgOvr(S) };
+  const st = { snap: {}, seen: {}, money0: S.money, seasons: [], inc: {}, exp: {}, red: 0, maxRed: 0, forced: 0, cuts: 0, minMoney: S.money, curve: [], ovr0: avgOvr(S) };
   const streamers = cfg.stream ? first(S).sort((a, b) => CM.totalSkill(a) - CM.totalSkill(b)).slice(0, cfg.stream).map(p => p.id) : [];
   streamers.forEach(id => { const p = S.players[id]; rest(p); p.act = 'stream'; });
   const s0 = S.season; let lastFin = S.fin[S.fin.length - 1], seasonStart = { money: S.money, div: S.league.div }, w = 0, g = 0;
   while (S.season < s0 + SEASONS) {
     if (cfg.invest != null && S.day % 7 === 1 && !S.red) invest2(S, cfg.invest);
+    if (cfg.grow != null && S.day % 7 === 1 && !S.red) grow(S, cfg.grow);
     if (cfg.sp) sponsors(S);
+    snapshot(S, st);
     if (cfg.int) first(S).forEach(p => { if (p.inj || streamers.includes(p.id)) return; INT[cfg.int](p); });
     if (cfg.sess) sessions(S, cfg.sess);
     if (cfg.il) CM.playInternal(S, 3);
@@ -116,6 +138,12 @@ for (const [name, cfg] of Object.entries(STRATS)) {
     console.log(`  T${s + 1}: Δdinero ${f0(mm(x => x.money)).padStart(8)} · caja final ${f0(mm(x => x.end)).padStart(8)} · pos ${mm(x => x.pos).toFixed(1)} · vict ${f0(mm(x => x.win))}% · divisiones ${xs.map(x => CM.DIVS[x.div1].n).join(',')}`);
   }
   const cats = (o) => { const all = {}; acc.forEach(x => { for (const k in x[o]) all[k] = (all[k] || 0) + x[o][k] / acc.length; }); return Object.entries(all).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${f0(v / SEASONS)}`).join(' · '); };
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+  for (let s = 0; s < SEASONS; s++) {
+    const zs = acc.map(x => Object.values(x.snap)[s]).filter(Boolean); if (!zs.length) continue;
+    const mz = f => zs.reduce((a, z) => a + f(z), 0) / zs.length;
+    console.log(`  T${s + 1} oferta: medios ${CM.MEDIA[Math.round(mz(z => z.media))].n} (${f0(mz(z => z.mp))} pts) · RRPP ${mz(z => z.pr).toFixed(1)} · patrocinio medio ${f0(mz(z => avg(z.fees)))}/sem (mejor ${f0(mz(z => z.best))}) · mercado: media ${mz(z => avg(z.trOvr)).toFixed(1)} límite ${mz(z => avg(z.trLim)).toFixed(1)} · ojeador ${mz(z => z.scout).toFixed(1)} · prospectos ${f0(mz(z => z.tyLim.length))}: límite medio ${mz(z => avg(z.tyLim)).toFixed(1)} mejor ${mz(z => z.tyBest).toFixed(1)} · monstruos ${mz(z => z.monsters).toFixed(2)}`);
+  }
   console.log(`  Ingresos/temporada: ${cats('inc')}`);
   console.log(`  Gastos/temporada:   ${cats('exp')}`);
   console.log(`  Días en rojo ${f0(m(x => x.red))} · racha máx ${f0(m(x => x.maxRed))} · caja mínima ${f0(m(x => x.minMoney))} · ventas forzosas ${m(x => x.forced).toFixed(1)} · despidos ${m(x => x.cuts).toFixed(1)} · jugadores al final ${m(x => x.nplayers).toFixed(1)} · media ${m(x => x.ovr0).toFixed(1)}→${m(x => x.ovr1).toFixed(1)} · entrenador nv ${m(x => x.coach).toFixed(1)}`);
