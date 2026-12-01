@@ -282,7 +282,7 @@
     if (aim < 60) m += Math.pow((60 - aim) / 10, 1.25) * 0.02;
     return m;
   }
-  function handRed(h) { return h >= 90 ? 0.10 + (h - 90) * 0.025 : Math.max(0, h) * 0.0045; }
+  function handRed(h) { return h >= 90 ? 0.405 + (h - 90) * 0.012 : Math.max(0, h) * 0.0045; } // continua: 89 → 0,40 · 90 → 0,405 · 100 → 0,525
   function tal(a, k) { return (a.p.talents && a.p.talents[k]) || 0; }
 
   // ------------------------------------------------------------------ instrucciones del coach (durante el partido)

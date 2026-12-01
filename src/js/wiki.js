@@ -13,7 +13,7 @@
   // ------------------------------------------------------------------ utilidades de maquetación
   function X() { return CM.UI && CM.UI.x; }
   function sk(k) { return CM.SKILLS.filter(function (s) { return s.k === k; })[0]; }
-  function M(n) { return CM.money(n); }
+  function M(n) { return CM.money(n).replace(/ /g, '\u00a0'); }
   function h4(t) { return '<h4>' + t + '</h4>'; }
   function p(t) { return '<p>' + t + '</p>'; }
   function ul(a) { return '<ul>' + a.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; }
@@ -67,13 +67,13 @@
 
   topic('liga', 'Empezar', 'Liga, divisiones y premios', 'trophy', 'Puntos, ascensos, descensos y cuánto se cobra por cada puesto.', 'liga division hierro bronce plata oro esmeralda diamante master ascenso descenso premio clasificacion puntos', function () {
     var D = CM.DIVS, mult = [1, 0.7, 0.5, 0.4, 0.3, 0.25, 0.2, 0.15];
-    var rows = [7, 6, 5, 4, 3, 2, 1].map(function (d) { var x = D[d]; return [E(x.n), x.lvl, M(x.win), M(x.prize), '×' + num(x.sponsor, 2)]; });
+    var rows = [7, 6, 5, 4, 3, 2, 1].map(function (d) { var x = D[d]; return ['<b>' + E(x.n) + '</b><br><small>nivel ' + x.lvl + '</small>', M(x.win), M(x.prize), '×' + num(x.sponsor, 2)]; });
     return p('Cada división es una liga de <b>8 equipos</b> que se juegan entre sí dos veces. Una <b>victoria da 3 puntos</b>; no hay empates (si empatan a rondas se alarga con prórroga). Se ordena por puntos, luego por diferencia de rondas y luego por rondas a favor.') +
       h4('Ascensos y descensos') +
       ul(['<b>Los 2 primeros suben</b> de división (salvo en ' + E(D[1].n) + ').', '<b>Los 2 últimos bajan</b> (7º y 8º; salvo en ' + E(D[7].n) + ').', 'Quien termina 1º gana además un trofeo en la vitrina (pestaña Liga).', 'Si no cambias de división, se quedan los equipos que acabaron entre el 3º y el 6º; el resto se sustituye por equipos nuevos de ese nivel.']) +
       h4('Las 7 divisiones') +
-      tbl(['División', 'Nivel rivales', 'Premio por victoria', 'Premio 1º', 'Patroc.'], rows) +
-      p('<small>«Nivel rivales» es la media de skills con la que se generan los equipos. «Patroc.» multiplica las cuotas que ofrecen los patrocinadores.</small>') +
+      tbl(['División', 'Por victoria', 'Premio 1º', 'Patroc.'], rows) +
+      p('<small>«Nivel» es la media de skills con la que se generan los equipos de esa división. «Patroc.» multiplica las cuotas que ofrecen los patrocinadores.</small>') +
       h4('Premio de final de temporada') +
       p('Es el premio de la división multiplicado por tu posición final: ' + mult.map(function (m, i) { return (i + 1) + 'º ×' + num(m, 2); }).join(' · ') + '. Ejemplo en ' + E(D[7].n) + ': 1º ' + M(D[7].prize) + ', 4º ' + M(Math.round(D[7].prize * 0.4)) + '.') +
       p('Aparte, <b>cada victoria de liga</b> paga el premio por victoria de tu división y suma <b>3 puntos de medios</b> (una derrota, 0,5). Ver ' + lnk('economia', 'Economía del club') + '.');
@@ -159,14 +159,15 @@
   });
 
   topic('salas', 'Tus jugadores', 'Salas de entrenamiento', 'club', 'Qué sala sube cada skill, plazas, costes y mantenimiento por nivel.', 'salas entrenamiento instalaciones aimlab reflejos tactica mentalidad equipo gimnasio descanso hardware pantalla academia entrevistas construir mejorar plazas mantenimiento', function () {
-    var rows = CM.TROOM_KEYS.map(function (k) {
-      var R = CM.TROOMS[k];
-      return ['<b>' + E(R.n) + '</b>', R.sk.length ? R.sk.map(function (q) { return sk(q).s; }).join(' + ') : (k === 'gym' ? 'Menos cansancio' : 'Más recuperación'), lvls(R.cost.slice(0)), lvls(R.upkeep)];
-    });
-    var other = Object.keys(CM.ROOMS).filter(function (k) { return k !== 'chairs'; }).map(function (k) { var R = CM.ROOMS[k]; return ['<b>' + E(R.n) + '</b>', E(R.d), lvls(R.cost.slice(1)), lvls(R.upkeep.slice(1)), R.max]; });
+    var cards = CM.TROOM_KEYS.map(function (k) {
+      var R = CM.TROOMS[k], c = R.cost.slice(1);
+      return '<div class="wk-card"><div class="wk-ct"><i>' + CM.ic(R.ic) + '</i><b>' + E(R.n) + '</b>' + (R.sk.length ? R.sk.map(function (q) { return '<span class="tag">' + sk(q).s + '</span>'; }).join('') : '') + '</div><p class="wk-sm">' + E(R.d) + '</p>' +
+        '<div class="kv wk-kv"><span>Coste nv 1 / 2 / 3 / 4</span><b>' + lvls([0].concat(c)) + '</b><span>Mantenimiento/sem</span><b>' + lvls(R.upkeep) + '</b></div></div>';
+    }).join('');
+    var other = Object.keys(CM.ROOMS).filter(function (k) { return k !== 'chairs'; }).map(function (k) { var R = CM.ROOMS[k]; return ['<b>' + E(R.n) + '</b><br><small>' + E(R.d) + ' Hasta nivel ' + R.max + '.</small>', lvls(R.cost.slice(1)), lvls(R.upkeep.slice(1))]; });
     var s = p('Las <b>salas de entrenamiento</b> son donde se mejoran las skills. Están en el plano de <b>Club</b>: toca una sala para construirla, mejorarla, ver quién está dentro y elegir la skill y la intensidad de cada uno.') +
       h4('Qué sala sube qué') +
-      tbl(['Sala', 'Skills', 'Coste nv 1…4', 'Mant./sem'], rows) +
+      cards +
       p('<small>Empiezas con la sala de puntería y la sala táctica en nivel 1; el resto hay que construirlas. El coste de cada nivel se paga al construir o mejorar; el mantenimiento, <b>cada semana</b>.</small>') +
       h4('Niveles') +
       tbl(['Nivel', 'Plazas', 'Multiplicador'], [['1', '3', '×1'], ['2', '4', '×1,18'], ['3', '5', '×1,36'], ['4', '6', '×1,55']]) +
@@ -174,7 +175,7 @@
       h4('Gimnasio y zona de descanso') +
       ul(['<b>Gimnasio:</b> entrenar gasta un <b>8% menos de energía por nivel</b> (nivel 4: −32%).', '<b>Zona de descanso:</b> todos recuperan <b>+4 de energía al día por nivel</b>.']) +
       h4('Otras instalaciones') +
-      tbl(['Instalación', 'Efecto', 'Coste nv 2…', 'Mant./sem', 'Niv. máx.'], other) +
+      tbl(['Instalación', 'Coste desde nv 2', 'Mant./sem desde nv 2'], other) +
       ul(['<b>Hardware:</b> cada nivel suma 12 puntos de progreso diarios a todos los que entrenan. Es la mejora más rentable al principio.', '<b>Pantalla de análisis:</b> potencia las sesiones de análisis (nivel 2: +5, nivel 3: +10 a la base del analista). Necesita un analista (' + lnk('staff', 'Personal') + ').', '<b>Academia:</b> 4 / 6 / 8 plazas de canteranos.', '<b>Sala de entrevistas:</b> 1 o 2 entrevistas a la vez.', 'Estas instalaciones empiezan en nivel 1 y <b>se pueden bajar</b> devolviéndote la mitad del coste del nivel.']);
     if (CM.SESSION) {
       s += h4('Sesiones en tiempo real') +
@@ -251,9 +252,9 @@
       ul(['Participan los jugadores del primer equipo sin sobrecarga y con <b>15 o más de energía</b>. Necesitas al menos el doble de jugadores que el tamaño del equipo (4 para 2v2, 6 para 3v3).', 'Los equipos se forman <b>al azar</b>. Si sobra gente, esa no juega.', 'Se juega una liguilla todos contra todos; cada partido es al <b>mejor de 9 rondas</b> (gana quien llega a 5).', 'Gana quien tiene más victorias; desempata la diferencia de rondas.']) +
       h4('Qué reciben los jugadores') +
       ul(['<b>−6 de energía</b> a cada participante.', '<b>+8 de experiencia</b> a cada uno.', '<b>Una skill al azar</b> de las 2 del modo sube ≈0,35 (≈0,55 los ganadores).', '<b>Forma:</b> +3 al equipo campeón, −1,5 al último y +0,5 al resto.']) +
-      tbl(['Modo', 'Skills que entrena', 'Qué pesa más en el duelo'], [1, 2, 3].map(function (m) {
+      tbl(['Modo', 'Entrena', 'Pesa más'], [1, 2, 3].map(function (m) {
         var w = L[m].w, top = Object.keys(w).sort(function (a, b) { return w[b] - w[a]; }).slice(0, 3);
-        return ['<b>' + E(L[m].n) + '</b>', L[m].sk.map(function (q) { return sk(q).n; }).join(' y '), top.map(function (q) { return sk(q).n + ' ' + Math.round(w[q] * 100) + '%'; }).join(', ')];
+        return ['<b>' + E(L[m].n) + '</b>', L[m].sk.map(function (q) { return sk(q).s; }).join(' + '), top.slice(0, 2).map(function (q) { return sk(q).s + ' ' + Math.round(w[q] * 100) + '%'; }).join(', ')];
       })) +
       p('Cuenta tu <b>energía y forma</b>: un jugador cansado rinde peor en los duelos.') +
       h4('Ranking de la temporada') +
@@ -329,7 +330,7 @@
 
   topic('economia-partida', 'El partido', 'Economía en partida y armas', 'sell', 'Dinero por ronda, tipos de compra y tabla de armas con precios.', 'economia ronda compra armas precios ak47 m4a1 awp glock eco force full pistola kevlar granadas bonus derrotas dinero', function () {
     var W = CM.WEAPONS, N = CM.NADES, cls = { pistol: 'Pistola', smg: 'Subfusil', rifle: 'Fusil', sniper: 'Francotirador' };
-    var rows = Object.keys(W).map(function (k) { var w = W[k]; return ['<b>' + E(w.n) + '</b>', cls[w.c], w.side || 'T/CT', M(w.price), Math.round(w.d[1]) + ' / ' + Math.round(w.d[2]), num(w.rps, w.rps % 1 ? 1 : 0), M(w.rew)]; });
+    var rows = Object.keys(W).map(function (k) { var w = W[k]; return ['<b>' + E(w.n) + '</b><br><small>' + cls[w.c] + ' · ' + (w.side || 'T y CT') + ' · ' + num(w.rps, w.rps % 1 ? 1 : 0) + ' disp./s</small>', M(w.price), Math.round(w.d[1]) + ' / ' + Math.round(w.d[2]), M(w.rew)]; });
     return p('Cada jugador tiene su propio dinero dentro del partido (no es el del club).') +
       h4('Cuánto se gana por ronda') +
       tbl(['Concepto', 'Dinero'], [
@@ -342,7 +343,7 @@
       p('El equipo elige el tipo de compra solo, según el dinero de los jugadores y la <b>política económica</b> que fijes en Tácticas:') +
       ul(['<b>Normal:</b> compra completa si 4 de 5 pueden; fuerza en rondas decisivas (cuando alguno está a 1–2 rondas de ganar), en la 2ª ronda de cada mitad si ganaste la de pistolas, o tras 3 derrotas seguidas, siempre con dinero medio ≥ 2.300; si no, eco.', '<b>Conservadora (ahorrar):</b> solo compra completa si el dinero medio supera 4.500.', '<b>Agresiva (forzar):</b> compra completa con 3 de 5 y fuerza con dinero medio ≥ 1.400.']) +
       h4('Armas') +
-      tbl(['Arma', 'Tipo', 'Bando', 'Precio', 'Daño cuerpo / cabeza', 'Disp./s', 'Baja'], rows) +
+      tbl(['Arma', 'Precio', 'Daño cuerpo / cabeza', 'Baja'], rows) +
       h4('Granadas y equipo') +
       tbl(['Objeto', 'Precio'], Object.keys(N).map(function (k) { return [E(N[k].n), M(N[k].price)]; }).concat([['Kevlar', M(650)], ['Kevlar + casco', M(1000) + ' (' + M(350) + ' si ya tienes kevlar)'], ['Kit de desactivación (CT)', M(400)]])) +
       p('<small>«Baja» es el dinero que ganas por matar con esa arma. «Daño» es el de una bala a corta distancia sin armadura. El daño baja con la distancia (más con subfusiles y pistolas) y la armadura lo reduce según la penetración del arma. Los fusiles automáticos pierden precisión en ráfaga (ver CTL en ' + lnk('skills', 'Las 8 skills') + ').</small>');
@@ -463,7 +464,7 @@
     if (IDX[t.id]) return IDX[t.id];
     var html = '', d = document.createElement('div');
     try { html = t.body(); } catch (e) { html = '<p>Contenido no disponible.</p>'; }
-    d.innerHTML = html.replace(/<\/(p|li|tr|h4|h5|div|dt|dd)>/g, '$& ').replace(/<\/(td|th|span|b)>/g, '$& ');
+    d.innerHTML = html.replace(/<\/(p|li|tr|h4|h5|div|dt|dd)>/g, '$& ').replace(/<\/(td|th)>/g, '$& · ').replace(/<\/(span|b)>/g, '$& ');
     return (IDX[t.id] = d.textContent.replace(/\s+/g, ' ').trim());
   }
   function find(q) {
