@@ -123,5 +123,25 @@ function playUser(S, kind) { const f = CM.userFixture(S); const opp = f ? (f.h =
   t('Retake «Salvar si van perdiendo»: salvan al plantar en clara inferioridad', c.saves > 0, c.saves + ' salvadas en ' + c.planted + ' plantes');
 }
 
+// ---------------------------------------------------------------- repetición de rondas
+{
+  const S = fresh(); S.money = 1e6;
+  const opp = Object.keys(S.teams).find(id => id !== S.userId), M = CM.createMatch(S, S.userId, opp);
+  const real = []; while (!M.over) { if (M.round === 8) { M.coach[0] = 'aggr'; M.teams[0].tac.eco = 'force'; } const r = M.playRound(M.round % 5 === 0); real.push({ w: r.winSide, why: r.reason, dur: r.dur.toFixed(1), k: r.events.filter(e => e.k === 'kill').map(e => e.a + '>' + e.b).join(',') }); }
+  let same = 0, frames = true;
+  for (let n = 1; n <= real.length; n++) {
+    const R = CM.replayMatch(JSON.parse(JSON.stringify(M.rep)), n), x = R.playRound(true);
+    if (x.r === n && x.winSide === real[n - 1].w && x.reason === real[n - 1].why && x.dur.toFixed(1) === real[n - 1].dur && x.events.filter(e => e.k === 'kill').map(e => e.a + '>' + e.b).join(',') === real[n - 1].k) same++;
+    if (!x.frames || !x.frames.length) frames = false;
+  }
+  t('Repetición: todas las rondas salen idénticas a las originales', same === real.length, same + '/' + real.length + ' rondas (con cambio de coach y economía a mitad)');
+  t('Repetición: con fotogramas para el visor', frames);
+  const kb = JSON.stringify(M.rep).length / 1024; t('Repetición: tamaño razonable', kb < 400, kb.toFixed(0) + ' KB por partido');
+  t('Repetición: ronda inexistente → null', CM.replayMatch(M.rep, 99) === null && CM.replayMatch(null, 1) === null);
+  // usar Math.random fuera de la ronda no la altera
+  const R1 = CM.replayMatch(M.rep, 3).playRound(false); Math.random(); CM.rnd(); const R2 = CM.replayMatch(M.rep, 3).playRound(false);
+  t('Repetición: no depende de lo que pase fuera de la ronda', R1.dur === R2.dur && R1.winSide === R2.winSide);
+}
+
 console.log('\n' + ok + '/' + (ok + bad) + (bad ? ' — HAY FALLOS' : ''));
 process.exit(bad ? 1 : 0);

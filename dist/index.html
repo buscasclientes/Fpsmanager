@@ -588,6 +588,12 @@ body.ss-dragging{cursor:grabbing}
 .rs-rw{font-weight:700}.rs-rw small{opacity:.7;font-weight:600}.rs-rr small{display:block;font-size:11px;color:var(--mut,#9aa7b8);margin-top:2px}
 .lm-btn{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;margin-bottom:12px;text-align:left}.lm-btn span{flex:1}.lm-btn small{color:#d9b26f}
 .rsm .res .final{font-size:.85em}
+/* repeticiones */
+#replay{position:fixed;inset:0;background:var(--ink);z-index:60}
+.rs-r.rp{grid-template-columns:36px 34px 64px 1fr;align-items:center}
+.rs-play{min-height:36px;min-width:36px;padding:6px;align-self:center}
+.rp-item{display:flex;align-items:center;gap:12px;width:100%;justify-content:flex-start;text-align:left;margin:6px 0}
+.rp-item b{font:700 18px var(--fd);min-width:58px}.rp-item small{display:block;color:var(--muted);font-size:12.5px}
 
 </style>
 </head>
@@ -602,6 +608,11 @@ body.ss-dragging{cursor:grabbing}
 (function (G) {
   var CM = G.CM = G.CM || {};
   CM.rnd = Math.random;
+  // generador con semilla (mulberry32): mismas semillas → mismas rondas (repeticiones)
+  CM.seeded = function (seed) {
+    var a = seed >>> 0;
+    return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  };
   CM.ri = function (a, b) { return a + Math.floor(CM.rnd() * (b - a + 1)); };
   CM.rf = function (a, b) { return a + CM.rnd() * (b - a); };
   CM.pick = function (arr) { return arr[Math.floor(CM.rnd() * arr.length)]; };
@@ -1449,6 +1460,8 @@ body.ss-dragging{cursor:grabbing}
 
   // ------------------------------------------------------------------ Partido
   function Match(o) {
+    // repetición: copia de los equipos tal como empiezan (los jugadores cambian después del partido)
+    if (o.replay !== false) this.rep = { map: o.map.id, teams: JSON.parse(JSON.stringify(o.teams.map(function (t) { return { id: t.id, name: t.name, tag: t.tag, color: t.color, user: !!t.user, players: t.players }; }))), tacs: [], rounds: [] };
     this.def = o.map; this.m = CM.compileMap(o.map); this.teams = o.teams;
     this.round = 0; this.score = [0, 0]; this.target = ENG.MR + 1; this.over = false; this.winner = -1;
     this.lossStreak = [0, 0]; this.history = []; this.stats = {}; this.timeouts = [4, 4]; this.coach = ['normal', 'normal']; this.coachSite = [null, null];
@@ -1582,8 +1595,20 @@ body.ss-dragging{cursor:grabbing}
     });
   };
 
+  // estado que necesita una ronda para poder repetirse igual (con la misma semilla)
+  Match.prototype.roundState = function () {
+    var self = this, J = function (x) { return JSON.parse(JSON.stringify(x)); };
+    var tac = this.teams.map(function (t) { var js = JSON.stringify({ T: t.tac.T, CT: t.tac.CT, eco: t.tac.eco, ecoTh: t.tac.ecoTh }), i = self.rep.tacs.indexOf(js); if (i < 0) { self.rep.tacs.push(js); i = self.rep.tacs.length - 1; } return i; });
+    return { round: this.round, target: this.target, score: this.score.slice(), ls: this.lossStreak.slice(), coach: this.coach.slice(), coachSite: this.coachSite.slice(), eco: J(this.eco), ps: J(this.planStats), lts: J(this.lastTSite), tox: this.streakTox.slice(), form: J(this.form), day: J(this.teamDay), tac: tac };
+  };
   Match.prototype.playRound = function (record) {
     if (this.over) return null;
+    var seed = this._seed != null ? this._seed : (Math.random() * 4294967296) >>> 0, rnd0 = CM.rnd;
+    if (this.rep && this._seed == null) this.rep.rounds.push({ seed: seed, st: this.roundState() });
+    CM.rnd = CM.seeded(seed);
+    try { return this._playRound(record); } finally { CM.rnd = rnd0; }
+  };
+  Match.prototype._playRound = function (record) {
     var r = ++this.round, mr = ENG.MR;
     if (r === 1 || r === mr + 1) this.resetMoney(800);
     else if (r > mr * 2 && (r - mr * 2 - 1) % 3 === 0) this.resetMoney(10000);
@@ -1628,6 +1653,17 @@ body.ss-dragging{cursor:grabbing}
     else if (this.score[0] === this.target - 1 && this.score[1] === this.target - 1) this.target += 3;
   };
 
+  // vuelve a jugar la ronda n (1..) de un partido guardado con Match.rep, idéntica a la original (con fotogramas para el visor)
+  CM.replayMatch = function (rep, n) {
+    var R = rep && rep.rounds && rep.rounds[n - 1]; if (!R || !CM.MAPS[rep.map]) return null;
+    var st = JSON.parse(JSON.stringify(R.st)), teams = JSON.parse(JSON.stringify(rep.teams));
+    teams.forEach(function (t, ti) { t.tac = JSON.parse(rep.tacs[st.tac[ti]]); });
+    var M = new Match({ map: CM.MAPS[rep.map], teams: teams, replay: false });
+    M.round = st.round; M.target = st.target || M.target; M.score = st.score.slice(); M.lossStreak = st.ls.slice(); M.coach = st.coach.slice(); M.coachSite = st.coachSite.slice();
+    M.eco = st.eco; M.planStats = st.ps; M.lastTSite = st.lts; M.streakTox = st.tox.slice(); M.form = st.form; M.teamDay = st.day;
+    M._seed = R.seed; M.replayOf = n;
+    return M;
+  };
   Match.prototype.simulateRest = function () { while (!this.over) this.playRound(false); };
 
   Match.prototype.rating = function (pid) {
@@ -1825,7 +1861,7 @@ body.ss-dragging{cursor:grabbing}
       miss = CM.clamp(miss, 0.04, 0.96);
       a.spray++;
       var lucky = CM.rnd() < RNG.lucky;
-      if (!lucky && CM.rnd() < miss) { if (frames && CM.rnd() < 0.5) push({ k: 'shot', a: a.id, b: b.id, h: 0 }); return; }
+      if (!lucky && CM.rnd() < miss) { var shown = CM.rnd() < 0.5; if (frames && shown) push({ k: 'shot', a: a.id, b: b.id, h: 0 }); return; } // el azar se consume igual con o sin grabación (repeticiones idénticas)
       var hsP = 0.15 + (sk.aim - 50) * 0.0028 + (sk.aim > 90 ? (sk.aim - 90) * 0.003 : 0);
       if (w.rps < 1 && sk.gs >= 100) hsP += (sk.gs - 90) * 0.004;
       ['pistols', 'rifles'].forEach(function (k) { if (CM.TALENTS[k].w === wc) hsP += tal(a, k) * CM.TALENTS[k].v; });
@@ -3062,7 +3098,7 @@ body.ss-dragging{cursor:grabbing}
   var KEY = 'clanmanager_save_v2';
   CM.save = function (S) { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
   CM.load = function () { try { var s = localStorage.getItem(KEY); return s ? CM.sanitizeSave(JSON.parse(s)) : null; } catch (e) { return null; } };
-  CM.wipe = function () { try { localStorage.removeItem(KEY); } catch (e) { } };
+  CM.wipe = function () { try { localStorage.removeItem(KEY); localStorage.removeItem('clanmanager_replays_v1'); } catch (e) { } if (CM._resetReplayCache) CM._resetReplayCache(); };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -4018,7 +4054,7 @@ body.ss-dragging{cursor:grabbing}
   CM.Viewer = function (host, M, opts) {
     this.host = host; this.M = M; this.opts = opts || {}; this.speed = 2; this.paused = false; this.closed = false;
     this.rd = null; this.t = 0; this.fi = -1; this.fx = []; this.smokes = []; this.feed = []; this.phase = 'play'; this.betweenLeft = 0;
-    this.kd = {}; this.pendingTimeout = false; this.ut = M.teams[0].user ? 0 : M.teams[1].user ? 1 : -1;
+    this.kd = {}; this.pendingTimeout = false; this.ut = this.opts.replay ? -1 : M.teams[0].user ? 0 : M.teams[1].user ? 1 : -1; // en repetición no hay coach ni tiempos muertos
     this.labels = true;
     this.tools = false; try { this.tools = localStorage.getItem('cm_tools') === '1'; } catch (e) { /* por defecto plegados */ }
     this.zones = true; try { this.zones = localStorage.getItem('cm_zones') !== '0'; } catch (e) { /* sin almacenamiento: por defecto se ven */ }
@@ -4089,12 +4125,13 @@ body.ss-dragging{cursor:grabbing}
     if (M.over) return this.finish();
     var self = this, TT = this.opts.test;
     if (TT) { if (TT.n >= TT.max) return this.finish(); TT.n++; M.round = TT.round; M.resetMoney(10000); }
+    if (this.opts.replay) { if (this._replayed) return this.finish(); this._replayed = true; }
     M.teams.forEach(function (tm) { tm.players.forEach(function (p) { var s = M.stats[p.id]; self.kd[p.id] = [s.k, s.d]; }); });
     this.score = M.score.slice();
     this.rd = M.playRound(true); this.t = 0; this.fi = -1; this.fx = []; this.smokes = []; this.fires = []; this.drops = []; this.calls = {}; this.lastBeep = -9; this.phase = 'play'; this.hp = {};
     this.el.banner.className = 'vw-banner';
     var r = this.rd, tT = M.teams[r.tI], tC = M.teams[r.cI];
-    this.el.rnd.textContent = TT ? 'Prueba ' + TT.n + ' de ' + TT.max : 'Ronda ' + r.r;
+    this.el.rnd.textContent = TT ? 'Prueba ' + TT.n + ' de ' + TT.max : this.opts.replay ? 'Repetición · ronda ' + r.r : 'Ronda ' + r.r;
     var ct = function (c, call, side) { var t = c !== 'normal' ? CM.COACH[c].n : ''; if (call) t += (t ? ' + ' : '') + (side === 'T' ? 'a ' : 'refuerzo ') + call; return t ? ' · <b class="ccall">' + CM.ic('mega') + CM.esc(t) + '</b>' : ''; };
     this.el.plan.innerHTML = '<span class="pill T">' + CM.esc(tT.tag) + ' T · ' + CM.esc(r.planT) + ' · ' + buyTxt(r.buyT) + ct(r.coachT, r.callT, 'T') + '</span><span class="pill CT">' + CM.esc(tC.tag) + ' CT · ' + CM.esc(r.planC) + ' · ' + buyTxt(r.buyC) + ct(r.coachC, r.callC, 'CT') + '</span>';
     this.feed = []; this.el.feed.innerHTML = '';
@@ -4362,7 +4399,7 @@ body.ss-dragging{cursor:grabbing}
   };
 
   VP.finishNow = function () {
-    if (this.closed) return; if (!this.opts.test) this.M.simulateRest(); this.finish();
+    if (this.closed) return; if (!this.opts.test && !this.opts.replay) this.M.simulateRest(); this.finish();
   };
   VP.finish = function () {
     if (this.closed) return; this.closed = true; window.removeEventListener('resize', this.resize); if (this.cam._ro) this.cam._ro.disconnect();
@@ -4720,7 +4757,7 @@ body.ss-dragging{cursor:grabbing}
     }
     if (CM.clubUI) h += CM.clubUI.lineupWarn(S);
     if (S.scrimDay !== S.season * 100 + S.day) h += '<section class="card"><div class="ch"><b>Scrim del día</b><small>Experiencia para los jugadores y misiones de patrocinador</small></div>' + (CM.clubUI ? CM.clubUI.scrimPicker(S) : '') + '<div class="row2"><button data-act="scrim" data-mode="live">' + CM.ic('play') + 'En directo</button><button data-act="scrim" data-mode="quick">' + CM.ic('bolt') + 'Rápido</button></div></section>';
-    if (S.lastMatch) { var L = S.lastMatch; h += '<section class="card"><div class="ch"><b>Último partido</b></div><p class="big-res ' + (L.us > L.them ? 'win' : 'loss') + '">' + L.us + ' – ' + L.them + ' <small>vs ' + E(L.opp) + ' · ' + L.map + '</small></p>' + (S.lastRes && CM.resultsHtml ? '<button data-act="last-match">' + CM.ic('team') + 'Ver estadísticas de los dos equipos</button>' : '') + '</section>'; }
+    if (S.lastMatch) { var L = S.lastMatch; h += '<section class="card"><div class="ch"><b>Último partido</b></div><p class="big-res ' + (L.us > L.them ? 'win' : 'loss') + '">' + L.us + ' – ' + L.them + ' <small>vs ' + E(L.opp) + ' · ' + L.map + '</small></p>' + (S.lastRes && CM.resultsHtml ? '<button data-act="last-match">' + CM.ic('team') + 'Ver estadísticas de los dos equipos</button>' : '') + (CM.listReplays && CM.listReplays().length ? '<button data-act="replays">' + CM.ic('play') + 'Repeticiones de rondas</button>' : '') + '</section>'; }
     var pos2 = CM.sortedTable(S).indexOf(S.userId) + 1, T = S.league.table[S.userId];
     h += '<section class="mini-stats"><div><b>' + pos2 + 'º</b><small>en ' + divName() + '</small></div><div><b>' + T.w + '–' + T.l + '</b><small>victorias y derrotas</small></div><div><b>' + CM.MEDIA[CM.mediaLevel(S)].n + '</b><small>en los medios</small></div></section>';
     h += '<section class="card"><div class="ch"><b>Noticias</b></div>' + S.inbox.slice(0, 10).map(function (m) { return '<div class="news"><small>Temporada ' + m.s + ', día ' + m.d + '</small><b>' + E(m.t) + '</b><p>' + E(m.x) + '</p></div>'; }).join('') + '</section>';
@@ -4993,7 +5030,7 @@ body.ss-dragging{cursor:grabbing}
     ['T', 'CT'].forEach(function (side) {
       h += '<label class="inline">' + (side === 'T' ? 'Ataque' : 'Defensa') + ' <select data-to="' + side + '"><option value="">Variar (automático)</option>' + tac[side].map(function (p, i) { return p.off ? '' : '<option value="' + i + '"' + (p._forced ? ' selected' : '') + '>' + E(p.name) + '</option>'; }).join('') + '</select></label>';
     });
-    h += '<label class="inline">Economía <select data-to="eco"><option value="save">Conservadora</option><option value="normal">Normal</option><option value="force">Agresiva</option></select></label><button class="primary big" data-act="to-ok">Reanudar</button>';
+    h += '<label class="inline">Economía <select data-to="eco"><option value="save">Conservadora</option><option value="normal">Normal</option><option value="force">Agresiva</option>' + (tac.eco === 'custom' ? '<option value="custom">Personalizada</option>' : '') + '</select></label><button class="primary big" data-act="to-ok">Reanudar</button>';
     modal(h);
     $('[data-to=eco]').value = tac.eco || 'normal';
     UI._toDone = function () {
@@ -5026,7 +5063,7 @@ body.ss-dragging{cursor:grabbing}
   function showResult(M, res, kind) {
     var ov = $('#overlay'); ov.className = 'on';
     if (CM.resultsHtml) {
-      var D = CM.matchSummary(M, res, kind); S.lastRes = D; save(); CM.resultsReset(D);
+      var D = CM.matchSummary(M, res, kind); if (CM.storeReplay) CM.storeReplay(M, D); S.lastRes = D; save(); CM.resultsReset(D);
       ov.innerHTML = '<div class="ov-host scroll">' + CM.resultsHtml(D).replace(/<\/div>$/, '<button class="primary big" data-act="res-ok">Continuar</button></div>') + '</div>';
       return;
     }
@@ -6066,7 +6103,7 @@ body.ss-dragging{cursor:grabbing}
       h4('Tipos de compra') +
       ul(['<b>Pistolas</b> (primera ronda de cada mitad): kevlar (' + M(650) + ') o granadas; Desert Eagle si es su favorita.', '<b>Eco:</b> no se compra nada para ahorrar. Se guarda lo que hay.', '<b>Forzada (force):</b> se compra lo que se pueda —Galil/FAMAS o subfusil, kevlar y flash— aun sin dinero para todo.', '<b>Compra completa (full):</b> fusil (AK-47 o M4A1-S), AWP si es su favorita y le llega, kevlar con casco (' + M(1000) + '), kit para algunos CT (' + M(400) + '), humo, flash, HE y molotov.']) +
       p('El equipo elige el tipo de compra solo, según el dinero de los jugadores y la <b>política económica</b> que fijes en Tácticas:') +
-      ul(['<b>Normal:</b> compra completa si 4 de 5 pueden; fuerza en rondas decisivas (cuando alguno está a 1–2 rondas de ganar), en la 2ª ronda de cada mitad si ganaste la de pistolas, o tras 3 derrotas seguidas, siempre con dinero medio ≥ 2.300; si no, eco.', '<b>Conservadora (ahorrar):</b> solo compra completa si el dinero medio supera 4.500.', '<b>Agresiva (forzar):</b> compra completa con 3 de 5 y fuerza con dinero medio ≥ 1.400.']) +
+      ul(['<b>Normal:</b> compra completa si 4 de 5 pueden; fuerza en rondas decisivas (cuando alguno está a 1–2 rondas de ganar), en la 2ª ronda de cada mitad si ganaste la de pistolas, o tras 3 derrotas seguidas, siempre con dinero medio ≥ 2.300; si no, eco.', '<b>Conservadora (ahorrar):</b> solo compra completa si el dinero medio supera 4.500.', '<b>Agresiva (forzar):</b> compra completa con 3 de 5 y fuerza con dinero medio ≥ 1.400.', '<b>Personalizada:</b> tú fijas los umbrales: cuántos de los 5 deben poder comprar fusil y chaleco para ir a compra completa, a partir de qué dinero medio se fuerza (o nunca) y si se fuerza en rondas decisivas. Si no se cumple nada, eco.']) +
       h4('Armas') +
       tbl(['Arma', 'Precio', 'Daño cuerpo / cabeza', 'Baja'], rows) +
       h4('Granadas y equipo') +
@@ -6074,12 +6111,17 @@ body.ss-dragging{cursor:grabbing}
       p('<small>«Baja» es el dinero que ganas por matar con esa arma. «Daño» es el de una bala a corta distancia sin armadura. El daño baja con la distancia (más con subfusiles y pistolas) y la armadura lo reduce según la penetración del arma. Los fusiles automáticos pierden precisión en ráfaga (ver CTL en ' + lnk('skills', 'Las 8 skills') + ').</small>');
   });
 
-  topic('tacticas', 'El partido', 'Tácticas y editor', 'map', 'Planes de ataque y defensa; waypoints, sincronización, granadas y edición de grupos.', 'tacticas editor plan waypoint sincro sincronizar granadas humo flash molotov he varios todos peso politica economica rush split default ejecucion', function () {
+  topic('tacticas', 'El partido', 'Tácticas y editor', 'map', 'Planes de ataque y defensa; waypoints, sincronización, granadas y edición de grupos.', 'tacticas editor plan waypoint sincro sincronizar granadas humo flash molotov he varios todos peso politica economica rush split default ejecucion postplant post-plant retake reagrupar salvar umbrales estadisticas roles', function () {
     var pr = CM.presetPlans(CM.MAPS.dust2), bt = { any: 'Cualquiera', full: 'Compra completa', pistol: 'Pistolas', eco: 'Eco', force: 'Forzada' };
     function prow(pl) { return ['<b>' + E(pl.name) + '</b>', bt[pl.buy || 'any'], num(pl.w == null ? 1 : pl.w, 1)]; }
     return p('En la pestaña <b>Tácticas</b> ves los planes por bando, <b>Ataque (T)</b> y <b>Defensa (CT)</b>. Cada ronda, el equipo elige <b>un plan al azar</b> entre los activos que valgan para ese tipo de compra, con más probabilidad cuanto mayor sea su <b>peso</b>.') +
       h4('Gestionar planes') +
-      ul(['Cada plan muestra su mini-mapa, su tipo de compra, un <b>peso</b> (con − y ＋ en pasos de 0,2; de 0,2 a 5) y el % de rondas que se espera que use.', '<b>Activar / Desactivar</b> un plan (siempre debe quedar al menos uno).', '<b>Editar</b> un plan de fábrica crea una copia tuya («(mía)») y desactiva el original. «Nueva» crea un plan vacío. «Solo mis tácticas» apaga todos los de fábrica.', '<b>Tipo de compra:</b> un plan marcado «Compra completa» se usa también en rondas forzadas; «Toda ronda» sirve siempre.', 'El plan <b>«Default (info)»</b> decide con información durante la ronda: no se puede editar, pero sí desactivar o cambiar su peso.', 'Abajo, <b>«Restaurar tácticas por defecto»</b> borra las tuyas.']) +
+      ul(['Cada plan muestra su mini-mapa, su tipo de compra, un <b>peso</b> (con − y ＋ en pasos de 0,2; de 0,2 a 5) y el % de rondas que se espera que use.', '<b>Activar / Desactivar</b> un plan (siempre debe quedar al menos uno).', '<b>Editar</b> un plan de fábrica crea una copia tuya («(mía)») y desactiva el original. «Nueva» crea un plan vacío. «Solo mis tácticas» apaga todos los de fábrica.', '<b>Tipo de compra:</b> un plan marcado «Compra completa» se usa también en rondas forzadas; «Toda ronda» sirve siempre.', 'El plan <b>«Default (info)»</b> decide con información durante la ronda: no se puede editar, pero sí desactivar o cambiar su peso.', 'Abajo, <b>«Restaurar tácticas por defecto»</b> borra las tuyas.', 'Cada plan muestra sus <b>estadísticas</b>: rondas jugadas, % ganadas y % en que se planta (T) o te plantan (CT). Se acumulan en todos tus partidos.']) +
+      h4('Tras plantar y retakes') +
+      p('Cada plan tiene un selector para la fase de bomba plantada:') +
+      ul(['<b>T · Tras plantar:</b> «Posiciones del mapa» (los puntos clásicos de post-plant), «Cerca de la bomba» (fuego cruzado pegados a ella) o, en tus tácticas, «Mis puntos finales» (se quedan donde los dejaste).', '<b>CT · Si plantan:</b> «Cada uno a la bomba» (todos van directos), «Reagrupar y entrar juntos» (se juntan a unas 14 casillas y entran cuando hay 3, o todos los vivos, o se acaba el tiempo; avisan «¡Entramos!») o «Salvar si van perdiendo» (con 2 o menos CT contra más T, guardan el arma).']) +
+      h4('Roles en las tácticas de fábrica') +
+      p('Con los planes de fábrica cada jugador ocupa el hueco que le pide su rol: el <b>Entry</b> abre por la ruta principal, el <b>Soporte</b> va detrás con la utilidad (y coge los humos del Default), el <b>AWPer</b> cierra la ruta principal, el <b>Lurker</b> va por la secundaria, sale tarde y no espera a la sincronización, y el <b>Ancla</b> defiende B y no rota nunca. Con un <b>Cerebro</b> vivo, el Default decide antes. En tus tácticas propias manda el editor: cada hueco es el jugador que elegiste.') +
       h4('Planes de fábrica') +
       tbl(['Plan T', 'Compra', 'Peso'], pr.T.map(prow)) + tbl(['Plan CT', 'Compra', 'Peso'], pr.CT.map(prow)) +
       p('<small>Ejecución: entrar sincronizados con humos y flashes. Rush: correr rápido a un site. Split: dividirse y entrar por dos lados. Default: repartirse por el mapa, recoger información y decidir. Cargar A/B (stack): reforzar un site con 3 CT.</small>') +
@@ -6108,7 +6150,7 @@ body.ss-dragging{cursor:grabbing}
       p('Los rivales de la IA también cambian de instrucciones si encadenan 3 rondas perdidas o al cambiar de lado.');
   });
 
-  topic('ver', 'El partido', 'Ver el partido en directo', 'eye', 'Zoom, seguir a un jugador, nombres y controles.', 'ver partido directo zoom seguir jugador nombres zonas velocidad pausa saltar final sonido pantalla completa camara', function () {
+  topic('ver', 'El partido', 'Ver el partido en directo', 'eye', 'Zoom, seguir a un jugador, nombres y controles.', 'ver partido directo repeticion repeticiones replay zoom seguir jugador nombres zonas velocidad pausa saltar final sonido pantalla completa camara', function () {
     return p('Pulsa <b>Ver en directo</b> en Inicio. Verás el mapa en 2D con los 10 jugadores, las granadas y el marcador.') +
       h4('Mover la cámara') +
       ul(['<b>Un dedo:</b> arrastrar el mapa.', '<b>Dos dedos:</b> pellizcar para acercar o alejar. En ordenador, la rueda del ratón.', '<b>Doble toque:</b> vuelve a ver todo el mapa.', 'Botones del mapa: <b>＋ / −</b> para acercar o alejar, <b>ver todo</b>, y el engranaje si los controles están plegados.']) +
@@ -6118,7 +6160,9 @@ body.ss-dragging{cursor:grabbing}
       ul(['<b>Nombres de jugadores:</b> el botón con el icono de texto oculta o muestra los nicks sobre cada jugador.', '<b>Nombres de zonas:</b> el botón del mapa oculta o muestra los nombres de los puntos del mapa (Oscuro, Xbox, Ventana…). Se <b>recuerda</b> para los próximos partidos.']) +
       h4('Controles') +
       tbl(['Botón', 'Función'], [['Pausa', 'Detiene y reanuda.'], ['2x', 'Cambia la velocidad: 1x, 2x, 4x, 8x.'], ['Ronda', 'Salta al final de la ronda en curso.'], ['Coach', 'Instrucciones (' + lnk('coach', 'Coach y timeouts') + ').'], ['Timeout', 'Tiempo muerto para después de la ronda.'], ['Final', 'Simula el resto del partido de golpe.'], ['Sonido y Pantalla completa', 'Activar/desactivar el audio y el modo a pantalla completa.']]) +
-      p('Sobre el mapa aparece el <b>feed</b> de bajas y acciones y, arriba, el plan que usa cada equipo en esa ronda (nombre, tipo de compra e instrucción del coach). Al terminar ves el resultado con la tabla de estadísticas (' + lnk('reglas', 'Reglas') + ').');
+      p('Sobre el mapa aparece el <b>feed</b> de bajas y acciones y, arriba, el plan que usa cada equipo en esa ronda (nombre, tipo de compra e instrucción del coach). Al terminar ves el resultado con la tabla de estadísticas (' + lnk('reglas', 'Reglas') + ').') +
+      h4('Repeticiones') +
+      p('Se guardan tus <b>últimos 5 partidos</b> en este dispositivo. En el resultado, pestaña <b>Rondas</b>, pulsa el botón de reproducir de una ronda para volver a verla tal cual fue; los partidos anteriores están en Inicio, «Repeticiones de rondas». Se borran al borrar la partida.');
   });
 
   topic('mapa', 'El partido', 'Mapa Dust II', 'map', 'Zonas y nombres de los puntos principales.', 'mapa dust2 dust ii callouts zonas sitio a b medio oscuro xbox ventana coche base larga tuneles', function () {
@@ -6451,7 +6495,7 @@ body.ss-dragging{cursor:grabbing}
       return { name: tm.name, tag: tm.tag, color: tm.color, user: ti === ut, pl: pl };
     });
     var hist = M.history.map(function (h) { return { r: h.r, w: h.w, side: h.side, why: h.reason, t: h.tI, pT: h.planT, pC: h.planC, site: h.site || '', bT: h.buyT, bC: h.buyC }; });
-    return { kind: kind, map: M.def.name, score: M.score.slice(), ut: ut, mvp: res && res.mvp ? res.mvp.nick : null, teams: teams, hist: hist, day: null };
+    return { kind: kind, map: M.def.name, score: M.score.slice(), ut: ut, mvp: res && res.mvp ? res.mvp.nick : null, teams: teams, hist: hist, day: null, rid: M.rid || null };
   };
 
   function teamAgg(D, ti) {
@@ -6502,9 +6546,12 @@ body.ss-dragging{cursor:grabbing}
       });
       h += '</div>';
     } else {
+      var canReplay = !!(D.rid && CM.getReplay(D.rid));
+      if (canReplay) h += '<p class="tiny muted">Pulsa ' + CM.ic('play', 'sm') + ' para ver la repetición de una ronda.</p>';
       h += '<div class="rs-rounds">' + D.hist.map(function (x) {
         var w = D.teams[x.w], mine = D.ut >= 0 ? (x.w === D.ut ? 'w' : 'l') : '';
-        return '<div class="rs-r ' + mine + '"><b>R' + x.r + '</b><span class="rs-rw" style="color:' + E(w.color) + '">' + E(w.tag) + ' <small>' + x.side + '</small></span><span class="rs-rr">' + (REASON[x.why] || x.why) + (x.site && x.why !== 'elim' ? ' en ' + E(x.site) : '') + '<small>' + E(D.teams[x.t].tag) + ' T: ' + E(x.pT) + ' (' + (BUY[x.bT] || x.bT) + ') · ' + E(D.teams[1 - x.t].tag) + ' CT: ' + E(x.pC) + ' (' + (BUY[x.bC] || x.bC) + ')</small></span></div>';
+        var rb = canReplay ? '<button class="mini rs-play" data-act="rs-replay" data-r="' + x.r + '" aria-label="Ver la repetición de la ronda ' + x.r + '">' + CM.ic('play') + '</button>' : '';
+        return '<div class="rs-r ' + mine + (rb ? ' rp' : '') + '">' + rb + '<b>R' + x.r + '</b><span class="rs-rw" style="color:' + E(w.color) + '">' + E(w.tag) + ' <small>' + x.side + '</small></span><span class="rs-rr">' + (REASON[x.why] || x.why) + (x.site && x.why !== 'elim' ? ' en ' + E(x.site) : '') + '<small>' + E(D.teams[x.t].tag) + ' T: ' + E(x.pT) + ' (' + (BUY[x.bT] || x.bT) + ') · ' + E(D.teams[1 - x.t].tag) + ' CT: ' + E(x.pC) + ' (' + (BUY[x.bC] || x.bC) + ')</small></span></div>';
       }).join('') + '</div>';
     }
     return h + '</div>';
@@ -6516,7 +6563,7 @@ body.ss-dragging{cursor:grabbing}
     if (!D || typeof D !== 'object' || !Array.isArray(D.teams) || D.teams.length !== 2 || !Array.isArray(D.hist)) return null;
     try {
       return {
-        kind: ['league', 'scrim'].indexOf(D.kind) >= 0 ? D.kind : 'scrim', map: String(D.map || 'Dust II').slice(0, 30), score: [num(D.score && D.score[0], 0, 99), num(D.score && D.score[1], 0, 99)], ut: [0, 1].indexOf(D.ut) >= 0 ? D.ut : -1, mvp: D.mvp ? String(D.mvp).slice(0, 30) : null,
+        kind: ['league', 'scrim'].indexOf(D.kind) >= 0 ? D.kind : 'scrim', rid: typeof D.rid === 'string' && /^[\w-]{1,40}$/.test(D.rid) ? D.rid : null, map: String(D.map || 'Dust II').slice(0, 30), score: [num(D.score && D.score[0], 0, 99), num(D.score && D.score[1], 0, 99)], ut: [0, 1].indexOf(D.ut) >= 0 ? D.ut : -1, mvp: D.mvp ? String(D.mvp).slice(0, 30) : null,
         teams: D.teams.map(function (t) { return { name: String(t.name || '').slice(0, 40), tag: String(t.tag || '').slice(0, 8), color: /^#[0-9a-f]{3,8}$/i.test(t.color) ? t.color : '#888888', user: !!t.user, pl: (Array.isArray(t.pl) ? t.pl : []).slice(0, 5).map(function (p) { var o = { id: String(p.id || '').slice(0, 40), n: String(p.n || '').slice(0, 30), rt: num(p.rt, 0, 9) }; ['k', 'd', 'a', 'adr', 'kast', 'hs', 'fk', 'fd', 'cl', 'mk', 'pl', 'df'].forEach(function (k) { o[k] = Math.round(num(p[k], 0, 999)); }); return o; }) }; }),
         hist: D.hist.slice(0, 60).map(function (x) { return { r: num(x.r, 1, 99), w: x.w === 1 ? 1 : 0, side: x.side === 'T' ? 'T' : 'CT', why: REASON[x.why] ? x.why : 'elim', t: x.t === 1 ? 1 : 0, pT: String(x.pT || '').slice(0, 40), pC: String(x.pC || '').slice(0, 40), site: x.site === 'A' || x.site === 'B' ? x.site : '', bT: BUY[x.bT] ? x.bT : 'full', bC: BUY[x.bC] ? x.bC : 'full' }; })
       };
@@ -6541,6 +6588,52 @@ body.ss-dragging{cursor:grabbing}
     CM._resView = null; view.tab = 'players'; view.open = null;
     CM.UI.x.modal('<div class="rs-wrap">' + CM.resultsHtml(S.lastRes, 'players') + '</div>', 'rsm');
   };
+  // ------------------------------------------------------------------ repeticiones (últimos partidos, fuera de la partida guardada)
+  // Se guarda la semilla y el estado de cada ronda (Match.rep): la ronda se vuelve a simular idéntica al verla.
+  var RKEY = 'clanmanager_replays_v1', RMAX = 5, rcache = null;
+  function rload() {
+    if (rcache) return rcache;
+    try { var a = JSON.parse(localStorage.getItem(RKEY) || '[]'); rcache = Array.isArray(a) ? a.filter(function (x) { return x && typeof x.id === 'string' && x.rep && Array.isArray(x.rep.rounds); }).slice(0, RMAX) : []; } catch (e) { rcache = []; }
+    return rcache;
+  }
+  function rsave(list) {
+    rcache = list;
+    // si no cabe, se van quitando los más antiguos
+    for (var n = list.length; n > 0; n--) { try { localStorage.setItem(RKEY, JSON.stringify(list.slice(0, n))); return true; } catch (e) { /* lleno: probar con menos */ } }
+    return false;
+  }
+  CM.storeReplay = function (M, D) {
+    if (!M || !M.rep) return null;
+    var id = 'r' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+    M.rid = id; if (D) D.rid = id;
+    var list = rload().slice(); list.unshift({ id: id, sum: D || null, rep: M.rep }); if (list.length > RMAX) list.length = RMAX;
+    rsave(list); return id;
+  };
+  CM.getReplay = function (id) { var l = rload(); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; };
+  CM.listReplays = function () { return rload().filter(function (x) { return x.sum; }); };
+  CM._resetReplayCache = function () { rcache = null; };
+  CM.UIX['rs-replay'] = function (el) {
+    var S = CM.UI.x.S(), D = CM._resView || (S && S.lastRes), R = D && D.rid && CM.getReplay(D.rid), n = +el.dataset.r, M = null;
+    try { M = R && CM.replayMatch(R.rep, n); } catch (e) { M = null; }
+    if (!M) { CM.toast('Esta repetición ya no está disponible.'); return; }
+    var layer = document.createElement('div'); layer.id = 'replay'; layer.innerHTML = '<div class="ov-host"></div>'; document.body.appendChild(layer);
+    var v = new CM.Viewer(layer.firstChild, M, { replay: n, onEnd: function () { v.destroy(); layer.remove(); } });
+  };
+  // lista de los últimos partidos con repetición
+  CM.UIX['replays'] = function () {
+    var L = CM.listReplays();
+    if (!L.length) { CM.toast('Aún no hay repeticiones: se guardan tus últimos ' + RMAX + ' partidos.'); return; }
+    CM.UI.x.modal('<div class="ch"><b>' + CM.ic('play') + ' Repeticiones</b><small>Tus últimos ' + RMAX + ' partidos. Elige uno y, en «Rondas», la ronda que quieras volver a ver.</small></div>' + L.map(function (x, i) {
+      var D = x.sum, won = D.ut >= 0 && D.score[D.ut] > D.score[1 - D.ut];
+      return '<button class="rp-item" data-act="rp-open" data-i="' + i + '"><b class="' + (won ? 'pos' : 'neg') + '">' + D.score[0] + '–' + D.score[1] + '</b><span>' + E(D.teams[0].tag) + ' vs ' + E(D.teams[1].tag) + '<small>' + (D.kind === 'league' ? 'Liga' : 'Scrim') + ' · ' + E(D.map) + '</small></span></button>';
+    }).join(''));
+  };
+  CM.UIX['rp-open'] = function (el) {
+    var x = CM.listReplays()[+el.dataset.i]; if (!x) return;
+    var D = CM.cleanSummary(x.sum); if (!D) return; D.rid = x.id;
+    CM._resView = D; view.tab = 'rounds'; view.open = null;
+    CM.UI.x.modal('<div class="rs-wrap">' + CM.resultsHtml(D, 'rounds') + '</div>', 'rsm');
+  };
   CM.resultsReset = function (D) { CM._resView = D; view.tab = 'players'; view.open = null; };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -6549,7 +6642,7 @@ body.ss-dragging{cursor:grabbing}
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = '0119b3654f';
+  CM.BUILD = 'cde57e27d0';
   function boot() { CM.UI.start(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
