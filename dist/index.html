@@ -236,14 +236,14 @@ label.inline select{width:auto;max-width:60%}
 .vw-teams{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1;min-height:0;overflow-y:auto}
 .tlh{font:700 15px var(--fd);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tlh i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
 .tlh.T small{color:var(--T)}.tlh.CT small{color:var(--CT)}
-.pr{display:grid;grid-template-columns:minmax(0,1fr) 36px 34px;grid-template-areas:"nk hp kd" "wp wp mn";font-size:12.5px;column-gap:5px;padding:3px 0;border-top:1px solid var(--line)}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) 34px 44px;grid-template-areas:"nk hp kd" "wp wp mn";font-size:12.5px;column-gap:5px;padding:3px 0;border-top:1px solid var(--line)}
 .pr.dead{opacity:.35}.pr .nk{grid-area:nk;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .pr .hpb{grid-area:hp;height:7px;background:var(--ink);border-radius:4px;align-self:center;overflow:hidden}.pr .hpb i{display:block;height:100%}
 .pr .hpb i.T{background:var(--T)}.pr .hpb i.CT{background:var(--CT)}
 .pr .wp{grid-area:wp;color:var(--mut);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pr .mn{grid-area:mn;color:#9fdcae;font-size:11.5px;text-align:right}.pr .kd{grid-area:kd;text-align:right;font-weight:600}
 .vw-ctrl{display:flex;gap:6px;margin-top:8px}.vw-ctrl button{flex:1 1 auto;white-space:nowrap;padding:8px 8px;font-size:13.5px}
 .vw-ctrl button[data-c=pause]{flex:0 0 48px}.vw-ctrl button[data-c=speed]{flex:0 0 50px;font:700 16px var(--fd)}
-@media (max-width:380px){.vw-ctrl button{font-size:12.5px;padding:8px 5px}.vw-ctrl .ic{display:none}.vw-ctrl button[data-c=pause] .ic{display:inline}}
+@media (orientation:portrait),(max-width:559px){.vw-ctrl{gap:5px}.vw-ctrl button{flex:1 1 0;min-width:0;flex-direction:column;gap:2px;padding:5px 2px;font-size:10.5px;min-height:50px}.vw-ctrl button .ic{width:19px;height:19px;margin:0}.vw-ctrl button[data-c=pause],.vw-ctrl button[data-c=speed]{flex:0 0 46px}.vw-ctrl .tn{display:none}}
 .vw-ctrl .tn{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:var(--s3);font-size:11px;margin-left:4px}
 @media (orientation:landscape) and (min-width:560px){
   .vw-main{flex-direction:row}
@@ -297,6 +297,15 @@ label.inline select{width:auto;max-width:60%}
 .lead{color:#c3cedc;text-align:center;margin:10px auto 6px;max-width:34ch}
 .colors{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:18px}.colors button{width:40px;height:40px;min-height:40px;padding:0;border-radius:11px;border:2px solid transparent}.colors button.on{border-color:#fff;box-shadow:0 0 0 2px var(--ink) inset}
 @media (min-width:700px){#view{padding:18px}.hero-in{padding:24px}.hero-map{width:60%;right:-6%}}
+
+/* coach */
+.coach-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.coach-opt{flex-direction:column;align-items:flex-start;text-align:left;gap:3px;padding:10px;min-height:86px;background:var(--s2);border:1px solid var(--line)}
+.coach-opt b{font:700 16px var(--fd)}.coach-opt small{font-size:11.5px;color:var(--mut);line-height:1.3;font-weight:400}
+.coach-opt.on{border-color:var(--sand);background:#2f2a1f}.coach-opt.on b{color:var(--sand2)}
+.vw-ctrl button.act{border-color:var(--sand);color:var(--sand2)}
+.pill .ccall{font-weight:700;color:#fff;display:inline-flex;align-items:center;gap:3px}.pill .ccall .ic{width:13px;height:13px}
+@media (min-width:640px){.coach-grid{grid-template-columns:repeat(3,1fr)}}
 
 </style>
 </head>
@@ -390,6 +399,7 @@ label.inline select{width:auto;max-width:60%}
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
     news: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+    mega: '<path d="M3 10v4h3l7 5V5L6 10z"/><path d="M16 9a4 4 0 010 6M18.5 6.5a7.5 7.5 0 010 11"/>',
     flask: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/>',
     undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>',
     save: '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7M8 21v-7h8v7"/>'
@@ -931,11 +941,30 @@ label.inline select{width:auto;max-width:60%}
   function handRed(h) { return h >= 90 ? 0.10 + (h - 90) * 0.025 : Math.max(0, h) * 0.0011; }
   function tal(a, k) { return (a.p.talents && a.p.talents[k]) || 0; }
 
+  // ------------------------------------------------------------------ instrucciones del coach (durante el partido)
+  // Cambian un poco la personalidad de los 5 jugadores (ps) y el ritmo de las esperas. Se aplican desde la ronda siguiente.
+  CM.COACH = {
+    normal: { n: 'Libres', d: 'Cada jugador juega según su estilo.' },
+    aggr: { n: 'Agresivos', d: 'Buscad el duelo y la primera baja: más peeks y persecuciones, esperas más cortas. Más riesgo.', ps: { aggr: 0.2, nerve: 0.04 }, wait: 0.75 },
+    calm: { n: 'Con calma', d: 'Jugad lento y con información: menos peeks, más paciencia y escucha.', ps: { aggr: -0.2, smart: 0.07, alert: 0.05 }, wait: 1.3 },
+    trade: { n: 'Juntos', d: 'Id pegados y tradead cada baja. Menos duelos en solitario.', ps: { team: 0.12, aggr: -0.04 } },
+    util: { n: 'Utilidad', d: 'Granadas antes de entrar y para frenar: más HE y molotovs, mejor criterio para salvar.', ps: { smart: 0.1 } },
+    focus: { n: 'Cabeza fría', d: 'Calma en los duelos tensos y en los clutch: menos retiradas por nervios.', ps: { nerve: 0.12, alert: 0.05 } }
+  };
+  CM.coachOf = function (M, ti) { return (M.coach && M.coach[ti]) || 'normal'; };
+  // IA: el coach rival cambia de instrucción si encadena rondas perdidas o al cambiar de lado
+  Match.prototype.aiCoach = function (ti, r) {
+    if (this.teams[ti].user) return;
+    if (this.lossStreak[ti] >= 3 && CM.rnd() < 0.5) this.coach[ti] = CM.pick(['calm', 'trade', 'util', 'aggr', 'focus']);
+    else if (this.lossStreak[1 - ti] >= 3 && CM.rnd() < 0.2) this.coach[ti] = 'normal';
+    if (r === ENG.MR + 1 && CM.rnd() < 0.3) this.coach[ti] = CM.pick(['normal', 'calm', 'trade', 'aggr']);
+  };
+
   // ------------------------------------------------------------------ Partido
   function Match(o) {
     this.def = o.map; this.m = CM.compileMap(o.map); this.teams = o.teams;
     this.round = 0; this.score = [0, 0]; this.target = ENG.MR + 1; this.over = false; this.winner = -1;
-    this.lossStreak = [0, 0]; this.history = []; this.stats = {}; this.timeouts = [4, 4];
+    this.lossStreak = [0, 0]; this.history = []; this.stats = {}; this.timeouts = [4, 4]; this.coach = ['normal', 'normal']; this.coachSite = [null, null];
     this.form = {}; this.teamDay = {}; this.eco = [[], []]; this.planStats = [{}, {}]; this.lastTSite = [[], []]; this.streakTox = [0, 0];
     var self = this;
     this.teams.forEach(function (t, ti) {
@@ -1038,6 +1067,14 @@ label.inline select{width:auto;max-width:60%}
     });
     if (!ok.length) ok = list.filter(function (p) { return !p.off; });
     if (!ok.length) ok = list;
+    // llamada del coach para esta ronda: atacar / reforzar un site
+    var call = this.coachSite[ti];
+    if (call) {
+      this.coachSite[ti] = null;
+      var bySite = ok.filter(function (p) { return side === 'T' ? p.site === call : (p.id === 'stack' + call || p.site === call); });
+      if (!bySite.length && side === 'T') bySite = list.filter(function (p) { return p.site === call; });
+      if (bySite.length) { ok = bySite; this._called = this._called || {}; this._called[ti] = call; }
+    }
     var oppT = this.lastTSite[1 - ti];
     return CM.wpick(ok, function (p) {
       var s = st[p.id] || { w: 0, l: 0 }, w = (p.w == null ? 1 : p.w);
@@ -1056,11 +1093,14 @@ label.inline select{width:auto;max-width:60%}
     if (r === 1 || r === mr + 1) this.resetMoney(800);
     else if (r > mr * 2 && (r - mr * 2 - 1) % 3 === 0) this.resetMoney(10000);
     var tI = this.sideOf(0, r) === 'T' ? 0 : 1, cI = 1 - tI;
+    if (r > 1) { this.aiCoach(0, r); this.aiCoach(1, r); }
+    this._called = {};
     var kT = this.buyKind(tI, 'T', r), kC = this.buyKind(cI, 'CT', r);
     this.buy(tI, 'T', kT); this.buy(cI, 'CT', kC);
     var planT = this.choosePlan(tI, 'T', kT), planC = this.choosePlan(cI, 'CT', kC);
     var res = simRound(this, tI, cI, planT, planC, record);
     res.r = r; res.buyT = kT; res.buyC = kC; res.planT = planT.name; res.planC = planC.name;
+    res.coachT = CM.coachOf(this, tI); res.coachC = CM.coachOf(this, cI); res.callT = this._called[tI] || null; res.callC = this._called[cI] || null;
     this.afterRound(res);
     this.history.push({ r: r, w: res.winTeam, side: res.winSide, reason: res.reason, tI: tI, planT: planT.name, planC: planC.name, site: res.site, buyT: kT, buyC: kC });
     return res;
@@ -1125,8 +1165,10 @@ label.inline select{width:auto;max-width:60%}
       var streak = M.streakTox[ti], team = M.teams[ti].players, mod = 0;
       team.forEach(function (q) { var sp = q.specials || []; if (sp.indexOf('toxic') >= 0) mod -= 0.005 * streak; if (sp.indexOf('pusher') >= 0) mod += 0.005 * streak; });
       if (mod) for (k in sk) sk[k] *= (1 + mod);
+      var CO = CM.COACH[CM.coachOf(M, ti)] || CM.COACH.normal;
       var wps = (plan.players[i] || plan.players[0]).wps.map(function (w) {
         var o = {}; for (var kk in w) o[kk] = w[kk];
+        if (CO.wait && o.k === 'wait' && o.t && !plan.custom) o.t = Math.max(1, o.t * CO.wait);
         o.p = plan.custom ? w.p.slice() : (w.k === 'hold' && (w.site || side === 'T')) ? jitter(m, w.p, 2) : (w.k === 'hold' ? jitter(m, w.p, 1) : w.p.slice());
         if (!fl(m, o.p[0], o.p[1])) o.p = w.p.slice();
         return o;
@@ -1141,6 +1183,8 @@ label.inline select{width:auto;max-width:60%}
         tradeT: -9, tradeOn: -1, lastMoveT: -9, custom: !!plan.custom,
         ps: CM.playStyle(sk, p.specials), fellBack: false, heard: null, saving: false, retreated: false, peekT: -9, blocked: false, walking: false
       };
+      if (CO.ps) for (var pk in CO.ps) a.ps[pk] = CM.clamp(a.ps[pk] + CO.ps[pk], 0.05, 0.97);
+      a.coach = CM.coachOf(M, ti);
       for (var nk in e.nades) a.nades[nk] = e.nades[nk];
       a.w = a.prim || a.pist; a.money0 = e.money; a.w0 = a.w; a.arm0 = a.arm;
       return a;
@@ -1334,8 +1378,8 @@ label.inline select{width:auto;max-width:60%}
       if (a.tgt !== b2.id) {
         a.tgt = b2.id; a.phase = 'turn'; a.noticed = false; a.spray = 0; a.shotAcc = 0; a.tgtNew = true;
         // CT usa HE contra grupos lejanos
-        if (a.side === 'CT' && a.nades.he > 0 && v.d > 7 && CM.rnd() < 0.2 + a.ps.smart * 0.3) throwNade(a, { k: 'he', p: [b2.x | 0, b2.y | 0] });
-        else if (a.side === 'CT' && a.nades.molo > 0 && !planted && vis.length >= 2 && v.d > 5 && CM.rnd() < 0.25 + a.ps.smart * 0.45) throwNade(a, { k: 'molo', p: [b2.x | 0, b2.y | 0] });
+        if ((a.side === 'CT' || a.coach === 'util') && a.nades.he > 0 && v.d > 7 && CM.rnd() < 0.2 + a.ps.smart * 0.3) throwNade(a, { k: 'he', p: [b2.x | 0, b2.y | 0] });
+        else if ((a.side === 'CT' || a.coach === 'util') && a.nades.molo > 0 && !planted && vis.length >= 2 && v.d > 5 && CM.rnd() < 0.25 + a.ps.smart * 0.45) throwNade(a, { k: 'molo', p: [b2.x | 0, b2.y | 0] });
         if (a.side === 'T' && planted && b2.act === 'defuse' && a.nades.molo > 0) throwNade(a, { k: 'molo', p: [bomb.x | 0, bomb.y | 0] });
       }
       var diff = Math.abs(CM.angDiff(a.ang, th));
@@ -2615,6 +2659,7 @@ label.inline select{width:auto;max-width:60%}
       '<div class="vw-zoom"><button aria-label="Acercar" data-z="in">' + CM.ic('plus') + '</button><button aria-label="Alejar" data-z="out">' + CM.ic('minus') + '</button><button aria-label="Ver todo el mapa" data-z="reset">' + CM.ic('fit') + '</button><button aria-label="Nombres" data-z="lbl">' + CM.ic('text') + '</button><button aria-label="Sonido" data-z="snd">' + CM.ic(CM.SFX && CM.SFX.isOn() ? 'sound' : 'mute') + '</button><button aria-label="Pantalla completa" data-z="fs">' + CM.ic('full') + '</button></div></div>' +
       '<div class="vw-side"><div class="vw-plan"></div><div class="vw-teams"><div class="vw-tl t0"></div><div class="vw-tl t1"></div></div>' +
       '<div class="vw-ctrl"><button aria-label="Pausa" data-c="pause">' + CM.ic('pause') + '</button><button data-c="speed">2x</button><button data-c="skip" aria-label="Saltar ronda">' + CM.ic('next') + '<span class="tx">Ronda</span></button>' +
+      (this.ut >= 0 ? '<button data-c="coach" aria-label="Instrucciones del coach">' + CM.ic('mega') + '<span class="tx">Coach</span></button>' : '') +
       (this.ut >= 0 ? '<button data-c="timeout" aria-label="Tiempo muerto">' + CM.ic('clock') + '<span class="tx">Timeout</span></button>' : '') + '<button data-c="end" aria-label="Ir al final">' + CM.ic('end') + '<span class="tx">Final</span></button></div></div></div></div>';
     this.cv = h.querySelector('canvas'); this.ctx = this.cv.getContext('2d');
     this.el = { s0: h.querySelector('.s0'), s1: h.querySelector('.s1'), rnd: h.querySelector('.vw-rnd'), clock: h.querySelector('.vw-clock'), feed: h.querySelector('.vw-feed'), banner: h.querySelector('.vw-banner'), t0: h.querySelector('.t0'), t1: h.querySelector('.t1'), plan: h.querySelector('.vw-plan') };
@@ -2630,8 +2675,9 @@ label.inline select{width:auto;max-width:60%}
       if (c === 'pause') { self.paused = !self.paused; b.innerHTML = CM.ic(self.paused ? 'play' : 'pause'); }
       else if (c === 'speed') { self.speed = self.speed >= 8 ? 1 : self.speed * 2; b.textContent = self.speed + 'x'; }
       else if (c === 'skip') { if (self.rd) { self.t = self.rd.frames[self.rd.frames.length - 1].t; } }
-      else if (c === 'timeout') { if (self.M.timeouts[self.ut] > 0) { self.pendingTimeout = true; b.innerHTML = CM.ic('clock') + 'Al acabar la ronda'; } else CM.toast('No quedan tiempos muertos'); }
+      else if (c === 'timeout') { if (self.M.timeouts[self.ut] > 0) { self.pendingTimeout = true; b.innerHTML = CM.ic('clock') + '<span class="tx">Tras ronda</span>'; } else CM.toast('No quedan tiempos muertos'); }
       else if (c === 'end') { self.finishNow(); }
+      else if (c === 'coach') { var wasP = self.paused; self.paused = true; CM.UI.coachModal(self.M, self.ut, self.rd ? self.M.sideOf(self.ut, self.M.round + 1) : 'T', function () { self.paused = wasP; self.updateCoachBtn(); }); }
     });
   };
 
@@ -2645,7 +2691,15 @@ label.inline select{width:auto;max-width:60%}
     this.el.banner.className = 'vw-banner';
     var r = this.rd, tT = M.teams[r.tI], tC = M.teams[r.cI];
     this.el.rnd.textContent = 'Ronda ' + r.r;
-    this.el.plan.innerHTML = '<span class="pill T">' + CM.esc(tT.tag) + ' T · ' + CM.esc(r.planT) + ' · ' + buyTxt(r.buyT) + '</span><span class="pill CT">' + CM.esc(tC.tag) + ' CT · ' + CM.esc(r.planC) + ' · ' + buyTxt(r.buyC) + '</span>';
+    var ct = function (c, call, side) { var t = c !== 'normal' ? CM.COACH[c].n : ''; if (call) t += (t ? ' + ' : '') + (side === 'T' ? 'a ' : 'refuerzo ') + call; return t ? ' · <b class="ccall">' + CM.ic('mega') + CM.esc(t) + '</b>' : ''; };
+    this.el.plan.innerHTML = '<span class="pill T">' + CM.esc(tT.tag) + ' T · ' + CM.esc(r.planT) + ' · ' + buyTxt(r.buyT) + ct(r.coachT, r.callT, 'T') + '</span><span class="pill CT">' + CM.esc(tC.tag) + ' CT · ' + CM.esc(r.planC) + ' · ' + buyTxt(r.buyC) + ct(r.coachC, r.callC, 'CT') + '</span>';
+    this.feed = []; this.el.feed.innerHTML = '';
+    if (this.ut >= 0) {
+      var mineC = r.tI === this.ut ? r.coachT : r.coachC, side = r.tI === this.ut ? 'T' : 'CT', call = r.tI === this.ut ? r.callT : r.callC;
+      if (this._lastCoach == null) this._lastCoach = 'normal';
+      if (mineC !== this._lastCoach || call) this.addFeed('<b class="' + side + '">Coach</b> <i>' + (call ? (side === 'T' ? '¡Vamos a ' + call + '!' : '¡Reforzad ' + call + '!') : '') + (mineC !== this._lastCoach ? (call ? ' · ' : '') + CM.esc(CM.COACH[mineC].n) : '') + '</i>');
+      this._lastCoach = mineC; this.updateCoachBtn();
+    }
     if (r.r === CM.ENG.MR + 1) this.showBanner('Cambio de lado', 'Descanso');
     this.updateScore(); this.dirty = true;
   };
@@ -2679,6 +2733,11 @@ label.inline select{width:auto;max-width:60%}
     var now = performance.now();
     if (this.dirty || !this.paused || this.phase !== 'play') { this.draw(); this.dirty = false; }
     if (!this._pl || now - this._pl > 200) { this._pl = now; this.drawPanels(); }
+  };
+  VP.updateCoachBtn = function () {
+    var b = this.host.querySelector('[data-c=coach]'); if (!b) return;
+    var c = CM.coachOf(this.M, this.ut), pend = this.M.coachSite[this.ut];
+    b.classList.toggle('act', c !== 'normal' || !!pend);
   };
   VP.resetTimeoutBtn = function () { var b = this.host.querySelector('[data-c=timeout]'); if (b) b.innerHTML = CM.ic('clock') + '<span class="tx">Timeout</span> <b class="tn">' + this.M.timeouts[this.ut] + '</b>'; };
 
@@ -3267,6 +3326,25 @@ label.inline select{width:auto;max-width:60%}
   function closeModal() { $('#modal').className = ''; $('#modal').innerHTML = ''; }
   UI.modal = modal; UI.closeModal = closeModal;
 
+  // instrucciones del coach durante el partido (no gastan tiempo muerto)
+  UI.coachModal = function (M, ut, nextSide, done) {
+    var cur = CM.coachOf(M, ut), call = M.coachSite[ut] || '';
+    function draw() {
+      var h = '<div class="ch"><b>' + CM.ic('mega') + ' Instrucciones del coach</b><small>Se aplican desde la próxima ronda. Cambian un poco cómo juegan tus 5 jugadores.</small></div>';
+      h += '<div class="coach-grid">' + Object.keys(CM.COACH).map(function (k) { var c = CM.COACH[k]; return '<button class="coach-opt' + (k === cur ? ' on' : '') + '" data-act="co-st" data-v="' + k + '"><b>' + E(c.n) + '</b><small>' + E(c.d) + '</small></button>'; }).join('') + '</div>';
+      h += '<div class="ch" style="margin-top:12px"><b>Próxima ronda</b><small>Vais de ' + (nextSide === 'T' ? 'atacantes (T): elige a qué site vais.' : 'defensores (CT): elige qué site reforzáis.') + ' Solo vale para una ronda.</small></div>';
+      h += '<div class="seg">' + [['', 'Según el plan'], ['A', (nextSide === 'T' ? 'Ir a ' : 'Reforzar ') + 'A'], ['B', (nextSide === 'T' ? 'Ir a ' : 'Reforzar ') + 'B']].map(function (o) { return '<button data-act="co-site" data-v="' + o[0] + '" class="' + (o[0] === call ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>';
+      h += '<button class="primary big" data-act="co-ok">Dar instrucciones</button>';
+      modal(h, 'coach');
+    }
+    draw();
+    UI._co = {
+      st: function (v) { cur = v; draw(); }, site: function (v) { call = v; draw(); },
+      ok: function () { M.coach[ut] = cur; M.coachSite[ut] = call || null; closeModal(); CM.toast('Instrucción: ' + CM.COACH[cur].n + (call ? ' · ' + (nextSide === 'T' ? 'ir a ' : 'reforzar ') + call : '')); done(); },
+      cancel: done
+    };
+  };
+
   UI.timeoutModal = function (M, ut, done) {
     var tac = M.teams[ut].tac, h = '<div class="ch"><b>' + CM.ic('clock') + ' Tiempo muerto</b><small>Fuerza un plan para las próximas rondas o deja que el entrenador varíe.</small></div>';
     ['T', 'CT'].forEach(function (side) {
@@ -3338,7 +3416,7 @@ label.inline select{width:auto;max-width:60%}
         var c = $('.colors button.on'); S = CM.S = CM.newGame($('#ng-name').value.trim() || 'Mi Clan', $('#ng-tag').value.trim() || 'CLAN', c ? c.dataset.c : '#f0a830');
         S.tac.dust2 = CM.defaultTac(); save(); tab = 'home'; $('#app').innerHTML = ''; render(); break;
       }
-      case 'close': closeModal(); break;
+      case 'close': closeModal(); if (UI._co) { var cc = UI._co; UI._co = null; cc.cancel(); } break;
       case 'ask-yes': { var fy = UI._yes; UI._yes = null; closeModal(); fy && fy(); break; }
       case 'advance': {
         var r = CM.advanceDay(S); if (r.blocked) { CM.toast(r.blocked); break; }
@@ -3379,6 +3457,9 @@ label.inline select{width:auto;max-width:60%}
       case 'onlymine': { var sd2 = el.dataset.side; S.tac.dust2[sd2].forEach(function (p) { p.off = !p.custom; }); save(); keep(); render(); CM.toast('Ahora solo se usan tus tácticas en ' + (sd2 === 'T' ? 'ataque' : 'defensa')); break; }
       case 'resettac': ask('Restaurar las tácticas por defecto. Se borrarán las tuyas.', function () { S.tac.dust2 = CM.defaultTac(); save(); render(); }); break;
       case 'to-ok': UI._toDone && UI._toDone(); break;
+      case 'co-st': UI._co && UI._co.st(el.dataset.v); break;
+      case 'co-site': UI._co && UI._co.site(el.dataset.v); break;
+      case 'co-ok': if (UI._co) { var co = UI._co; UI._co = null; co.ok(); } break;
       case 'export': modal('<div class="ch"><b>Exportar partida</b><small>Copia este texto y guárdalo (notas, correo…). Para recuperarla, usa Importar y pégalo.</small></div><textarea id="exp-txt" readonly rows="6">' + E(JSON.stringify(S)) + '</textarea><button class="primary big" data-act="copy-exp">Copiar</button>'); break;
       case 'copy-exp': { var ta = $('#exp-txt'); ta.select(); var okc = function () { CM.toast('Copiado'); }; if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(okc, function () { document.execCommand('copy'); okc(); }); else { document.execCommand('copy'); okc(); } break; }
       case 'imp-go': { try { var raw = $('#imp-txt').value; if (raw.length > 3e6) throw 0; var d = CM.sanitizeSave(JSON.parse(raw)); S = CM.S = d; save(); closeModal(); render(); CM.toast('Partida importada'); } catch (x) { CM.toast('Texto no válido'); } break; }

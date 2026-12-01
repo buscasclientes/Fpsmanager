@@ -265,6 +265,7 @@
       '<div class="vw-zoom"><button aria-label="Acercar" data-z="in">' + CM.ic('plus') + '</button><button aria-label="Alejar" data-z="out">' + CM.ic('minus') + '</button><button aria-label="Ver todo el mapa" data-z="reset">' + CM.ic('fit') + '</button><button aria-label="Nombres" data-z="lbl">' + CM.ic('text') + '</button><button aria-label="Sonido" data-z="snd">' + CM.ic(CM.SFX && CM.SFX.isOn() ? 'sound' : 'mute') + '</button><button aria-label="Pantalla completa" data-z="fs">' + CM.ic('full') + '</button></div></div>' +
       '<div class="vw-side"><div class="vw-plan"></div><div class="vw-teams"><div class="vw-tl t0"></div><div class="vw-tl t1"></div></div>' +
       '<div class="vw-ctrl"><button aria-label="Pausa" data-c="pause">' + CM.ic('pause') + '</button><button data-c="speed">2x</button><button data-c="skip" aria-label="Saltar ronda">' + CM.ic('next') + '<span class="tx">Ronda</span></button>' +
+      (this.ut >= 0 ? '<button data-c="coach" aria-label="Instrucciones del coach">' + CM.ic('mega') + '<span class="tx">Coach</span></button>' : '') +
       (this.ut >= 0 ? '<button data-c="timeout" aria-label="Tiempo muerto">' + CM.ic('clock') + '<span class="tx">Timeout</span></button>' : '') + '<button data-c="end" aria-label="Ir al final">' + CM.ic('end') + '<span class="tx">Final</span></button></div></div></div></div>';
     this.cv = h.querySelector('canvas'); this.ctx = this.cv.getContext('2d');
     this.el = { s0: h.querySelector('.s0'), s1: h.querySelector('.s1'), rnd: h.querySelector('.vw-rnd'), clock: h.querySelector('.vw-clock'), feed: h.querySelector('.vw-feed'), banner: h.querySelector('.vw-banner'), t0: h.querySelector('.t0'), t1: h.querySelector('.t1'), plan: h.querySelector('.vw-plan') };
@@ -280,8 +281,9 @@
       if (c === 'pause') { self.paused = !self.paused; b.innerHTML = CM.ic(self.paused ? 'play' : 'pause'); }
       else if (c === 'speed') { self.speed = self.speed >= 8 ? 1 : self.speed * 2; b.textContent = self.speed + 'x'; }
       else if (c === 'skip') { if (self.rd) { self.t = self.rd.frames[self.rd.frames.length - 1].t; } }
-      else if (c === 'timeout') { if (self.M.timeouts[self.ut] > 0) { self.pendingTimeout = true; b.innerHTML = CM.ic('clock') + 'Al acabar la ronda'; } else CM.toast('No quedan tiempos muertos'); }
+      else if (c === 'timeout') { if (self.M.timeouts[self.ut] > 0) { self.pendingTimeout = true; b.innerHTML = CM.ic('clock') + '<span class="tx">Tras ronda</span>'; } else CM.toast('No quedan tiempos muertos'); }
       else if (c === 'end') { self.finishNow(); }
+      else if (c === 'coach') { var wasP = self.paused; self.paused = true; CM.UI.coachModal(self.M, self.ut, self.rd ? self.M.sideOf(self.ut, self.M.round + 1) : 'T', function () { self.paused = wasP; self.updateCoachBtn(); }); }
     });
   };
 
@@ -295,7 +297,15 @@
     this.el.banner.className = 'vw-banner';
     var r = this.rd, tT = M.teams[r.tI], tC = M.teams[r.cI];
     this.el.rnd.textContent = 'Ronda ' + r.r;
-    this.el.plan.innerHTML = '<span class="pill T">' + CM.esc(tT.tag) + ' T · ' + CM.esc(r.planT) + ' · ' + buyTxt(r.buyT) + '</span><span class="pill CT">' + CM.esc(tC.tag) + ' CT · ' + CM.esc(r.planC) + ' · ' + buyTxt(r.buyC) + '</span>';
+    var ct = function (c, call, side) { var t = c !== 'normal' ? CM.COACH[c].n : ''; if (call) t += (t ? ' + ' : '') + (side === 'T' ? 'a ' : 'refuerzo ') + call; return t ? ' · <b class="ccall">' + CM.ic('mega') + CM.esc(t) + '</b>' : ''; };
+    this.el.plan.innerHTML = '<span class="pill T">' + CM.esc(tT.tag) + ' T · ' + CM.esc(r.planT) + ' · ' + buyTxt(r.buyT) + ct(r.coachT, r.callT, 'T') + '</span><span class="pill CT">' + CM.esc(tC.tag) + ' CT · ' + CM.esc(r.planC) + ' · ' + buyTxt(r.buyC) + ct(r.coachC, r.callC, 'CT') + '</span>';
+    this.feed = []; this.el.feed.innerHTML = '';
+    if (this.ut >= 0) {
+      var mineC = r.tI === this.ut ? r.coachT : r.coachC, side = r.tI === this.ut ? 'T' : 'CT', call = r.tI === this.ut ? r.callT : r.callC;
+      if (this._lastCoach == null) this._lastCoach = 'normal';
+      if (mineC !== this._lastCoach || call) this.addFeed('<b class="' + side + '">Coach</b> <i>' + (call ? (side === 'T' ? '¡Vamos a ' + call + '!' : '¡Reforzad ' + call + '!') : '') + (mineC !== this._lastCoach ? (call ? ' · ' : '') + CM.esc(CM.COACH[mineC].n) : '') + '</i>');
+      this._lastCoach = mineC; this.updateCoachBtn();
+    }
     if (r.r === CM.ENG.MR + 1) this.showBanner('Cambio de lado', 'Descanso');
     this.updateScore(); this.dirty = true;
   };
@@ -329,6 +339,11 @@
     var now = performance.now();
     if (this.dirty || !this.paused || this.phase !== 'play') { this.draw(); this.dirty = false; }
     if (!this._pl || now - this._pl > 200) { this._pl = now; this.drawPanels(); }
+  };
+  VP.updateCoachBtn = function () {
+    var b = this.host.querySelector('[data-c=coach]'); if (!b) return;
+    var c = CM.coachOf(this.M, this.ut), pend = this.M.coachSite[this.ut];
+    b.classList.toggle('act', c !== 'normal' || !!pend);
   };
   VP.resetTimeoutBtn = function () { var b = this.host.querySelector('[data-c=timeout]'); if (b) b.innerHTML = CM.ic('clock') + '<span class="tx">Timeout</span> <b class="tn">' + this.M.timeouts[this.ut] + '</b>'; };
 

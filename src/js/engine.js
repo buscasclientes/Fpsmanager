@@ -253,11 +253,30 @@
   function handRed(h) { return h >= 90 ? 0.10 + (h - 90) * 0.025 : Math.max(0, h) * 0.0011; }
   function tal(a, k) { return (a.p.talents && a.p.talents[k]) || 0; }
 
+  // ------------------------------------------------------------------ instrucciones del coach (durante el partido)
+  // Cambian un poco la personalidad de los 5 jugadores (ps) y el ritmo de las esperas. Se aplican desde la ronda siguiente.
+  CM.COACH = {
+    normal: { n: 'Libres', d: 'Cada jugador juega según su estilo.' },
+    aggr: { n: 'Agresivos', d: 'Buscad el duelo y la primera baja: más peeks y persecuciones, esperas más cortas. Más riesgo.', ps: { aggr: 0.2, nerve: 0.04 }, wait: 0.75 },
+    calm: { n: 'Con calma', d: 'Jugad lento y con información: menos peeks, más paciencia y escucha.', ps: { aggr: -0.2, smart: 0.07, alert: 0.05 }, wait: 1.3 },
+    trade: { n: 'Juntos', d: 'Id pegados y tradead cada baja. Menos duelos en solitario.', ps: { team: 0.12, aggr: -0.04 } },
+    util: { n: 'Utilidad', d: 'Granadas antes de entrar y para frenar: más HE y molotovs, mejor criterio para salvar.', ps: { smart: 0.1 } },
+    focus: { n: 'Cabeza fría', d: 'Calma en los duelos tensos y en los clutch: menos retiradas por nervios.', ps: { nerve: 0.12, alert: 0.05 } }
+  };
+  CM.coachOf = function (M, ti) { return (M.coach && M.coach[ti]) || 'normal'; };
+  // IA: el coach rival cambia de instrucción si encadena rondas perdidas o al cambiar de lado
+  Match.prototype.aiCoach = function (ti, r) {
+    if (this.teams[ti].user) return;
+    if (this.lossStreak[ti] >= 3 && CM.rnd() < 0.5) this.coach[ti] = CM.pick(['calm', 'trade', 'util', 'aggr', 'focus']);
+    else if (this.lossStreak[1 - ti] >= 3 && CM.rnd() < 0.2) this.coach[ti] = 'normal';
+    if (r === ENG.MR + 1 && CM.rnd() < 0.3) this.coach[ti] = CM.pick(['normal', 'calm', 'trade', 'aggr']);
+  };
+
   // ------------------------------------------------------------------ Partido
   function Match(o) {
     this.def = o.map; this.m = CM.compileMap(o.map); this.teams = o.teams;
     this.round = 0; this.score = [0, 0]; this.target = ENG.MR + 1; this.over = false; this.winner = -1;
-    this.lossStreak = [0, 0]; this.history = []; this.stats = {}; this.timeouts = [4, 4];
+    this.lossStreak = [0, 0]; this.history = []; this.stats = {}; this.timeouts = [4, 4]; this.coach = ['normal', 'normal']; this.coachSite = [null, null];
     this.form = {}; this.teamDay = {}; this.eco = [[], []]; this.planStats = [{}, {}]; this.lastTSite = [[], []]; this.streakTox = [0, 0];
     var self = this;
     this.teams.forEach(function (t, ti) {
@@ -360,6 +379,14 @@
     });
     if (!ok.length) ok = list.filter(function (p) { return !p.off; });
     if (!ok.length) ok = list;
+    // llamada del coach para esta ronda: atacar / reforzar un site
+    var call = this.coachSite[ti];
+    if (call) {
+      this.coachSite[ti] = null;
+      var bySite = ok.filter(function (p) { return side === 'T' ? p.site === call : (p.id === 'stack' + call || p.site === call); });
+      if (!bySite.length && side === 'T') bySite = list.filter(function (p) { return p.site === call; });
+      if (bySite.length) { ok = bySite; this._called = this._called || {}; this._called[ti] = call; }
+    }
     var oppT = this.lastTSite[1 - ti];
     return CM.wpick(ok, function (p) {
       var s = st[p.id] || { w: 0, l: 0 }, w = (p.w == null ? 1 : p.w);
@@ -378,11 +405,14 @@
     if (r === 1 || r === mr + 1) this.resetMoney(800);
     else if (r > mr * 2 && (r - mr * 2 - 1) % 3 === 0) this.resetMoney(10000);
     var tI = this.sideOf(0, r) === 'T' ? 0 : 1, cI = 1 - tI;
+    if (r > 1) { this.aiCoach(0, r); this.aiCoach(1, r); }
+    this._called = {};
     var kT = this.buyKind(tI, 'T', r), kC = this.buyKind(cI, 'CT', r);
     this.buy(tI, 'T', kT); this.buy(cI, 'CT', kC);
     var planT = this.choosePlan(tI, 'T', kT), planC = this.choosePlan(cI, 'CT', kC);
     var res = simRound(this, tI, cI, planT, planC, record);
     res.r = r; res.buyT = kT; res.buyC = kC; res.planT = planT.name; res.planC = planC.name;
+    res.coachT = CM.coachOf(this, tI); res.coachC = CM.coachOf(this, cI); res.callT = this._called[tI] || null; res.callC = this._called[cI] || null;
     this.afterRound(res);
     this.history.push({ r: r, w: res.winTeam, side: res.winSide, reason: res.reason, tI: tI, planT: planT.name, planC: planC.name, site: res.site, buyT: kT, buyC: kC });
     return res;
@@ -447,8 +477,10 @@
       var streak = M.streakTox[ti], team = M.teams[ti].players, mod = 0;
       team.forEach(function (q) { var sp = q.specials || []; if (sp.indexOf('toxic') >= 0) mod -= 0.005 * streak; if (sp.indexOf('pusher') >= 0) mod += 0.005 * streak; });
       if (mod) for (k in sk) sk[k] *= (1 + mod);
+      var CO = CM.COACH[CM.coachOf(M, ti)] || CM.COACH.normal;
       var wps = (plan.players[i] || plan.players[0]).wps.map(function (w) {
         var o = {}; for (var kk in w) o[kk] = w[kk];
+        if (CO.wait && o.k === 'wait' && o.t && !plan.custom) o.t = Math.max(1, o.t * CO.wait);
         o.p = plan.custom ? w.p.slice() : (w.k === 'hold' && (w.site || side === 'T')) ? jitter(m, w.p, 2) : (w.k === 'hold' ? jitter(m, w.p, 1) : w.p.slice());
         if (!fl(m, o.p[0], o.p[1])) o.p = w.p.slice();
         return o;
@@ -463,6 +495,8 @@
         tradeT: -9, tradeOn: -1, lastMoveT: -9, custom: !!plan.custom,
         ps: CM.playStyle(sk, p.specials), fellBack: false, heard: null, saving: false, retreated: false, peekT: -9, blocked: false, walking: false
       };
+      if (CO.ps) for (var pk in CO.ps) a.ps[pk] = CM.clamp(a.ps[pk] + CO.ps[pk], 0.05, 0.97);
+      a.coach = CM.coachOf(M, ti);
       for (var nk in e.nades) a.nades[nk] = e.nades[nk];
       a.w = a.prim || a.pist; a.money0 = e.money; a.w0 = a.w; a.arm0 = a.arm;
       return a;
@@ -656,8 +690,8 @@
       if (a.tgt !== b2.id) {
         a.tgt = b2.id; a.phase = 'turn'; a.noticed = false; a.spray = 0; a.shotAcc = 0; a.tgtNew = true;
         // CT usa HE contra grupos lejanos
-        if (a.side === 'CT' && a.nades.he > 0 && v.d > 7 && CM.rnd() < 0.2 + a.ps.smart * 0.3) throwNade(a, { k: 'he', p: [b2.x | 0, b2.y | 0] });
-        else if (a.side === 'CT' && a.nades.molo > 0 && !planted && vis.length >= 2 && v.d > 5 && CM.rnd() < 0.25 + a.ps.smart * 0.45) throwNade(a, { k: 'molo', p: [b2.x | 0, b2.y | 0] });
+        if ((a.side === 'CT' || a.coach === 'util') && a.nades.he > 0 && v.d > 7 && CM.rnd() < 0.2 + a.ps.smart * 0.3) throwNade(a, { k: 'he', p: [b2.x | 0, b2.y | 0] });
+        else if ((a.side === 'CT' || a.coach === 'util') && a.nades.molo > 0 && !planted && vis.length >= 2 && v.d > 5 && CM.rnd() < 0.25 + a.ps.smart * 0.45) throwNade(a, { k: 'molo', p: [b2.x | 0, b2.y | 0] });
         if (a.side === 'T' && planted && b2.act === 'defuse' && a.nades.molo > 0) throwNade(a, { k: 'molo', p: [bomb.x | 0, bomb.y | 0] });
       }
       var diff = Math.abs(CM.angDiff(a.ang, th));

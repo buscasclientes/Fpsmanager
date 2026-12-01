@@ -274,6 +274,25 @@
   function closeModal() { $('#modal').className = ''; $('#modal').innerHTML = ''; }
   UI.modal = modal; UI.closeModal = closeModal;
 
+  // instrucciones del coach durante el partido (no gastan tiempo muerto)
+  UI.coachModal = function (M, ut, nextSide, done) {
+    var cur = CM.coachOf(M, ut), call = M.coachSite[ut] || '';
+    function draw() {
+      var h = '<div class="ch"><b>' + CM.ic('mega') + ' Instrucciones del coach</b><small>Se aplican desde la próxima ronda. Cambian un poco cómo juegan tus 5 jugadores.</small></div>';
+      h += '<div class="coach-grid">' + Object.keys(CM.COACH).map(function (k) { var c = CM.COACH[k]; return '<button class="coach-opt' + (k === cur ? ' on' : '') + '" data-act="co-st" data-v="' + k + '"><b>' + E(c.n) + '</b><small>' + E(c.d) + '</small></button>'; }).join('') + '</div>';
+      h += '<div class="ch" style="margin-top:12px"><b>Próxima ronda</b><small>Vais de ' + (nextSide === 'T' ? 'atacantes (T): elige a qué site vais.' : 'defensores (CT): elige qué site reforzáis.') + ' Solo vale para una ronda.</small></div>';
+      h += '<div class="seg">' + [['', 'Según el plan'], ['A', (nextSide === 'T' ? 'Ir a ' : 'Reforzar ') + 'A'], ['B', (nextSide === 'T' ? 'Ir a ' : 'Reforzar ') + 'B']].map(function (o) { return '<button data-act="co-site" data-v="' + o[0] + '" class="' + (o[0] === call ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>';
+      h += '<button class="primary big" data-act="co-ok">Dar instrucciones</button>';
+      modal(h, 'coach');
+    }
+    draw();
+    UI._co = {
+      st: function (v) { cur = v; draw(); }, site: function (v) { call = v; draw(); },
+      ok: function () { M.coach[ut] = cur; M.coachSite[ut] = call || null; closeModal(); CM.toast('Instrucción: ' + CM.COACH[cur].n + (call ? ' · ' + (nextSide === 'T' ? 'ir a ' : 'reforzar ') + call : '')); done(); },
+      cancel: done
+    };
+  };
+
   UI.timeoutModal = function (M, ut, done) {
     var tac = M.teams[ut].tac, h = '<div class="ch"><b>' + CM.ic('clock') + ' Tiempo muerto</b><small>Fuerza un plan para las próximas rondas o deja que el entrenador varíe.</small></div>';
     ['T', 'CT'].forEach(function (side) {
@@ -345,7 +364,7 @@
         var c = $('.colors button.on'); S = CM.S = CM.newGame($('#ng-name').value.trim() || 'Mi Clan', $('#ng-tag').value.trim() || 'CLAN', c ? c.dataset.c : '#f0a830');
         S.tac.dust2 = CM.defaultTac(); save(); tab = 'home'; $('#app').innerHTML = ''; render(); break;
       }
-      case 'close': closeModal(); break;
+      case 'close': closeModal(); if (UI._co) { var cc = UI._co; UI._co = null; cc.cancel(); } break;
       case 'ask-yes': { var fy = UI._yes; UI._yes = null; closeModal(); fy && fy(); break; }
       case 'advance': {
         var r = CM.advanceDay(S); if (r.blocked) { CM.toast(r.blocked); break; }
@@ -386,6 +405,9 @@
       case 'onlymine': { var sd2 = el.dataset.side; S.tac.dust2[sd2].forEach(function (p) { p.off = !p.custom; }); save(); keep(); render(); CM.toast('Ahora solo se usan tus tácticas en ' + (sd2 === 'T' ? 'ataque' : 'defensa')); break; }
       case 'resettac': ask('Restaurar las tácticas por defecto. Se borrarán las tuyas.', function () { S.tac.dust2 = CM.defaultTac(); save(); render(); }); break;
       case 'to-ok': UI._toDone && UI._toDone(); break;
+      case 'co-st': UI._co && UI._co.st(el.dataset.v); break;
+      case 'co-site': UI._co && UI._co.site(el.dataset.v); break;
+      case 'co-ok': if (UI._co) { var co = UI._co; UI._co = null; co.ok(); } break;
       case 'export': modal('<div class="ch"><b>Exportar partida</b><small>Copia este texto y guárdalo (notas, correo…). Para recuperarla, usa Importar y pégalo.</small></div><textarea id="exp-txt" readonly rows="6">' + E(JSON.stringify(S)) + '</textarea><button class="primary big" data-act="copy-exp">Copiar</button>'); break;
       case 'copy-exp': { var ta = $('#exp-txt'); ta.select(); var okc = function () { CM.toast('Copiado'); }; if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(okc, function () { document.execCommand('copy'); okc(); }); else { document.execCommand('copy'); okc(); } break; }
       case 'imp-go': { try { var raw = $('#imp-txt').value; if (raw.length > 3e6) throw 0; var d = CM.sanitizeSave(JSON.parse(raw)); S = CM.S = d; save(); closeModal(); render(); CM.toast('Partida importada'); } catch (x) { CM.toast('Texto no válido'); } break; }
