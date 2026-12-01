@@ -64,6 +64,15 @@
   CM.declinePts = function (a) { return a < 28 ? 0 : a <= 31 ? 8 * (a - 27) : a <= 35 ? 32 + 15 * (a - 31) : 92 * Math.pow(1.35, a - 35); };
   // puntos de skill que reparte un partido (antes del factor de rating y edad): los oficiales pesan más que el resto
   CM.MATCH_SP = { official: 40, scrim: 14 };
+  // nombres de jugador: letras (con acentos), números, espacio y _ - . ; sin símbolos que puedan romper el HTML
+  CM.cleanNick = function (v) { return String(v == null ? '' : v).replace(/[^0-9A-Za-zÀ-ÖØ-öø-ÿ _.\-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16); };
+  CM.renamePlayer = function (S, id, v) {
+    var p = S.players[id], u = S.teams[S.userId]; if (!p || !u || p.teamId !== S.userId) return 'Solo puedes renombrar a jugadores de tu equipo.';
+    var n = CM.cleanNick(v); if (n.length < 2) return 'El nombre debe tener entre 2 y 16 caracteres (letras, números, espacio, _ - .).';
+    if (n === p.nick) return null;
+    if (u.players.some(function (q) { return q !== id && S.players[q] && S.players[q].nick.toLowerCase() === n.toLowerCase(); })) return 'Ya hay otro jugador en tu equipo con ese nombre.';
+    var old = p.nick; p.nick = n; msg(S, 'Cambio de nombre', old + ' pasa a llamarse ' + n + '.'); return null;
+  };
   CM.retireAge = function (p) { return p.specials.indexOf('shortlived') >= 0 ? 38 : p.specials.indexOf('longlived') >= 0 ? 42 : 40; };
 
   // instalaciones «virtuales» de los equipos de la IA (como un club normal de esa división)
@@ -945,7 +954,7 @@
     });
     Object.keys(d.players).forEach(function (id) {
       var p = d.players[id]; if (!p || typeof p !== 'object' || !p.sk || !p.lim) { delete d.players[id]; return; }
-      p.nick = String(p.nick || 'jugador').slice(0, 24); p.country = /^[A-Z]{2}$/.test(p.country) ? p.country : 'ES';
+      p.nick = CM.cleanNick(p.nick) || 'jugador'; p.country = /^[A-Z]{2}$/.test(p.country) ? p.country : 'ES';
       CM.SKILL_KEYS.forEach(function (k) { p.sk[k] = CM.clamp(+p.sk[k] || 1, 1, 110); p.lim[k] = CM.clamp(Math.round(+p.lim[k] || 1), 1, 100); p.prog = p.prog || {}; p.prog[k] = +p.prog[k] || 0; });
       if (!CM.WEAPONS[p.favW]) p.favW = 'ak47';
       p.specials = (p.specials || []).filter(function (s) { return CM.SPECIALS[s]; });

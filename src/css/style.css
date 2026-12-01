@@ -427,7 +427,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
 .roomsel button .rs-n{display:flex;align-items:center;gap:5px;font:700 14px var(--fd)}.roomsel button small{font-size:11px;color:var(--mut);font-weight:500}
 .roomsel button.on{border-color:var(--sand);background:#2f2a1f}.roomsel button.full:not(.on){opacity:.55}
 .hint{font-size:12.5px;line-height:1.4;color:var(--mut);margin:6px 2px 10px}.hint b{color:var(--tx)}
-.aitem{margin-top:8px}.aitem>button:not(.danger){width:100%}.aitem button.danger{margin-top:0}
+.aitem{margin-top:8px}.rn-row{display:flex;gap:6px}.rn-row input{flex:1;min-width:0}.rn-row button{white-space:nowrap}.aitem>button:not(.danger){width:100%}.aitem button.danger{margin-top:0}
 /* personal */
 .stf{padding:12px 0;border-top:1px solid var(--line)}.stf:first-of-type{border-top:0}
 .stf-role{font:700 12px var(--fb);color:var(--sand2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}

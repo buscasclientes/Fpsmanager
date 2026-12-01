@@ -265,5 +265,16 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   const old = ai.filter(p => p.age >= 28).length, b2 = tot(ai), r = CM.advanceDay(S);
   t('IA: entrena todos los días', !r.blocked && tot(ai) - b2 > ai.length * 25 - old * 40, Math.round(tot(ai) - b2) + ' puntos en 1 día');
 }
+// cambiar el nombre de tus jugadores
+{
+  const S = fresh(), mine = CM.teamPlayers(S, S.userId), other = CM.lineupPlayers(S, S.league.teams.find(t => t !== S.userId))[0];
+  t('Renombrar: cambia el nombre de tu jugador', CM.renamePlayer(S, mine[0].id, '  El  Mago_7 ') === null && mine[0].nick === 'El Mago_7', mine[0].nick);
+  t('Renombrar: quita símbolos peligrosos', CM.renamePlayer(S, mine[0].id, '<b>x"y</b>') === null && mine[0].nick === 'bxyb', mine[0].nick);
+  t('Renombrar: no repite el nombre de un compañero', !!CM.renamePlayer(S, mine[1].id, mine[0].nick.toUpperCase()));
+  t('Renombrar: mínimo 2 caracteres', !!CM.renamePlayer(S, mine[1].id, '!'));
+  t('Renombrar: no se puede con jugadores de otro equipo', !!CM.renamePlayer(S, other.id, 'Nuevo'));
+  const d = JSON.parse(JSON.stringify(S)); d.players[mine[1].id].nick = '<img src=x onerror=alert(1)>';
+  t('Guardado: el nombre se limpia al cargar', !/[<>="]/.test(CM.sanitizeSave(d).players[mine[1].id].nick));
+}
 console.log('\n' + ok + ' bien, ' + bad + ' mal');
 process.exit(bad ? 1 : 0);

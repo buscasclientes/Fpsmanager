@@ -282,6 +282,8 @@
       p('Cada <b>partido oficial</b> con tu club suma afinidad (10 puntos; ×1,25 con «Leal», ×0,8 con «Antisocial»). Al llegar a ciertos umbrales ganan un corazón, que da un bonus a <b>todas sus skills en el partido</b>:') +
       tbl(['Corazón', 'Partidos oficiales', 'Bonus'], CM.HEARTS.map(function (h) { return [E(h.n), Math.round(h.pp / 10), '+' + pct(h.b, 1) + '%']; })) +
       p('<small>Al fichar a alguien la afinidad vuelve a 0.</small>') +
+      h4('Nombre') +
+      p('Puedes <b>cambiar el nombre</b> de cualquier jugador de tu equipo desde su ficha (botón «Cambiar nombre», encima de «Quitar de la alineación»): entre 2 y 16 caracteres, con letras, números, espacio, _ - . y distinto del de tus otros jugadores. Se guarda al momento y sale un aviso en Noticias.') +
       h4('Liderazgo') +
       ul(['El <b>jugador en posición 1 de la alineación</b> es el líder. Para cambiarlo: en su ficha, «Hacer líder».', 'Gana experiencia de liderazgo con cada partido (24 oficial, 7 scrim; ×1,25 si es «Líder nato»). Subir del nivel N al siguiente cuesta 100 + 20 × N. Máximo nivel 15.', 'Cada nivel da <b>+0,2% a todas las skills de los 5 jugadores</b> (máx. +3%) y +10 € al salario del líder.']) +
       h4('Fama') +
