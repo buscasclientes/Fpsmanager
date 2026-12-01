@@ -316,6 +316,65 @@
   CM.clubUpkeep = function (S) { var t = 0; CM.TROOM_KEYS.forEach(function (k) { t += CM.TROOMS[k].upkeep[CM.roomLvl(S, k)] || 0; }); return t; };
 
   // engancharse a la partida nueva, la carga y el guardado
+  // ------------------------------------------------------------------ sesiones de entrenamiento en tiempo real (como el cs-manager clásico)
+  // Arrastras al jugador a una sala: la sesión dura unos minutos reales y al terminar se le suman los puntos.
+  // Lo que gana se fija al empezar (no se puede "cortar" para ganar más) y la energía se paga al empezar.
+  CM.SESSION = {
+    light: { n: 'Suave', min: 10, mult: 0.7, en: 6 },
+    normal: { n: 'Normal', min: 20, mult: 1.2, en: 12 },
+    hard: { n: 'Intensa', min: 40, mult: 2.1, en: 22 }
+  };
+  CM.sessPoints = function (S, p, k, sk, int) {
+    var I = CM.SESSION[int] || CM.SESSION.normal, spec = CM.staffSpec(S, 'coach') === k ? 1.2 : 1;
+    return Math.round(CM.trainPoints(S, p, sk) * CM.roomMult(S, k) * I.mult * enFactor(CM.enOf(p) - I.en) * spec * (1 + ((p.fm == null ? 50 : p.fm) - 50) / 50 * 0.1));
+  };
+  CM.sessionsIn = function (S, k) { var n = 0; for (var id in S.sess) if (S.sess[id].k === k) n++; return n; };
+  CM.startSession = function (S, pid, k, sk, int, now) {
+    var p = S.players[pid], u = S.teams[S.userId], R = CM.TROOMS[k], I = CM.SESSION[int];
+    if (!p || !u || u.players.indexOf(pid) < 0 || p.academy) return 'Ese jugador no es de tu primer equipo.';
+    if (!R || !R.sk.length) return 'En esa sala no se entrena.';
+    if (!CM.roomLvl(S, k)) return 'Primero construye la ' + R.n.toLowerCase() + '.';
+    if (R.sk.indexOf(sk) < 0) return 'Esa habilidad no se entrena en la ' + R.n.toLowerCase() + '.';
+    if (!I) return 'Intensidad no válida.';
+    if (S.sess[pid]) return p.nick + ' ya está en una sesión.';
+    if (p.inj > 0) return p.nick + ' está sobrecargado: tiene que descansar.';
+    if (CM.sessionsIn(S, k) >= CM.roomCap(S, k)) return 'La ' + R.n.toLowerCase() + ' está llena (' + CM.roomCap(S, k) + ' puestos). Mejórala para más.';
+    if (p.sk[sk] >= p.lim[sk]) return p.nick + ' ya está en su límite de ' + (CM.SKILLS.filter(function (q) { return q.k === sk; })[0] || {}).n + '.';
+    if (CM.enOf(p) < I.en + 5) return p.nick + ' no tiene energía para una sesión ' + I.n.toLowerCase() + ' (necesita ' + (I.en + 5) + ').';
+    var pts = CM.sessPoints(S, p, k, sk, int);
+    p.en = CM.clamp(CM.enOf(p) - I.en, 0, 100);
+    now = +now || Date.now();
+    S.sess[pid] = { k: k, sk: sk, int: int, pts: pts, start: now, end: now + I.min * 60000 };
+    return null;
+  };
+  CM.cancelSession = function (S, pid) { if (!S.sess[pid]) return 'No hay sesión.'; delete S.sess[pid]; return null; }; // la energía ya gastada no se devuelve
+  // aplica las sesiones terminadas; devuelve [{pid, k, sk, pts, lv}]
+  CM.checkSessions = function (S, now) {
+    now = +now || Date.now(); var out = [];
+    Object.keys(S.sess).forEach(function (pid) {
+      var q = S.sess[pid], p = S.players[pid];
+      if (!p || p.teamId !== S.userId) { delete S.sess[pid]; return; }
+      if (now < q.end) return;
+      var lv = CM._addSP(p, q.sk, q.pts);
+      out.push({ pid: pid, k: q.k, sk: q.sk, pts: q.pts, lv: lv });
+      delete S.sess[pid];
+    });
+    return out;
+  };
+  function sessFix(S) {
+    var src = S.sess && typeof S.sess === 'object' ? S.sess : {}; S.sess = {};
+    Object.keys(src).slice(0, 40).forEach(function (pid) {
+      var q = src[pid], p = S.players[pid], I = q && CM.SESSION[q.int], R = q && CM.TROOMS[q.k];
+      if (!p || p.teamId !== S.userId || !I || !R || R.sk.indexOf(q.sk) < 0) return;
+      var start = +q.start || 0, end = +q.end || 0;
+      if (!(start > 0) || end - start !== I.min * 60000) end = start + I.min * 60000; // la duración no se puede trucar
+      var maxPts = Math.round(CM.trainPoints(S, p, q.sk) * CM.roomMult(S, q.k) * I.mult * 1.2 * 1.1);
+      S.sess[pid] = { k: q.k, sk: q.sk, int: q.int, pts: CM.clamp(Math.round(+q.pts || 0), 0, Math.max(0, maxPts)), start: start, end: end };
+    });
+  }
+  var cf0 = CM.clubFix;
+  CM.clubFix = function (S) { S = cf0(S); sessFix(S); return S; };
+
   var ng = CM.newGame;
   CM.newGame = function () { var S = ng.apply(this, arguments); CM.clubFix(S); return S; };
   var san = CM.sanitizeSave;

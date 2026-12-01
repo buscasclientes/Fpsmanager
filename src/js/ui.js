@@ -47,7 +47,7 @@
     }
     var u = S.teams[S.userId];
     $('#top').innerHTML = '<div class="clan">' + crest(u) + '<div><b>' + E(u.name) + '</b><small>' + divName() + ', temporada ' + S.season + '</small></div></div>' +
-      '<div class="meta"><span class="money ' + (S.money < 0 ? 'neg' : '') + '">' + CM.money(S.money) + '</span><small>Día ' + S.day + ' de ' + CM.SEASON_DAYS + '</small></div>';
+      '<div class="meta"><span class="money ' + (S.money < 0 ? 'neg' : '') + '">' + CM.money(S.money) + '</span><small>Día ' + S.day + ' de ' + CM.SEASON_DAYS + '</small></div><button class="hbtn" data-act="wiki" aria-label="Ayuda y wiki del juego">?</button>';
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tab); });
     var v = $('#view'), fn = { home: home, squad: squad, tactics: tactics, market: market, league: league, club: club }[tab];
     v.innerHTML = fn(); v.scrollTop = v._keep || 0; v._keep = 0;
@@ -100,7 +100,7 @@
     var heart = CM.heartOf(p.pp), an = S.analysis && S.analysis.pid === p.id ? ' <span class="tag">análisis</span>' : '';
     return '<div class="prow" data-act="player" data-id="' + p.id + '">' + (pos ? '<span class="pos ' + (pos === 1 ? 'lead' : '') + '" title="' + (pos === 1 ? 'Líder' : 'Posición ' + pos) + '">' + (pos === 1 ? CM.ic('star', 'sm') : pos) + '</span>' : '<span class="pos dim"></span>') + av(p, 44) +
       '<div class="pinfo"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (heart ? ' <span class="heart" title="' + heart.n + '">' + CM.ic('heart', 'sm') + '</span>' : '') + an + (p.listed ? ' <span class="tag">en venta</span>' : '') + (CM.clubUI ? CM.clubUI.injTag(p) : '') + (p.tpts ? ' <span class="tag gold">+' + p.tpts + ' talento</span>' : '') + (p.limPts ? ' <span class="tag gold">+' + p.limPts + ' límite</span>' : '') + '</b>' +
-      '<small class="act">' + (p.traits && CM.TRAITS[p.traits[0]] ? '<b class="role">' + CM.TRAITS[p.traits[0]].n + '</b> · ' : '') + p.age + ' años · nv ' + p.lvl + ' · ' + actTxt + '</small>' + skBars(p) + (CM.clubUI ? CM.clubUI.condRow(p) : '') + '</div>' +
+      '<small class="act">' + (CM.wkGain && CM.wkGain(S, p.id) > 0 ? '<b class="up">+' + (CM.wkGain(S, p.id) / 100).toFixed(1).replace('.', ',') + ' esta semana</b> · ' : '') + (p.traits && CM.TRAITS[p.traits[0]] ? '<b class="role">' + CM.TRAITS[p.traits[0]].n + '</b> · ' : '') + p.age + ' años · nv ' + p.lvl + ' · ' + actTxt + '</small>' + skBars(p) + (CM.clubUI ? CM.clubUI.condRow(p) : '') + '</div>' +
       '<div class="ts" style="--sc:' + skColor(avg(p)) + '"><b>' + avg(p) + '</b>' + (CM.clubUI ? CM.clubUI.starsFor(p) : '') + '<small>total ' + CM.totalSkill(p) + '</small></div></div>';
   }
   function skBars(p) {
@@ -126,9 +126,10 @@
     var st = function (ic, v, l) { return '<div class="stat"><i>' + CM.ic(ic) + '</i><b>' + v + '</b><small>' + l + '</small></div>'; };
     h += '<div class="statg"><small>Temporada</small><div class="stats">' + st('games', p.ss.m, 'partidos') + st('scope', p.ss.k, 'bajas') + st('skull', p.ss.d, 'muertes') + st('assist', p.ss.a || 0, 'asist.') + st('star', p.ss.m ? (p.ss.rt / p.ss.m).toFixed(2) : '–', 'rating') + st('trophy', p.ss.mvp || 0, 'MVP') + '</div>' +
       '<small>Carrera</small><div class="stats">' + st('games', p.car.m, 'partidos') + st('scope', p.car.k, 'bajas') + st('skull', p.car.d || 0, 'muertes') + st('flame', p.car.k && p.car.d ? (p.car.k / p.car.d).toFixed(2) : '–', 'K/D') + st('trophy', p.car.titles || 0, 'títulos') + st('clock', p.car.seasons || 0, 'temp.') + '</div></div>';
+    if (CM.wiki) h += '<div class="wk-skl"><small>Skills</small>' + CM.wiki.link('skills', 'Qué hace cada skill') + '</div>';
     h += '<div class="skills">' + CM.SKILLS.map(function (s) {
       var v = p.sk[s.k], rev = p.revealed && p.revealed[s.k], l = p.lim[s.k], pr = p.prog[s.k] || 0, isF = p.focus === s.k;
-      return '<div class="skr ' + (isF ? 'focus' : '') + '"' + (mine ? ' data-act="' + (p.academy || !CM.clubUI ? 'focus' : 'skroom') + '" data-id="' + id + '" data-k="' + s.k + '"' : '') + '><span class="sn">' + CM.ic(s.ic, 'skic') + s.n + (isF ? CM.ic('target', 'sm foc') : '') + '</span><span class="bar"><u style="width:' + Math.min(100, v) + '%;background:' + skColor(v) + '"></u>' + (rev ? '<s style="left:' + l + '%"></s>' : '') + '<em style="width:' + Math.max(0, pr) + '%;left:' + Math.min(100, v) + '%"></em></span><span class="sv">' + v.toFixed(0) + '<small>/' + (rev ? l : '?') + '</small></span>' +
+      return '<div class="skr ' + (isF ? 'focus' : '') + '"' + (mine ? ' data-act="' + (p.academy || !CM.clubUI ? 'focus' : 'skroom') + '" data-id="' + id + '" data-k="' + s.k + '"' : '') + '><span class="sn">' + CM.ic(s.ic, 'skic') + s.n + (isF ? CM.ic('target', 'sm foc') : '') + (mine && CM.wkGainTxt ? ' ' + CM.wkGainTxt(S, p, s.k) : '') + '</span><span class="bar"><u style="width:' + Math.min(100, v) + '%;background:' + skColor(v) + '"></u>' + (rev ? '<s style="left:' + l + '%"></s>' : '') + '<em style="width:' + Math.max(0, pr) + '%;left:' + Math.min(100, v) + '%"></em></span><span class="sv">' + v.toFixed(0) + '<small>/' + (rev ? l : '?') + '</small></span>' +
         (mine && p.limPts > 0 && l < 100 ? '<button class="mini" data-act="limit" data-id="' + id + '" data-k="' + s.k + '">+1</button>' : '') + '</div>';
     }).join('') + '<p class="tiny muted">' + (mine ? (p.academy ? 'Toca una skill para fijar el foco de entrenamiento. ' : 'Toca una skill para entrenarla: pasa a la sala que la trabaja si está construida y tiene plaza. ') : '') + 'La marca blanca es el límite natural del jugador.' + (p.limPts ? ' Tienes ' + p.limPts + ' puntos de límite por asignar (cumpleaños de canterano).' : '') + '</p></div>';
     if (mine) {
@@ -342,7 +343,9 @@
     var M = CM.createMatch(S, home, away, 'dust2');
     function done(M2) {
       if (kind === 'league') CM.recordLeagueMatch(S, fx, M2); else S.scrimDay = S.season * 100 + S.day;
-      var res = CM.applyMatch(S, M2, kind); save();
+      var snap = CM.progSnap ? CM.progSnap(S) : null;
+      var res = CM.applyMatch(S, M2, kind);
+      UI._pg = snap ? { rows: CM.progDiff(S, snap), kind: kind } : null; save();
       showResult(M2, res, kind);
     }
     if (mode === 'quick') { M.simulateRest(); done(M); return; }
@@ -391,14 +394,17 @@
       case 'close': closeModal(); if (UI._co) { var cc = UI._co; UI._co = null; cc.cancel(); } break;
       case 'ask-yes': { var fy = UI._yes; UI._yes = null; closeModal(); fy && fy(); break; }
       case 'advance': {
+        var snap0 = CM.progSnap ? CM.progSnap(S) : null;
         var r = CM.advanceDay(S); if (r.blocked) { CM.toast(r.blocked); break; }
+        var pg = snap0 ? CM.progDiff(S, snap0) : null;
         save(); render();
+        if (pg && CM.progModal(S, pg, 'Progreso del día', 'Entrenamiento, descanso y energía de tu plantilla.')) break;
         if (r.gained.length) CM.toast('Entrenamiento: ' + r.gained.map(function (g) { return g[0] + ' +' + g[2] + ' ' + sk(g[1]).s; }).join(', '), 3500);
         break;
       }
       case 'play': CM.SFX && CM.SFX.init(); startMatch('league', el.dataset.mode); break;
       case 'scrim': CM.SFX && CM.SFX.init(); startMatch('scrim', el.dataset.mode); break;
-      case 'res-ok': $('#overlay').className = ''; $('#overlay').innerHTML = ''; UI.viewer = null; render(); break;
+      case 'res-ok': $('#overlay').className = ''; $('#overlay').innerHTML = ''; UI.viewer = null; render(); if (UI._pg && CM.progModal) { CM.progModal(S, UI._pg.rows, 'Después del partido', UI._pg.kind === 'league' ? 'Experiencia, forma y cansancio del partido oficial.' : 'Experiencia, forma y cansancio del partido de entrenamiento.'); UI._pg = null; } break;
       case 'player': playerModal(id); break;
       case 'team': teamModal(id); break;
       case 'focus': S.players[id].focus = el.dataset.k; save(); playerModal(id); keep(); render(); break;

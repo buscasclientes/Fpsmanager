@@ -384,6 +384,7 @@
     this.rd = null; this.t = 0; this.fi = -1; this.fx = []; this.smokes = []; this.feed = []; this.phase = 'play'; this.betweenLeft = 0;
     this.kd = {}; this.pendingTimeout = false; this.ut = M.teams[0].user ? 0 : M.teams[1].user ? 1 : -1;
     this.labels = true;
+    this.tools = false; try { this.tools = localStorage.getItem('cm_tools') === '1'; } catch (e) { /* por defecto plegados */ }
     this.zones = true; try { this.zones = localStorage.getItem('cm_zones') !== '0'; } catch (e) { /* sin almacenamiento: por defecto se ven */ }
     this.build();
     var self = this;
@@ -415,7 +416,7 @@
       '<div class="vw-team r"><b>' + CM.esc(M.teams[1].tag) + '</b><i style="background:' + M.teams[1].color + '"></i></div>' +
       '</div>' +
       '<div class="vw-main"><div class="vw-stage"><canvas></canvas><div class="vw-clock"></div><button class="vw-follow" data-c="unfollow" hidden></button><div class="vw-feed"></div><div class="vw-banner"></div>' +
-      '<div class="vw-zoom"><button aria-label="Acercar" data-z="in">' + CM.ic('plus') + '</button><button aria-label="Alejar" data-z="out">' + CM.ic('minus') + '</button><button aria-label="Ver todo el mapa" data-z="reset">' + CM.ic('fit') + '</button><button aria-label="Nombres de jugadores" data-z="lbl">' + CM.ic('text') + '</button><button aria-label="Nombres de zonas" data-z="zones" class="' + (this.zones ? 'on' : '') + '">' + CM.ic('map') + '</button><button aria-label="Sonido" data-z="snd">' + CM.ic(CM.SFX && CM.SFX.isOn() ? 'sound' : 'mute') + '</button><button aria-label="Pantalla completa" data-z="fs">' + CM.ic('full') + '</button></div></div>' +
+      '<div class="vw-zoom' + (this.tools ? '' : ' shut') + '"><button class="vw-tog" aria-label="Mostrar u ocultar los controles del mapa" data-z="tog">' + CM.ic('gear') + '</button><button aria-label="Acercar" data-z="in">' + CM.ic('plus') + '</button><button aria-label="Alejar" data-z="out">' + CM.ic('minus') + '</button><button aria-label="Ver todo el mapa" data-z="reset">' + CM.ic('fit') + '</button><button aria-label="Nombres de jugadores" data-z="lbl">' + CM.ic('text') + '</button><button aria-label="Nombres de zonas" data-z="zones" class="' + (this.zones ? 'on' : '') + '">' + CM.ic('map') + '</button><button aria-label="Sonido" data-z="snd">' + CM.ic(CM.SFX && CM.SFX.isOn() ? 'sound' : 'mute') + '</button><button aria-label="Pantalla completa" data-z="fs">' + CM.ic('full') + '</button></div></div>' +
       '<div class="vw-side"><div class="vw-plan"></div><div class="vw-teams"><div class="vw-tl t0"></div><div class="vw-tl t1"></div></div>' +
       '<div class="vw-ctrl"><button aria-label="Pausa" data-c="pause">' + CM.ic('pause') + '</button><button data-c="speed">2x</button><button data-c="skip" aria-label="Saltar ronda">' + CM.ic('next') + '<span class="tx">Ronda</span></button>' +
       (this.ut >= 0 ? '<button data-c="coach" aria-label="Instrucciones del coach">' + CM.ic('mega') + '<span class="tx">Coach</span></button>' : '') +
@@ -424,7 +425,8 @@
     this.el = { follow: h.querySelector('.vw-follow'), s0: h.querySelector('.s0'), s1: h.querySelector('.s1'), rnd: h.querySelector('.vw-rnd'), clock: h.querySelector('.vw-clock'), feed: h.querySelector('.vw-feed'), banner: h.querySelector('.vw-banner'), t0: h.querySelector('.t0'), t1: h.querySelector('.t1'), plan: h.querySelector('.vw-plan') };
     h.querySelector('.vw-zoom').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return; var z = b.dataset.z, c = self.cam, w = self.cv.clientWidth / 2, hh = self.cv.clientHeight / 2;
-      if (z === 'in') c.zoomAt(w, hh, 1.4); else if (z === 'out') c.zoomAt(w, hh, 1 / 1.4); else if (z === 'reset') c.reset(); else if (z === 'lbl') { self.labels = !self.labels; b.classList.toggle('off', !self.labels); }
+      if (z === 'in') c.zoomAt(w, hh, 1.4); else if (z === 'out') c.zoomAt(w, hh, 1 / 1.4); else if (z === 'reset') c.reset(); else if (z === 'tog') { self.tools = !self.tools; b.parentNode.classList.toggle('shut', !self.tools); try { localStorage.setItem('cm_tools', self.tools ? '1' : '0'); } catch (e) { /* sin almacenamiento */ } }
+      else if (z === 'lbl') { self.labels = !self.labels; b.classList.toggle('off', !self.labels); }
       else if (z === 'zones') { self.zones = !self.zones; b.classList.toggle('off', !self.zones); try { localStorage.setItem('cm_zones', self.zones ? '1' : '0'); } catch (e) { /* sin almacenamiento */ } CM.toast(self.zones ? 'Nombres de zonas visibles' : 'Nombres de zonas ocultos'); }
       else if (z === 'fs') CM.toggleFullscreen(self.host);
       else if (z === 'snd' && CM.SFX) { b.innerHTML = CM.ic(CM.SFX.toggle() ? 'sound' : 'mute'); }

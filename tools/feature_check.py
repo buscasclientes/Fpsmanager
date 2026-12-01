@@ -17,7 +17,13 @@ async def main():
         pg = await ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         ev = pg.evaluate
-        async def click(sel, force=False): await pg.click(sel, force=force); await pg.wait_for_timeout(120)
+        async def click(sel, force=False):
+            await pg.click(sel, force=force); await pg.wait_for_timeout(120)
+            # la ventana de progreso (tras avanzar día o tras el partido) se cierra para seguir
+            if ('advance' in sel or 'res-ok' in sel) and await pg.query_selector('#modal.on .pgm'):
+                await pg.evaluate("()=>{const m=document.getElementById('modal');m.className='';m.innerHTML=''}")
+                PG.append(sel)
+        PG = []
         async def toast(): return await pg.inner_text('#toast')
         await pg.goto(URL); await pg.wait_for_timeout(400)
 
@@ -51,7 +57,7 @@ async def main():
         rec('Velocidad 1x-8x y pausa', sp == 4 and pz, f'velocidad {sp}x')
         r0 = await ev('()=>CM.UI.viewer.rd.r'); await click('[data-c=skip]', True); await pg.wait_for_timeout(3500)
         rec('Saltar ronda', await ev('()=>CM.UI.viewer.rd.r') > r0)
-        z0 = await ev('()=>CM.UI.viewer.cam.z'); await click('[data-z=in]', True); await click('[data-z=in]', True); z1 = await ev('()=>CM.UI.viewer.cam.z')
+        await click('[data-z=tog]'); rec('Controles del mapa plegables', await ev("()=>!document.querySelector('.vw-zoom').classList.contains('shut')")); z0 = await ev('()=>CM.UI.viewer.cam.z'); await click('[data-z=in]', True); await click('[data-z=in]', True); z1 = await ev('()=>CM.UI.viewer.cam.z')
         await click('[data-z=reset]', True); z2 = await ev('()=>CM.UI.viewer.cam.z')
         # pellizco con dos dedos (eventos de puntero sintéticos)
         await ev("""()=>{const c=document.querySelector('.vw-stage canvas'),r=c.getBoundingClientRect();const mk=(t,id,x,y)=>c.dispatchEvent(new PointerEvent(t,{pointerId:id,clientX:r.left+x,clientY:r.top+y,bubbles:true}));
@@ -85,6 +91,7 @@ async def main():
         await click('[data-act=advance]'); await click('[data-act=advance]')
         await click('[data-act=play][data-mode=quick]'); await pg.wait_for_timeout(600)
         rec('Resultado rápido', await pg.query_selector('.final') is not None); await click('[data-act=res-ok]')
+        rec('Ventana de progreso tras avanzar día / tras el partido', len(PG) >= 2, ', '.join(PG[:4]))
 
         grp('Motor de partido (CS:GO)')
         eng = await ev("""()=>{function pl(i,l){const sk={};CM.SKILL_KEYS.forEach(k=>sk[k]=l||60);return{id:'x'+i+Math.random(),nick:'n'+i,sk,favW:i?'ak47':'awp',specials:[],talents:{},pp:0}}
@@ -124,9 +131,9 @@ async def main():
             await click('[data-m=sync]'); await tap(11, 36)
             if i == 0: await click('[data-m=smoke]'); await tap(17, 14)
             if i == 1: await click('[data-m=flash]'); await tap(10, 10)
-            if i == 2: await click('[data-m=molo]'); await tap(15, 8)
+            if i == 2: await click('[data-m=molo]'); await tap(14, 9)
             if i == 3: await click('[data-m=he]'); await tap(12, 12)
-            await click('[data-m=hold]'); await tap(8 + i, 9 if i != 1 else 7)
+            await click('[data-m=hold]'); await tap(*[(8, 9), (11, 7), (12, 10), (11, 9), (12, 9)][i])
             await click('[data-m=look]'); await tap(16, 14)
         plan = await ev("()=>null")
         await click('[data-e=test]'); await pg.wait_for_timeout(6000); tt = await toast()
@@ -223,9 +230,10 @@ async def main():
         rec('Despedir al staff', await ev("()=>CM.S.staff.coach===0&&!CM.S.staffP.coach"))
         h0 = await ev("()=>CM.S.rooms.hardware"); await click('[data-act=croom][data-id=hardware]'); await click('[data-act=cr-oup]'); await click('[data-act=close]')
         rec('Mejorar instalaciones', await ev("()=>CM.S.rooms.hardware") == h0 + 1)
+        await ev('()=>{CM.S.loseStreak=0}')
         if await pg.query_selector('[data-act=sponsor]'):
             await click('[data-act=sponsor] >> nth=0')
-        sp = await ev("()=>({n:CM.S.sponsors.length,m:CM.S.sponsors[0]&&CM.S.sponsors[0].missions.length})")
+        sp = await ev("()=>({n:CM.S.sponsors.length,m:CM.S.sponsors[0]&&CM.S.sponsors[0].missions.length,pr:CM.S.staff.pr,offers:CM.S.offers.length,ls:CM.S.loseStreak,why:CM.S.offers[0]&&CM.signSponsor(JSON.parse(JSON.stringify(CM.S)),CM.S.offers[0].id)})")
         rec('Firmar patrocinador con 3 misiones', sp['n'] >= 1 and sp['m'] == 3, json.dumps(sp))
         wk = await ev("""()=>{const S=CM.S;let n=0;while(S.day%7!==0&&n<10){if(CM.matchPending(S)){const f=CM.userFixture(S);const M=CM.createMatch(S,f.h,f.a);M.simulateRest();CM.recordLeagueMatch(S,f,M);CM.applyMatch(S,M,'league');}CM.advanceDay(S);n++}
             if(CM.matchPending(S)){const f=CM.userFixture(S);const M=CM.createMatch(S,f.h,f.a);M.simulateRest();CM.recordLeagueMatch(S,f,M);CM.applyMatch(S,M,'league');}CM.advanceDay(S);const f=S.fin[S.fin.length-1];return f}""")

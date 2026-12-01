@@ -192,6 +192,13 @@
         var xpT = p.age < 25 ? [30, 10] : p.age < 30 ? [26, 8] : p.age < 37 ? [22, 6] : [12, 4], xp = official ? xpT[0] : xpT[1];
         if (p.specials.indexOf('fastlearner') >= 0) xp *= 1.25; if (p.specials.indexOf('slowlearner') >= 0) xp *= 0.75;
         gainXP(S, p, xp);
+        // jugar también hace mejorar: puntos de skill según lo que hizo en el partido (solo tus jugadores)
+        if (tm.user && !p.academy) {
+          var base = (official ? 22 : 11) * CM.clamp(r, 0.6, 1.6), age = p.age < 25 ? 1.15 : p.age < 30 ? 1 : 0.8;
+          var by = { aim: 1 + st.k * 0.12, hand: 0.6 + st.hs * 0.15, quick: 0.6 + st.fk * 0.5, det: 0.6 + st.cl * 0.8, tp: 0.6 + st.a * 0.25 + (st.kast || 0) * 0.02, awa: 0.6, gs: 0.6 + (st.pl + st.df) * 0.4, mov: 0.6 + st.k * 0.05 }, tot = 0, kk;
+          for (kk in by) tot += by[kk];
+          for (kk in by) addSP(p, kk, base * age * by[kk] / tot * 3);
+        }
         if (pos === 0) { var lx = official ? 24 : 7; if (p.specials.indexOf('leader') >= 0) lx *= 1.25; p.lead += lx; while (p.leadLvl < 15 && p.lead >= 100 + 20 * p.leadLvl) { p.lead -= 100 + 20 * p.leadLvl; p.leadLvl++; if (tm.user) msg(S, 'Liderazgo', p.nick + ' sube a nivel de liderazgo ' + p.leadLvl + '.'); } }
         if (official) {
           p.fame = Math.round(((p.fame || 0) + 0.25 + (p === mvp ? 1 : 0)) * 100) / 100;

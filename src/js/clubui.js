@@ -199,9 +199,104 @@
     var cap = 0, used = 0, up = CM.clubUpkeep(s);
     CM.TROOM_KEYS.forEach(function (k) { if (CM.TROOMS[k].sk.length) { cap += CM.roomCap(s, k); used += CM.roomUsers(s, k).length; } });
     var old = 0; for (var k in s.rooms) old += CM.ROOMS[k].upkeep[s.rooms[k]] || 0;
-    return '<section class="card cpcard"><div class="ch"><b>' + CM.ic('club') + 'Instalaciones del club</b><small>Toca una sala para verla, mejorarla o gestionar a quién entrena allí.</small></div>' + CU.plan(s) +
+    return '<section class="card cpcard"><div class="ch"><b>' + CM.ic('club') + 'Instalaciones del club</b><small>Toca una sala para verla, mejorarla o gestionar a quién entrena allí. Arrastra a un jugador de la fila de abajo a una sala para hacer una sesión de entrenamiento.</small></div>' + CU.plan(s) + CU.sessStrip(s) +
       '<div class="cp-sum"><span><b>' + used + '/' + cap + '</b><small>plazas de entreno</small></span><span><b>' + CM.money(up + old) + '</b><small>mantenimiento/sem</small></span></div></section>';
   };
+
+  // ------------------------------------------------------------------ sesiones: arrastrar jugadores a las salas
+  function fmtLeft(ms) { ms = Math.max(0, ms); return Math.floor(ms / 60000) + ':' + ('0' + Math.floor(ms / 1000) % 60).slice(-2); }
+  CU.sessStrip = function (s) {
+    var now = Date.now(), pl = firstTeam(s), h = '<div class="ss-wrap"><div class="ss-h"><b>Sesiones de entrenamiento</b><small>Arrastra (o toca) un jugador y suéltalo en una sala. Dura unos minutos reales; al acabar mejora.</small></div><div class="ss-strip">';
+    pl.forEach(function (p) {
+      var busy = s.sess[p.id], en = CM.enOf(p);
+      h += '<div class="ss-pl' + (busy ? ' busy' : '') + '" data-drag-pid="' + E(p.id) + '" role="button" tabindex="0" aria-label="' + E(p.nick) + (busy ? ', en sesión' : ', arrastrar a una sala') + '">' + X().av(p, 44) + '<small>' + E(p.nick) + '</small><i style="background:' + enCol(en) + ';width:' + CM.clamp(en, 0, 100) * 0.44 + 'px"></i></div>';
+    });
+    h += '</div>';
+    var run = Object.keys(s.sess).filter(function (id) { return s.players[id]; });
+    if (run.length) {
+      h += '<div class="ss-run">';
+      run.forEach(function (id) {
+        var q = s.sess[id], p = s.players[id], d = skill(q.sk), pc = CM.clamp((now - q.start) / (q.end - q.start) * 100, 0, 100);
+        h += '<div class="ss-item" data-sess-end="' + q.end + '" data-sess-start="' + q.start + '">' + X().av(p, 32) + '<div class="ss-i"><b>' + E(p.nick) + ' <span class="muted">· ' + E(CM.TROOMS[q.k].n) + ' · ' + d.n + ' · ' + CM.SESSION[q.int].n + '</span></b><span class="ss-b"><u style="width:' + pc.toFixed(1) + '%"></u></span><small>Al terminar: <b class="up">+' + q.pts + '%</b> de ' + d.n.toLowerCase() + '</small></div><span class="ss-t">' + fmtLeft(q.end - now) + '</span><button class="mini" data-act="ss-cancel" data-id="' + E(id) + '" aria-label="Cancelar sesión">' + CM.ic('close', 'sm') + '</button></div>';
+      });
+      h += '</div>';
+    }
+    return h + '</div>';
+  };
+  // ventana para elegir habilidad e intensidad (tras soltar en una sala o al tocar)
+  function sessModal(pid, k, sk, int) {
+    var s = S(), p = s.players[pid]; if (!p) return;
+    if (s.sess[pid]) { CM.toast(p.nick + ' ya está en una sesión.'); return; }
+    var rooms = CM.TROOM_KEYS.filter(function (q) { return CM.TROOMS[q].sk.length; });
+    if (!k) k = rooms.filter(function (q) { return CM.roomLvl(s, q); })[0];
+    var T = CM.TROOMS[k]; sk = sk && T.sk.indexOf(sk) >= 0 ? sk : T.sk.filter(function (q) { return p.sk[q] < p.lim[q]; })[0] || T.sk[0]; int = CM.SESSION[int] ? int : 'normal';
+    var h = '<div class="ch"><b>' + CM.ic('train') + 'Sesión de ' + E(p.nick) + '</b><small>Energía ' + Math.round(CM.enOf(p)) + '/100. Se paga al empezar; la mejora se aplica al terminar.</small></div>';
+    h += '<div class="ss-rooms">' + rooms.map(function (q) { var lv = CM.roomLvl(s, q), full = CM.sessionsIn(s, q) >= CM.roomCap(s, q); return '<button class="' + (q === k ? 'on' : '') + '" data-act="ss-room" data-id="' + E(pid) + '" data-k="' + q + '"' + (lv ? '' : ' disabled') + '><b>' + E(CM.TROOMS[q].n) + '</b><small>' + (lv ? (full ? 'llena' : CM.sessionsIn(s, q) + '/' + CM.roomCap(s, q) + ' en sesión') : 'sin construir') + '</small></button>'; }).join('') + '</div>';
+    h += '<div class="seg">' + T.sk.map(function (q) { var d = skill(q); return '<button class="' + (q === sk ? 'on' : '') + '" data-act="ss-sk" data-id="' + E(pid) + '" data-k="' + k + '" data-s="' + q + '">' + CM.ic(d.ic, 'sm') + d.n + ' ' + Math.round(p.sk[q]) + '</button>'; }).join('') + '</div>';
+    h += '<div class="seg">' + Object.keys(CM.SESSION).map(function (q) { var I = CM.SESSION[q]; return '<button class="' + (q === int ? 'on' : '') + '" data-act="ss-int" data-id="' + E(pid) + '" data-k="' + k + '" data-s="' + sk + '" data-v="' + q + '">' + I.n + '<small>' + I.min + ' min</small></button>'; }).join('') + '</div>';
+    var I = CM.SESSION[int], est = CM.sessPoints(s, p, k, sk, int), err = null;
+    if (p.sk[sk] >= p.lim[sk]) err = 'Ya está en su límite de ' + skill(sk).n.toLowerCase() + '.';
+    else if (CM.enOf(p) < I.en + 5) err = 'Le falta energía: necesita ' + (I.en + 5) + '. Déjale descansar o elige una sesión más suave.';
+    else if (CM.sessionsIn(s, k) >= CM.roomCap(s, k)) err = 'La sala está llena. Mejórala para tener más puestos.';
+    h += '<p class="hint">Dura <b>' + I.min + ' minutos</b>, cuesta <b>' + I.en + ' de energía</b> y al terminar suma <b class="up">+' + est + '%</b> a ' + skill(sk).n.toLowerCase() + ' (100% = +1). Influyen el nivel de la sala, la energía, la forma y el entrenador.</p>';
+    h += err ? '<p class="hint warn">' + err + '</p>' : '';
+    h += '<button class="primary big" data-act="ss-go" data-id="' + E(pid) + '" data-k="' + k + '" data-s="' + sk + '" data-v="' + int + '"' + (err ? ' disabled' : '') + '>Empezar sesión</button>';
+    X().modal(h, 'ssm');
+  }
+  CU.sessModal = sessModal;
+  UIX['ss-room'] = function (el, id) { sessModal(id, el.dataset.k); };
+  UIX['ss-sk'] = function (el, id) { sessModal(id, el.dataset.k, el.dataset.s); };
+  UIX['ss-int'] = function (el, id) { sessModal(id, el.dataset.k, el.dataset.s, el.dataset.v); };
+  UIX['ss-go'] = function (el, id) {
+    var s = S(), e = CM.startSession(s, id, el.dataset.k, el.dataset.s, el.dataset.v, Date.now());
+    if (e) { CM.toast(e); return; }
+    CM.toast(s.players[id].nick + ' entra en la ' + CM.TROOMS[el.dataset.k].n.toLowerCase() + ' (' + CM.SESSION[el.dataset.v].min + ' min)');
+    X().closeModal(); X().save(); X().render();
+  };
+  UIX['ss-cancel'] = function (el, id) {
+    var s = S(), p = s.players[id]; if (!p) return;
+    X().ask('¿Cancelar la sesión de ' + p.nick + '? Pierde la mejora y no recupera la energía gastada.', function () { CM.cancelSession(s, id); X().save(); X().render(); });
+  };
+  // arrastrar con el dedo o el ratón (pointer events): se suelta encima de una sala del plano
+  (function () {
+    if (typeof document === 'undefined') return;
+    var drag = null;
+    document.addEventListener('pointerdown', function (e) {
+      var src = e.target.closest && e.target.closest('[data-drag-pid]'); if (!src) return;
+      drag = { pid: src.getAttribute('data-drag-pid'), x0: e.clientX, y0: e.clientY, src: src, ghost: null, over: null };
+    });
+    document.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      if (!drag.ghost) {
+        if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8) return;
+        if (S().sess[drag.pid]) { CM.toast(S().players[drag.pid].nick + ' ya está en una sesión.'); drag = null; return; }
+        drag.ghost = drag.src.cloneNode(true); drag.ghost.className = 'ss-ghost'; document.body.appendChild(drag.ghost);
+        document.body.classList.add('ss-dragging');
+      }
+      e.preventDefault();
+      drag.ghost.style.transform = 'translate(' + (e.clientX - 26) + 'px,' + (e.clientY - 30) + 'px)';
+      drag.ghost.style.visibility = 'hidden'; var under = document.elementFromPoint(e.clientX, e.clientY); drag.ghost.style.visibility = '';
+      var room = under && under.closest && under.closest('.cplan [data-act=croom]');
+      if (drag.over && drag.over !== room) drag.over.classList.remove('drop');
+      if (room) room.classList.add('drop'); drag.over = room;
+    }, { passive: false });
+    function end(e) {
+      if (!drag) return;
+      var d = drag; drag = null;
+      if (d.over) d.over.classList.remove('drop');
+      document.body.classList.remove('ss-dragging');
+      if (d.ghost) {
+        d.ghost.remove();
+        if (d.over) { var k = d.over.getAttribute('data-id'); if (!CM.TROOMS[k] || !CM.TROOMS[k].sk.length) { CM.toast('En esa sala no se entrena: suéltalo en una sala de entrenamiento.'); return; } if (!CM.roomLvl(S(), k)) { CM.toast('Esa sala aún no está construida.'); return; } sessModal(d.pid, k); }
+        if (e) { e.preventDefault(); e.stopPropagation(); }
+        CU._noClick = Date.now();
+      } else if (e && e.type === 'pointerup') { if (S().sess[d.pid]) CM.toast(S().players[d.pid].nick + ' ya está en una sesión.'); else sessModal(d.pid); }
+    }
+    document.addEventListener('pointerup', end, true);
+    document.addEventListener('pointercancel', function () { if (drag) { if (drag.ghost) drag.ghost.remove(); if (drag.over) drag.over.classList.remove('drop'); document.body.classList.remove('ss-dragging'); drag = null; } });
+    // tras soltar, el navegador manda un click a la sala: se ignora para no abrir su ventana encima
+    document.addEventListener('click', function (e) { if (CU._noClick && Date.now() - CU._noClick < 400) { e.stopPropagation(); e.preventDefault(); CU._noClick = 0; } }, true);
+  })();
 
   // ------------------------------------------------------------------ modal de sala
   function reopen(fn) {
