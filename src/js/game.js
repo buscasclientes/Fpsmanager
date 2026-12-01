@@ -317,8 +317,9 @@
     u.players.slice().forEach(function (id2) { var p4 = S.players[id2]; if (p4 && p4.academy && p4.age >= 20 && p4.gradDeadline === S.day) { var v = Math.round(CM.valueOf(p4) * 0.7); removeFromTeam(S, p4); delete S.players[p4.id]; income(S, 'Traspasos', v); msg(S, 'Venta automática', p4.nick + ' no fue graduado y se vendió por ' + CM.money(v) + '.'); } });
     // entrevistas
     progressInterviews(S);
-    // subastas
+    // subastas (y reponer la lista para que nunca se quede vacía)
     resolveAuctions(S);
+    if (S.trans.filter(function (a) { return a.seller !== 'user'; }).length < 8) refreshTransfers(S);
     // análisis
     if (S.analysis && S.day >= S.analysis.until) { msg(S, 'Análisis terminado', 'La sesión de análisis de ' + (S.players[S.analysis.pid] || { nick: '?' }).nick + ' ha terminado.'); S.analysis = null; }
     // fin de semana

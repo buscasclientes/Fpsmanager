@@ -23,9 +23,9 @@
       '<select class="ed-buy"><option value="any">Cualquier compra</option><option value="full">Compra completa</option><option value="pistol">Ronda de pistolas</option><option value="eco">Eco</option><option value="force">Forzada</option></select></div>' +
       '<div class="ed-main"><div class="ed-stage"><canvas></canvas><div class="ed-hint"></div></div>' +
       '<div class="ed-side"><div class="ed-players"></div><div class="ed-modes"></div>' +
-      '<div class="ed-tools"><button data-e="undo">↶ Deshacer</button><button data-e="clear">🗑 Borrar jugador</button><button data-e="wm">−1 s</button><button data-e="wp">+1 s</button></div>' +
+      '<div class="ed-tools"><button data-e="undo">' + CM.ic('undo') + 'Deshacer</button><button data-e="clear">' + CM.ic('trash') + 'Borrar jugador</button><button data-e="wm">−1 s</button><button data-e="wp">+1 s</button></div>' +
       '<div class="ed-list"></div>' +
-      '<div class="ed-foot"><button data-e="test" class="ghost">🧪 Probar (20 rondas)</button><button data-e="cancel" class="ghost">Cancelar</button><button data-e="save" class="primary">Guardar</button></div></div></div></div>';
+      '<div class="ed-foot"><button data-e="test" class="ghost">' + CM.ic('flask') + 'Probar</button><button data-e="cancel" class="ghost">Cancelar</button><button data-e="save" class="primary">' + CM.ic('save') + 'Guardar</button></div></div></div></div>';
     this.cv = this.host.querySelector('canvas'); this.ctx = this.cv.getContext('2d');
     this.host.querySelector('.ed-buy').value = p.buy || 'any';
     this.host.querySelector('.ed-modes').innerHTML = MODES.map(function (m) { return '<button data-m="' + m[0] + '">' + m[1] + '</button>'; }).join('');
@@ -96,7 +96,7 @@
     var c = this.ctx, cam = this.cam; if (!cam) return; var dpr = cam.fitCanvas(), def = this.def, self = this;
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#0b0d12'; c.fillRect(0, 0, this.cv.width, this.cv.height);
     var s = cam.scale(); c.setTransform(dpr * s, 0, 0, dpr * s, dpr * cam.ox, dpr * cam.oy);
-    c.drawImage(CM.mapImage(def, 16), 0, 0, def.w, def.h);
+    c.drawImage(CM.mapImage(def, 24), 0, 0, def.w, def.h);
     var paths = CM.planPaths(def, this.plan);
     this.plan.players.forEach(function (pl, i) {
       var on = i === self.cur; c.globalAlpha = on ? 1 : 0.45;
