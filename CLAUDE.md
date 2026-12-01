@@ -70,6 +70,8 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - [ ] Revisar o cerrar las PR de Dependabot.
 - Luego v0.3: Mirage, Inferno, Nuke, Overpass, Ancient, Train y veto al mejor de 3.
 
+- **Auditoría de 4 temporadas** (`tools/audit_seasons.js`, `docs/auditoria_4_temporadas.md`): estable (0 errores), pero muro en Oro, fichajes casi imposibles, dinero sin uso, torneos fáciles, plantilla congelada.
+
 ## Registro de sesiones
 - 2026-12-01 — Revisión completa (todas las pruebas en verde; `feature_check` 87/87) y arreglos de la revisión en `claude/revision-v02`. Estadísticas por táctica y umbrales de eco hechos.
 - 2026-12-01 (tarde) — Alturas de Dust II desde el radar de alturas del usuario; visión por desniveles; controles del visor abajo. La sesión de desarrollo hizo la repetición de rondas y arregló `test_tactics`.
