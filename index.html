@@ -545,9 +545,9 @@ body.ss-dragging{cursor:grabbing}
 .wk-l:hover{border:0}
 .wk-tw{overflow-x:auto;margin:6px 0 12px;border:1px solid var(--line);border-radius:10px;-webkit-overflow-scrolling:touch}
 .wk-t{width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.35}
-.wk-t th{color:var(--mut);font:600 12px var(--fb);text-align:left;padding:7px 8px;background:var(--s2);white-space:nowrap}
+.wk-t th{color:var(--mut);font:600 12px var(--fb);text-align:left;padding:7px 8px;background:var(--s2)}
 .wk-t td{padding:8px;border-top:1px solid var(--line);vertical-align:top}
-.wk-t td:first-child{min-width:84px}
+.wk-t td:first-child{min-width:72px}
 .wk-card{background:var(--s2);border:1px solid var(--line);border-radius:var(--r1);padding:10px 12px;margin:0 0 8px}
 .wk-card p{margin:0 0 6px}
 .wk-ct{display:flex;align-items:center;gap:8px;margin-bottom:4px}.wk-ct i{display:inline-flex;color:var(--sand2)}.wk-ct b{font:700 17px/1.1 var(--fd)}
@@ -557,6 +557,34 @@ body.ss-dragging{cursor:grabbing}
 .wk-art .traits.wk-tr{margin:6px 0 12px}
 .wk-dl{margin:0}.wk-dl dt{font:700 15px/1.2 var(--fb);color:var(--sand2);margin-top:12px}.wk-dl dd{margin:2px 0 0;color:var(--tx);font-size:14.5px;line-height:1.45}
 @media (prefers-reduced-motion:reduce){.sheet.wiki{animation:none}}
+.wk-t td small{display:block;margin-top:2px;line-height:1.3}
+.wk-t td{word-break:normal;overflow-wrap:normal}
+.wk-kv{font-size:13.5px;margin:6px 0 0}.wk-kv b{font-weight:600}
+.wk-card .wk-ct .tag{margin-left:2px}
+/* resultados del partido */
+.rs-tabs{margin:10px 0}
+.rs-team{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:10px 0;background:rgba(255,255,255,.02)}
+.rs-th{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 22%,transparent),transparent)}
+.rs-th i{width:10px;height:10px;border-radius:3px;background:var(--tc)}.rs-th b{flex:1}.rs-th span{font:700 20px var(--fd,system-ui)}
+.rs-row{display:grid;grid-template-columns:minmax(0,1fr) 30px 30px 30px 40px 44px;gap:4px;align-items:center;padding:8px 12px;border-top:1px solid var(--line);font-size:13.5px;text-align:right;cursor:pointer}
+.rs-row .nk{text-align:left;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rs-row.rs-head{font-size:11px;color:var(--mut,#9aa7b8);cursor:default;border-top:0;padding-top:6px;padding-bottom:4px}
+.rs-row.open{background:rgba(255,255,255,.05)}
+.rs-row .pos{color:#47d18c}.rs-row .neg{color:#ff6b6b}
+.mvp{font-style:normal;font-size:10px;background:#d9b26f;color:#1a1408;border-radius:4px;padding:1px 4px;margin-left:3px}
+.rs-det{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 12px 12px;background:rgba(255,255,255,.04)}
+.rs-det span{display:flex;flex-direction:column;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.2)}.rs-det small{font-size:10.5px;color:var(--mut,#9aa7b8)}.rs-det b{font-size:15px}
+.rs-cmp{display:flex;flex-direction:column;gap:9px;margin:10px 0}
+.rs-ch{display:flex;justify-content:space-between;font-size:15px}
+.rs-c small{display:block;text-align:center;font-size:11.5px;color:var(--mut,#9aa7b8);margin-bottom:2px}
+.rs-cv{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center}.rs-cv b{font-size:14px;opacity:.75}.rs-cv b:last-child{text-align:right}.rs-cv b.hi{opacity:1}
+.rs-cb{display:flex;height:8px;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.08)}.rs-cb u{display:block;height:100%;text-decoration:none}
+.rs-rounds{display:flex;flex-direction:column;gap:5px;margin:10px 0}
+.rs-r{display:grid;grid-template-columns:34px 64px 1fr;gap:6px;align-items:start;padding:7px 9px;border-radius:9px;border:1px solid var(--line);font-size:12.5px}
+.rs-r.w{border-left:3px solid #47d18c}.rs-r.l{border-left:3px solid #ff6b6b}
+.rs-rw{font-weight:700}.rs-rw small{opacity:.7;font-weight:600}.rs-rr small{display:block;font-size:11px;color:var(--mut,#9aa7b8);margin-top:2px}
+.lm-btn{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;margin-bottom:12px;text-align:left}.lm-btn span{flex:1}.lm-btn small{color:#d9b26f}
+.rsm .res .final{font-size:.85em}
 
 </style>
 </head>
@@ -1373,7 +1401,7 @@ body.ss-dragging{cursor:grabbing}
     if (aim < 60) m += Math.pow((60 - aim) / 10, 1.25) * 0.02;
     return m;
   }
-  function handRed(h) { return h >= 90 ? 0.10 + (h - 90) * 0.025 : Math.max(0, h) * 0.0045; }
+  function handRed(h) { return h >= 90 ? 0.405 + (h - 90) * 0.012 : Math.max(0, h) * 0.0045; } // continua: 89 → 0,40 · 90 → 0,405 · 100 → 0,525
   function tal(a, k) { return (a.p.talents && a.p.talents[k]) || 0; }
 
   // ------------------------------------------------------------------ instrucciones del coach (durante el partido)
@@ -4565,7 +4593,7 @@ body.ss-dragging{cursor:grabbing}
     }
     if (CM.clubUI) h += CM.clubUI.lineupWarn(S);
     if (S.scrimDay !== S.season * 100 + S.day) h += '<section class="card"><div class="ch"><b>Scrim del día</b><small>Experiencia para los jugadores y misiones de patrocinador</small></div>' + (CM.clubUI ? CM.clubUI.scrimPicker(S) : '') + '<div class="row2"><button data-act="scrim" data-mode="live">' + CM.ic('play') + 'En directo</button><button data-act="scrim" data-mode="quick">' + CM.ic('bolt') + 'Rápido</button></div></section>';
-    if (S.lastMatch) { var L = S.lastMatch; h += '<section class="card"><div class="ch"><b>Último partido</b></div><p class="big-res ' + (L.us > L.them ? 'win' : 'loss') + '">' + L.us + ' – ' + L.them + ' <small>vs ' + E(L.opp) + ' · ' + L.map + '</small></p></section>'; }
+    if (S.lastMatch) { var L = S.lastMatch; h += '<section class="card"><div class="ch"><b>Último partido</b></div><p class="big-res ' + (L.us > L.them ? 'win' : 'loss') + '">' + L.us + ' – ' + L.them + ' <small>vs ' + E(L.opp) + ' · ' + L.map + '</small></p>' + (S.lastRes && CM.resultsHtml ? '<button data-act="last-match">' + CM.ic('team') + 'Ver estadísticas de los dos equipos</button>' : '') + '</section>'; }
     var pos2 = CM.sortedTable(S).indexOf(S.userId) + 1, T = S.league.table[S.userId];
     h += '<section class="mini-stats"><div><b>' + pos2 + 'º</b><small>en ' + divName() + '</small></div><div><b>' + T.w + '–' + T.l + '</b><small>victorias y derrotas</small></div><div><b>' + CM.MEDIA[CM.mediaLevel(S)].n + '</b><small>en los medios</small></div></section>';
     h += '<section class="card"><div class="ch"><b>Noticias</b></div>' + S.inbox.slice(0, 10).map(function (m) { return '<div class="news"><small>Temporada ' + m.s + ', día ' + m.d + '</small><b>' + E(m.t) + '</b><p>' + E(m.x) + '</p></div>'; }).join('') + '</section>';
@@ -4720,7 +4748,7 @@ body.ss-dragging{cursor:grabbing}
   // ------------------------------------------------------------------ LIGA
   function league() {
     var order = CM.sortedTable(S), T = S.league.table, md = sub.md != null ? sub.md : Math.max(0, Math.min(S.league.fixtures.length - 1, Math.floor((S.day - 1) / 2)));
-    var h = '<section class="card"><div class="ch"><b>' + divName() + ' · Temporada ' + S.season + '</b><small>Suben los 2 primeros · bajan los 2 últimos</small></div><table class="tbl"><tr><th>#</th><th>Equipo</th><th>P</th><th>V</th><th>D</th><th>±</th><th>Pts</th></tr>' +
+    var h = (S.lastRes && CM.resultsHtml ? '<button class="lm-btn" data-act="last-match">' + CM.ic('trophy') + '<span>Último partido: <b>' + E(S.lastRes.teams[0].tag) + ' ' + S.lastRes.score[0] + '–' + S.lastRes.score[1] + ' ' + E(S.lastRes.teams[1].tag) + '</b></span><small>Ver estadísticas</small></button>' : '') + '<section class="card"><div class="ch"><b>' + divName() + ' · Temporada ' + S.season + '</b><small>Suben los 2 primeros · bajan los 2 últimos</small></div><table class="tbl"><tr><th>#</th><th>Equipo</th><th>P</th><th>V</th><th>D</th><th>±</th><th>Pts</th></tr>' +
       order.map(function (id, i) {
         var t = S.teams[id], r = T[id], cls = (i < 2 && S.league.div > 1 ? 'up' : '') + (i >= 6 && S.league.div < 7 ? ' down' : '') + (id === S.userId ? ' me' : '');
         return '<tr class="' + cls + '" data-act="team" data-id="' + id + '"><td>' + (i + 1) + '</td><td><i class="dot" style="background:' + t.color + '"></i>' + E(t.name) + '</td><td>' + r.p + '</td><td>' + r.w + '</td><td>' + r.l + '</td><td>' + (r.rf - r.ra) + '</td><td><b>' + r.pts + '</b></td></tr>';
@@ -4848,6 +4876,11 @@ body.ss-dragging{cursor:grabbing}
   }
   function showResult(M, res, kind) {
     var ov = $('#overlay'); ov.className = 'on';
+    if (CM.resultsHtml) {
+      var D = CM.matchSummary(M, res, kind); S.lastRes = D; save(); CM.resultsReset(D);
+      ov.innerHTML = '<div class="ov-host scroll">' + CM.resultsHtml(D).replace(/<\/div>$/, '<button class="primary big" data-act="res-ok">Continuar</button></div>') + '</div>';
+      return;
+    }
     var ut = M.teams[0].user ? 0 : 1, won = M.winner === ut;
     var h = '<div class="res"><div class="kicker">' + (kind === 'league' ? 'Liga' : 'Scrim') + ' · ' + M.def.name + '</div><div class="final ' + (won ? 'win' : 'loss') + '"><span>' + E(M.teams[0].tag) + '</span><b>' + M.score[0] + ' – ' + M.score[1] + '</b><span>' + E(M.teams[1].tag) + '</span></div>' +
       '<p class="center">' + (won ? '¡Victoria!' : 'Derrota') + (res.mvp ? ' · MVP: <b>' + E(res.mvp.nick) + '</b> (' + res.best.toFixed(2) + ')' : '') + '</p>';
@@ -5544,7 +5577,7 @@ body.ss-dragging{cursor:grabbing}
   // ------------------------------------------------------------------ utilidades de maquetación
   function X() { return CM.UI && CM.UI.x; }
   function sk(k) { return CM.SKILLS.filter(function (s) { return s.k === k; })[0]; }
-  function M(n) { return CM.money(n); }
+  function M(n) { return CM.money(n).replace(/ /g, '\u00a0'); }
   function h4(t) { return '<h4>' + t + '</h4>'; }
   function p(t) { return '<p>' + t + '</p>'; }
   function ul(a) { return '<ul>' + a.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; }
@@ -5598,13 +5631,13 @@ body.ss-dragging{cursor:grabbing}
 
   topic('liga', 'Empezar', 'Liga, divisiones y premios', 'trophy', 'Puntos, ascensos, descensos y cuánto se cobra por cada puesto.', 'liga division hierro bronce plata oro esmeralda diamante master ascenso descenso premio clasificacion puntos', function () {
     var D = CM.DIVS, mult = [1, 0.7, 0.5, 0.4, 0.3, 0.25, 0.2, 0.15];
-    var rows = [7, 6, 5, 4, 3, 2, 1].map(function (d) { var x = D[d]; return [E(x.n), x.lvl, M(x.win), M(x.prize), '×' + num(x.sponsor, 2)]; });
+    var rows = [7, 6, 5, 4, 3, 2, 1].map(function (d) { var x = D[d]; return ['<b>' + E(x.n) + '</b><br><small>nivel ' + x.lvl + '</small>', M(x.win), M(x.prize), '×' + num(x.sponsor, 2)]; });
     return p('Cada división es una liga de <b>8 equipos</b> que se juegan entre sí dos veces. Una <b>victoria da 3 puntos</b>; no hay empates (si empatan a rondas se alarga con prórroga). Se ordena por puntos, luego por diferencia de rondas y luego por rondas a favor.') +
       h4('Ascensos y descensos') +
       ul(['<b>Los 2 primeros suben</b> de división (salvo en ' + E(D[1].n) + ').', '<b>Los 2 últimos bajan</b> (7º y 8º; salvo en ' + E(D[7].n) + ').', 'Quien termina 1º gana además un trofeo en la vitrina (pestaña Liga).', 'Si no cambias de división, se quedan los equipos que acabaron entre el 3º y el 6º; el resto se sustituye por equipos nuevos de ese nivel.']) +
       h4('Las 7 divisiones') +
-      tbl(['División', 'Nivel rivales', 'Premio por victoria', 'Premio 1º', 'Patroc.'], rows) +
-      p('<small>«Nivel rivales» es la media de skills con la que se generan los equipos. «Patroc.» multiplica las cuotas que ofrecen los patrocinadores.</small>') +
+      tbl(['División', 'Por victoria', 'Premio 1º', 'Patroc.'], rows) +
+      p('<small>«Nivel» es la media de skills con la que se generan los equipos de esa división. «Patroc.» multiplica las cuotas que ofrecen los patrocinadores.</small>') +
       h4('Premio de final de temporada') +
       p('Es el premio de la división multiplicado por tu posición final: ' + mult.map(function (m, i) { return (i + 1) + 'º ×' + num(m, 2); }).join(' · ') + '. Ejemplo en ' + E(D[7].n) + ': 1º ' + M(D[7].prize) + ', 4º ' + M(Math.round(D[7].prize * 0.4)) + '.') +
       p('Aparte, <b>cada victoria de liga</b> paga el premio por victoria de tu división y suma <b>3 puntos de medios</b> (una derrota, 0,5). Ver ' + lnk('economia', 'Economía del club') + '.');
@@ -5690,14 +5723,15 @@ body.ss-dragging{cursor:grabbing}
   });
 
   topic('salas', 'Tus jugadores', 'Salas de entrenamiento', 'club', 'Qué sala sube cada skill, plazas, costes y mantenimiento por nivel.', 'salas entrenamiento instalaciones aimlab reflejos tactica mentalidad equipo gimnasio descanso hardware pantalla academia entrevistas construir mejorar plazas mantenimiento', function () {
-    var rows = CM.TROOM_KEYS.map(function (k) {
-      var R = CM.TROOMS[k];
-      return ['<b>' + E(R.n) + '</b>', R.sk.length ? R.sk.map(function (q) { return sk(q).s; }).join(' + ') : (k === 'gym' ? 'Menos cansancio' : 'Más recuperación'), lvls(R.cost.slice(0)), lvls(R.upkeep)];
-    });
-    var other = Object.keys(CM.ROOMS).filter(function (k) { return k !== 'chairs'; }).map(function (k) { var R = CM.ROOMS[k]; return ['<b>' + E(R.n) + '</b>', E(R.d), lvls(R.cost.slice(1)), lvls(R.upkeep.slice(1)), R.max]; });
+    var cards = CM.TROOM_KEYS.map(function (k) {
+      var R = CM.TROOMS[k], c = R.cost.slice(1);
+      return '<div class="wk-card"><div class="wk-ct"><i>' + CM.ic(R.ic) + '</i><b>' + E(R.n) + '</b>' + (R.sk.length ? R.sk.map(function (q) { return '<span class="tag">' + sk(q).s + '</span>'; }).join('') : '') + '</div><p class="wk-sm">' + E(R.d) + '</p>' +
+        '<div class="kv wk-kv"><span>Coste nv 1 / 2 / 3 / 4</span><b>' + lvls([0].concat(c)) + '</b><span>Mantenimiento/sem</span><b>' + lvls(R.upkeep) + '</b></div></div>';
+    }).join('');
+    var other = Object.keys(CM.ROOMS).filter(function (k) { return k !== 'chairs'; }).map(function (k) { var R = CM.ROOMS[k]; return ['<b>' + E(R.n) + '</b><br><small>' + E(R.d) + ' Hasta nivel ' + R.max + '.</small>', lvls(R.cost.slice(1)), lvls(R.upkeep.slice(1))]; });
     var s = p('Las <b>salas de entrenamiento</b> son donde se mejoran las skills. Están en el plano de <b>Club</b>: toca una sala para construirla, mejorarla, ver quién está dentro y elegir la skill y la intensidad de cada uno.') +
       h4('Qué sala sube qué') +
-      tbl(['Sala', 'Skills', 'Coste nv 1…4', 'Mant./sem'], rows) +
+      cards +
       p('<small>Empiezas con la sala de puntería y la sala táctica en nivel 1; el resto hay que construirlas. El coste de cada nivel se paga al construir o mejorar; el mantenimiento, <b>cada semana</b>.</small>') +
       h4('Niveles') +
       tbl(['Nivel', 'Plazas', 'Multiplicador'], [['1', '3', '×1'], ['2', '4', '×1,18'], ['3', '5', '×1,36'], ['4', '6', '×1,55']]) +
@@ -5705,7 +5739,7 @@ body.ss-dragging{cursor:grabbing}
       h4('Gimnasio y zona de descanso') +
       ul(['<b>Gimnasio:</b> entrenar gasta un <b>8% menos de energía por nivel</b> (nivel 4: −32%).', '<b>Zona de descanso:</b> todos recuperan <b>+4 de energía al día por nivel</b>.']) +
       h4('Otras instalaciones') +
-      tbl(['Instalación', 'Efecto', 'Coste nv 2…', 'Mant./sem', 'Niv. máx.'], other) +
+      tbl(['Instalación', 'Coste desde nv 2', 'Mant./sem desde nv 2'], other) +
       ul(['<b>Hardware:</b> cada nivel suma 12 puntos de progreso diarios a todos los que entrenan. Es la mejora más rentable al principio.', '<b>Pantalla de análisis:</b> potencia las sesiones de análisis (nivel 2: +5, nivel 3: +10 a la base del analista). Necesita un analista (' + lnk('staff', 'Personal') + ').', '<b>Academia:</b> 4 / 6 / 8 plazas de canteranos.', '<b>Sala de entrevistas:</b> 1 o 2 entrevistas a la vez.', 'Estas instalaciones empiezan en nivel 1 y <b>se pueden bajar</b> devolviéndote la mitad del coste del nivel.']);
     if (CM.SESSION) {
       s += h4('Sesiones en tiempo real') +
@@ -5782,9 +5816,9 @@ body.ss-dragging{cursor:grabbing}
       ul(['Participan los jugadores del primer equipo sin sobrecarga y con <b>15 o más de energía</b>. Necesitas al menos el doble de jugadores que el tamaño del equipo (4 para 2v2, 6 para 3v3).', 'Los equipos se forman <b>al azar</b>. Si sobra gente, esa no juega.', 'Se juega una liguilla todos contra todos; cada partido es al <b>mejor de 9 rondas</b> (gana quien llega a 5).', 'Gana quien tiene más victorias; desempata la diferencia de rondas.']) +
       h4('Qué reciben los jugadores') +
       ul(['<b>−6 de energía</b> a cada participante.', '<b>+8 de experiencia</b> a cada uno.', '<b>Una skill al azar</b> de las 2 del modo sube ≈0,35 (≈0,55 los ganadores).', '<b>Forma:</b> +3 al equipo campeón, −1,5 al último y +0,5 al resto.']) +
-      tbl(['Modo', 'Skills que entrena', 'Qué pesa más en el duelo'], [1, 2, 3].map(function (m) {
+      tbl(['Modo', 'Entrena', 'Pesa más'], [1, 2, 3].map(function (m) {
         var w = L[m].w, top = Object.keys(w).sort(function (a, b) { return w[b] - w[a]; }).slice(0, 3);
-        return ['<b>' + E(L[m].n) + '</b>', L[m].sk.map(function (q) { return sk(q).n; }).join(' y '), top.map(function (q) { return sk(q).n + ' ' + Math.round(w[q] * 100) + '%'; }).join(', ')];
+        return ['<b>' + E(L[m].n) + '</b>', L[m].sk.map(function (q) { return sk(q).s; }).join(' + '), top.slice(0, 2).map(function (q) { return sk(q).s + ' ' + Math.round(w[q] * 100) + '%'; }).join(', ')];
       })) +
       p('Cuenta tu <b>energía y forma</b>: un jugador cansado rinde peor en los duelos.') +
       h4('Ranking de la temporada') +
@@ -5860,7 +5894,7 @@ body.ss-dragging{cursor:grabbing}
 
   topic('economia-partida', 'El partido', 'Economía en partida y armas', 'sell', 'Dinero por ronda, tipos de compra y tabla de armas con precios.', 'economia ronda compra armas precios ak47 m4a1 awp glock eco force full pistola kevlar granadas bonus derrotas dinero', function () {
     var W = CM.WEAPONS, N = CM.NADES, cls = { pistol: 'Pistola', smg: 'Subfusil', rifle: 'Fusil', sniper: 'Francotirador' };
-    var rows = Object.keys(W).map(function (k) { var w = W[k]; return ['<b>' + E(w.n) + '</b>', cls[w.c], w.side || 'T/CT', M(w.price), Math.round(w.d[1]) + ' / ' + Math.round(w.d[2]), num(w.rps, w.rps % 1 ? 1 : 0), M(w.rew)]; });
+    var rows = Object.keys(W).map(function (k) { var w = W[k]; return ['<b>' + E(w.n) + '</b><br><small>' + cls[w.c] + ' · ' + (w.side || 'T y CT') + ' · ' + num(w.rps, w.rps % 1 ? 1 : 0) + ' disp./s</small>', M(w.price), Math.round(w.d[1]) + ' / ' + Math.round(w.d[2]), M(w.rew)]; });
     return p('Cada jugador tiene su propio dinero dentro del partido (no es el del club).') +
       h4('Cuánto se gana por ronda') +
       tbl(['Concepto', 'Dinero'], [
@@ -5873,7 +5907,7 @@ body.ss-dragging{cursor:grabbing}
       p('El equipo elige el tipo de compra solo, según el dinero de los jugadores y la <b>política económica</b> que fijes en Tácticas:') +
       ul(['<b>Normal:</b> compra completa si 4 de 5 pueden; fuerza en rondas decisivas (cuando alguno está a 1–2 rondas de ganar), en la 2ª ronda de cada mitad si ganaste la de pistolas, o tras 3 derrotas seguidas, siempre con dinero medio ≥ 2.300; si no, eco.', '<b>Conservadora (ahorrar):</b> solo compra completa si el dinero medio supera 4.500.', '<b>Agresiva (forzar):</b> compra completa con 3 de 5 y fuerza con dinero medio ≥ 1.400.']) +
       h4('Armas') +
-      tbl(['Arma', 'Tipo', 'Bando', 'Precio', 'Daño cuerpo / cabeza', 'Disp./s', 'Baja'], rows) +
+      tbl(['Arma', 'Precio', 'Daño cuerpo / cabeza', 'Baja'], rows) +
       h4('Granadas y equipo') +
       tbl(['Objeto', 'Precio'], Object.keys(N).map(function (k) { return [E(N[k].n), M(N[k].price)]; }).concat([['Kevlar', M(650)], ['Kevlar + casco', M(1000) + ' (' + M(350) + ' si ya tienes kevlar)'], ['Kit de desactivación (CT)', M(400)]])) +
       p('<small>«Baja» es el dinero que ganas por matar con esa arma. «Daño» es el de una bala a corta distancia sin armadura. El daño baja con la distancia (más con subfusiles y pistolas) y la armadura lo reduce según la penetración del arma. Los fusiles automáticos pierden precisión en ráfaga (ver CTL en ' + lnk('skills', 'Las 8 skills') + ').</small>');
@@ -5994,7 +6028,7 @@ body.ss-dragging{cursor:grabbing}
     if (IDX[t.id]) return IDX[t.id];
     var html = '', d = document.createElement('div');
     try { html = t.body(); } catch (e) { html = '<p>Contenido no disponible.</p>'; }
-    d.innerHTML = html.replace(/<\/(p|li|tr|h4|h5|div|dt|dd)>/g, '$& ').replace(/<\/(td|th|span|b)>/g, '$& ');
+    d.innerHTML = html.replace(/<\/(p|li|tr|h4|h5|div|dt|dd)>/g, '$& ').replace(/<\/(td|th)>/g, '$& · ').replace(/<\/(span|b)>/g, '$& ');
     return (IDX[t.id] = d.textContent.replace(/\s+/g, ' ').trim());
   }
   function find(q) {
@@ -6237,10 +6271,124 @@ body.ss-dragging{cursor:grabbing}
 
 </script>
 <script>
+/* results.js — pantalla de final de partido con las estadísticas de los dos equipos (jugadores, equipos y rondas).
+   El resumen se guarda en S.lastRes para poder volver a verlo desde "Último partido". */
+(function (G) {
+  'use strict';
+  var CM = G.CM, E = CM.esc;
+  var REASON = { bomb: 'Bomba detonada', defuse: 'Bomba desactivada', elim: 'Eliminación', elim_t: 'Eliminación', elim_ct: 'Eliminación', time: 'Tiempo agotado' };
+  var BUY = { pistol: 'Pistolas', eco: 'Eco', force: 'Forzada', full: 'Completa' };
+
+  // resumen compacto (solo datos) de un partido terminado
+  CM.matchSummary = function (M, res, kind) {
+    var R = Math.max(1, M.round), ut = M.teams[0].user ? 0 : M.teams[1].user ? 1 : -1;
+    var teams = M.teams.map(function (tm, ti) {
+      var pl = tm.players.map(function (p) {
+        var s = M.stats[p.id];
+        return { id: p.id, n: p.nick, k: s.k, d: s.d, a: s.a, adr: Math.round(s.dmg / R), kast: Math.round(s.kast / R * 100), hs: s.k ? Math.round(s.hs / s.k * 100) : 0, fk: s.fk, fd: s.fd, cl: s.cl, mk: s.mk, pl: s.pl, df: s.df, rt: Math.round(M.rating(p.id) * 100) / 100 };
+      });
+      return { name: tm.name, tag: tm.tag, color: tm.color, user: ti === ut, pl: pl };
+    });
+    var hist = M.history.map(function (h) { return { r: h.r, w: h.w, side: h.side, why: h.reason, t: h.tI, pT: h.planT, pC: h.planC, site: h.site || '', bT: h.buyT, bC: h.buyC }; });
+    return { kind: kind, map: M.def.name, score: M.score.slice(), ut: ut, mvp: res && res.mvp ? res.mvp.nick : null, teams: teams, hist: hist, day: null };
+  };
+
+  function teamAgg(D, ti) {
+    var t = D.teams[ti], o = { k: 0, d: 0, a: 0, adr: 0, hs: 0, hsN: 0, fk: 0, cl: 0, mk: 0, pl: 0, df: 0 };
+    t.pl.forEach(function (p) { o.k += p.k; o.d += p.d; o.a += p.a; o.adr += p.adr; o.hs += p.hs * p.k / 100; o.fk += p.fk; o.cl += p.cl; o.mk += p.mk; o.pl += p.pl; o.df += p.df; });
+    o.hs = o.k ? Math.round(o.hs / o.k * 100) : 0;
+    var tw = 0, cw = 0, pistol = 0, eco = 0, boom = 0;
+    D.hist.forEach(function (h) {
+      if (h.w !== ti) return;
+      if (h.side === 'T') tw++; else cw++;
+      var mineBuy = h.t === ti ? h.bT : h.bC, theirBuy = h.t === ti ? h.bC : h.bT;
+      if (mineBuy === 'pistol') pistol++;
+      if ((mineBuy === 'eco' || mineBuy === 'force') && theirBuy === 'full') eco++;
+      if (h.why === 'bomb') boom++;
+    });
+    o.tw = tw; o.cw = cw; o.pistol = pistol; o.eco = eco; o.boom = boom;
+    return o;
+  }
+  function rtCls(v) { return v >= 1.1 ? 'pos' : v < 0.9 ? 'neg' : ''; }
+
+  CM.resultsHtml = function (D, tab, open) {
+    tab = tab || 'players';
+    var won = D.ut >= 0 && D.score[D.ut] > D.score[1 - D.ut];
+    var h = '<div class="res"><div class="kicker">' + (D.kind === 'league' ? 'Liga' : D.kind === 'scrim' ? 'Scrim' : 'Partido') + ' · ' + E(D.map) + '</div>' +
+      '<div class="final ' + (D.ut < 0 ? '' : won ? 'win' : 'loss') + '"><span>' + E(D.teams[0].tag) + '</span><b>' + D.score[0] + ' – ' + D.score[1] + '</b><span>' + E(D.teams[1].tag) + '</span></div>' +
+      '<p class="center">' + (D.ut < 0 ? '' : won ? '¡Victoria!' : 'Derrota') + (D.mvp ? ' · MVP: <b>' + E(D.mvp) + '</b>' : '') + '</p>';
+    h += '<div class="seg rs-tabs">' + [['players', 'Jugadores'], ['teams', 'Equipos'], ['rounds', 'Rondas']].map(function (t) { return '<button data-act="rs-tab" data-v="' + t[0] + '" data-rt="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
+    if (tab === 'players') {
+      D.teams.forEach(function (t, ti) {
+        var pl = t.pl.slice().sort(function (a, b) { return b.rt - a.rt; });
+        h += '<div class="rs-team" style="--tc:' + E(t.color || '#888') + '"><div class="rs-th"><i></i><b>' + E(t.name) + '</b><span>' + D.score[ti] + '</span></div>';
+        h += '<div class="rs-row rs-head"><span>Jugador</span><span>K</span><span>D</span><span>A</span><span>ADR</span><span>Rt</span></div>';
+        pl.forEach(function (p) {
+          var isOpen = open === p.id;
+          h += '<div class="rs-row' + (isOpen ? ' open' : '') + '" data-act="rs-pl" data-id="' + E(p.id) + '" role="button" tabindex="0"><span class="nk">' + E(p.n) + (D.mvp === p.n ? ' <em class="mvp">MVP</em>' : '') + '</span><span>' + p.k + '</span><span>' + p.d + '</span><span>' + p.a + '</span><span>' + p.adr + '</span><span class="' + rtCls(p.rt) + '">' + p.rt.toFixed(2) + '</span></div>';
+          if (isOpen) h += '<div class="rs-det">' + [['KAST', p.kast + '%'], ['HS', p.hs + '%'], ['+/−', (p.k - p.d > 0 ? '+' : '') + (p.k - p.d)], ['1ª baja', p.fk], ['1ª muerte', p.fd], ['Clutches', p.cl], ['Rondas 3+ bajas', p.mk], ['Plantas', p.pl], ['Desactivas', p.df]].map(function (x) { return '<span><small>' + x[0] + '</small><b>' + x[1] + '</b></span>'; }).join('') + '</div>';
+        });
+        h += '</div>';
+      });
+      h += '<p class="tiny muted">Toca un jugador para ver todas sus estadísticas. Rt = rating (1,00 es la media).</p>';
+    } else if (tab === 'teams') {
+      var A = teamAgg(D, 0), B = teamAgg(D, 1);
+      var rows = [['Bajas', 'k'], ['Asistencias', 'a'], ['Daño por ronda (los 5)', 'adr'], ['% headshot', 'hs', '%'], ['Primeras bajas', 'fk'], ['Clutches ganados', 'cl'], ['Rondas de 3+ bajas', 'mk'], ['Rondas ganadas de T', 'tw'], ['Rondas ganadas de CT', 'cw'], ['Rondas de pistolas', 'pistol'], ['Ganadas sin comprar (eco/forzada)', 'eco'], ['Bombas plantadas', 'pl'], ['Bombas detonadas', 'boom'], ['Desactivaciones', 'df']];
+      h += '<div class="rs-cmp"><div class="rs-ch"><b style="color:' + E(D.teams[0].color) + '">' + E(D.teams[0].tag) + '</b><span></span><b style="color:' + E(D.teams[1].color) + '">' + E(D.teams[1].tag) + '</b></div>';
+      rows.forEach(function (r) {
+        var a = A[r[1]], b = B[r[1]], t = Math.max(1, a + b), pa = a / t * 100;
+        h += '<div class="rs-c"><small>' + r[0] + '</small><div class="rs-cv"><b class="' + (a > b ? 'hi' : '') + '">' + a + (r[2] || '') + '</b><span class="rs-cb"><u style="width:' + pa.toFixed(1) + '%;background:' + E(D.teams[0].color) + '"></u><u style="width:' + (100 - pa).toFixed(1) + '%;background:' + E(D.teams[1].color) + '"></u></span><b class="' + (b > a ? 'hi' : '') + '">' + b + (r[2] || '') + '</b></div></div>';
+      });
+      h += '</div>';
+    } else {
+      h += '<div class="rs-rounds">' + D.hist.map(function (x) {
+        var w = D.teams[x.w], mine = D.ut >= 0 ? (x.w === D.ut ? 'w' : 'l') : '';
+        return '<div class="rs-r ' + mine + '"><b>R' + x.r + '</b><span class="rs-rw" style="color:' + E(w.color) + '">' + E(w.tag) + ' <small>' + x.side + '</small></span><span class="rs-rr">' + (REASON[x.why] || x.why) + (x.site && x.why !== 'elim' ? ' en ' + E(x.site) : '') + '<small>' + E(D.teams[x.t].tag) + ' T: ' + E(x.pT) + ' (' + (BUY[x.bT] || x.bT) + ') · ' + E(D.teams[1 - x.t].tag) + ' CT: ' + E(x.pC) + ' (' + (BUY[x.bC] || x.bC) + ')</small></span></div>';
+      }).join('') + '</div>';
+    }
+    return h + '</div>';
+  };
+
+  // guardado: el resumen es solo para mostrar; se limpia por si el archivo viene trucado
+  function num(v, a, b) { v = +v; return isFinite(v) ? Math.max(a, Math.min(b, v)) : 0; }
+  CM.cleanSummary = function (D) {
+    if (!D || typeof D !== 'object' || !Array.isArray(D.teams) || D.teams.length !== 2 || !Array.isArray(D.hist)) return null;
+    try {
+      return {
+        kind: ['league', 'scrim'].indexOf(D.kind) >= 0 ? D.kind : 'scrim', map: String(D.map || 'Dust II').slice(0, 30), score: [num(D.score && D.score[0], 0, 99), num(D.score && D.score[1], 0, 99)], ut: [0, 1].indexOf(D.ut) >= 0 ? D.ut : -1, mvp: D.mvp ? String(D.mvp).slice(0, 30) : null,
+        teams: D.teams.map(function (t) { return { name: String(t.name || '').slice(0, 40), tag: String(t.tag || '').slice(0, 8), color: /^#[0-9a-f]{3,8}$/i.test(t.color) ? t.color : '#888888', user: !!t.user, pl: (Array.isArray(t.pl) ? t.pl : []).slice(0, 5).map(function (p) { var o = { id: String(p.id || '').slice(0, 40), n: String(p.n || '').slice(0, 30), rt: num(p.rt, 0, 9) }; ['k', 'd', 'a', 'adr', 'kast', 'hs', 'fk', 'fd', 'cl', 'mk', 'pl', 'df'].forEach(function (k) { o[k] = Math.round(num(p[k], 0, 999)); }); return o; }) }; }),
+        hist: D.hist.slice(0, 60).map(function (x) { return { r: num(x.r, 1, 99), w: x.w === 1 ? 1 : 0, side: x.side === 'T' ? 'T' : 'CT', why: REASON[x.why] ? x.why : 'elim', t: x.t === 1 ? 1 : 0, pT: String(x.pT || '').slice(0, 40), pC: String(x.pC || '').slice(0, 40), site: x.site === 'A' || x.site === 'B' ? x.site : '', bT: BUY[x.bT] ? x.bT : 'full', bC: BUY[x.bC] ? x.bC : 'full' }; })
+      };
+    } catch (e) { return null; }
+  };
+  var san = CM.sanitizeSave; if (san) CM.sanitizeSave = function (d) { d = san(d); d.lastRes = CM.cleanSummary(d.lastRes); return d; };
+
+  // acciones de la pantalla
+  var view = { tab: 'players', open: null };
+  function host() { return document.querySelector('#overlay .ov-host') || document.querySelector('#modal .sheet .rs-wrap'); }
+  function redraw() {
+    var S = CM.UI.x.S(), D = CM._resView || (S && S.lastRes); if (!D) return;
+    var ov = document.querySelector('#overlay.on .ov-host');
+    if (ov && ov.querySelector('.res')) { var btn = ov.querySelector('[data-act=res-ok]'); var keep = btn ? btn.outerHTML : ''; ov.innerHTML = CM.resultsHtml(D, view.tab, view.open).replace(/<\/div>$/, keep + '</div>'); return; }
+    var w = document.querySelector('#modal .rs-wrap'); if (w) w.innerHTML = CM.resultsHtml(D, view.tab, view.open);
+  }
+  CM.UIX = CM.UIX || {};
+  CM.UIX['rs-tab'] = function (el) { view.tab = el.dataset.v; view.open = null; redraw(); };
+  CM.UIX['rs-pl'] = function (el, id) { view.open = view.open === id ? null : id; redraw(); };
+  CM.UIX['last-match'] = function () {
+    var S = CM.UI.x.S(); if (!S.lastRes) { CM.toast('Aún no has jugado ningún partido.'); return; }
+    CM._resView = null; view.tab = 'players'; view.open = null;
+    CM.UI.x.modal('<div class="rs-wrap">' + CM.resultsHtml(S.lastRes, 'players') + '</div>', 'rsm');
+  };
+  CM.resultsReset = function (D) { CM._resView = D; view.tab = 'players'; view.open = null; };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = '6aa10e1d3b';
+  CM.BUILD = '0f5982123f';
   function boot() { CM.UI.start(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
