@@ -20,7 +20,7 @@
 ## Conclusiones
 - Un club activo mejora ~10 veces más que uno que solo juega partidos (219 frente a 20 puntos). La diferencia la marca la gestión, no la suerte.
 - Entrenar en Intensa siempre no compensa: casi lo mismo que Normal, 5 sobrecargas, peor forma y peor clasificación. Gestionar la energía da más mejora y la mejor tasa de ascenso sin bajas.
-- La liga interna es la acción más rentable (gratis, +38 % sobre Normal y sube la forma). Los scrims dan mejora y también más puntos de liga.
+- La liga interna es la acción más rentable (gratis, +47 % sobre Normal y sube la forma). Los scrims dan mejora y también más puntos de liga.
 - Invertir en salas y entrenador es la mayor fuente de entrenamiento (+52 % en «entreno») pero vacía la caja en una temporada; el stream es la única estrategia que gana dinero.
 - Hacerlo todo pero quemando a los jugadores (todo + intensa) rinde menos que hacerlo todo gestionando: 10 sobrecargas, forma 36 y quedan 5.º–6.º.
 - Ritmo: incluso el mejor club sube la media de 30,4 a ~35 en una temporada (+4,6). La progresión es lenta y sostenida; no hace falta frenarla más.
