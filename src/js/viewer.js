@@ -101,6 +101,17 @@
       g.fillStyle = 'rgba(90,70,45,.35)'; if (hz) g.fillRect(X0, Y0 + h - px * 0.16, w, px * 0.16); else g.fillRect(X0 + w - px * 0.16, Y0, px * 0.16, h);
       g.strokeStyle = 'rgba(110,90,60,.35)'; g.lineWidth = px * 0.05; for (var u = 1; u < (hz ? r[2] : r[3]); u++) { g.beginPath(); if (hz) { g.moveTo(X0 + u * px, Y0); g.lineTo(X0 + u * px, Y0 + h); } else { g.moveTo(X0, Y0 + u * px); g.lineTo(X0 + w, Y0 + u * px); } g.stroke(); }
     });
+    // ---- 5c. puentes: sombra del paso inferior a los lados y tablero de piedra encima
+    (def.bridges || []).forEach(function (b) {
+      var r = b.r, X0 = r[0] * px, Y0 = r[1] * px, w = r[2] * px, h = r[3] * px;
+      (def.links || []).forEach(function (L) { [L.a, L.b].forEach(function (q) { g.fillStyle = 'rgba(20,14,8,.28)'; g.fillRect(q[0] * px, q[1] * px, px, px); }); });
+      g.fillStyle = 'rgba(25,18,10,.45)'; g.fillRect(X0 - px * 0.45, Y0 + px * 0.5, w + px * 0.9, h - px * 0.3);
+      g.fillStyle = '#cbb894'; g.fillRect(X0 + px * 0.2, Y0, w - px * 0.4, h);
+      g.strokeStyle = 'rgba(105,85,58,.45)'; g.lineWidth = px * 0.06;
+      for (var q = 1; q < r[3] * 2; q++) { g.beginPath(); g.moveTo(X0 + px * 0.2, Y0 + q * px / 2); g.lineTo(X0 + w - px * 0.2, Y0 + q * px / 2); g.stroke(); }
+      g.fillStyle = '#7d6748'; g.fillRect(X0 + px * 0.2, Y0, px * 0.28, h); g.fillRect(X0 + w - px * 0.48, Y0, px * 0.28, h);
+      g.fillStyle = 'rgba(255,248,230,.35)'; g.fillRect(X0 + px * 0.2, Y0, px * 0.1, h);
+    });
     // ---- 6. escaleras de piedra
     (def.stairs || []).forEach(function (st) {
       var r = st.r, X0 = r[0] * px, Y0 = r[1] * px, w = r[2] * px, h = r[3] * px, steps = (st.dir === 'v' ? r[3] : r[2]) * 3;
@@ -168,6 +179,8 @@
         if (k >= 4 && (!CM.isFloor(m, nx, y) || !CM.isFloor(m, x, ny))) continue;
         if (f[ny * m.w + nx] < best) { best = f[ny * m.w + nx]; bx = nx; by = ny; }
       }
+      var LK = m.link && m.link[y * m.w + x];
+      if (LK) LK.forEach(function (L) { if (f[L[0]] < best) { best = f[L[0]]; bx = L[0] % m.w; by = (L[0] / m.w) | 0; } });
       if (bx === x && by === y) break; x = bx; y = by; out.push([x + 0.5, y + 0.5]);
     }
     return out;
@@ -474,12 +487,13 @@
     var u = Math.max(1, 5.5 / (0.62 * s)), fs = Math.max(0.55, 0.95 / Math.sqrt(cam.z), 10 / s);
     for (i = 0; i < n; i++) {
       p = P[i]; if (!(p.fl & 1)) continue;
-      var A2 = r.agents[i], col = COL[A2.side], user = A2.ti === this.ut;
+      var A2 = r.agents[i], col = COL[A2.side], user = A2.ti === this.ut, under = p.fl & 256;
+      c.globalAlpha = under ? 0.4 : 1; // por debajo del puente: se intuye bajo el tablero
       // cono de visión
       c.fillStyle = A2.side === 'T' ? 'rgba(240,168,48,.13)' : 'rgba(90,169,255,.13)';
       c.beginPath(); c.moveTo(p.x, p.y); c.arc(p.x, p.y, 4.5 * Math.min(u, 1.3), p.ang - Math.PI / 4, p.ang + Math.PI / 4); c.closePath(); c.fill();
-      c.globalAlpha = (p.fl & 64) ? 0.7 : 1;
-      c.fillStyle = col; c.beginPath(); c.arc(p.x, p.y, 0.62 * u, 0, 7); c.fill(); c.globalAlpha = 1;
+      c.globalAlpha = under ? 0.4 : (p.fl & 64) ? 0.7 : 1;
+      c.fillStyle = col; c.beginPath(); c.arc(p.x, p.y, 0.62 * u, 0, 7); c.fill(); c.globalAlpha = under ? 0.4 : 1;
       if (p.fl & 64) { c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 0.08; c.setLineDash([0.2, 0.2]); c.beginPath(); c.arc(p.x, p.y, 0.85 * u, 0, 7); c.stroke(); c.setLineDash([]); }
       c.lineWidth = 0.14 * u; c.strokeStyle = user ? '#ffffff' : 'rgba(0,0,0,.6)'; c.stroke();
       c.strokeStyle = '#111'; c.lineWidth = 0.16 * u; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + Math.cos(p.ang) * 0.9 * u, p.y + Math.sin(p.ang) * 0.9 * u); c.stroke();
@@ -502,6 +516,7 @@
         c.fillStyle = '#fff'; c.fillText(A2.nick, p.x, p.y - 0.8 * u);
       }
     }
+    c.globalAlpha = 1;
     // reloj
     var tl = bs[0] === 2 ? bs[3] : Math.max(0, CM.ENG.RT - fa.t), mm = Math.floor(tl / 60), ss = Math.floor(tl % 60);
     this.el.clock.innerHTML = (bs[0] === 2 ? '<b class="bomb">' + CM.ic('bomb', 'sm') : '<b>') + mm + ':' + (ss < 10 ? '0' : '') + ss + '</b>';

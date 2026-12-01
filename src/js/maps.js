@@ -87,17 +87,22 @@
       [26, 19, 2, 1, 'wall'], [30, 19, 1, 1, 'wall'], // puerta medio: hojas medio cerradas (solo queda el hueco central)
       [33, 12, 2, 3, 'wall'],  // base CT: muro que cierra la base hacia medio CT (queda paso abajo)
       [19, 12, 1, 2, 'wall'],  // puerta B: hoja cerrada
-      [42, 14, 2, 2, 'wall'],  // base CT: muro bajo hacia rampa CT
       [32, 37, 1, 2],  // top mid: caja junto al coquero (tapa el cruce desde puerta medio)
       [27, 44, 3, 9, 'wall']   // suicida: el salto desde la base T solo es de bajada (no se sube), aquí cuenta como muro
     ],
     low: [
       { r: [46, 11, 8, 1], k: 'ledge' },   // borde del site A elevado (se sube por el salto o por la rampa)
       { r: [55, 5, 1, 8], k: 'rail' },     // barandilla entre la rampa del site y el site
-      { r: [21, 6, 1, 3], k: 'rail' }      // andamio de B
+      { r: [21, 6, 1, 3], k: 'rail' },     // andamio de B
+      { r: [39, 9, 1, 7], k: 'rail' },     // puente (short): barandilla oeste, sobre la base CT
+      { r: [43, 11, 1, 5], k: 'rail' }     // puente (short): barandilla este, sobre rampa CT
     ],
+    // Dos alturas: el short es un puente que pasa POR ENCIMA de la base CT. Por debajo, los CT van de su base
+    // a rampa CT por el paso inferior (enlaces); quien va por debajo no ve ni es visto desde el puente.
+    bridges: [{ r: [39, 9, 5, 7], o: 'v' }],
+    links: [{ a: [38, 12], b: [44, 12] }, { a: [38, 13], b: [44, 13] }, { a: [38, 14], b: [44, 14] }, { a: [38, 15], b: [44, 15] }],
     sites: { A: [44, 3, 12, 8], B: [3, 2, 14, 10] },
-    spawnT: [16, 57, 10, 4], spawnCT: [36, 9, 6, 5],
+    spawnT: [16, 57, 10, 4], spawnCT: [35, 8, 4, 7],
     pts: {
       A: [52, 8], B: [12, 8],
       outsideLong: [40, 47], longDoors: [44, 40], longMid: [53, 31], longCorner: [57, 20],
@@ -122,7 +127,7 @@
       mid: [['ctMidHold', 'topMid']],
       push: { A: ['pushA', 'longDoors'], B: ['pushB', 'upperTun'], mid: ['pushMid', 'midLow'] }
     },
-    smokes: { A: [[40, 12], [50, 14]], B: [[16, 7], [18, 13]] },
+    smokes: { A: [[37, 12], [50, 14]], B: [[16, 7], [18, 13]] },
     midSmoke: { at: 'midLow', p: [28, 21] }, // humo de puerta medio al cruzar medio
     // Acabados (solo visuales; no afectan a la simulación)
     materials: [
@@ -153,13 +158,13 @@
       ['plant', 37.4, 4.6], ['plant', 24.5, 41.4], ['pallet', 12.6, 49.6], ['barrel', 6.4, 46.5], ['pallet', 38.6, 44.6], ['barrel', 2.6, 29.5]
     ],
     labels: [
-      ['Base T', 23, 59], ['Base CT', 39, 11], ['A', 52, 8, 1], ['B', 12, 7, 1],
+      ['Base T', 23, 59], ['Base CT', 36, 10], ['A', 52, 8, 1], ['B', 12, 7, 1],
       ['Piscina', 5, 4], ['Ninja', 14, 3], ['Ventana', 16, 6], ['Andamio', 20, 4], ['Caja gorda', 7, 12], ['Puerta B', 15, 14],
       ['Medio CT', 25, 13], ['Coche de medio', 25, 10], ['Caja', 7, 17], ['Coche', 11, 20], ['Esquina', 3, 21],
       ['Oscuro', 8, 28], ['Oscuro bajo', 22, 25], ['Puerta medio', 28, 21], ['Medio', 29, 33], ['Xbox', 29, 29], ['Baranda', 37, 24],
       ['Coquero', 32, 37], ['Coquero inverso', 24, 40], ['Suicida', 28, 46], ['Previa oscuro', 9, 40], ['Terraza', 11, 50], ['Rampa T', 5, 52],
       ['Previa fondo', 41, 47], ['Casita', 44, 35], ['Caja azul', 46, 28], ['Fondo', 55, 30], ['Lado fosa', 51, 38], ['Fosa', 57, 39], ['Plataforma', 60, 41],
-      ['Coche', 59, 19], ['Rampa site', 57, 13], ['Graffiti', 55, 1], ['Caja blanca', 43, 4], ['Caja gorda', 48, 6], ['Salto', 44, 10], ['Elevador', 50, 12], ['Rampa CT', 47, 15]
+      ['Coche', 59, 19], ['Rampa site', 57, 13], ['Graffiti', 55, 1], ['Caja blanca', 43, 4], ['Caja gorda', 48, 6], ['Salto', 44, 9], ['Puente', 41, 13], ['Paso inferior', 37, 16], ['Elevador', 50, 12], ['Rampa CT', 47, 15]
     ]
   };
 

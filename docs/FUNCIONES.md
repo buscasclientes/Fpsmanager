@@ -33,7 +33,7 @@ Comprobación automática del 01/12/2026: **67 de 67 correctas**. Se ejecuta con
 | Sonido on/off (se recuerda) | ✅ |  |
 | Tiempo muerto (forzar plan y economía) | ✅ | quedan 3 |
 | Pantalla girada: mapa a la izquierda y panel a la derecha | ✅ |  |
-| Resultado final con estadísticas, MVP y rondas | ✅ | {"rows": 12, "mvp": true, "rounds": 19} |
+| Resultado final con estadísticas, MVP y rondas | ✅ | {"rows": 12, "mvp": true, "rounds": 18} |
 | El resultado cuenta en la clasificación | ✅ |  |
 | Scrim diario (uno por día) | ✅ |  |
 | Resultado rápido | ✅ |  |
@@ -42,11 +42,11 @@ Comprobación automática del 01/12/2026: **67 de 67 correctas**. Se ejecuta con
 
 | Función | Estado | Detalle |
 |---|---|---|
-| Economía y compras: pistolas, eco, forzada y completa | ✅ | pistol, force, eco, full |
-| Bomba: plantar, detonar, desactivar | ✅ | plantas 94 · desactivadas 23 · detonadas 1 |
-| Bomba caída y recogida por otro T | ✅ | caídas 207 · recogidas 134 |
-| Granadas: humo, flash, HE y molotov | ✅ | humos 104 · flashes 58 · HE 162 · molotov 81 |
-| Personalidad: trade, retroceder, asomarse, herido, salvar | ✅ | fallback, trade, save, retreat, peek |
+| Economía y compras: pistolas, eco, forzada y completa | ✅ | pistol, eco, force, full |
+| Bomba: plantar, detonar, desactivar | ✅ | plantas 36 · desactivadas 9 · detonadas 0 |
+| Bomba caída y recogida por otro T | ✅ | caídas 185 · recogidas 108 |
+| Granadas: humo, flash, HE y molotov | ✅ | humos 49 · flashes 31 · HE 107 · molotov 37 |
+| Personalidad: trade, retroceder, asomarse, herido, salvar | ✅ | trade, fallback, retreat, peek |
 | Ronda de 1:55 y bomba de 40 s | ✅ |  |
 | Azar: un equipo peor puede ganar | ✅ | el equipo de 52 ganó 1/3 contra uno de 60 en esta muestra (~6-19% esperado) |
 
@@ -58,7 +58,7 @@ Comprobación automática del 01/12/2026: **67 de 67 correctas**. Se ejecuta con
 | Ajustar el peso de cada táctica y ver su % de uso | ✅ |  |
 | Activar/desactivar tácticas | ✅ |  |
 | Política económica | ✅ |  |
-| Probar una táctica (20 rondas) | ✅ | Mi táctica T: 4/20 rondas ganadas · plantó 9 veces |
+| Probar una táctica (20 rondas) | ✅ | Mi táctica T: 1/20 rondas ganadas · plantó 2 veces |
 | Editor: crear táctica con Ir/Sigilo, Esperar, Sincro, Posición, Mirar y las 4 granadas | ✅ | "m~ w s+smoke h+L" |
 | Solo mis tácticas | ✅ |  |
 | Los jugadores ejecutan la táctica creada | ✅ | usada en 6/6 rondas · puntos alcanzados por los supervivientes 0/0 |
@@ -71,12 +71,12 @@ Comprobación automática del 01/12/2026: **67 de 67 correctas**. Se ejecuta con
 | 8 skills con límite y progreso | ✅ |  |
 | Elegir foco de entrenamiento | ✅ |  |
 | Entrenar / Stream / Descansar | ✅ |  |
-| Estilo de juego visible en la ficha | ✅ | Agresivo |
+| Estilo de juego visible en la ficha | ✅ | Individualista |
 | Rasgos, arma y mapa favoritos | ✅ |  |
-| El entrenamiento diario sube las skills | ✅ | puntería 30→32 · 48 puntos/día (100 = +1) |
-| Cumpleaños y edad | ✅ | 25→26 |
-| Declive por edad (veteranos) | ✅ | jugador de 33 años: total 460→447 en 10 días |
-| Experiencia, niveles y talentos | ✅ | talento pistols → nivel 2 |
+| El entrenamiento diario sube las skills | ✅ | puntería 37→37 · 42 puntos/día (100 = +1) |
+| Cumpleaños y edad | ✅ | 23→24 |
+| Declive por edad (veteranos) | ✅ | jugador de 33 años: total 489→479 en 10 días |
+| Experiencia, niveles y talentos | ✅ | talento pistols → nivel 1 |
 | Liderazgo del jugador en posición 1 | ✅ | {"lead": 3, "lvl": 2, "pp": 90, "heart": "Corazón pequeño"} |
 | Corazones por partidos jugados | ✅ | 90 puntos · Corazón pequeño |
 | Alineación: meter, quitar y elegir líder | ✅ |  |
@@ -88,10 +88,10 @@ Comprobación automática del 01/12/2026: **67 de 67 correctas**. Se ejecuta con
 |---|---|---|
 | Pujar en subasta (la IA puede contrapujar) | ✅ | respuesta: puja aceptada · pujador actual user |
 | Ganar una subasta incorpora al jugador | ✅ |  |
-| Vender jugador en subasta | ✅ | ingresos del día 6700 € |
+| Vender jugador en subasta | ✅ | ingresos del día 13300 € |
 | Entrevistar prospecto | ✅ |  |
 | Fichar prospecto para la academia | ✅ |  |
-| Asignar puntos de límite (cumpleaños de canterano) | ✅ | 55→56 |
+| Asignar puntos de límite (cumpleaños de canterano) | ✅ | 45→46 |
 | Subir canterano al primer equipo | ✅ |  |
 | Despedir jugador | ✅ |  |
 
@@ -102,8 +102,8 @@ Comprobación automática del 01/12/2026: **67 de 67 correctas**. Se ejecuta con
 | Contratar y subir de nivel al staff | ✅ |  |
 | Mejorar instalaciones | ✅ |  |
 | Firmar patrocinador con 3 misiones | ✅ | {"n": 1, "m": 3} |
-| Cierre semanal: salarios, staff, mantenimiento y patrocinio | ✅ | {"ingresos": {"Premios de liga": 2700, "Traspasos": 6700, "Patrocinio": 1100}, "gastos": {"Fichajes": 5500, "Indemnizaciones": 218, "Instalaciones": 15000, "Salarios": 2154, "Staff": 1050, "Mantenimiento": 400}} |
-| Valoración de medios | ✅ | 27 puntos · Emergente |
+| Cierre semanal: salarios, staff, mantenimiento y patrocinio | ✅ | {"ingresos": {"Premios de liga": 900, "Traspasos": 13300, "Patrocinio": 950}, "gastos": {"Fichajes": 10400, "Indemnizaciones": 290, "Instalaciones": 15000, "Salarios": 1856, "Staff": 1050, "Mantenimiento": 400}} |
+| Valoración de medios | ✅ | 21 puntos · Emergente |
 | Noticias y eventos en la bandeja | ✅ |  |
 
 ## Temporada

@@ -14,7 +14,7 @@ for(let i=0;i<N;i++){const M=new CM.Match({map:def,teams:[team('A'),team('B')]})
    for(let f=1;f<F.length;f++){const k=a*6,P=F[f].a,Q=F[f-1].a;if(!(P[k+4]&1))break;
     const d=Math.hypot(P[k]-Q[k],P[k+1]-Q[k+1]);
     if(d>0.6)A.teleport++;
-    if(!CM.isFloor(m,P[k]|0,P[k+1]|0))A.inWall++;
+    if(!(P[k+4]&256)&&!CM.isFloor(m,P[k]|0,P[k+1]|0))A.inWall++;
     still=d<0.01?still+1:0;maxStill=Math.max(maxStill,still);}
    // "atascado": T quieto >40 s sin plantar y sin ganar
    if(maxStill>400&&r.agents[a].side==='T'&&!r.planted)A.stuckT++;}

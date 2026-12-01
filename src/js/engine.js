@@ -23,7 +23,13 @@
     (def.blocks || []).forEach(function (r) { fill(r, 0); });
     // cobertura baja (repisas, barandillas, bordes de rampa): no se puede pisar, pero se ve y se dispara por encima
     (def.low || []).forEach(function (o) { fill(o.r, 2); });
-    var m = { def: def, w: w, h: h, g: g, fields: {} };
+    // pasos por debajo de un puente (dos alturas): enlaces entre dos celdas que no se tocan en planta
+    var link = {};
+    (def.links || []).forEach(function (L) {
+      var i = L.a[1] * w + L.a[0], j = L.b[1] * w + L.b[0], c = L.c || Math.round(Math.hypot(L.a[0] - L.b[0], L.a[1] - L.b[1]) * 10);
+      (link[i] = link[i] || []).push([j, c]); (link[j] = link[j] || []).push([i, c]);
+    });
+    var m = { def: def, w: w, h: h, g: g, fields: {}, link: link };
     Object.defineProperty(def, '_c', { value: m, enumerable: false, writable: true });
     return m;
   };
@@ -60,10 +66,20 @@
         var nd = d + NB[k][2], j = ny * m.w + nx;
         if (nd < dist[j]) { dist[j] = nd; push(nd, j); }
       }
+      var L = m.link[idx];
+      if (L) for (var q = 0; q < L.length; q++) { var nd2 = d + L[q][1]; if (nd2 < dist[L[q][0]]) { dist[L[q][0]] = nd2; push(nd2, L[q][0]); } }
     }
     m.fields[key] = dist; return dist;
   };
-  CM.pathDist = function (m, ax, ay, bx, by) { return CM.field(m, bx | 0, by | 0)[(ay | 0) * m.w + (ax | 0)]; };
+  CM.pathDist = function (m, ax, ay, bx, by) {
+    var f = CM.field(m, bx | 0, by | 0), x = ax | 0, y = ay | 0, v = f[y * m.w + x];
+    if (v < 1e9 || fl(m, x, y)) return v;
+    // fuera del suelo (p. ej. cruzando por debajo de un puente): la celda transitable más cercana
+    for (var r = 1; r <= 3; r++) for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) {
+      if (fl(m, x + dx, y + dy)) { var c = f[(y + dy) * m.w + x + dx] + r * 10; if (c < v) v = c; }
+    }
+    return v;
+  };
 
   function segHitsSmoke(x0, y0, x1, y1, s) {
     var dx = x1 - x0, dy = y1 - y0, L = dx * dx + dy * dy, t = L ? ((s.x - x0) * dx + (s.y - y0) * dy) / L : 0;
@@ -97,9 +113,17 @@
     return true;
   }
   function inFire(fires, x, y) { if (!fires) return false; for (var i = 0; i < fires.length; i++) { var f = fires[i]; if ((x - f.x) * (x - f.x) + (y - f.y) * (y - f.y) < f.r * f.r) return true; } return false; }
+  CM._moveAlong = function (m, a, tx, ty, dist, fires) { return moveAlong(m, a, tx, ty, dist, fires); };
   function moveAlong(m, a, tx, ty, dist, fires) {
     var f = CM.field(m, tx, ty), w = m.w, guard = 0;
     while (dist > 1e-4 && guard++ < 8) {
+      // cruzando por debajo de un puente: seguir recto hasta la salida
+      if (a.under) {
+        var ux = a.under[0] + 0.5, uy = a.under[1] + 0.5, udx = ux - a.x, udy = uy - a.y, ud = Math.sqrt(udx * udx + udy * udy);
+        if (ud > 1e-6) a.face = Math.atan2(udy, udx);
+        if (ud <= dist) { a.x = ux; a.y = uy; dist -= ud; a.under = null; continue; }
+        a.x += udx / ud * dist; a.y += udy / ud * dist; return false;
+      }
       var cx = a.x | 0, cy = a.y | 0, cur = f[cy * w + cx], gx, gy;
       if (cur === 0) { gx = tx + 0.5; gy = ty + 0.5; }
       else {
@@ -110,6 +134,9 @@
           if (k >= 4 && (!fl(m, nx, cy) || !fl(m, cx, ny))) continue;
           var v = f[ny * w + nx]; if (v < best) { best = v; bx = nx; by = ny; }
         }
+        var LK = m.link[cy * w + cx];
+        if (LK) for (var q = 0; q < LK.length; q++) if (f[LK[q][0]] < best) { best = f[LK[q][0]]; bx = -2; by = LK[q][0]; }
+        if (bx === -2) { a.under = [by % w, (by / w) | 0]; continue; }
         if (bx < 0) return true;
         if (fires && inFire(fires, bx + 0.5, by + 0.5) && !inFire(fires, a.x, a.y)) { a.blocked = true; return false; }
         gx = bx + 0.5; gy = by + 0.5;
@@ -674,6 +701,7 @@
         var b = ag[j]; if (!b.alive || b.side === a.side) continue;
         var dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy);
         if (d > VIS) continue;
+        if (!a.under !== !b.under) continue; // uno por debajo del puente y otro arriba
         if (!los(m, a.x, a.y, b.x, b.y, smokes)) continue;
         vis.push({ b: b, d: d });
         // memoria de información
@@ -995,7 +1023,7 @@
       if (!frames) return;
       var f = new Array(ag.length * 6);
       for (var i = 0; i < ag.length; i++) {
-        var a = ag[i], fl2 = (a.alive ? 1 : 0) | (a.act === 'plant' ? 2 : 0) | (a.act === 'defuse' ? 4 : 0) | (a.blindUntil > t ? 8 : 0) | (bomb.st === 'carried' && bomb.car === i ? 16 : 0) | (a.eng && a.phase === 'fire' ? 32 : 0) | (a.walking ? 64 : 0) | (a.saving ? 128 : 0);
+        var a = ag[i], fl2 = (a.alive ? 1 : 0) | (a.act === 'plant' ? 2 : 0) | (a.act === 'defuse' ? 4 : 0) | (a.blindUntil > t ? 8 : 0) | (bomb.st === 'carried' && bomb.car === i ? 16 : 0) | (a.eng && a.phase === 'fire' ? 32 : 0) | (a.walking ? 64 : 0) | (a.saving ? 128 : 0) | (a.under ? 256 : 0);
         f[i * 6] = Math.round(a.x * 100) / 100; f[i * 6 + 1] = Math.round(a.y * 100) / 100; f[i * 6 + 2] = Math.round(a.ang * 100) / 100;
         f[i * 6 + 3] = Math.max(0, Math.round(a.hp)); f[i * 6 + 4] = fl2; f[i * 6 + 5] = a.w;
       }
