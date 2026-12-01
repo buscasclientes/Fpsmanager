@@ -445,7 +445,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
 .roomsel button .rs-n{display:flex;align-items:center;gap:5px;font:700 14px var(--fd)}.roomsel button small{font-size:11px;color:var(--mut);font-weight:500}
 .roomsel button.on{border-color:var(--sand);background:#2f2a1f}.roomsel button.full:not(.on){opacity:.55}
 .hint{font-size:12.5px;line-height:1.4;color:var(--mut);margin:6px 2px 10px}.hint b{color:var(--tx)}
-.aitem{margin-top:8px}.aitem>button:not(.danger){width:100%}.aitem button.danger{margin-top:0}
+.aitem{margin-top:8px}.rn-row{display:flex;gap:6px}.rn-row input{flex:1;min-width:0}.rn-row button{white-space:nowrap}.aitem>button:not(.danger){width:100%}.aitem button.danger{margin-top:0}
 /* personal */
 .stf{padding:12px 0;border-top:1px solid var(--line)}.stf:first-of-type{border-top:0}
 .stf-role{font:700 12px var(--fb);color:var(--sand2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
@@ -2629,6 +2629,15 @@ body.ss-dragging{cursor:grabbing}
   CM.declinePts = function (a) { return a < 28 ? 0 : a <= 31 ? 8 * (a - 27) : a <= 35 ? 32 + 15 * (a - 31) : 92 * Math.pow(1.35, a - 35); };
   // puntos de skill que reparte un partido (antes del factor de rating y edad): los oficiales pesan más que el resto
   CM.MATCH_SP = { official: 40, scrim: 14 };
+  // nombres de jugador: letras (con acentos), números, espacio y _ - . ; sin símbolos que puedan romper el HTML
+  CM.cleanNick = function (v) { return String(v == null ? '' : v).replace(/[^0-9A-Za-zÀ-ÖØ-öø-ÿ _.\-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16); };
+  CM.renamePlayer = function (S, id, v) {
+    var p = S.players[id], u = S.teams[S.userId]; if (!p || !u || p.teamId !== S.userId) return 'Solo puedes renombrar a jugadores de tu equipo.';
+    var n = CM.cleanNick(v); if (n.length < 2) return 'El nombre debe tener entre 2 y 16 caracteres (letras, números, espacio, _ - .).';
+    if (n === p.nick) return null;
+    if (u.players.some(function (q) { return q !== id && S.players[q] && S.players[q].nick.toLowerCase() === n.toLowerCase(); })) return 'Ya hay otro jugador en tu equipo con ese nombre.';
+    var old = p.nick; p.nick = n; msg(S, 'Cambio de nombre', old + ' pasa a llamarse ' + n + '.'); return null;
+  };
   CM.retireAge = function (p) { return p.specials.indexOf('shortlived') >= 0 ? 38 : p.specials.indexOf('longlived') >= 0 ? 42 : 40; };
 
   // instalaciones «virtuales» de los equipos de la IA (como un club normal de esa división)
@@ -3510,7 +3519,7 @@ body.ss-dragging{cursor:grabbing}
     });
     Object.keys(d.players).forEach(function (id) {
       var p = d.players[id]; if (!p || typeof p !== 'object' || !p.sk || !p.lim) { delete d.players[id]; return; }
-      p.nick = String(p.nick || 'jugador').slice(0, 24); p.country = /^[A-Z]{2}$/.test(p.country) ? p.country : 'ES';
+      p.nick = CM.cleanNick(p.nick) || 'jugador'; p.country = /^[A-Z]{2}$/.test(p.country) ? p.country : 'ES';
       CM.SKILL_KEYS.forEach(function (k) { p.sk[k] = CM.clamp(+p.sk[k] || 1, 1, 110); p.lim[k] = CM.clamp(Math.round(+p.lim[k] || 1), 1, 100); p.prog = p.prog || {}; p.prog[k] = +p.prog[k] || 0; });
       if (!CM.WEAPONS[p.favW]) p.favW = 'ak47';
       p.specials = (p.specials || []).filter(function (s) { return CM.SPECIALS[s]; });
@@ -5721,6 +5730,7 @@ body.ss-dragging{cursor:grabbing}
       case 'talent': if (CM.buyTalent(S, S.players[id], el.dataset.k)) { save(); playerModal(id); keep(); render(); } break;
       case 'lu-in': { var u = S.teams[S.userId]; CM.lineupPlayers(S, S.userId); if (u.lineup.length >= 5) u.lineup.pop(); u.lineup.push(id); save(); closeModal(); keep(); render(); CM.toast('Entra en la alineación'); break; }
       case 'lu-out': { var u2 = S.teams[S.userId]; u2.lineup = u2.lineup.filter(function (x) { return x !== id; }); var bench = CM.teamPlayers(S, S.userId).filter(function (p) { return !p.academy && u2.lineup.indexOf(p.id) < 0 && p.id !== id; }); if (bench.length) u2.lineup.push(bench[0].id); else u2.lineup.push(id); save(); closeModal(); keep(); render(); break; }
+      case 'rename': { var ri = document.getElementById('rn-' + id); err = CM.renamePlayer(S, id, ri ? ri.value : ''); if (err) CM.toast(err); else { save(); playerModal(id); keep(); render(); CM.toast('Ahora se llama ' + S.players[id].nick); } break; }
       case 'lu-lead': { var u3 = S.teams[S.userId]; u3.lineup = [id].concat(u3.lineup.filter(function (x) { return x !== id; })); save(); closeModal(); keep(); render(); CM.toast(S.players[id].nick + ' es el nuevo líder'); break; }
       case 'analysis': err = CM.startAnalysis(S, id); if (err) CM.toast(err); else { save(); CM.toast('Sesión de análisis de 7 días iniciada'); closeModal(); render(); } break;
       case 'sell': err = CM.listForSale(S, id); if (err) CM.toast(err); else { save(); closeModal(); render(); CM.toast('Puesto en la lista de transferibles (3 días)'); } break;
@@ -6188,6 +6198,7 @@ body.ss-dragging{cursor:grabbing}
   CU.actionsHtml = function (s, p, inLu, canLead) {
     var id = p.id, sal = CM.salaryOf(s, p), an = s.analysis && s.analysis.pid === id, used = s.analysisUsed[s.season + ':' + id] || 0;
     var h = '';
+    h += '<div class="aitem"><div class="rn-row"><input id="rn-' + id + '" maxlength="16" value="' + CM.esc(p.nick) + '" aria-label="Nuevo nombre"><button data-act="rename" data-id="' + id + '">' + CM.ic('text') + 'Cambiar nombre</button></div><p class="hint">Entre 2 y 16 caracteres: letras, números, espacio, _ - . Tiene que ser distinto del de tus otros jugadores.</p></div>';
     h += item(inLu >= 0 ? '<button data-act="lu-out" data-id="' + id + '">Quitar de la alineación</button>' : '<button data-act="lu-in" data-id="' + id + '">Meter en la alineación</button>',
       inLu >= 0 ? 'Dejará de jugar los partidos oficiales y de scrim; entra el siguiente jugador del banquillo. Sigue entrenando y cobrando.' : 'Jugará los partidos oficiales y scrims. Sale el último de la alineación (son 5 titulares).');
     if (canLead && inLu > 0) h += item('<button data-act="lu-lead" data-id="' + id + '">' + CM.ic('star') + 'Hacer líder</button>', 'La posición 1 es el líder: gana experiencia de liderazgo y sus rasgos de mando afectan al equipo.');
@@ -6630,6 +6641,8 @@ body.ss-dragging{cursor:grabbing}
       p('Cada <b>partido oficial</b> con tu club suma afinidad (10 puntos; ×1,25 con «Leal», ×0,8 con «Antisocial»). Al llegar a ciertos umbrales ganan un corazón, que da un bonus a <b>todas sus skills en el partido</b>:') +
       tbl(['Corazón', 'Partidos oficiales', 'Bonus'], CM.HEARTS.map(function (h) { return [E(h.n), Math.round(h.pp / 10), '+' + pct(h.b, 1) + '%']; })) +
       p('<small>Al fichar a alguien la afinidad vuelve a 0.</small>') +
+      h4('Nombre') +
+      p('Puedes <b>cambiar el nombre</b> de cualquier jugador de tu equipo desde su ficha (botón «Cambiar nombre», encima de «Quitar de la alineación»): entre 2 y 16 caracteres, con letras, números, espacio, _ - . y distinto del de tus otros jugadores. Se guarda al momento y sale un aviso en Noticias.') +
       h4('Liderazgo') +
       ul(['El <b>jugador en posición 1 de la alineación</b> es el líder. Para cambiarlo: en su ficha, «Hacer líder».', 'Gana experiencia de liderazgo con cada partido (24 oficial, 7 scrim; ×1,25 si es «Líder nato»). Subir del nivel N al siguiente cuesta 100 + 20 × N. Máximo nivel 15.', 'Cada nivel da <b>+0,2% a todas las skills de los 5 jugadores</b> (máx. +3%) y +10 € al salario del líder.']) +
       h4('Fama') +
@@ -7438,7 +7451,7 @@ body.ss-dragging{cursor:grabbing}
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = 'a3ef748623';
+  CM.BUILD = '36b3a5fdb1';
   function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
