@@ -467,6 +467,96 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
 .scrim-pick{margin:4px 0 8px}.scrim-pick .rowbtn{margin-top:4px}.opp-list{display:flex;flex-direction:column;gap:5px;margin-top:6px}
 .warnc{border-color:#6b3a2a;background:#2a1d1b}.wrow{display:flex;gap:9px;align-items:center;padding:5px 0;font-size:14px;cursor:pointer;min-height:44px}.wrow .ic{color:#ffb347;flex:none;width:20px;height:20px}
 .vw-zoom button.off{opacity:.45}
+/* progreso de jugadores */
+.up{color:#47d18c;font-weight:700}
+.sn .up{font-size:11px;margin-left:4px}
+.pg-list{display:flex;flex-direction:column;gap:8px;margin:6px 0 10px;max-height:58vh;overflow:auto}
+.pg-row{display:flex;gap:10px;align-items:flex-start;padding:8px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02)}
+.pg-info{flex:1;min-width:0}
+.pg-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.pg-chip{display:inline-flex;align-items:center;gap:3px;font-size:12px;padding:3px 7px;border-radius:999px;border:1px solid var(--line)}
+.pg-chip.up{color:#47d18c;border-color:rgba(71,209,140,.4);background:rgba(71,209,140,.08)}
+.pg-chip.up.lv{background:rgba(71,209,140,.22);color:#b8ffd9}
+.pg-chip.down{color:#ff7b7b;border-color:rgba(255,93,93,.35)}
+.pg-cond{display:flex;flex-wrap:wrap;gap:8px;margin-top:5px;font-size:11.5px;color:var(--mut,#9aa7b8)}
+.pg-en.up{color:#47d18c}.pg-en.down{color:#ffb05d}
+.pg-wk b{color:#47d18c}
+/* sesiones de entrenamiento */
+.ss-wrap{margin-top:10px}
+.ss-h b{display:block;font-size:14px}.ss-h small{color:var(--mut,#9aa7b8);font-size:12px}
+.ss-strip{display:flex;gap:8px;overflow-x:auto;padding:8px 2px 4px;touch-action:pan-x}
+.ss-pl{flex:0 0 auto;width:58px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.ss-pl small{font-size:10.5px;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ss-pl i{display:block;height:3px;border-radius:2px;align-self:flex-start;margin-left:7px}
+.ss-pl.busy{opacity:.45}
+.ss-ghost{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;width:58px;display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+.ss-ghost small,.ss-ghost i{display:none}
+body.ss-dragging{cursor:grabbing}
+.cplan .cr.drop rect.hit{fill:rgba(71,209,140,.22);stroke:#47d18c;stroke-width:3}
+.ss-run{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.ss-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:10px}
+.ss-i{flex:1;min-width:0}.ss-i b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ss-i small{font-size:11px}
+.ss-b{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.08);margin:4px 0;overflow:hidden}.ss-b u{display:block;height:100%;background:#47d18c;text-decoration:none}
+.ss-t{font:700 15px var(--fd,system-ui);min-width:44px;text-align:right}
+.ss-rooms{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:8px 0}
+.ss-rooms button{display:flex;flex-direction:column;align-items:flex-start;padding:7px 9px;text-align:left}
+.ss-rooms button small{font-size:11px;opacity:.75}
+.ss-rooms button.on{border-color:#d9b26f;background:rgba(217,178,111,.15)}
+.ssm .seg button small{display:block;font-size:10.5px;opacity:.75}
+.hint.warn{color:#ffb05d}
+.seg button.on small{opacity:.85;color:inherit}
+/* controles del mapa plegables */
+.vw-zoom.shut button:not(.vw-tog){display:none}
+.vw-zoom .vw-tog{opacity:.8}
+.vw-zoom.shut .vw-tog{width:34px;height:34px;min-height:34px;opacity:.65}
+.vw-zoom:not(.shut) .vw-tog{background:rgba(217,178,111,.25);border-color:#d9b26f}
+@media (max-width:700px){.vw-zoom.shut{display:flex}}
+
+/* ---- wiki (wiki.js) ---- */
+#top .hbtn{flex:none;width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;font:700 17px/1 var(--fd);color:var(--sand2);background:var(--s2);border:1px solid var(--line2)}
+.wk-q{position:relative;flex:none;width:22px;height:22px;min-height:22px;padding:0;margin-left:2px;border-radius:50%;font:700 13px/1 var(--fd);color:var(--sand2);background:transparent;border:1px solid var(--line2);vertical-align:middle}
+.wk-q::before{content:"";position:absolute;inset:-11px}
+.wk-skl{display:flex;align-items:center;gap:6px;margin:12px 0 2px}.wk-skl small{color:var(--mut)}
+.sheet.wiki{max-width:720px;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;border-radius:0;padding:0;display:flex;flex-direction:column;overflow:hidden;animation:fade .15s}
+.sheet.wiki::before,.sheet.wiki>.x{display:none}
+.wk{display:flex;flex-direction:column;min-height:0;flex:1}
+.wk-top{flex:none;padding:calc(10px + var(--safe-t)) 14px 10px;background:var(--s1);border-bottom:1px solid var(--line)}
+.wk-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px}
+.wk-h{font:700 22px/1 var(--fd);letter-spacing:.02em}
+.wk-x,.wk-back{min-height:40px;padding:6px 12px;font-size:14px;display:inline-flex;align-items:center;gap:4px}
+.wk-back .ic{width:18px;height:18px}
+.wk-q-in{margin-top:8px;font-size:16px}
+.wk-title{display:flex;align-items:center;gap:9px;margin:8px 0 0;font:700 24px/1.1 var(--fd);letter-spacing:.01em}.wk-title i{color:var(--sand2);display:inline-flex}
+.wk-body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:12px 14px calc(24px + var(--safe-b));-webkit-overflow-scrolling:touch}
+.wk-g{font:700 13px/1 var(--fb);letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:18px 2px 8px}.wk-body>.wk-g:first-child{margin-top:4px}
+.wk-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:0 0 6px;padding:10px 12px;min-height:56px;background:var(--s2);border:1px solid var(--line);border-radius:var(--r1);font-weight:400}
+.wk-row>i{flex:none;display:inline-flex;color:var(--sand2)}
+.wk-row>span{display:flex;flex-direction:column;gap:3px;min-width:0}.wk-row b{font:700 16px/1.15 var(--fb);color:var(--tx)}.wk-row small{font-size:13px;line-height:1.35;color:var(--mut);white-space:normal}
+.wk-row mark,.wk-art mark{background:#4a3a17;color:var(--sand2);border-radius:3px;padding:0 1px}
+.wk-cnt,.wk-empty{color:var(--mut);font-size:14px;margin:4px 2px 10px;line-height:1.45}
+.wk-art{font-size:15.5px;line-height:1.5;overflow-wrap:anywhere}
+.wk-art p{margin:0 0 10px}.wk-art ul{margin:0 0 12px;padding-left:20px}.wk-art li{margin:0 0 6px}
+.wk-art h4{font:700 19px/1.15 var(--fd);margin:20px 0 8px;color:var(--sand2);letter-spacing:.01em}
+.wk-art h5{font:700 14px/1.2 var(--fb);margin:14px 0 6px;color:var(--tx)}
+.wk-art code{font:13px ui-monospace,Menlo,Consolas,monospace;background:var(--ink);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.wk-art small{font-size:13px;color:var(--mut)}
+.wk-tip{background:#1b3150;border-left:3px solid #5aa9ff;border-radius:8px;padding:10px 12px;margin:14px 0;font-size:14.5px}
+.wk-l{display:inline;min-height:0;padding:0;border:0;background:transparent;color:#8cc2ff;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;text-align:inherit}
+.wk-l:hover{border:0}
+.wk-tw{overflow-x:auto;margin:6px 0 12px;border:1px solid var(--line);border-radius:10px;-webkit-overflow-scrolling:touch}
+.wk-t{width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.35}
+.wk-t th{color:var(--mut);font:600 12px var(--fb);text-align:left;padding:7px 8px;background:var(--s2);white-space:nowrap}
+.wk-t td{padding:8px;border-top:1px solid var(--line);vertical-align:top}
+.wk-t td:first-child{min-width:84px}
+.wk-card{background:var(--s2);border:1px solid var(--line);border-radius:var(--r1);padding:10px 12px;margin:0 0 8px}
+.wk-card p{margin:0 0 6px}
+.wk-ct{display:flex;align-items:center;gap:8px;margin-bottom:4px}.wk-ct i{display:inline-flex;color:var(--sand2)}.wk-ct b{font:700 17px/1.1 var(--fd)}
+.wk-sm{color:var(--mut);font-size:13.5px}
+.wk-room{font-size:13.5px;color:var(--mut)}.wk-room b{color:var(--sand2)}
+.wk-chips{display:flex;flex-wrap:wrap;gap:6px}
+.wk-art .traits.wk-tr{margin:6px 0 12px}
+.wk-dl{margin:0}.wk-dl dt{font:700 15px/1.2 var(--fb);color:var(--sand2);margin-top:12px}.wk-dl dd{margin:2px 0 0;color:var(--tx);font-size:14.5px;line-height:1.45}
+@media (prefers-reduced-motion:reduce){.sheet.wiki{animation:none}}
 
 </style>
 </head>
@@ -818,107 +908,126 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     theme: { bg: '#141008', floor: '#c9a96b', floor2: '#b8955a', wall: '#3a2c18', edge: '#7a5f37', siteA: 'rgba(255,90,60,.18)', siteB: 'rgba(255,90,60,.18)' },
     grid: [
       '################################################################',
-      '###....############################################........#####',
-      '###....############################################........#####',
-      '###..........######################################........#####',
-      '###............###########################..######.........#####',
-      '###............#########################....................####',
+      '####...#########################################################',
+      '####...############################################.........####',
+      '####...############################################.........####',
+      '####...############################################.........####',
+      '####..........#####################################.........####',
+      '####...........#########################....................####',
+      '###................#####################....................####',
       '###.................####################....................####',
-      '###.................##....##############....................####',
-      '###.......................##########........................####',
-      '###........................#########........................####',
-      '##............................######........................####',
-      '##............................######........................####',
-      '##............................................................##',
-      '##............................................................##',
+      '###........................##########.......................####',
+      '###........................##########.......................####',
+      '###............................######.......................####',
+      '###............................#####........................####',
       '##.............................................................#',
       '##.............................................................#',
-      '##.............###########..........###....########............#',
-      '##.............###########....#########....###########.........#',
-      '##.............###########....#########....###########.........#',
-      '##............############.....########....###########.......###',
-      '####..###....#############.....########....###########......####',
-      '####..###...##############.....########....###########......####',
-      '####..###..###############.....##...###....###########......####',
-      '#################..............##..........###########......####',
-      '#################..........................###########......####',
-      '###.......#######..........................###########......####',
-      '##........#######..........................########.........####',
-      '##..................#######.......#################.........####',
-      '##..................#######......############...............####',
-      '##..................#######......##########.................####',
-      '##.................########......##########.................####',
-      '#######.....###############......##########...................##',
-      '#########...###############......##########...................##',
-      '#########..################......##########...................##',
-      '#########..################......##########...................##',
-      '#########..################......##########....##.............##',
-      '######........############.......##########....###............##',
-      '####...........###########.......##########....###............##',
-      '####...........###########........#########....##.............##',
-      '####............########..................#....##.............##',
-      '####............#######........................##.............##',
-      '####............#######........................##.............##',
-      '####............########.......................##.............##',
-      '####............#########.....#######.........##################',
-      '####............###########...#######.........##################',
-      '####............###########...#######.........##################',
-      '####...........############...#######.........##################',
-      '####..........#############...#######.........##################',
-      '####..........#############...#######.........##################',
-      '####..........####...######...#######.........##################',
-      '####...........##....######...#######.........##################',
-      '####.................######...#######.........##################',
-      '####.................######...#######.........##################',
-      '####.................######.......##.......#####################',
-      '###..................######................#####################',
-      '##...................######................#####################',
+      '##.............................................................#',
+      '###............############..........###...#######.............#',
+      '###............############....#########...############........#',
+      '###............###########.....#########...############........#',
+      '###...........############.....#########...############........#',
+      '#####.###....##############....#########...###########.......###',
+      '#####.###...###############....#########...###########......####',
+      '#####.####.#################...#########...###########......####',
+      '#####.######################...##....##....############.....####',
+      '#####.###########..........................############.....####',
+      '####......#######..........................############.....####',
+      '##........#######..........#.......##..###############......####',
+      '##..................########......#####################.....####',
+      '##..................########......###########...............####',
+      '##.................#########......##########................####',
+      '##................##########......##########................####',
+      '########....################......#########....................#',
+      '#########..#################......#########....................#',
+      '#########..#################......#########....................#',
+      '#########..#################......##########..###..............#',
+      '#######.......############........##########...###.............#',
+      '######........############........##########...###.............#',
+      '####............##########........##########...###.............#',
+      '####............########..........##########...###.............#',
+      '####............#########..................#...###.............#',
+      '####............#########..................#...###.............#',
+      '####............#########.....#######......#...###....#.....####',
+      '####............###########...########.........####...#.....####',
+      '#####............###########..#######..........#################',
+      '#####...........############..########.........#################',
+      '#####.........##############..########.........#################',
+      '#####.........##############..########.........#################',
+      '####..........##############..########.........#################',
+      '####...........###...#######..########.........#################',
+      '####.................#######..#######..........#################',
+      '####.................#######..#######..........#################',
+      '####.................#######...######....#######################',
+      '####.................#######.............#######################',
+      '###..................#######.............#######################',
+      '##...................#....................######################',
+      '##.........................................#####################',
+      '##.........................................#####################',
+      '##.........................................#####################',
+      '##.........................................#####################',
       '##........................................######################',
-      '##........................................######################',
-      '##........................................######################',
-      '##........................................######################',
-      '##........................................######################',
-      '##........................................######################',
+      '###.................#..#...###........##########################',
+      '###############################.......##########################',
       '################################################################',
       '################################################################'
     ],
     blocks: [
-      [49, 7, 2, 2],   // A: caja gorda (junto al punto de plante)
-      [42, 5, 2, 1],   // A: caja blanca
+      // A: cajas de la referencia (radar CSNADES). Coordenadas = celdas que ocupa cada caja en el radar.
+      [51, 9, 1, 2],   // A: caja gorda (la pila de dos cajas junto al punto de plante)
+      [54, 9, 1, 1],   // A: caja del fondo del site
+      [45, 6, 2, 1],   // A: caja blanca
+      [44, 12, 2, 1],  // A: cajas bajo el borde (salto / elevador)
       [60, 15, 2, 3],  // coche de fondo, al pie de la rampa del site
-      [45, 29, 2, 2],  // caja azul
-      [10, 5, 2, 2],   // B: cajas del site
-      [6, 9, 2, 2],    // B: caja gorda
-      [10, 18, 2, 1],  // B: coche
-      [28, 27, 2, 2],  // medio: xbox
-      [26, 19, 2, 1, 'wall'], [30, 19, 1, 1, 'wall'], // puerta medio: hojas medio cerradas (solo queda el hueco central)
-      [33, 12, 2, 3, 'wall'],  // base CT: muro que cierra la base hacia medio CT (queda paso abajo)
-      [19, 12, 1, 2, 'wall'],  // puerta B: hoja cerrada
+      [42, 17, 1, 1],  // corto: caja arriba de la escalera
+      [42, 25, 1, 1],  // corto: caja al pie de la baranda
+      [47, 28, 2, 2],  // caja azul
+      [46, 35, 1, 2],  // casita: caja
+      [45, 45, 1, 3],  // previa de fondo: coche
+      [38, 45, 1, 3],  // previa de fondo: pila de cajas
+      [30, 25, 2, 1],  // medio: xbox
+      [26, 35, 1, 1],  // medio: caja bajo el coquero inverso
+      [23, 26, 1, 1], [17, 24, 3, 1], [15, 27, 2, 1], [2, 26, 2, 2], // oscuro: cajas
+      [9, 48, 3, 1], [9, 49, 1, 1], [14, 44, 2, 1], [13, 45, 1, 2], [20, 51, 1, 3], // terraza / previa de oscuro / pilar base T
+      [11, 6, 1, 1], [10, 9, 1, 1], [14, 7, 1, 2], [13, 8, 1, 1], // B: cajas del site y pila de la ventana
+      [8, 11, 1, 2],   // B: caja gorda
+      [10, 19, 2, 1], [11, 18, 2, 1], [7, 19, 1, 1], [11, 21, 1, 1], // B: coche y caja de oscuro
+      [18, 15, 2, 1],  // puerta B: cajas
+      [21, 9, 2, 2],   // coche de medio
+      [6, 1, 1, 1],    // piscina: caja del fondo
+      // Puerta medio y puerta B: abiertas como en el radar (el paso de medio ya mide 3 celdas en el trazado fiel; las hojas medio cerradas ya no hacen falta).
+      [33, 13, 2, 3, 'wall'],  // base CT: muro/cajas que cierran la base hacia medio CT (queda un paso por abajo). Se mantiene por equilibrio: sin él el T baja ~3 pp.
       [32, 37, 1, 2],  // top mid: caja junto al coquero (tapa el cruce desde puerta medio)
       [27, 44, 3, 9, 'wall']   // suicida: el salto desde la base T solo es de bajada (no se sube), aquí cuenta como muro
     ],
     low: [
-      { r: [46, 11, 8, 1], k: 'ledge' },   // borde del site A elevado (se sube por el salto o por la rampa)
+      { r: [47, 11, 5, 1], k: 'ledge' },   // borde del site A elevado: se sube por el salto, en el hueco que dejan las cajas y el borde (col. 46)
+      { r: [51, 12, 4, 1], k: 'ledge' },   // borde sur de la plataforma del site
       { r: [55, 5, 1, 8], k: 'rail' },     // barandilla entre la rampa del site y el site
-      { r: [21, 6, 1, 3], k: 'rail' },     // andamio de B
+      { r: [9, 5, 1, 6], k: 'rail' },      // B: barandilla entre piscina y site
+      { r: [15, 8, 1, 5], k: 'rail' },     // B: muro bajo de la ventana (se ve y se dispara por encima)
+      { r: [19, 8, 1, 1], k: 'rail' },     // andamio de B
+      { r: [32, 27, 1, 8], k: 'rail' },    // medio: valla larga del lado este
+      { r: [54, 34, 1, 7], k: 'rail' },    // fosa: barandilla oeste
+      { r: [59, 35, 1, 6], k: 'rail' },    // fosa: barandilla este
       { r: [39, 9, 1, 7], k: 'rail' },     // puente (short): barandilla oeste, sobre la base CT
       { r: [43, 11, 1, 5], k: 'rail' }     // puente (short): barandilla este, sobre rampa CT
     ],
     // Dos alturas: el short es un puente que pasa POR ENCIMA de la base CT. Por debajo, los CT van de su base
     // a rampa CT por el paso inferior (enlaces); quien va por debajo no ve ni es visto desde el puente.
     bridges: [{ r: [39, 9, 5, 7], o: 'v' }],
-    links: [{ a: [38, 12], b: [44, 12] }, { a: [38, 13], b: [44, 13] }, { a: [38, 14], b: [44, 14] }, { a: [38, 15], b: [44, 15] }],
-    sites: { A: [44, 3, 12, 8], B: [3, 2, 14, 10] },
-    spawnT: [16, 57, 10, 4], spawnCT: [35, 8, 4, 7],
+    links: [{ a: [38, 13], b: [44, 13] }, { a: [38, 14], b: [44, 14] }, { a: [38, 15], b: [44, 15] }],
+    sites: { A: [50, 8, 5, 4], B: [10, 5, 5, 6] },
+    spawnT: [17, 54, 14, 6], spawnCT: [37, 9, 3, 7],
     pts: {
-      A: [52, 8], B: [12, 8],
-      outsideLong: [40, 47], longDoors: [44, 40], longMid: [53, 31], longCorner: [57, 20],
+      A: [52, 10], B: [12, 8],
+      outsideLong: [41, 47], longDoors: [44, 40], longMid: [53, 31], longCorner: [57, 20],
       midLow: [25, 40], midXbox: [29, 31], topMid: [29, 25], midDoors: [28, 20], ctMid: [25, 13],
-      catBottom: [33, 24], catTop: [41, 17],
+      catBottom: [41, 24], catTop: [41, 17],
       upperTun: [9, 43], tunHold: [10, 34], tunTop: [8, 28], lowerTun: [21, 25], bTunExit: [5, 19], bDoors: [17, 14],
-      midHold: [24, 41],
+      midHold: [26, 41],
       aLong: [57, 12], aShort: [41, 12], aGoose: [54, 3], bPlat: [8, 13], bWindow: [17, 8], bBack: [5, 5],
-      pit: [57, 38], suicide: [26, 42], bWindowOut: [20, 9], bCloset: [3, 19], elevator: [50, 10], ctMidHold: [27, 14],
+      pit: [57, 38], suicide: [28, 42], bWindowOut: [20, 10], bCloset: [3, 19], elevator: [50, 12], ctMidHold: [27, 14],
       cross: [48, 14], ninja: [47, 9], casita: [44, 36], plataforma: [61, 38],
       pushA: [52, 30], pushB: [8, 31], pushMid: [29, 30]
     },
@@ -938,40 +1047,40 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     midSmoke: { at: 'midLow', p: [28, 21] }, // humo de puerta medio al cruzar medio
     // Acabados (solo visuales; no afectan a la simulación)
     materials: [
-      { r: [36, 8, 7, 8], m: 'tile' },               // base CT: losas
-      { r: [43, 3, 12, 8], m: 'stone' },             // site A: piedra
-      { r: [3, 1, 16, 12], m: 'stone' },             // site B: piedra
-      { r: [27, 16, 6, 37], m: 'concrete' },         // medio
-      { r: [20, 12, 12, 5], m: 'tile' },             // medio CT
-      { r: [2, 24, 16, 8], m: 'indoor' }, { r: [9, 31, 3, 5], m: 'indoor' }, { r: [17, 23, 10, 5], m: 'indoor' }, { r: [4, 20, 2, 4], m: 'indoor' }, // oscuro
-      { r: [43, 32, 4, 11], m: 'indoor' },           // casita
+      { r: [36, 9, 8, 8], m: 'tile' },               // base CT: losas
+      { r: [44, 3, 12, 9], m: 'stone' },             // site A: piedra
+      { r: [3, 1, 13, 13], m: 'stone' },             // site B: piedra
+      { r: [27, 16, 7, 36], m: 'concrete' },         // medio
+      { r: [16, 9, 16, 8], m: 'tile' },              // medio CT: losas
+      { r: [2, 24, 16, 8], m: 'indoor' }, { r: [9, 31, 3, 5], m: 'indoor' }, { r: [17, 23, 10, 5], m: 'indoor' }, { r: [5, 20, 1, 4], m: 'indoor' }, // oscuro
+      { r: [44, 35, 3, 7], m: 'indoor' },            // casita
       { r: [51, 16, 11, 27], m: 'sand2' }            // fondo: arena suelta
     ],
     stairs: [
       { r: [4, 48, 3, 7], dir: 'v' },    // rampa T
       { r: [56, 4, 3, 9], dir: 'v' },    // rampa del site A
-      { r: [4, 20, 2, 3], dir: 'v' },    // subida de oscuro a B
-      { r: [31, 23, 2, 3], dir: 'h' },   // subida a baranda
-      { r: [39, 15, 4, 2], dir: 'v' }    // salto
+      { r: [5, 20, 1, 4], dir: 'v' },    // subida de oscuro a B
+      { r: [40, 20, 3, 2], dir: 'v' }    // escalera del corto (catwalk)
     ],
     doors: [
-      { x: 43, y: 39, len: 4, o: 'h' },  // puertas de fondo
-      { x: 26, y: 19, len: 5, o: 'h', arch: 1 },  // puerta medio
-      { x: 19, y: 12, len: 4, o: 'v' }   // puerta B
+      { x: 44, y: 40, len: 3, o: 'h' },  // puertas de fondo
+      { x: 28, y: 22, len: 3, o: 'h' },  // puerta medio (hojas entreabiertas, como en el radar)
+      { x: 15, y: 13, len: 3, o: 'v' }   // puerta B
     ],
     decor: [
-      ['barrel', 53.4, 5.4], ['barrel', 54.2, 5.8], ['pallet', 47.5, 4.6], ['barrel', 8.6, 3.4], ['pallet', 15.4, 10.6],
-      ['barrel', 3.6, 16.5], ['pallet', 23.6, 10.5], ['barrel', 33.4, 13.6], ['barrel', 61.2, 34.4], ['pallet', 42.6, 52.6],
-      ['plant', 37.4, 4.6], ['plant', 24.5, 41.4], ['pallet', 12.6, 49.6], ['barrel', 6.4, 46.5], ['pallet', 38.6, 44.6], ['barrel', 2.6, 29.5]
+      ['barrel', 40.6, 6.4], ['barrel', 41.3, 6.8], ['barrel', 48.7, 6.4], ['barrel', 49.5, 6.9], ['pallet', 47.5, 4.6], ['barrel', 55.6, 4.3],
+      ['barrel', 8.6, 5.9], ['barrel', 7.9, 7.7], ['pallet', 15.4, 10.6], ['barrel', 3.6, 16.5], ['pallet', 23.6, 12.5], ['barrel', 33.4, 15.6],
+      ['barrel', 61.2, 34.4], ['pallet', 42.6, 52.6], ['plant', 37.4, 11.6], ['plant', 25.6, 41.4], ['pallet', 12.6, 52.6], ['barrel', 6.4, 46.5],
+      ['pallet', 40.6, 44.6], ['barrel', 2.6, 29.5]
     ],
     labels: [
-      ['Base T', 23, 59], ['Base CT', 36, 10], ['A', 52, 8, 1], ['B', 12, 7, 1],
-      ['Piscina', 5, 4], ['Ninja', 14, 3], ['Ventana', 16, 6], ['Andamio', 20, 4], ['Caja gorda', 7, 12], ['Puerta B', 15, 14],
-      ['Medio CT', 25, 13], ['Coche de medio', 25, 10], ['Caja', 7, 17], ['Coche', 11, 20], ['Esquina', 3, 21],
-      ['Oscuro', 8, 28], ['Oscuro bajo', 22, 25], ['Puerta medio', 28, 21], ['Medio', 29, 33], ['Xbox', 29, 29], ['Baranda', 37, 24],
-      ['Coquero', 32, 37], ['Coquero inverso', 24, 40], ['Suicida', 28, 46], ['Previa oscuro', 9, 40], ['Terraza', 11, 50], ['Rampa T', 5, 52],
-      ['Previa fondo', 41, 47], ['Casita', 44, 35], ['Caja azul', 46, 28], ['Fondo', 55, 30], ['Lado fosa', 51, 38], ['Fosa', 57, 39], ['Plataforma', 60, 41],
-      ['Coche', 59, 19], ['Rampa site', 57, 13], ['Graffiti', 55, 1], ['Caja blanca', 43, 4], ['Caja gorda', 48, 6], ['Salto', 44, 9], ['Puente', 41, 13], ['Paso inferior', 37, 16], ['Elevador', 50, 12], ['Rampa CT', 47, 15]
+      ['Base T', 24, 57], ['Base CT', 36, 14], ['A', 52, 10, 1], ['B', 12, 8, 1],
+      ['Piscina', 7, 7], ['Ninja', 14, 6], ['Ventana', 17, 7], ['Andamio', 19, 9], ['Caja gorda', 7, 12], ['Puerta B', 16, 14],
+      ['Medio CT', 27, 14], ['Coche de medio', 25, 10], ['Caja', 8, 17], ['Coche', 12, 20], ['Esquina', 3, 19],
+      ['Oscuro', 9, 29], ['Oscuro bajo', 23, 25], ['Puerta medio', 29, 22], ['Medio', 30, 31], ['Xbox', 30, 27], ['Baranda', 38, 25],
+      ['Coquero', 33, 37], ['Coquero inverso', 26, 40], ['Suicida', 29, 42], ['Previa oscuro', 10, 41], ['Terraza', 12, 50], ['Rampa T', 6, 51],
+      ['Previa fondo', 42, 45], ['Casita', 45, 37], ['Caja azul', 47, 30], ['Fondo', 55, 31], ['Lado fosa', 52, 37], ['Fosa', 57, 37], ['Plataforma', 61, 40],
+      ['Coche', 59, 19], ['Rampa site', 57, 8], ['Graffiti', 54, 2], ['Caja blanca', 45, 7], ['Caja gorda', 50, 9], ['Salto', 45, 10], ['Puente', 41, 13], ['Paso inferior', 37, 15], ['Elevador', 50, 12], ['Rampa CT', 49, 14]
     ]
   };
 
@@ -2292,6 +2401,13 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
         var xpT = p.age < 25 ? [30, 10] : p.age < 30 ? [26, 8] : p.age < 37 ? [22, 6] : [12, 4], xp = official ? xpT[0] : xpT[1];
         if (p.specials.indexOf('fastlearner') >= 0) xp *= 1.25; if (p.specials.indexOf('slowlearner') >= 0) xp *= 0.75;
         gainXP(S, p, xp);
+        // jugar también hace mejorar: puntos de skill según lo que hizo en el partido (solo tus jugadores)
+        if (tm.user && !p.academy) {
+          var base = (official ? 22 : 11) * CM.clamp(r, 0.6, 1.6), age = p.age < 25 ? 1.15 : p.age < 30 ? 1 : 0.8;
+          var by = { aim: 1 + st.k * 0.12, hand: 0.6 + st.hs * 0.15, quick: 0.6 + st.fk * 0.5, det: 0.6 + st.cl * 0.8, tp: 0.6 + st.a * 0.25 + (st.kast || 0) * 0.02, awa: 0.6, gs: 0.6 + (st.pl + st.df) * 0.4, mov: 0.6 + st.k * 0.05 }, tot = 0, kk;
+          for (kk in by) tot += by[kk];
+          for (kk in by) addSP(p, kk, base * age * by[kk] / tot * 3);
+        }
         if (pos === 0) { var lx = official ? 24 : 7; if (p.specials.indexOf('leader') >= 0) lx *= 1.25; p.lead += lx; while (p.leadLvl < 15 && p.lead >= 100 + 20 * p.leadLvl) { p.lead -= 100 + 20 * p.leadLvl; p.leadLvl++; if (tm.user) msg(S, 'Liderazgo', p.nick + ' sube a nivel de liderazgo ' + p.leadLvl + '.'); } }
         if (official) {
           p.fame = Math.round(((p.fame || 0) + 0.25 + (p === mvp ? 1 : 0)) * 100) / 100;
@@ -3193,6 +3309,65 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
   CM.clubUpkeep = function (S) { var t = 0; CM.TROOM_KEYS.forEach(function (k) { t += CM.TROOMS[k].upkeep[CM.roomLvl(S, k)] || 0; }); return t; };
 
   // engancharse a la partida nueva, la carga y el guardado
+  // ------------------------------------------------------------------ sesiones de entrenamiento en tiempo real (como el cs-manager clásico)
+  // Arrastras al jugador a una sala: la sesión dura unos minutos reales y al terminar se le suman los puntos.
+  // Lo que gana se fija al empezar (no se puede "cortar" para ganar más) y la energía se paga al empezar.
+  CM.SESSION = {
+    light: { n: 'Suave', min: 10, mult: 0.7, en: 6 },
+    normal: { n: 'Normal', min: 20, mult: 1.2, en: 12 },
+    hard: { n: 'Intensa', min: 40, mult: 2.1, en: 22 }
+  };
+  CM.sessPoints = function (S, p, k, sk, int) {
+    var I = CM.SESSION[int] || CM.SESSION.normal, spec = CM.staffSpec(S, 'coach') === k ? 1.2 : 1;
+    return Math.round(CM.trainPoints(S, p, sk) * CM.roomMult(S, k) * I.mult * enFactor(CM.enOf(p) - I.en) * spec * (1 + ((p.fm == null ? 50 : p.fm) - 50) / 50 * 0.1));
+  };
+  CM.sessionsIn = function (S, k) { var n = 0; for (var id in S.sess) if (S.sess[id].k === k) n++; return n; };
+  CM.startSession = function (S, pid, k, sk, int, now) {
+    var p = S.players[pid], u = S.teams[S.userId], R = CM.TROOMS[k], I = CM.SESSION[int];
+    if (!p || !u || u.players.indexOf(pid) < 0 || p.academy) return 'Ese jugador no es de tu primer equipo.';
+    if (!R || !R.sk.length) return 'En esa sala no se entrena.';
+    if (!CM.roomLvl(S, k)) return 'Primero construye la ' + R.n.toLowerCase() + '.';
+    if (R.sk.indexOf(sk) < 0) return 'Esa habilidad no se entrena en la ' + R.n.toLowerCase() + '.';
+    if (!I) return 'Intensidad no válida.';
+    if (S.sess[pid]) return p.nick + ' ya está en una sesión.';
+    if (p.inj > 0) return p.nick + ' está sobrecargado: tiene que descansar.';
+    if (CM.sessionsIn(S, k) >= CM.roomCap(S, k)) return 'La ' + R.n.toLowerCase() + ' está llena (' + CM.roomCap(S, k) + ' puestos). Mejórala para más.';
+    if (p.sk[sk] >= p.lim[sk]) return p.nick + ' ya está en su límite de ' + (CM.SKILLS.filter(function (q) { return q.k === sk; })[0] || {}).n + '.';
+    if (CM.enOf(p) < I.en + 5) return p.nick + ' no tiene energía para una sesión ' + I.n.toLowerCase() + ' (necesita ' + (I.en + 5) + ').';
+    var pts = CM.sessPoints(S, p, k, sk, int);
+    p.en = CM.clamp(CM.enOf(p) - I.en, 0, 100);
+    now = +now || Date.now();
+    S.sess[pid] = { k: k, sk: sk, int: int, pts: pts, start: now, end: now + I.min * 60000 };
+    return null;
+  };
+  CM.cancelSession = function (S, pid) { if (!S.sess[pid]) return 'No hay sesión.'; delete S.sess[pid]; return null; }; // la energía ya gastada no se devuelve
+  // aplica las sesiones terminadas; devuelve [{pid, k, sk, pts, lv}]
+  CM.checkSessions = function (S, now) {
+    now = +now || Date.now(); var out = [];
+    Object.keys(S.sess).forEach(function (pid) {
+      var q = S.sess[pid], p = S.players[pid];
+      if (!p || p.teamId !== S.userId) { delete S.sess[pid]; return; }
+      if (now < q.end) return;
+      var lv = CM._addSP(p, q.sk, q.pts);
+      out.push({ pid: pid, k: q.k, sk: q.sk, pts: q.pts, lv: lv });
+      delete S.sess[pid];
+    });
+    return out;
+  };
+  function sessFix(S) {
+    var src = S.sess && typeof S.sess === 'object' ? S.sess : {}; S.sess = {};
+    Object.keys(src).slice(0, 40).forEach(function (pid) {
+      var q = src[pid], p = S.players[pid], I = q && CM.SESSION[q.int], R = q && CM.TROOMS[q.k];
+      if (!p || p.teamId !== S.userId || !I || !R || R.sk.indexOf(q.sk) < 0) return;
+      var start = +q.start || 0, end = +q.end || 0;
+      if (!(start > 0) || end - start !== I.min * 60000) end = start + I.min * 60000; // la duración no se puede trucar
+      var maxPts = Math.round(CM.trainPoints(S, p, q.sk) * CM.roomMult(S, q.k) * I.mult * 1.2 * 1.1);
+      S.sess[pid] = { k: q.k, sk: q.sk, int: q.int, pts: CM.clamp(Math.round(+q.pts || 0), 0, Math.max(0, maxPts)), start: start, end: end };
+    });
+  }
+  var cf0 = CM.clubFix;
+  CM.clubFix = function (S) { S = cf0(S); sessFix(S); return S; };
+
   var ng = CM.newGame;
   CM.newGame = function () { var S = ng.apply(this, arguments); CM.clubFix(S); return S; };
   var san = CM.sanitizeSave;
@@ -3700,6 +3875,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     this.rd = null; this.t = 0; this.fi = -1; this.fx = []; this.smokes = []; this.feed = []; this.phase = 'play'; this.betweenLeft = 0;
     this.kd = {}; this.pendingTimeout = false; this.ut = M.teams[0].user ? 0 : M.teams[1].user ? 1 : -1;
     this.labels = true;
+    this.tools = false; try { this.tools = localStorage.getItem('cm_tools') === '1'; } catch (e) { /* por defecto plegados */ }
     this.zones = true; try { this.zones = localStorage.getItem('cm_zones') !== '0'; } catch (e) { /* sin almacenamiento: por defecto se ven */ }
     this.build();
     var self = this;
@@ -3731,7 +3907,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
       '<div class="vw-team r"><b>' + CM.esc(M.teams[1].tag) + '</b><i style="background:' + M.teams[1].color + '"></i></div>' +
       '</div>' +
       '<div class="vw-main"><div class="vw-stage"><canvas></canvas><div class="vw-clock"></div><button class="vw-follow" data-c="unfollow" hidden></button><div class="vw-feed"></div><div class="vw-banner"></div>' +
-      '<div class="vw-zoom"><button aria-label="Acercar" data-z="in">' + CM.ic('plus') + '</button><button aria-label="Alejar" data-z="out">' + CM.ic('minus') + '</button><button aria-label="Ver todo el mapa" data-z="reset">' + CM.ic('fit') + '</button><button aria-label="Nombres de jugadores" data-z="lbl">' + CM.ic('text') + '</button><button aria-label="Nombres de zonas" data-z="zones" class="' + (this.zones ? 'on' : '') + '">' + CM.ic('map') + '</button><button aria-label="Sonido" data-z="snd">' + CM.ic(CM.SFX && CM.SFX.isOn() ? 'sound' : 'mute') + '</button><button aria-label="Pantalla completa" data-z="fs">' + CM.ic('full') + '</button></div></div>' +
+      '<div class="vw-zoom' + (this.tools ? '' : ' shut') + '"><button class="vw-tog" aria-label="Mostrar u ocultar los controles del mapa" data-z="tog">' + CM.ic('gear') + '</button><button aria-label="Acercar" data-z="in">' + CM.ic('plus') + '</button><button aria-label="Alejar" data-z="out">' + CM.ic('minus') + '</button><button aria-label="Ver todo el mapa" data-z="reset">' + CM.ic('fit') + '</button><button aria-label="Nombres de jugadores" data-z="lbl">' + CM.ic('text') + '</button><button aria-label="Nombres de zonas" data-z="zones" class="' + (this.zones ? 'on' : '') + '">' + CM.ic('map') + '</button><button aria-label="Sonido" data-z="snd">' + CM.ic(CM.SFX && CM.SFX.isOn() ? 'sound' : 'mute') + '</button><button aria-label="Pantalla completa" data-z="fs">' + CM.ic('full') + '</button></div></div>' +
       '<div class="vw-side"><div class="vw-plan"></div><div class="vw-teams"><div class="vw-tl t0"></div><div class="vw-tl t1"></div></div>' +
       '<div class="vw-ctrl"><button aria-label="Pausa" data-c="pause">' + CM.ic('pause') + '</button><button data-c="speed">2x</button><button data-c="skip" aria-label="Saltar ronda">' + CM.ic('next') + '<span class="tx">Ronda</span></button>' +
       (this.ut >= 0 ? '<button data-c="coach" aria-label="Instrucciones del coach">' + CM.ic('mega') + '<span class="tx">Coach</span></button>' : '') +
@@ -3740,7 +3916,8 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     this.el = { follow: h.querySelector('.vw-follow'), s0: h.querySelector('.s0'), s1: h.querySelector('.s1'), rnd: h.querySelector('.vw-rnd'), clock: h.querySelector('.vw-clock'), feed: h.querySelector('.vw-feed'), banner: h.querySelector('.vw-banner'), t0: h.querySelector('.t0'), t1: h.querySelector('.t1'), plan: h.querySelector('.vw-plan') };
     h.querySelector('.vw-zoom').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return; var z = b.dataset.z, c = self.cam, w = self.cv.clientWidth / 2, hh = self.cv.clientHeight / 2;
-      if (z === 'in') c.zoomAt(w, hh, 1.4); else if (z === 'out') c.zoomAt(w, hh, 1 / 1.4); else if (z === 'reset') c.reset(); else if (z === 'lbl') { self.labels = !self.labels; b.classList.toggle('off', !self.labels); }
+      if (z === 'in') c.zoomAt(w, hh, 1.4); else if (z === 'out') c.zoomAt(w, hh, 1 / 1.4); else if (z === 'reset') c.reset(); else if (z === 'tog') { self.tools = !self.tools; b.parentNode.classList.toggle('shut', !self.tools); try { localStorage.setItem('cm_tools', self.tools ? '1' : '0'); } catch (e) { /* sin almacenamiento */ } }
+      else if (z === 'lbl') { self.labels = !self.labels; b.classList.toggle('off', !self.labels); }
       else if (z === 'zones') { self.zones = !self.zones; b.classList.toggle('off', !self.zones); try { localStorage.setItem('cm_zones', self.zones ? '1' : '0'); } catch (e) { /* sin almacenamiento */ } CM.toast(self.zones ? 'Nombres de zonas visibles' : 'Nombres de zonas ocultos'); }
       else if (z === 'fs') CM.toggleFullscreen(self.host);
       else if (z === 'snd' && CM.SFX) { b.innerHTML = CM.ic(CM.SFX.toggle() ? 'sound' : 'mute'); }
@@ -4364,7 +4541,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     }
     var u = S.teams[S.userId];
     $('#top').innerHTML = '<div class="clan">' + crest(u) + '<div><b>' + E(u.name) + '</b><small>' + divName() + ', temporada ' + S.season + '</small></div></div>' +
-      '<div class="meta"><span class="money ' + (S.money < 0 ? 'neg' : '') + '">' + CM.money(S.money) + '</span><small>Día ' + S.day + ' de ' + CM.SEASON_DAYS + '</small></div>';
+      '<div class="meta"><span class="money ' + (S.money < 0 ? 'neg' : '') + '">' + CM.money(S.money) + '</span><small>Día ' + S.day + ' de ' + CM.SEASON_DAYS + '</small></div><button class="hbtn" data-act="wiki" aria-label="Ayuda y wiki del juego">?</button>';
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tab); });
     var v = $('#view'), fn = { home: home, squad: squad, tactics: tactics, market: market, league: league, club: club }[tab];
     v.innerHTML = fn(); v.scrollTop = v._keep || 0; v._keep = 0;
@@ -4417,7 +4594,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     var heart = CM.heartOf(p.pp), an = S.analysis && S.analysis.pid === p.id ? ' <span class="tag">análisis</span>' : '';
     return '<div class="prow" data-act="player" data-id="' + p.id + '">' + (pos ? '<span class="pos ' + (pos === 1 ? 'lead' : '') + '" title="' + (pos === 1 ? 'Líder' : 'Posición ' + pos) + '">' + (pos === 1 ? CM.ic('star', 'sm') : pos) + '</span>' : '<span class="pos dim"></span>') + av(p, 44) +
       '<div class="pinfo"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (heart ? ' <span class="heart" title="' + heart.n + '">' + CM.ic('heart', 'sm') + '</span>' : '') + an + (p.listed ? ' <span class="tag">en venta</span>' : '') + (CM.clubUI ? CM.clubUI.injTag(p) : '') + (p.tpts ? ' <span class="tag gold">+' + p.tpts + ' talento</span>' : '') + (p.limPts ? ' <span class="tag gold">+' + p.limPts + ' límite</span>' : '') + '</b>' +
-      '<small class="act">' + (p.traits && CM.TRAITS[p.traits[0]] ? '<b class="role">' + CM.TRAITS[p.traits[0]].n + '</b> · ' : '') + p.age + ' años · nv ' + p.lvl + ' · ' + actTxt + '</small>' + skBars(p) + (CM.clubUI ? CM.clubUI.condRow(p) : '') + '</div>' +
+      '<small class="act">' + (CM.wkGain && CM.wkGain(S, p.id) > 0 ? '<b class="up">+' + (CM.wkGain(S, p.id) / 100).toFixed(1).replace('.', ',') + ' esta semana</b> · ' : '') + (p.traits && CM.TRAITS[p.traits[0]] ? '<b class="role">' + CM.TRAITS[p.traits[0]].n + '</b> · ' : '') + p.age + ' años · nv ' + p.lvl + ' · ' + actTxt + '</small>' + skBars(p) + (CM.clubUI ? CM.clubUI.condRow(p) : '') + '</div>' +
       '<div class="ts" style="--sc:' + skColor(avg(p)) + '"><b>' + avg(p) + '</b>' + (CM.clubUI ? CM.clubUI.starsFor(p) : '') + '<small>total ' + CM.totalSkill(p) + '</small></div></div>';
   }
   function skBars(p) {
@@ -4443,9 +4620,10 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     var st = function (ic, v, l) { return '<div class="stat"><i>' + CM.ic(ic) + '</i><b>' + v + '</b><small>' + l + '</small></div>'; };
     h += '<div class="statg"><small>Temporada</small><div class="stats">' + st('games', p.ss.m, 'partidos') + st('scope', p.ss.k, 'bajas') + st('skull', p.ss.d, 'muertes') + st('assist', p.ss.a || 0, 'asist.') + st('star', p.ss.m ? (p.ss.rt / p.ss.m).toFixed(2) : '–', 'rating') + st('trophy', p.ss.mvp || 0, 'MVP') + '</div>' +
       '<small>Carrera</small><div class="stats">' + st('games', p.car.m, 'partidos') + st('scope', p.car.k, 'bajas') + st('skull', p.car.d || 0, 'muertes') + st('flame', p.car.k && p.car.d ? (p.car.k / p.car.d).toFixed(2) : '–', 'K/D') + st('trophy', p.car.titles || 0, 'títulos') + st('clock', p.car.seasons || 0, 'temp.') + '</div></div>';
+    if (CM.wiki) h += '<div class="wk-skl"><small>Skills</small>' + CM.wiki.link('skills', 'Qué hace cada skill') + '</div>';
     h += '<div class="skills">' + CM.SKILLS.map(function (s) {
       var v = p.sk[s.k], rev = p.revealed && p.revealed[s.k], l = p.lim[s.k], pr = p.prog[s.k] || 0, isF = p.focus === s.k;
-      return '<div class="skr ' + (isF ? 'focus' : '') + '"' + (mine ? ' data-act="' + (p.academy || !CM.clubUI ? 'focus' : 'skroom') + '" data-id="' + id + '" data-k="' + s.k + '"' : '') + '><span class="sn">' + CM.ic(s.ic, 'skic') + s.n + (isF ? CM.ic('target', 'sm foc') : '') + '</span><span class="bar"><u style="width:' + Math.min(100, v) + '%;background:' + skColor(v) + '"></u>' + (rev ? '<s style="left:' + l + '%"></s>' : '') + '<em style="width:' + Math.max(0, pr) + '%;left:' + Math.min(100, v) + '%"></em></span><span class="sv">' + v.toFixed(0) + '<small>/' + (rev ? l : '?') + '</small></span>' +
+      return '<div class="skr ' + (isF ? 'focus' : '') + '"' + (mine ? ' data-act="' + (p.academy || !CM.clubUI ? 'focus' : 'skroom') + '" data-id="' + id + '" data-k="' + s.k + '"' : '') + '><span class="sn">' + CM.ic(s.ic, 'skic') + s.n + (isF ? CM.ic('target', 'sm foc') : '') + (mine && CM.wkGainTxt ? ' ' + CM.wkGainTxt(S, p, s.k) : '') + '</span><span class="bar"><u style="width:' + Math.min(100, v) + '%;background:' + skColor(v) + '"></u>' + (rev ? '<s style="left:' + l + '%"></s>' : '') + '<em style="width:' + Math.max(0, pr) + '%;left:' + Math.min(100, v) + '%"></em></span><span class="sv">' + v.toFixed(0) + '<small>/' + (rev ? l : '?') + '</small></span>' +
         (mine && p.limPts > 0 && l < 100 ? '<button class="mini" data-act="limit" data-id="' + id + '" data-k="' + s.k + '">+1</button>' : '') + '</div>';
     }).join('') + '<p class="tiny muted">' + (mine ? (p.academy ? 'Toca una skill para fijar el foco de entrenamiento. ' : 'Toca una skill para entrenarla: pasa a la sala que la trabaja si está construida y tiene plaza. ') : '') + 'La marca blanca es el límite natural del jugador.' + (p.limPts ? ' Tienes ' + p.limPts + ' puntos de límite por asignar (cumpleaños de canterano).' : '') + '</p></div>';
     if (mine) {
@@ -4659,7 +4837,9 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     var M = CM.createMatch(S, home, away, 'dust2');
     function done(M2) {
       if (kind === 'league') CM.recordLeagueMatch(S, fx, M2); else S.scrimDay = S.season * 100 + S.day;
-      var res = CM.applyMatch(S, M2, kind); save();
+      var snap = CM.progSnap ? CM.progSnap(S) : null;
+      var res = CM.applyMatch(S, M2, kind);
+      UI._pg = snap ? { rows: CM.progDiff(S, snap), kind: kind } : null; save();
       showResult(M2, res, kind);
     }
     if (mode === 'quick') { M.simulateRest(); done(M); return; }
@@ -4708,14 +4888,17 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
       case 'close': closeModal(); if (UI._co) { var cc = UI._co; UI._co = null; cc.cancel(); } break;
       case 'ask-yes': { var fy = UI._yes; UI._yes = null; closeModal(); fy && fy(); break; }
       case 'advance': {
+        var snap0 = CM.progSnap ? CM.progSnap(S) : null;
         var r = CM.advanceDay(S); if (r.blocked) { CM.toast(r.blocked); break; }
+        var pg = snap0 ? CM.progDiff(S, snap0) : null;
         save(); render();
+        if (pg && CM.progModal(S, pg, 'Progreso del día', 'Entrenamiento, descanso y energía de tu plantilla.')) break;
         if (r.gained.length) CM.toast('Entrenamiento: ' + r.gained.map(function (g) { return g[0] + ' +' + g[2] + ' ' + sk(g[1]).s; }).join(', '), 3500);
         break;
       }
       case 'play': CM.SFX && CM.SFX.init(); startMatch('league', el.dataset.mode); break;
       case 'scrim': CM.SFX && CM.SFX.init(); startMatch('scrim', el.dataset.mode); break;
-      case 'res-ok': $('#overlay').className = ''; $('#overlay').innerHTML = ''; UI.viewer = null; render(); break;
+      case 'res-ok': $('#overlay').className = ''; $('#overlay').innerHTML = ''; UI.viewer = null; render(); if (UI._pg && CM.progModal) { CM.progModal(S, UI._pg.rows, 'Después del partido', UI._pg.kind === 'league' ? 'Experiencia, forma y cansancio del partido oficial.' : 'Experiencia, forma y cansancio del partido de entrenamiento.'); UI._pg = null; } break;
       case 'player': playerModal(id); break;
       case 'team': teamModal(id); break;
       case 'focus': S.players[id].focus = el.dataset.k; save(); playerModal(id); keep(); render(); break;
@@ -4962,9 +5145,104 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     var cap = 0, used = 0, up = CM.clubUpkeep(s);
     CM.TROOM_KEYS.forEach(function (k) { if (CM.TROOMS[k].sk.length) { cap += CM.roomCap(s, k); used += CM.roomUsers(s, k).length; } });
     var old = 0; for (var k in s.rooms) old += CM.ROOMS[k].upkeep[s.rooms[k]] || 0;
-    return '<section class="card cpcard"><div class="ch"><b>' + CM.ic('club') + 'Instalaciones del club</b><small>Toca una sala para verla, mejorarla o gestionar a quién entrena allí.</small></div>' + CU.plan(s) +
+    return '<section class="card cpcard"><div class="ch"><b>' + CM.ic('club') + 'Instalaciones del club</b><small>Toca una sala para verla, mejorarla o gestionar a quién entrena allí. Arrastra a un jugador de la fila de abajo a una sala para hacer una sesión de entrenamiento.</small></div>' + CU.plan(s) + CU.sessStrip(s) +
       '<div class="cp-sum"><span><b>' + used + '/' + cap + '</b><small>plazas de entreno</small></span><span><b>' + CM.money(up + old) + '</b><small>mantenimiento/sem</small></span></div></section>';
   };
+
+  // ------------------------------------------------------------------ sesiones: arrastrar jugadores a las salas
+  function fmtLeft(ms) { ms = Math.max(0, ms); return Math.floor(ms / 60000) + ':' + ('0' + Math.floor(ms / 1000) % 60).slice(-2); }
+  CU.sessStrip = function (s) {
+    var now = Date.now(), pl = firstTeam(s), h = '<div class="ss-wrap"><div class="ss-h"><b>Sesiones de entrenamiento</b><small>Arrastra (o toca) un jugador y suéltalo en una sala. Dura unos minutos reales; al acabar mejora.</small></div><div class="ss-strip">';
+    pl.forEach(function (p) {
+      var busy = s.sess[p.id], en = CM.enOf(p);
+      h += '<div class="ss-pl' + (busy ? ' busy' : '') + '" data-drag-pid="' + E(p.id) + '" role="button" tabindex="0" aria-label="' + E(p.nick) + (busy ? ', en sesión' : ', arrastrar a una sala') + '">' + X().av(p, 44) + '<small>' + E(p.nick) + '</small><i style="background:' + enCol(en) + ';width:' + CM.clamp(en, 0, 100) * 0.44 + 'px"></i></div>';
+    });
+    h += '</div>';
+    var run = Object.keys(s.sess).filter(function (id) { return s.players[id]; });
+    if (run.length) {
+      h += '<div class="ss-run">';
+      run.forEach(function (id) {
+        var q = s.sess[id], p = s.players[id], d = skill(q.sk), pc = CM.clamp((now - q.start) / (q.end - q.start) * 100, 0, 100);
+        h += '<div class="ss-item" data-sess-end="' + q.end + '" data-sess-start="' + q.start + '">' + X().av(p, 32) + '<div class="ss-i"><b>' + E(p.nick) + ' <span class="muted">· ' + E(CM.TROOMS[q.k].n) + ' · ' + d.n + ' · ' + CM.SESSION[q.int].n + '</span></b><span class="ss-b"><u style="width:' + pc.toFixed(1) + '%"></u></span><small>Al terminar: <b class="up">+' + q.pts + '%</b> de ' + d.n.toLowerCase() + '</small></div><span class="ss-t">' + fmtLeft(q.end - now) + '</span><button class="mini" data-act="ss-cancel" data-id="' + E(id) + '" aria-label="Cancelar sesión">' + CM.ic('close', 'sm') + '</button></div>';
+      });
+      h += '</div>';
+    }
+    return h + '</div>';
+  };
+  // ventana para elegir habilidad e intensidad (tras soltar en una sala o al tocar)
+  function sessModal(pid, k, sk, int) {
+    var s = S(), p = s.players[pid]; if (!p) return;
+    if (s.sess[pid]) { CM.toast(p.nick + ' ya está en una sesión.'); return; }
+    var rooms = CM.TROOM_KEYS.filter(function (q) { return CM.TROOMS[q].sk.length; });
+    if (!k) k = rooms.filter(function (q) { return CM.roomLvl(s, q); })[0];
+    var T = CM.TROOMS[k]; sk = sk && T.sk.indexOf(sk) >= 0 ? sk : T.sk.filter(function (q) { return p.sk[q] < p.lim[q]; })[0] || T.sk[0]; int = CM.SESSION[int] ? int : 'normal';
+    var h = '<div class="ch"><b>' + CM.ic('train') + 'Sesión de ' + E(p.nick) + '</b><small>Energía ' + Math.round(CM.enOf(p)) + '/100. Se paga al empezar; la mejora se aplica al terminar.</small></div>';
+    h += '<div class="ss-rooms">' + rooms.map(function (q) { var lv = CM.roomLvl(s, q), full = CM.sessionsIn(s, q) >= CM.roomCap(s, q); return '<button class="' + (q === k ? 'on' : '') + '" data-act="ss-room" data-id="' + E(pid) + '" data-k="' + q + '"' + (lv ? '' : ' disabled') + '><b>' + E(CM.TROOMS[q].n) + '</b><small>' + (lv ? (full ? 'llena' : CM.sessionsIn(s, q) + '/' + CM.roomCap(s, q) + ' en sesión') : 'sin construir') + '</small></button>'; }).join('') + '</div>';
+    h += '<div class="seg">' + T.sk.map(function (q) { var d = skill(q); return '<button class="' + (q === sk ? 'on' : '') + '" data-act="ss-sk" data-id="' + E(pid) + '" data-k="' + k + '" data-s="' + q + '">' + CM.ic(d.ic, 'sm') + d.n + ' ' + Math.round(p.sk[q]) + '</button>'; }).join('') + '</div>';
+    h += '<div class="seg">' + Object.keys(CM.SESSION).map(function (q) { var I = CM.SESSION[q]; return '<button class="' + (q === int ? 'on' : '') + '" data-act="ss-int" data-id="' + E(pid) + '" data-k="' + k + '" data-s="' + sk + '" data-v="' + q + '">' + I.n + '<small>' + I.min + ' min</small></button>'; }).join('') + '</div>';
+    var I = CM.SESSION[int], est = CM.sessPoints(s, p, k, sk, int), err = null;
+    if (p.sk[sk] >= p.lim[sk]) err = 'Ya está en su límite de ' + skill(sk).n.toLowerCase() + '.';
+    else if (CM.enOf(p) < I.en + 5) err = 'Le falta energía: necesita ' + (I.en + 5) + '. Déjale descansar o elige una sesión más suave.';
+    else if (CM.sessionsIn(s, k) >= CM.roomCap(s, k)) err = 'La sala está llena. Mejórala para tener más puestos.';
+    h += '<p class="hint">Dura <b>' + I.min + ' minutos</b>, cuesta <b>' + I.en + ' de energía</b> y al terminar suma <b class="up">+' + est + '%</b> a ' + skill(sk).n.toLowerCase() + ' (100% = +1). Influyen el nivel de la sala, la energía, la forma y el entrenador.</p>';
+    h += err ? '<p class="hint warn">' + err + '</p>' : '';
+    h += '<button class="primary big" data-act="ss-go" data-id="' + E(pid) + '" data-k="' + k + '" data-s="' + sk + '" data-v="' + int + '"' + (err ? ' disabled' : '') + '>Empezar sesión</button>';
+    X().modal(h, 'ssm');
+  }
+  CU.sessModal = sessModal;
+  UIX['ss-room'] = function (el, id) { sessModal(id, el.dataset.k); };
+  UIX['ss-sk'] = function (el, id) { sessModal(id, el.dataset.k, el.dataset.s); };
+  UIX['ss-int'] = function (el, id) { sessModal(id, el.dataset.k, el.dataset.s, el.dataset.v); };
+  UIX['ss-go'] = function (el, id) {
+    var s = S(), e = CM.startSession(s, id, el.dataset.k, el.dataset.s, el.dataset.v, Date.now());
+    if (e) { CM.toast(e); return; }
+    CM.toast(s.players[id].nick + ' entra en la ' + CM.TROOMS[el.dataset.k].n.toLowerCase() + ' (' + CM.SESSION[el.dataset.v].min + ' min)');
+    X().closeModal(); X().save(); X().render();
+  };
+  UIX['ss-cancel'] = function (el, id) {
+    var s = S(), p = s.players[id]; if (!p) return;
+    X().ask('¿Cancelar la sesión de ' + p.nick + '? Pierde la mejora y no recupera la energía gastada.', function () { CM.cancelSession(s, id); X().save(); X().render(); });
+  };
+  // arrastrar con el dedo o el ratón (pointer events): se suelta encima de una sala del plano
+  (function () {
+    if (typeof document === 'undefined') return;
+    var drag = null;
+    document.addEventListener('pointerdown', function (e) {
+      var src = e.target.closest && e.target.closest('[data-drag-pid]'); if (!src) return;
+      drag = { pid: src.getAttribute('data-drag-pid'), x0: e.clientX, y0: e.clientY, src: src, ghost: null, over: null };
+    });
+    document.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      if (!drag.ghost) {
+        if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8) return;
+        if (S().sess[drag.pid]) { CM.toast(S().players[drag.pid].nick + ' ya está en una sesión.'); drag = null; return; }
+        drag.ghost = drag.src.cloneNode(true); drag.ghost.className = 'ss-ghost'; document.body.appendChild(drag.ghost);
+        document.body.classList.add('ss-dragging');
+      }
+      e.preventDefault();
+      drag.ghost.style.transform = 'translate(' + (e.clientX - 26) + 'px,' + (e.clientY - 30) + 'px)';
+      drag.ghost.style.visibility = 'hidden'; var under = document.elementFromPoint(e.clientX, e.clientY); drag.ghost.style.visibility = '';
+      var room = under && under.closest && under.closest('.cplan [data-act=croom]');
+      if (drag.over && drag.over !== room) drag.over.classList.remove('drop');
+      if (room) room.classList.add('drop'); drag.over = room;
+    }, { passive: false });
+    function end(e) {
+      if (!drag) return;
+      var d = drag; drag = null;
+      if (d.over) d.over.classList.remove('drop');
+      document.body.classList.remove('ss-dragging');
+      if (d.ghost) {
+        d.ghost.remove();
+        if (d.over) { var k = d.over.getAttribute('data-id'); if (!CM.TROOMS[k] || !CM.TROOMS[k].sk.length) { CM.toast('En esa sala no se entrena: suéltalo en una sala de entrenamiento.'); return; } if (!CM.roomLvl(S(), k)) { CM.toast('Esa sala aún no está construida.'); return; } sessModal(d.pid, k); }
+        if (e) { e.preventDefault(); e.stopPropagation(); }
+        CU._noClick = Date.now();
+      } else if (e && e.type === 'pointerup') { if (S().sess[d.pid]) CM.toast(S().players[d.pid].nick + ' ya está en una sesión.'); else sessModal(d.pid); }
+    }
+    document.addEventListener('pointerup', end, true);
+    document.addEventListener('pointercancel', function () { if (drag) { if (drag.ghost) drag.ghost.remove(); if (drag.over) drag.over.classList.remove('drop'); document.body.classList.remove('ss-dragging'); drag = null; } });
+    // tras soltar, el navegador manda un click a la sala: se ignora para no abrir su ventana encima
+    document.addEventListener('click', function (e) { if (CU._noClick && Date.now() - CU._noClick < 400) { e.stopPropagation(); e.preventDefault(); CU._noClick = 0; } }, true);
+  })();
 
   // ------------------------------------------------------------------ modal de sala
   function reopen(fn) {
@@ -5251,10 +5529,718 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
 
 </script>
 <script>
+/* Wiki del juego: ayuda dentro de la app para que cualquiera entienda cómo funciona FPSManager.
+   - CM.wiki.open(temaId?) abre una ventana a pantalla completa con buscador, índice y temas.
+   - Los números salen del propio código (CM.SKILLS, CM.WEAPONS, CM.TROOMS, CM.STAFF, CM.DIVS…): si cambian los datos, la wiki se actualiza sola.
+   - Los valores que viven dentro de funciones del motor (fórmulas de fire(), buy(), weekly()…) están copiados a mano: al tocar esas fórmulas hay que revisar el tema correspondiente.
+   - Botón «?» en la cabecera (data-act="wiki") y enlaces contextuales «?» que se añaden solos junto a los títulos de las tarjetas (ver CTX). */
+(function (G) {
+  var CM = G.CM, E = CM.esc, W = CM.wiki = {};
+  CM.UIX = CM.UIX || {};
+  var UIX = CM.UIX;
+  var st = { q: '', topic: null, hist: [], prev: null, idxScroll: 0 };
+  var IDX = {};   // texto plano de cada tema (para buscar)
+
+  // ------------------------------------------------------------------ utilidades de maquetación
+  function X() { return CM.UI && CM.UI.x; }
+  function sk(k) { return CM.SKILLS.filter(function (s) { return s.k === k; })[0]; }
+  function M(n) { return CM.money(n); }
+  function h4(t) { return '<h4>' + t + '</h4>'; }
+  function p(t) { return '<p>' + t + '</p>'; }
+  function ul(a) { return '<ul>' + a.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; }
+  function tip(t) { return '<p class="wk-tip">' + t + '</p>'; }
+  function kv(rows) { return '<div class="kv wk-kv">' + rows.map(function (r) { return '<span>' + r[0] + '</span><b>' + r[1] + '</b>'; }).join('') + '</div>'; }
+  function tbl(head, rows) {
+    return '<div class="wk-tw"><table class="wk-t"><tr>' + head.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '</tr>' +
+      rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
+  }
+  function lnk(id, label) { return '<button class="wk-l" data-act="wk-open" data-id="' + id + '">' + label + '</button>'; }
+  function chips(a) { return '<div class="wk-chips">' + a.map(function (x) { return '<span class="chip">' + E(x) + '</span>'; }).join('') + '</div>'; }
+  function pct(x, d) { return (Math.round(x * 1000 * Math.pow(10, d || 0)) / Math.pow(10, d || 0) / 10).toString().replace('.', ','); }
+  function num(x, d) { return (+x).toFixed(d == null ? 0 : d).replace('.', ','); }
+  function lvls(a) { return a.slice(1).map(function (v) { return CM.fmt(v); }).join(' / '); }
+
+  // ------------------------------------------------------------------ temas
+  var T = [];
+  function topic(id, g, n, ic, d, kw, body) { T.push({ id: id, g: g, n: n, ic: ic, d: d, kw: kw, body: body }); }
+  var GROUPS = ['Empezar', 'Tus jugadores', 'Tu club', 'El partido', 'Referencia'];
+
+  // ---------------------------------------------------------------- EMPEZAR
+  topic('juego', 'Empezar', 'Cómo se juega', 'play', 'El bucle del día, la temporada de 28 días y qué hacer al empezar.', 'dia temporada jornada avanzar bucle empezar guia primeros pasos pestañas guardado', function () {
+    var D = CM.DIVS;
+    return p('Diriges un <b>clan de 5 titulares</b> (empiezas con 6 jugadores y <b>' + M(60000) + '</b>). El objetivo es subir desde la división <b>' + D[7].n + '</b> hasta la <b>' + D[1].n + '</b>: hay ' + Object.keys(D).length + ' divisiones.') +
+      h4('El día') +
+      p('En <b>Inicio</b> pulsas «Avanzar al día N». Cada día que pasa:') +
+      ul(['Tus jugadores <b>entrenan, hacen stream o descansan</b> según la actividad que les hayas puesto (' + lnk('actividades', 'Entrenar / Stream / Descansar') + ').',
+        'Recuperan energía, avanzan las subastas y las entrevistas de la academia.',
+        'En los <b>días pares</b> (2, 4, 6… 28) hay <b>partido de liga</b>. Tienes que jugarlo antes de poder avanzar. Puedes verlo en directo o pedir el «Resultado rápido».',
+        'Una vez al día puedes jugar un ' + lnk('scrims', 'scrim') + ' y una ' + lnk('liga-interna', 'liga interna') + '.',
+        'Cada <b>7 días</b> (días 7, 14, 21 y 28) es el <b>cierre semanal</b>: se pagan salarios, personal y mantenimiento, cobras patrocinios, y llegan ofertas, candidatos y misiones nuevas (' + lnk('economia', 'Economía del club') + ').']) +
+      h4('La temporada') +
+      p('Una temporada dura <b>' + CM.SEASON_DAYS + ' días</b>: 8 equipos en liga a doble vuelta (ida y vuelta) = <b>14 jornadas</b>, una cada 2 días. Cuando llegas al día ' + CM.SEASON_DAYS + ' y avanzas, la temporada termina: premio por posición, ascensos y descensos, nuevos rivales y se acaban los contratos de patrocinio (' + lnk('liga', 'Liga y divisiones') + ').') +
+      p('Cada temporada es también <b>un año de edad</b> para los jugadores: cumplen años en un día al azar de la temporada (' + lnk('progresion', 'Edad, nivel y liderazgo') + ').') +
+      h4('Las 6 pestañas') +
+      tbl(['Pestaña', 'Para qué sirve'], [
+        ['Inicio', 'Avanzar el día, jugar el partido, scrim del día, noticias.'],
+        ['Equipo', 'Alineación (5 titulares), banquillo, academia. Toca un jugador para ver su ficha.'],
+        ['Tácticas', 'Planes de ataque y defensa en Dust II y política económica (' + lnk('tacticas', 'Tácticas') + ').'],
+        ['Fichajes', 'Subastas de jugadores y prospectos de la academia (' + lnk('fichajes', 'Fichajes') + ').'],
+        ['Liga', 'Clasificación, jornadas y vitrina de trofeos.'],
+        ['Club', 'Instalaciones, finanzas, medios, patrocinadores, personal y liga interna.']]) +
+      h4('Tus primeros minutos') +
+      ul(['En <b>Equipo</b> mira la alineación: los 5 primeros son los titulares y el <b>primero es el líder</b>.',
+        'En <b>Club</b> toca una sala (empiezas con la de puntería y la táctica) y mete a tus jugadores a entrenar. Una sala solo admite tantos jugadores como plazas tenga (' + lnk('salas', 'Salas') + ').',
+        'Revisa la <b>energía</b>: con poca energía rinden peor (' + lnk('energia', 'Energía, forma y sobrecarga') + ').',
+        'Juega el partido del día 2. El día 7 cobras y pagas por primera vez: mira el balance en Club → Finanzas.',
+        'Con ' + M(60000) + ' puedes construir salas nuevas o contratar personal, pero ojo: cada sala y cada persona cobra mantenimiento o sueldo cada semana.']) +
+      tip('La partida se guarda sola en este dispositivo. En Club → Partida puedes exportarla como texto e importarla en otro.');
+  });
+
+  topic('liga', 'Empezar', 'Liga, divisiones y premios', 'trophy', 'Puntos, ascensos, descensos y cuánto se cobra por cada puesto.', 'liga division hierro bronce plata oro esmeralda diamante master ascenso descenso premio clasificacion puntos', function () {
+    var D = CM.DIVS, mult = [1, 0.7, 0.5, 0.4, 0.3, 0.25, 0.2, 0.15];
+    var rows = [7, 6, 5, 4, 3, 2, 1].map(function (d) { var x = D[d]; return [E(x.n), x.lvl, M(x.win), M(x.prize), '×' + num(x.sponsor, 2)]; });
+    return p('Cada división es una liga de <b>8 equipos</b> que se juegan entre sí dos veces. Una <b>victoria da 3 puntos</b>; no hay empates (si empatan a rondas se alarga con prórroga). Se ordena por puntos, luego por diferencia de rondas y luego por rondas a favor.') +
+      h4('Ascensos y descensos') +
+      ul(['<b>Los 2 primeros suben</b> de división (salvo en ' + E(D[1].n) + ').', '<b>Los 2 últimos bajan</b> (7º y 8º; salvo en ' + E(D[7].n) + ').', 'Quien termina 1º gana además un trofeo en la vitrina (pestaña Liga).', 'Si no cambias de división, se quedan los equipos que acabaron entre el 3º y el 6º; el resto se sustituye por equipos nuevos de ese nivel.']) +
+      h4('Las 7 divisiones') +
+      tbl(['División', 'Nivel rivales', 'Premio por victoria', 'Premio 1º', 'Patroc.'], rows) +
+      p('<small>«Nivel rivales» es la media de skills con la que se generan los equipos. «Patroc.» multiplica las cuotas que ofrecen los patrocinadores.</small>') +
+      h4('Premio de final de temporada') +
+      p('Es el premio de la división multiplicado por tu posición final: ' + mult.map(function (m, i) { return (i + 1) + 'º ×' + num(m, 2); }).join(' · ') + '. Ejemplo en ' + E(D[7].n) + ': 1º ' + M(D[7].prize) + ', 4º ' + M(Math.round(D[7].prize * 0.4)) + '.') +
+      p('Aparte, <b>cada victoria de liga</b> paga el premio por victoria de tu división y suma <b>3 puntos de medios</b> (una derrota, 0,5). Ver ' + lnk('economia', 'Economía del club') + '.');
+  });
+
+  // ---------------------------------------------------------------- JUGADORES
+  topic('skills', 'Tus jugadores', 'Las 8 skills', 'scope', 'Qué hace cada skill en el partido y en qué sala se entrena.', 'skills habilidades puntería control rapidez determinación percepción movimiento lectura equipo aim fallo headshot retroceso reaccion', function () {
+    var info = {
+      aim: 'Es la que más pesa. <b>Fallo base</b> de cada disparo: ≈50% con 30, 38% con 50, 29% con 70, 22% con 90 y 16% con 100. También sube el <b>headshot</b>: 15% con PUN 50, 21% con 70, 26% con 90.',
+      hand: 'Reduce el castigo por <b>distancia</b> (hasta −30% con 100) y por <b>ráfaga</b>: con armas automáticas (AK, M4, Galil, FAMAS, subfusiles) cada bala seguida añade fallo (hasta +25%) y CTL lo recorta. El primer disparo es más limpio: −0,22% de fallo por cada punto sobre 60.',
+      quick: 'Es el <b>tiempo de reacción</b> al ver a un rival: ≈0,15 s con RAP 65; cada punto más o menos cambia ≈6,5 ms (con 30 tarda ≈0,38 s). También gira más rápido hacia los ruidos. Con 100 o más mejora el primer disparo.',
+      det: 'Con <b>menos de 60 de vida</b> la puntería empeora (hasta +12% de fallo); DET lo reduce: nada con 40 o menos, −22% de ese castigo con 70 y −45% con 100. En inferioridad numérica o herido, por encima de 75 resta fallo y por debajo suma (±0,22% por punto). Decide también si se retira herido: con menos de 45 de vida lo hace con probabilidad 60% × (1 − DET/100).',
+      awa: 'Probabilidad de <b>notar a un rival que le llega por un lado</b> (fuera de su campo de visión): ≈4% + 0,8% por punto (PER 50 → 44%; PER 80 → 68%; ×0,7 si va en movimiento). Gira antes hacia flancos. Los CT atentos reaccionan antes a pasos y rotaciones.',
+      mov: 'Es una skill defensiva: <b>hace fallar al rival</b>. Cada punto sobre 30 suma +0,26% de fallo al que le dispara (×1,2 si va en movimiento): MOV 70 ≈ +12%. Con 100 o más le quita además headshots. Y le ayuda a disparar justo después de parar.',
+      gs: '<b>Elige mejor el objetivo</b> y la granada: es la «cabeza» del jugador. Quieto en su ángulo, apunta mejor (−0,18% de fallo por punto sobre 60). Con armas lentas (AWP, SSG) y LEC 100+ mete más headshots. Ayuda a decidir cuándo <b>salvar</b> el arma.',
+      tp: 'Premia <b>jugar agrupado</b>: si dispara al mismo rival que un compañero, resta fallo (−0,26% por punto sobre 40: EQP 80 ≈ −10%). Y con compañeros pegados (a menos de 2,2 celdas) sufre menos el castigo por apilarse (−1,1% por punto). Mejora los tradeos.'
+    };
+    var h = p('Cada jugador tiene <b>8 skills</b> de 0 a 100 (pueden llegar a 110 con bonus). Cada una tiene un <b>límite natural</b> (la marca blanca en la ficha): no se puede entrenar por encima. La media de las 8 es el número grande que ves en cada jugador.') +
+      p('Estas son las 8 y lo que hacen realmente en el motor (resumido de <code>fire()</code>):');
+    h += CM.SKILLS.map(function (s) {
+      var r = CM.roomOfSkill(s.k), R = r && CM.TROOMS[r];
+      return '<div class="wk-card"><div class="wk-ct"><i>' + CM.ic(s.ic) + '</i><b>' + E(s.n) + '</b><span class="tag">' + s.s + '</span></div><p class="wk-sm">' + E(s.d) + '</p><p>' + info[s.k] + '</p><p class="wk-room">Se entrena en: <b>' + (R ? E(R.n) : '—') + '</b></p></div>';
+    }).join('');
+    h += h4('Cómo se mejoran') +
+      p('Se entrenan en las <b>salas de entrenamiento</b> del club. Cada sala trabaja una o dos skills (' + lnk('salas', 'Salas') + '). Qué tanto sube cada día depende de la edad, del nivel de la skill, del personal y de las instalaciones (' + lnk('actividades', 'Entrenar') + ').') +
+      p('También suben un poco con los partidos de ' + lnk('liga-interna', 'liga interna') + ' y las revisiones del analista (' + lnk('staff', 'Personal') + ').') +
+      tip('Tocar una skill en la ficha de un jugador lo cambia a la sala que la entrena (si está construida y tiene plaza).');
+    return h;
+  });
+
+  topic('estrellas', 'Tus jugadores', 'Estrellas y potencial', 'star', 'Cómo se calculan las estrellas, qué es el potencial y los límites ocultos.', 'estrellas potencial limite marca blanca joya entrevista valoracion nivel medio', function () {
+    return p('Las <b>estrellas</b> resumen la media de las 8 skills del jugador:') +
+      ul(['Media <b>28 o menos</b> → ½ estrella.', 'Media <b>90 o más</b> → 5 estrellas.', 'Entre medias, sube de ½ en ½ de forma lineal (media 59 ≈ 3 estrellas; media 75 ≈ 4).']) +
+      h4('Potencial') +
+      p('El <b>potencial</b> es hasta dónde puede llegar: cada skill tiene un <b>límite</b> (en la ficha, la marca blanca sobre la barra y el número tras la barra: <code>62/78</code>). Las estrellas de potencial se dibujan en otro color tras las estrellas actuales y <b>solo aparecen cuando conoces los 8 límites</b> del jugador.') +
+      p('En las subastas de Fichajes ves «Potencial NN»: es la <b>media de sus 8 límites</b>.') +
+      h4('Límites ocultos (?)') +
+      p('A los <b>prospectos de la academia</b> no les ves los límites (se muestran como «?»). Se descubren con la <b>sala de entrevistas</b>: cada entrevista revela un límite al azar. Al fichar a un prospecto se revelan todos. Ver ' + lnk('fichajes', 'Fichajes y academia') + '.') +
+      h4('Subir el límite') +
+      p('Los jugadores de academia y los de <b>20 años o menos</b> ganan <b>1 punto de límite en cada cumpleaños</b> (etiqueta dorada «+N límite»). En la ficha aparece un botón «+1» junto a cada skill para subir su límite. Quien ficha de la academia con 15 años o menos recibe 5 puntos de límite de golpe.') +
+      p('Las <b>joyas</b> (etiqueta dorada) son prospectos de 15 años con límites mucho más altos. Son raros (≈0,3% por prospecto, más con mejor ojeador).');
+  });
+
+  topic('energia', 'Tus jugadores', 'Energía, forma y sobrecarga', 'bolt', 'Qué pasa cuando tu equipo está cansado o en mala racha.', 'energia forma sobrecarga cansancio cansado agotado racha fisio psicologo lesion descanso gimnasio zona de descanso', function () {
+    var I = CM.INTENSITY;
+    return p('Cada jugador del primer equipo tiene dos barras de 0 a 100: <b>energía</b> (empieza en 100) y <b>forma</b> (empieza en 50).') +
+      h4('Energía') +
+      tbl(['Energía', 'Estado'], [['75 o más', 'Fresco'], ['50–74', 'Bien'], ['30–49', 'Cansado'], ['15–29', 'Agotado'], ['menos de 15', 'Al límite']]) +
+      ul(['<b>En el partido:</b> por debajo de 50, todas sus skills bajan hasta un <b>−12%</b> (con 25 de energía, −6%).',
+        '<b>Entrenando:</b> por debajo de 50 progresa menos (con 25 de energía, el 67% de lo normal; con 0, el 35%).',
+        '<b>Se gasta</b> al entrenar (Suave ' + I.light.en + ', Normal ' + I.normal.en + ', Intensa ' + I.hard.en + ' por día), al jugar un partido oficial (−10), un scrim (−6) y una liga interna (−6).',
+        '<b>Se recupera cada día:</b> +12 de base, +4 por nivel de la zona de descanso, +2 por nivel del fisioterapeuta; descansando, +22 extra; haciendo stream, 3 menos.']) +
+      p('En Inicio sale un aviso si alguien de la alineación tiene menos de 30 de energía.') +
+      h4('Forma') +
+      tbl(['Forma', 'Estado'], [['75 o más', 'En racha'], ['60–74', 'Bien'], ['40–59', 'Normal'], ['25–39', 'Bajo'], ['menos de 25', 'Hundido']]) +
+      ul(['<b>Efecto:</b> entre −6% (forma 0) y +6% (forma 100) en todas las skills del partido; además ±10% en el progreso de entrenamiento.',
+        '<b>Sube o baja tras cada partido</b> según su rating y si ganasteis (hasta ±9, y ±2 por ganar o perder). Los scrims cuentan la mitad.',
+        '<b>Vuelve sola a 50</b>: un 6% de la distancia cada día (más rápido si está por debajo y tienes psicólogo).']) +
+      h4('Sobrecarga') +
+      p('Entrenar en <b>intensidad Intensa con menos de 20 de energía</b> puede lesionar: cada día hay una probabilidad de hasta el 35% (mayor cuanto menos energía). Si ocurre, el jugador queda <b>2–3 días de descanso obligatorio</b>, no entrena ni hace stream, y pierde 8 de forma. El fisioterapeuta la reduce un 8% por nivel y su especialidad «Prevención» a la mitad.') +
+      tip('Receta sencilla: intensidad Normal, un jugador que baje de 40 de energía descansa un día, y construye la zona de descanso y el gimnasio (' + lnk('salas', 'Salas') + ').');
+  });
+
+  topic('actividades', 'Tus jugadores', 'Entrenar, Stream y Descansar', 'train', 'Las 3 actividades diarias de un jugador y cuánto da cada una.', 'entrenar stream descansar actividad intensidad suave normal intensa progreso entrenamiento puntos dia hardware', function () {
+    var I = CM.INTENSITY;
+    return p('En la ficha de cada jugador del primer equipo eliges su actividad. Se aplica <b>cada día</b> al avanzar.') +
+      h4('Entrenar') +
+      p('Necesita una <b>sala con plaza libre</b> (' + lnk('salas', 'Salas') + '). Cada día suma <i>puntos de progreso</i> a una skill: <b>100 puntos = +1 de skill</b>. Los puntos son:') +
+      p('<code>(0,5 × nivel del entrenador + factor edad + factor skill + nivel de hardware) × 12</code>, y luego se multiplica por la sala, la intensidad, la energía y la forma.') +
+      tbl(['Edad', 'Factor', 'Nivel de la skill', 'Factor'], [['Menos de 18', '3', 'Menos de 30', '2'], ['18–23', '2', '30–60', '1'], ['24–28', '1,5', '61–89', '0,5'], ['29–35', '1', '90 o más', '0'], ['36 o más', '0', '', '']]) +
+      ul(['<b>Ejemplo:</b> 19 años, skill 50, sin entrenador y hardware nivel 1: (0 + 2 + 1 + 1) × 12 = 48 puntos al día → ≈0,5 de skill al día en una sala de nivel 1.',
+        'Con entrenador nivel 3 y hardware nivel 3 serían (1,5 + 2 + 1 + 3) × 12 = 90 puntos.',
+        '<b>Intensidad:</b> Suave ×' + I.light.mult + ' (−' + I.light.en + ' energía), Normal ×' + I.normal.mult + ' (−' + I.normal.en + '), Intensa ×' + I.hard.mult.toString().replace('.', ',') + ' (−' + I.hard.en + '; riesgo de sobrecarga, ver ' + lnk('energia', 'Energía') + ').',
+        '<b>Sala:</b> ×1 / ×1,18 / ×1,36 / ×1,55 según su nivel (1–4). La especialidad del entrenador suma ×1,2 en su sala. El rasgo «Prodigio» suma ×1,25.',
+        'Una skill <b>nunca pasa de su límite</b>. Si la skill entrenada llega al tope, el asistente cambia a la otra de la sala, o a otra sala; si no queda nada que mejorar, el jugador pasa a descansar y te avisa.']) +
+      h4('Stream') +
+      p('Gana dinero y fama, pero <b>no entrena</b> y recupera 3 de energía menos al día.') +
+      ul(['Espectadores = (fama × 30 + 40) × (1,2 si es Showman) × (1 + 5% por nivel de medios).', 'Ingresos = espectadores × 0,6 € (+15% con un community manager). Con fama 0 son ≈24 € al día; con fama 5, ≈114 €.', 'Cada día de stream da +0,15 de fama, y hay un 4% de que ocurra un evento (podcast: +2 medios; donación: +300 €).', 'Cuenta para las misiones de patrocinadores «Haz N días de stream».']) +
+      h4('Descansar') +
+      p('Recupera <b>+22 de energía extra</b> al día (además de lo normal). No entrena ni cobra stream. Es lo que hace automáticamente un jugador sin sala o sin nada que entrenar.') +
+      h4('Academia') +
+      p('Los canteranos <b>no eligen actividad</b>: se entrenan solos cada día en su skill de foco (al 85% de eficacia y sin gastar energía). En su ficha tocas una skill para fijar el foco.');
+  });
+
+  topic('salas', 'Tus jugadores', 'Salas de entrenamiento', 'club', 'Qué sala sube cada skill, plazas, costes y mantenimiento por nivel.', 'salas entrenamiento instalaciones aimlab reflejos tactica mentalidad equipo gimnasio descanso hardware pantalla academia entrevistas construir mejorar plazas mantenimiento', function () {
+    var rows = CM.TROOM_KEYS.map(function (k) {
+      var R = CM.TROOMS[k];
+      return ['<b>' + E(R.n) + '</b>', R.sk.length ? R.sk.map(function (q) { return sk(q).s; }).join(' + ') : (k === 'gym' ? 'Menos cansancio' : 'Más recuperación'), lvls(R.cost.slice(0)), lvls(R.upkeep)];
+    });
+    var other = Object.keys(CM.ROOMS).filter(function (k) { return k !== 'chairs'; }).map(function (k) { var R = CM.ROOMS[k]; return ['<b>' + E(R.n) + '</b>', E(R.d), lvls(R.cost.slice(1)), lvls(R.upkeep.slice(1)), R.max]; });
+    var s = p('Las <b>salas de entrenamiento</b> son donde se mejoran las skills. Están en el plano de <b>Club</b>: toca una sala para construirla, mejorarla, ver quién está dentro y elegir la skill y la intensidad de cada uno.') +
+      h4('Qué sala sube qué') +
+      tbl(['Sala', 'Skills', 'Coste nv 1…4', 'Mant./sem'], rows) +
+      p('<small>Empiezas con la sala de puntería y la sala táctica en nivel 1; el resto hay que construirlas. El coste de cada nivel se paga al construir o mejorar; el mantenimiento, <b>cada semana</b>.</small>') +
+      h4('Niveles') +
+      tbl(['Nivel', 'Plazas', 'Multiplicador'], [['1', '3', '×1'], ['2', '4', '×1,18'], ['3', '5', '×1,36'], ['4', '6', '×1,55']]) +
+      ul(['Las <b>plazas</b> son los jugadores que pueden entrenar a la vez en esa sala. Si está llena, hay que mejorarla o sacar a alguien.', 'El <b>multiplicador</b> es sobre los puntos de progreso diarios (' + lnk('actividades', 'Entrenar') + ').']) +
+      h4('Gimnasio y zona de descanso') +
+      ul(['<b>Gimnasio:</b> entrenar gasta un <b>8% menos de energía por nivel</b> (nivel 4: −32%).', '<b>Zona de descanso:</b> todos recuperan <b>+4 de energía al día por nivel</b>.']) +
+      h4('Otras instalaciones') +
+      tbl(['Instalación', 'Efecto', 'Coste nv 2…', 'Mant./sem', 'Niv. máx.'], other) +
+      ul(['<b>Hardware:</b> cada nivel suma 12 puntos de progreso diarios a todos los que entrenan. Es la mejora más rentable al principio.', '<b>Pantalla de análisis:</b> potencia las sesiones de análisis (nivel 2: +5, nivel 3: +10 a la base del analista). Necesita un analista (' + lnk('staff', 'Personal') + ').', '<b>Academia:</b> 4 / 6 / 8 plazas de canteranos.', '<b>Sala de entrevistas:</b> 1 o 2 entrevistas a la vez.', 'Estas instalaciones empiezan en nivel 1 y <b>se pueden bajar</b> devolviéndote la mitad del coste del nivel.']);
+    if (CM.SESSION) {
+      s += h4('Sesiones en tiempo real') +
+        p('Además del entrenamiento diario, puedes arrastrar a un jugador a una sala para una <b>sesión en tiempo real</b> que dura unos minutos reales y suma sus puntos al terminar:') +
+        tbl(['Intensidad', 'Duración', 'Energía', 'Progreso'], Object.keys(CM.SESSION).map(function (k) { var q = CM.SESSION[k]; return [E(q.n), q.min + ' min', '−' + q.en, '×' + num(q.mult, 1)]; })) +
+        p('<small>La energía se paga al empezar y lo que se gana queda fijado desde el principio. Hace falta energía suficiente (coste + 5) y que la skill no esté en su límite.</small>');
+    }
+    return s;
+  });
+
+  topic('staff', 'Tus jugadores', 'Personal y especialidades', 'team', 'Entrenador, analista, fisio, psicólogo, RR. PP. y ojeador.', 'staff personal entrenador analista fisioterapeuta psicologo relaciones publicas ojeador especialidad sueldo contratar despedir candidatos analisis', function () {
+    var rows = CM.STAFF_ROLES.map(function (k) { var S = CM.STAFF[k]; return ['<b>' + E(S.n) + '</b>', E(S.d), lvls(S.wage)]; });
+    var h = p('El <b>personal</b> se gestiona en Club → Personal del club. Cada puesto lo ocupa <b>una persona</b> con un nivel (1–5) y una <b>especialidad</b>. Cobra un sueldo semanal según su nivel. Los candidatos <b>se renuevan cada semana</b>.') +
+      tbl(['Puesto', 'Qué hace', 'Sueldo/sem nv 1…5'], rows) +
+      ul(['<b>Fichar</b> a un candidato cuesta ≈2 semanas de su sueldo (de −20% a +25% según la persona).', '<b>Despedir</b> cuesta 2 semanas de sueldo; si fichas a alguien que sustituye a otro, pagas ese despido.', 'Empiezas con relaciones públicas y ojeador de nivel 1.']) +
+      h4('Qué hace cada uno exactamente') +
+      ul(['<b>Entrenador:</b> +6 puntos de progreso al día por nivel para todos (el progreso base de un joven suele ser ≈48).',
+        '<b>Analista:</b> activa la <b>sesión de análisis</b> de un jugador: durante 7 días entrena más (+(2 × nivel del analista + bonus de la pantalla) × 12 puntos al día). Es gratis, solo una a la vez y máximo 2 por jugador y temporada. Además, tras cada partido oficial revisa a un jugador y le da +0,2 de skill por cada nivel del analista.',
+        '<b>Fisioterapeuta:</b> +2 de energía al día por nivel y menos riesgo de sobrecarga.',
+        '<b>Psicólogo:</b> las derrotas bajan menos la forma (−10% por nivel) y la forma baja se recupera antes.',
+        '<b>Relaciones públicas:</b> <b>imprescindible para tener patrocinadores</b>. Cada nivel añade una oferta más y sube un 8% las cuotas (' + lnk('patrocinadores', 'Patrocinadores') + ').',
+        '<b>Ojeador:</b> más prospectos en la academia (2 + nivel), que se quedan más días, entrevistas más rápidas (una cada 5 − nivel días) y más probabilidad de joyas (' + lnk('fichajes', 'Fichajes') + ').']) +
+      h4('Especialidades');
+    h += tbl(['Puesto', 'Especialidad', 'Efecto'], Object.keys(CM.STAFF_SPECS).reduce(function (a, k) {
+      CM.STAFF_SPECS[k].forEach(function (s) { a.push([E(CM.STAFF[k].n), '<b>' + E(s.n) + '</b>', E(s.d)]); }); return a;
+    }, []));
+    return h;
+  });
+
+  topic('talentos', 'Tus jugadores', 'Talentos y rasgos', 'gem', 'Rol en el campo, carácter y talentos que se compran al subir de nivel.', 'talentos rasgos roles entry awper soporte lurker ancla cerebro rifler clutcher temporizador leal longevo toxico tryhard fragger specials traits talents nivel puntos', function () {
+    var roles = Object.keys(CM.TRAITS).filter(function (k) { return CM.TRAITS[k].role; });
+    var pers = Object.keys(CM.TRAITS).filter(function (k) { return !CM.TRAITS[k].role; });
+    function trow(k) { var q = CM.TRAITS[k]; return '<div class="trow ' + (q.role ? 'role' : q.good ? 'good' : 'bad') + '"><i>' + CM.ic(q.ic) + '</i><div><b>' + E(q.n) + '</b><small>' + E(q.d) + '</small></div></div>'; }
+    function srow(k) { var q = CM.SPECIALS[k]; return '<div class="trow ' + (q.good === 1 ? 'good' : q.good === 0 ? 'bad' : 'role') + '"><i>' + CM.ic(q.good === 0 ? 'minus' : 'plus') + '</i><div><b>' + E(q.n) + '</b><small>' + E(q.d) + '</small></div></div>'; }
+    var cats = {}, ord = [];
+    Object.keys(CM.TALENTS).forEach(function (k) { var q = CM.TALENTS[k]; if (!cats[q.cat]) { cats[q.cat] = []; ord.push(q.cat); } cats[q.cat].push(q); });
+    return p('Un jugador tiene tres tipos de «etiquetas», que no hay que confundir:') +
+      h4('1. Rasgos de juego (en el partido)') +
+      p('Su <b>rol</b> (el primero) y a veces una <b>personalidad</b>. Cambian ligeramente cómo juega en el motor. Se ven en la ficha, en «Rasgos en partido».') +
+      '<div class="traits wk-tr"><small>Roles</small>' + roles.map(trow).join('') + '<small style="margin-top:6px">Personalidad</small>' + pers.map(trow).join('') + '</div>' +
+      h4('2. Carácter (fuera del partido)') +
+      p('Afectan a salario, progreso, edad y rachas. Tienen 0, 1 o 2 por jugador. Se ven en la ficha, en «Carácter fuera del partido».') +
+      '<div class="traits wk-tr">' + Object.keys(CM.SPECIALS).map(srow).join('') + '</div>' +
+      h4('3. Talentos (se compran)') +
+      p('Al subir de nivel el jugador gana <b>1 punto de talento</b> (etiqueta «+N talento» en la plantilla). Se gasta en la ficha, sección Talentos, con el botón «+». Cada talento tiene un nivel mínimo del jugador y un máximo de niveles. Los rivales de la IA los reparten solos.') +
+      p('<b>Experiencia:</b> subir del nivel N al siguiente cuesta 60 + 25 × N de XP (nivel 1 → ' + CM.xpNeeded(1) + ', nivel 10 → ' + CM.xpNeeded(10) + '). Un partido oficial da 30 XP a menores de 25 años (26 hasta 29, 22 hasta 36, 12 de ahí en adelante); un scrim solo 10/8/6/4; la liga interna 8. «Aprende rápido» ×1,25 y «Aprende lento» ×0,75.') +
+      ord.map(function (c) {
+        return '<h5>' + E(c) + '</h5>' + tbl(['Talento', 'Nivel mín.', 'Máx.', 'Efecto'], cats[c].map(function (q) { return ['<b>' + E(q.n) + '</b>', q.req, q.max, E(q.d)]; }));
+      }).join('');
+  });
+
+  topic('progresion', 'Tus jugadores', 'Edad, nivel, corazones y liderazgo', 'heart', 'Cómo evolucionan los jugadores con los años y los partidos.', 'edad retirada declive cumpleaños liderazgo lider corazones afinidad fama mapa favorito arma favorita salario valor', function () {
+    return h4('Edad') +
+      ul(['Una temporada (' + CM.SEASON_DAYS + ' días) = <b>un año</b>. Cada jugador cumple en un día de la temporada.', 'A partir de <b>28 años</b> las skills empiezan a bajar poco a poco (desde los 30 con «Longevo» y desde los 26 con «Efímero»), y cada vez más rápido.', 'Se <b>retiran</b> a los 40 (42 «Longevo», 38 «Efímero»). Si te quedas con menos de 5 jugadores llega un refuerzo de emergencia de nivel bajo.', 'Los de academia que cumplen 20 años tienen <b>14 días</b> para subirlos al primer equipo: si no, se venden solos por el 70% de su valor.']) +
+      h4('Corazones (afinidad con el club)') +
+      p('Cada <b>partido oficial</b> con tu club suma afinidad (10 puntos; ×1,25 con «Leal», ×0,8 con «Antisocial»). Al llegar a ciertos umbrales ganan un corazón, que da un bonus a <b>todas sus skills en el partido</b>:') +
+      tbl(['Corazón', 'Partidos oficiales', 'Bonus'], CM.HEARTS.map(function (h) { return [E(h.n), Math.round(h.pp / 10), '+' + pct(h.b, 1) + '%']; })) +
+      p('<small>Al fichar a alguien la afinidad vuelve a 0.</small>') +
+      h4('Liderazgo') +
+      ul(['El <b>jugador en posición 1 de la alineación</b> es el líder. Para cambiarlo: en su ficha, «Hacer líder».', 'Gana experiencia de liderazgo con cada partido (24 oficial, 7 scrim; ×1,25 si es «Líder nato»). Subir del nivel N al siguiente cuesta 100 + 20 × N. Máximo nivel 15.', 'Cada nivel da <b>+0,2% a todas las skills de los 5 jugadores</b> (máx. +3%) y +10 € al salario del líder.']) +
+      h4('Fama') +
+      p('Sube +0,25 por partido oficial (+1 si eres el MVP) y +0,15 por día de stream. Aumenta el <b>salario</b> (+20 € por punto) y el <b>valor</b> del jugador, las visitas de su stream y los puntos de medios del club.') +
+      h4('Favoritos') +
+      p('Cada jugador tiene un <b>arma favorita</b> (la prefiere al comprar y falla un 2% menos con ella al primer disparo) y un <b>mapa favorito</b> (+3% a todas sus skills en ese mapa; ahora mismo solo se juega Dust II).') +
+      h4('Salario y valor') +
+      p('<b>Salario semanal</b> = 0,8 × total de skills + 3,5 × nivel + 10 × liderazgo + 20 × fama, con ajustes por rasgos de carácter («Barato» −20%, «Codicioso» +20%) y por el nivel de medios del club (hasta +75%). Un jugador de media 50 cobra unos 350 € a la semana.') +
+      p('<b>Valor de mercado</b>: crece de forma exponencial con el total de skills, con la fama y, si es joven, con el margen que le queda hasta su límite. Es lo que se usa para subastas y ventas.');
+  });
+
+  // ---------------------------------------------------------------- CLUB
+  topic('liga-interna', 'Tu club', 'Liga interna 1v1 / 2v2 / 3v3', 'games', 'Duelos entre tus propios jugadores para ganar experiencia y skill.', 'liga interna 1v1 2v2 3v3 duelos ranking entrenamiento interno', function () {
+    var L = CM.ILEAGUE;
+    return p('En Club → Liga interna pulsas <b>1 contra 1</b>, <b>2 contra 2</b> o <b>3 contra 3</b>. <b>Se puede jugar una vez al día</b>.') +
+      ul(['Participan los jugadores del primer equipo sin sobrecarga y con <b>15 o más de energía</b>. Necesitas al menos el doble de jugadores que el tamaño del equipo (4 para 2v2, 6 para 3v3).', 'Los equipos se forman <b>al azar</b>. Si sobra gente, esa no juega.', 'Se juega una liguilla todos contra todos; cada partido es al <b>mejor de 9 rondas</b> (gana quien llega a 5).', 'Gana quien tiene más victorias; desempata la diferencia de rondas.']) +
+      h4('Qué reciben los jugadores') +
+      ul(['<b>−6 de energía</b> a cada participante.', '<b>+8 de experiencia</b> a cada uno.', '<b>Una skill al azar</b> de las 2 del modo sube ≈0,35 (≈0,55 los ganadores).', '<b>Forma:</b> +3 al equipo campeón, −1,5 al último y +0,5 al resto.']) +
+      tbl(['Modo', 'Skills que entrena', 'Qué pesa más en el duelo'], [1, 2, 3].map(function (m) {
+        var w = L[m].w, top = Object.keys(w).sort(function (a, b) { return w[b] - w[a]; }).slice(0, 3);
+        return ['<b>' + E(L[m].n) + '</b>', L[m].sk.map(function (q) { return sk(q).n; }).join(' y '), top.map(function (q) { return sk(q).n + ' ' + Math.round(w[q] * 100) + '%'; }).join(', ')];
+      })) +
+      p('Cuenta tu <b>energía y forma</b>: un jugador cansado rinde peor en los duelos.') +
+      h4('Ranking de la temporada') +
+      p('Cada modo tiene su ranking de jugadores que se reinicia cada temporada: puntos = (equipos − posición) × 2 + victorias, sumados partida a partida. Se muestran V, D y títulos (veces campeón).') +
+      tip('Es una forma barata de dar experiencia y algo de skill a los suplentes, a costa de un poco de energía.');
+  });
+
+  topic('scrims', 'Tu club', 'Scrims', 'play', 'Partidos de entrenamiento contra otros equipos de tu liga.', 'scrim amistoso entrenamiento rival mision', function () {
+    return p('Un <b>scrim</b> es un partido amistoso contra cualquier equipo de tu liga. Se juega desde <b>Inicio → Scrim del día</b>, <b>una vez al día</b>, en directo o rápido. Puedes <b>elegir rival</b> (por defecto, el más cercano a ti en la tabla).') +
+      tbl(['', 'Partido oficial', 'Scrim'], [
+        ['Puntos de liga y premios', 'Sí', 'No'], ['Experiencia de los jugadores', '12–30 (según edad)', '4–10 (según edad)'], ['Experiencia de liderazgo', '24', '7'],
+        ['Energía', '−10', '−6'], ['Forma', 'Normal', 'La mitad'], ['Fama, corazones y estadísticas de temporada', 'Sí', 'No'],
+        ['Misión «Juega N scrims»', 'No', 'Sí'], ['Misiones de victorias, rondas y bajas', 'Sí', 'No']]) +
+      p('Sirven para <b>probar tácticas</b> sin arriesgar la clasificación, dar experiencia a los jugadores y cumplir misiones de patrocinador. Pero cuestan energía: no los hagas con el equipo agotado antes de un partido de liga.');
+  });
+
+  topic('economia', 'Tu club', 'Economía del club', 'sell', 'De dónde sale y a dónde va el dinero; el cierre semanal.', 'dinero economia finanzas salarios mantenimiento premios ingresos gastos semanal medios numeros rojos balance', function () {
+    var M0 = CM.MEDIA;
+    return p('En Club → Finanzas ves el saldo y el <b>balance semanal fijo</b> (patrocinios − salarios − personal − instalaciones). Los pagos se hacen cada <b>7 días</b> (4 cierres por temporada).') +
+      h4('Ingresos') +
+      ul(['<b>Premio por victoria de liga</b> (según división, ver ' + lnk('liga', 'Liga') + ').', '<b>Premio de final de temporada</b> según tu posición.', '<b>Patrocinadores:</b> la cuota semanal y las misiones cumplidas (' + lnk('patrocinadores', 'Patrocinadores') + ').', '<b>Stream</b> de los jugadores (' + lnk('actividades', 'Stream') + ').', '<b>Ventas</b> de jugadores y eventos (donaciones de 300 €, entrevistas tras ser MVP de 500 €).']) +
+      h4('Gastos') +
+      ul(['<b>Salarios</b> del primer equipo, cada semana. Los de la academia no cobran.', '<b>Personal:</b> sueldo semanal de cada puesto.', '<b>Instalaciones:</b> mantenimiento semanal de cada sala y mejora construida (' + lnk('salas', 'Salas') + ').', '<b>Fichajes</b>, compras de personal y obras: se pagan al momento.', '<b>Despidos:</b> 2 semanas de sueldo.', '<b>Multas</b> por eventos tras perder (800 € por toxicidad, 500 € por pelea; ≈5% y 3% tras cada derrota).', '<b>Penalización</b> por rescindir un patrocinio.']) +
+      p('Si el saldo es negativo, recibes el aviso «Números rojos». No hay bancarrota, pero no podrás pagar fichajes ni obras.') +
+      h4('Medios') +
+      p('Los <b>puntos de medios</b> miden lo conocido que es tu club. Suben con victorias (+3; derrota +0,5), misiones de patrocinador (+1), eventos y, cada semana, un 4% de la fama de los 5 titulares. Un nivel de medios mayor sube las cuotas de patrocinio, los salarios (hasta +75%) y las visitas de los streams.') +
+      tbl(['Nivel de medios', 'Puntos', 'Cuota base de patrocinio/sem'], M0.map(function (m) { return [E(m.n), m.mp, M(m.fee)]; }));
+  });
+
+  topic('patrocinadores', 'Tu club', 'Patrocinadores', 'mega', 'Contratos, misiones semanales, penalización por rescindir y cooldown.', 'patrocinio patrocinador contrato mision cuota penalizacion rescindir cooldown relaciones publicas oferta racha derrotas', function () {
+    var Ms = CM.MISSIONS;
+    return p('Los patrocinadores son marcas ficticias que <b>pagan una cuota cada semana</b> a cambio de que cumplas sus misiones. Necesitas un <b>responsable de relaciones públicas</b> (' + lnk('staff', 'Personal') + ').') +
+      h4('Ofertas y contratos') +
+      ul(['Cada semana ves <b>1 oferta más que tu nivel de RR. PP.</b> (hasta 6). Son siempre las mismas esa semana: no sirve subir y bajar el nivel para «re-tirar».', 'Cada oferta indica cuota semanal, duración (en semanas) y hasta qué día es válida (cierre semanal).', 'La cuota depende de tu <b>nivel de medios</b>, de la <b>división</b> y de RR. PP. (+8% por nivel). Ejemplo en Hierro, medios «Fuera del radar», RR. PP. 1: entre ≈570 y ≈950 € por semana.', 'Máximo <b>3 contratos a la vez</b>. Un mismo patrocinador no se repite.', 'Los contratos <b>no pasan de una temporada</b>: al acabarla se terminan todos.', 'No firmará nadie contigo si llevas <b>4 derrotas seguidas</b>.']) +
+      h4('Misiones') +
+      p('Cada patrocinador te propone <b>3 misiones por semana</b> (se renuevan en el cierre semanal). Solo cuenta lo que haces <b>después de firmar</b>. Al completar una cobras su recompensa y ganas +1 de medios.') +
+      tbl(['Misión', 'Objetivo (mín–máx)'], Ms.map(function (m) { return [E(m.n.replace('{x}', 'N')), m.min + '–' + m.max]; })) +
+      p('<small>La recompensa de cada misión es una fracción de la cuota (entre ≈20% y ≈60%), con +10% por cada 100 puntos de medios.</small>') +
+      h4('Si no cumples') +
+      ul(['Si una semana no completas <b>ninguna</b> misión de un patrocinador, suma un aviso. A los 2 avisos te lo advierte; a los <b>3 rompe el contrato</b> (esa semana no paga) y no vuelve a negociar contigo en 28 días.', 'También se marchan si llevas <b>4 o más derrotas seguidas</b>.']) +
+      h4('Rescindir') +
+      p('Puedes romper un contrato desde Club → Patrocinadores. Pagas una penalización según las semanas que queden: <b>2 × la cuota</b> (queda 1 semana), <b>2,5 ×</b> (2 semanas) o <b>3 ×</b> (3 o más). Esa marca <b>no negociará contigo durante 21 días</b>.') +
+      tip('Los 3 huecos de patrocinio son la mejor fuente de dinero fijo. Firma ofertas de la duración que pueda cubrir la temporada y cumple al menos una misión a la semana.');
+  });
+
+  topic('fichajes', 'Tu club', 'Fichajes, subastas y academia', 'transfer', 'Pujar por jugadores, vender y fichar canteranos.', 'fichajes subastas pujar vender jugadores academia prospectos entrevista cantera ojeador traspaso despedir valor transferibles', function () {
+    var seats = [4, 6, 8];
+    return h4('Subastas') +
+      p('En Fichajes → Subastas hay <b>14 jugadores a la venta</b> en cada momento. Cada subasta dura de 1 a 4 días y se resuelve al <b>pasar el día</b> en que acaba.') +
+      ul(['Salida: el 45% del valor del jugador. Cada puja debe superar la anterior en un 5% (mínimo 500 €).', 'Los clanes de la IA <b>pueden pujar contra ti</b>, en el momento o al final del día. Si lideras al acabar, <b>pagas la puja</b> y el jugador entra en tu equipo (si no tienes el dinero, lo pierdes).', 'En la lista ves sus 8 límites (potencial) y el salario que cobraría.', 'Máximo <b>10 jugadores</b> en total (contando la academia) para pujar; el primer equipo admite hasta 10.']) +
+      h4('Vender') +
+      p('En la ficha de un jugador, «Poner en venta»: sale <b>3 días</b> en la lista con salida del 60% de su valor. Si alguien puja, se vende al final; si no, se queda. Necesitas <b>al menos 5 jugadores</b> en el primer equipo.') +
+      h4('Despedir') +
+      p('Cuesta una indemnización de <b>2 semanas de salario</b> (los canteranos, gratis) y se va para siempre.') +
+      h4('Academia') +
+      p('En Fichajes → Academia ves <b>prospectos de 13–17 años</b>: fichar es <b>gratis</b>, pero necesitas plaza en la academia (' + seats.join(' / ') + ' según su nivel) y que el club tenga menos de 14 jugadores. Se renuevan cada semana; cada prospecto se queda unos 4 días más tu nivel de ojeador.') +
+      ul(['Sus <b>límites no se ven</b> (?) hasta que los <b>entrevistas</b>: cada entrevista revela un límite al azar, una cada 5 − nivel de ojeador días (mín. 1). Solo caben tantas entrevistas a la vez como la sala permita (1 o 2).', 'Al <b>fichar</b> se te revelan todos los límites. Si tiene 15 años o menos, recibe 5 puntos de límite.', 'Los canteranos <b>entrenan solos</b>, no cobran salario y ganan un punto de límite por cumpleaños.', '«Subir al primer equipo» los pasa a la plantilla (con salario). Con 20 años tienes 14 días para hacerlo o se venden.', 'Completar entrevistas cuenta para la misión «Termina N entrevistas».']) +
+      tip('Los prospectos de más potencial no se ven a simple vista: entrevistar a los que ya tienen buenas skills actuales suele merecer la pena.');
+  });
+
+  // ---------------------------------------------------------------- PARTIDO
+  topic('reglas', 'El partido', 'Reglas de un partido', 'bomb', 'Rondas, tiempos, bomba, prórroga y qué significan las estadísticas.', 'reglas partido ronda bomba plantar desactivar prorroga mitad lado rating adr kast hs mvp tiempo', function () {
+    var E1 = CM.ENG;
+    return p('Un partido es un <b>CS de 5 contra 5</b> en Dust II. Un equipo ataca (T) con la bomba y el otro defiende (CT).') +
+      ul(['<b>Gana quien llegue a ' + (E1.MR + 1) + ' rondas</b> (' + E1.MR + ' por mitad). Tras la ronda ' + E1.MR + ' <b>se cambia de lado</b>. El equipo local empieza de T.', 'Si llegáis a ' + E1.MR + '–' + E1.MR + ', hay <b>prórroga</b> en bloques de 3 rondas: hay que llegar a ' + (E1.MR + 4) + ' (si se vuelve a empatar a ' + (E1.MR + 3) + ', a ' + (E1.MR + 7) + '). En cada bloque todos reciben 10.000 € y se cambia de lado.', 'Una ronda dura <b>' + E1.RT + ' segundos</b>. Los CT ganan si se acaba el tiempo y no hay bomba plantada.', 'Los T ganan eliminando a los 5 CT o <b>haciendo explotar la bomba</b>, que tarda <b>' + E1.BT + ' s</b> desde que se planta. Plantar tarda 3,2 s y solo se puede en A o B.', 'Los CT ganan eliminando a los 5 T, o <b>desactivando</b> la bomba: 10 s (<b>5 s con kit</b> de desactivación).']) +
+      h4('Estadísticas del resultado') +
+      tbl(['Columna', 'Significa'], [
+        ['K / D / A', 'Bajas, muertes y asistencias.'], ['ADR', 'Daño medio por ronda.'], ['KAST', '% de rondas en las que hizo una baja, una asistencia, sobrevivió o fue tradeado (vengado).'],
+        ['HS%', '% de bajas con disparo a la cabeza.'], ['Rating', 'Valoración global (≈1,00 es la media). Verde si ≥1,10, rojo si &lt;0,90. El mejor es el <b>MVP</b>.']]) +
+      p('El rating sube con KAST, bajas por ronda, daño y asistencias, y baja con las muertes. El MVP del partido gana +1 de fama extra.') +
+      p('Mira también: ' + lnk('economia-partida', 'Economía en partida') + ', ' + lnk('tacticas', 'Tácticas') + ', ' + lnk('ver', 'Ver el partido') + '.');
+  });
+
+  topic('economia-partida', 'El partido', 'Economía en partida y armas', 'sell', 'Dinero por ronda, tipos de compra y tabla de armas con precios.', 'economia ronda compra armas precios ak47 m4a1 awp glock eco force full pistola kevlar granadas bonus derrotas dinero', function () {
+    var W = CM.WEAPONS, N = CM.NADES, cls = { pistol: 'Pistola', smg: 'Subfusil', rifle: 'Fusil', sniper: 'Francotirador' };
+    var rows = Object.keys(W).map(function (k) { var w = W[k]; return ['<b>' + E(w.n) + '</b>', cls[w.c], w.side || 'T/CT', M(w.price), Math.round(w.d[1]) + ' / ' + Math.round(w.d[2]), num(w.rps, w.rps % 1 ? 1 : 0), M(w.rew)]; });
+    return p('Cada jugador tiene su propio dinero dentro del partido (no es el del club).') +
+      h4('Cuánto se gana por ronda') +
+      tbl(['Concepto', 'Dinero'], [
+        ['Inicio de cada mitad (rondas 1 y ' + (CM.ENG.MR + 1) + ')', M(800) + ' a cada uno'], ['Ganar la ronda', M(3250) + ' (' + M(3500) + ' si la bomba explota o se desactiva)'],
+        ['Perder la ronda', M(1400) + ' + ' + M(500) + ' por cada derrota seguida adicional (máx. ' + M(3400) + ')'], ['T que planta y pierde', '+' + M(800)],
+        ['T que sobrevive sin plantar hasta el final', 'No cobra por perder'], ['Plantar o desactivar la bomba', '+' + M(300)], ['Baja', 'Según el arma (columna «Baja»)'],
+        ['Máximo acumulado', M(CM.ENG.MAXMONEY)]]) +
+      h4('Tipos de compra') +
+      ul(['<b>Pistolas</b> (primera ronda de cada mitad): kevlar (' + M(650) + ') o granadas; Desert Eagle si es su favorita.', '<b>Eco:</b> no se compra nada para ahorrar. Se guarda lo que hay.', '<b>Forzada (force):</b> se compra lo que se pueda —Galil/FAMAS o subfusil, kevlar y flash— aun sin dinero para todo.', '<b>Compra completa (full):</b> fusil (AK-47 o M4A1-S), AWP si es su favorita y le llega, kevlar con casco (' + M(1000) + '), kit para algunos CT (' + M(400) + '), humo, flash, HE y molotov.']) +
+      p('El equipo elige el tipo de compra solo, según el dinero de los jugadores y la <b>política económica</b> que fijes en Tácticas:') +
+      ul(['<b>Normal:</b> compra completa si 4 de 5 pueden; fuerza en rondas decisivas (cuando alguno está a 1–2 rondas de ganar), en la 2ª ronda de cada mitad si ganaste la de pistolas, o tras 3 derrotas seguidas, siempre con dinero medio ≥ 2.300; si no, eco.', '<b>Conservadora (ahorrar):</b> solo compra completa si el dinero medio supera 4.500.', '<b>Agresiva (forzar):</b> compra completa con 3 de 5 y fuerza con dinero medio ≥ 1.400.']) +
+      h4('Armas') +
+      tbl(['Arma', 'Tipo', 'Bando', 'Precio', 'Daño cuerpo / cabeza', 'Disp./s', 'Baja'], rows) +
+      h4('Granadas y equipo') +
+      tbl(['Objeto', 'Precio'], Object.keys(N).map(function (k) { return [E(N[k].n), M(N[k].price)]; }).concat([['Kevlar', M(650)], ['Kevlar + casco', M(1000) + ' (' + M(350) + ' si ya tienes kevlar)'], ['Kit de desactivación (CT)', M(400)]])) +
+      p('<small>«Baja» es el dinero que ganas por matar con esa arma. «Daño» es el de una bala a corta distancia sin armadura. El daño baja con la distancia (más con subfusiles y pistolas) y la armadura lo reduce según la penetración del arma. Los fusiles automáticos pierden precisión en ráfaga (ver CTL en ' + lnk('skills', 'Las 8 skills') + ').</small>');
+  });
+
+  topic('tacticas', 'El partido', 'Tácticas y editor', 'map', 'Planes de ataque y defensa; waypoints, sincronización, granadas y edición de grupos.', 'tacticas editor plan waypoint sincro sincronizar granadas humo flash molotov he varios todos peso politica economica rush split default ejecucion', function () {
+    var pr = CM.presetPlans(CM.MAPS.dust2), bt = { any: 'Cualquiera', full: 'Compra completa', pistol: 'Pistolas', eco: 'Eco', force: 'Forzada' };
+    function prow(pl) { return ['<b>' + E(pl.name) + '</b>', bt[pl.buy || 'any'], num(pl.w == null ? 1 : pl.w, 1)]; }
+    return p('En la pestaña <b>Tácticas</b> ves los planes por bando, <b>Ataque (T)</b> y <b>Defensa (CT)</b>. Cada ronda, el equipo elige <b>un plan al azar</b> entre los activos que valgan para ese tipo de compra, con más probabilidad cuanto mayor sea su <b>peso</b>.') +
+      h4('Gestionar planes') +
+      ul(['Cada plan muestra su mini-mapa, su tipo de compra, un <b>peso</b> (con − y ＋ en pasos de 0,2; de 0,2 a 5) y el % de rondas que se espera que use.', '<b>Activar / Desactivar</b> un plan (siempre debe quedar al menos uno).', '<b>Editar</b> un plan de fábrica crea una copia tuya («(mía)») y desactiva el original. «Nueva» crea un plan vacío. «Solo mis tácticas» apaga todos los de fábrica.', '<b>Tipo de compra:</b> un plan marcado «Compra completa» se usa también en rondas forzadas; «Toda ronda» sirve siempre.', 'El plan <b>«Default (info)»</b> decide con información durante la ronda: no se puede editar, pero sí desactivar o cambiar su peso.', 'Abajo, <b>«Restaurar tácticas por defecto»</b> borra las tuyas.']) +
+      h4('Planes de fábrica') +
+      tbl(['Plan T', 'Compra', 'Peso'], pr.T.map(prow)) + tbl(['Plan CT', 'Compra', 'Peso'], pr.CT.map(prow)) +
+      p('<small>Ejecución: entrar sincronizados con humos y flashes. Rush: correr rápido a un site. Split: dividirse y entrar por dos lados. Default: repartirse por el mapa, recoger información y decidir. Cargar A/B (stack): reforzar un site con 3 CT.</small>') +
+      h4('El editor') +
+      p('Se abre con «Editar» o «Nueva». Eliges un jugador (1 a 5) y le dibujas su <b>ruta</b> tocando el mapa. Cada toque añade un <b>punto</b>; arrastra un punto para moverlo. Herramientas:') +
+      tbl(['Herramienta', 'Qué hace'], [
+        ['<b>Ir</b>', 'Corre hasta el punto.'], ['<b>Sigilo</b>', 'Llega andando, sin hacer ruido (no lo oyen).'], ['<b>Esperar</b>', 'Se queda en el punto N segundos (ajustas con − y +).'],
+        ['<b>Sincro</b>', 'Espera ahí hasta que los demás jugadores que también tengan Sincro lleguen a la suya (o 14 s como máximo). Sirve para entrar todos a la vez.'],
+        ['<b>Posición</b>', 'Es la posición final. Si está en A o B, el T que llegue <b>planta</b> la bomba allí.'], ['<b>Mirar</b>', 'Toca hacia dónde mira desde el punto elegido.'],
+        ['<b>Humo / Flash / HE / Molotov</b>', 'Lanza esa granada desde el punto elegido hacia donde toques. El humo dura 17 s; el molotov bloquea la zona 7 s.']]) +
+      ul(['<b>Varios:</b> activa la edición de grupo; toca jugadores para añadirlos o quitarlos y todo lo que hagas se aplica a los elegidos.', '<b>Todos (5):</b> cada punto que añadas se crea en los 5 jugadores a la vez.', '<b>Deshacer</b> revierte el último cambio. Los botones + / − / ver todo del mapa controlan el zoom.', 'Bajo el mapa está la lista de puntos del jugador: toca uno para ajustarlo (segundos de espera, granada, mirada), convertirlo en posición final o borrarlo.', '<b>Ver</b> juega 5 rondas de prueba en directo; el matraz <b>simula 20 rondas</b> y te dice cuántas ganas y, en ataque, cuántas veces plantas.', 'Al guardar, todos los jugadores deben tener ruta. En ataque, si nadie termina en A o B, se avisa: la bomba se llevará al final.']) +
+      tip('Una táctica propia se ejecuta tal cual la dibujas (con tus tiempos). Empieza copiando una de fábrica y cambia solo un jugador o una granada.');
+  });
+
+  topic('coach', 'El partido', 'Coach y tiempos muertos', 'mega', 'Cómo cambiar el plan durante un partido en directo.', 'coach instrucciones tiempo muerto timeout partido directo agresivos calma utilidad site', function () {
+    var C = CM.COACH;
+    return p('En un partido en directo tienes dos botones en los controles: <b>Coach</b> y <b>Timeout</b>.') +
+      h4('Coach (no gasta tiempos muertos)') +
+      p('Se aplica <b>desde la siguiente ronda</b> y se mantiene hasta que lo cambies. Modifica un poco la personalidad de los 5 jugadores:') +
+      tbl(['Instrucción', 'Efecto'], Object.keys(C).map(function (k) { return ['<b>' + E(C[k].n) + '</b>', E(C[k].d)]; })) +
+      p('Además puedes elegir el <b>site</b> de la próxima ronda: <b>«Ir a A/B»</b> si vas de T y <b>«Reforzar A/B»</b> si defiendes. Solo vale para esa ronda y fuerza un plan que use ese site.') +
+      h4('Tiempo muerto') +
+      p('Tienes <b>4 por partido</b>. Al pulsarlo, el botón pasa a «Tras ronda»: la pausa llega al terminar la ronda actual. Entonces puedes:') +
+      ul(['Forzar un <b>plan de ataque</b> y uno de <b>defensa</b> para las próximas rondas, o dejar «Variar (automático)».', 'Cambiar la <b>política económica</b> (conservadora, normal, agresiva).']) +
+      p('Los cambios del timeout valen solo para ese partido: no cambian tus tácticas guardadas.') +
+      p('Los rivales de la IA también cambian de instrucciones si encadenan 3 rondas perdidas o al cambiar de lado.');
+  });
+
+  topic('ver', 'El partido', 'Ver el partido en directo', 'eye', 'Zoom, seguir a un jugador, nombres y controles.', 'ver partido directo zoom seguir jugador nombres zonas velocidad pausa saltar final sonido pantalla completa camara', function () {
+    return p('Pulsa <b>Ver en directo</b> en Inicio. Verás el mapa en 2D con los 10 jugadores, las granadas y el marcador.') +
+      h4('Mover la cámara') +
+      ul(['<b>Un dedo:</b> arrastrar el mapa.', '<b>Dos dedos:</b> pellizcar para acercar o alejar. En ordenador, la rueda del ratón.', '<b>Doble toque:</b> vuelve a ver todo el mapa.', 'Botones del mapa: <b>＋ / −</b> para acercar o alejar, <b>ver todo</b>, y el engranaje si los controles están plegados.']) +
+      h4('Seguir a un jugador') +
+      ul(['<b>Toca a un jugador</b> en el mapa (o su fila en la lista de equipos) y la cámara lo sigue acercándose; verás un aro amarillo discontinuo y un cartel «Siguiendo a…».', 'Toca otra vez al mismo jugador o el cartel «Dejar de seguir» para soltarlo. Si arrastras el mapa, también se suelta.', 'Si el jugador seguido muere, la cámara salta tras un momento al compañero vivo más cercano.']) +
+      h4('Nombres') +
+      ul(['<b>Nombres de jugadores:</b> el botón con el icono de texto oculta o muestra los nicks sobre cada jugador.', '<b>Nombres de zonas:</b> el botón del mapa oculta o muestra los nombres de los puntos del mapa (Oscuro, Xbox, Ventana…). Se <b>recuerda</b> para los próximos partidos.']) +
+      h4('Controles') +
+      tbl(['Botón', 'Función'], [['Pausa', 'Detiene y reanuda.'], ['2x', 'Cambia la velocidad: 1x, 2x, 4x, 8x.'], ['Ronda', 'Salta al final de la ronda en curso.'], ['Coach', 'Instrucciones (' + lnk('coach', 'Coach y timeouts') + ').'], ['Timeout', 'Tiempo muerto para después de la ronda.'], ['Final', 'Simula el resto del partido de golpe.'], ['Sonido y Pantalla completa', 'Activar/desactivar el audio y el modo a pantalla completa.']]) +
+      p('Sobre el mapa aparece el <b>feed</b> de bajas y acciones y, arriba, el plan que usa cada equipo en esa ronda (nombre, tipo de compra e instrucción del coach). Al terminar ves el resultado con la tabla de estadísticas (' + lnk('reglas', 'Reglas') + ').');
+  });
+
+  topic('mapa', 'El partido', 'Mapa Dust II', 'map', 'Zonas y nombres de los puntos principales.', 'mapa dust2 dust ii callouts zonas sitio a b medio oscuro xbox ventana coche base larga tuneles', function () {
+    var d2 = CM.MAPS && CM.MAPS.dust2, labels = (d2 && d2.labels) || [];
+    var Z = [
+      ['Salida T (abajo)', [20, 44, 42, 64], 'Aquí aparecen los atacantes.'],
+      ['Túneles y oscuro (izquierda)', [0, 24, 22, 64], 'El camino de la izquierda, hacia el sitio B.'],
+      ['Sitio B (arriba a la izquierda)', [0, 0, 21, 24], 'Sitio de bomba B. Incluye la ventana y la puerta B hacia el centro.'],
+      ['Medio (centro)', [22, 18, 40, 48], 'El centro del mapa: conecta con los dos sitios.'],
+      ['Medio y zona CT', [22, 0, 40, 18], 'Zona de los CT: su aparición y el paso hacia medio.'],
+      ['Sitio A (arriba a la derecha)', [40, 0, 64, 22], 'Sitio de bomba A.'],
+      ['Larga (derecha)', [40, 22, 64, 64], 'El pasillo de la derecha, que lleva hacia A.']
+    ];
+    var s = p('<b>Dust II</b> es el único mapa jugable ahora mismo. Los ' + E('T') + ' aparecen abajo y los CT arriba. Hay <b>dos sitios de bomba</b>: <b>A</b> (arriba a la derecha) y <b>B</b> (arriba a la izquierda). Los nombres que ves aquí son los mismos que se pintan en el mapa durante el partido.') +
+      p('Hay tres caminos clásicos: por la <b>izquierda (túneles)</b> hacia B, por el <b>centro (medio)</b> hacia cualquiera, y por la <b>derecha (larga)</b> hacia A.');
+    Z.forEach(function (z) {
+      var r = z[1], list = labels.filter(function (l) { return !l[3] && l[1] >= r[0] && l[1] < r[2] && l[2] >= r[1] && l[2] < r[3]; }).sort(function (a, b) { return a[2] - b[2]; }).map(function (l) { return l[0]; });
+      if (!list.length) return;
+      s += '<div class="wk-card"><div class="wk-ct"><b>' + E(z[0]) + '</b></div><p class="wk-sm">' + E(z[2]) + '</p>' + chips(list) + '</div>';
+    });
+    return s + tip('Si te pierdes en un partido, activa «Nombres de zonas» (' + lnk('ver', 'Ver el partido') + '). Los plantes solo se pueden hacer en A y B.');
+  });
+
+  // ---------------------------------------------------------------- REFERENCIA
+  topic('glosario', 'Referencia', 'Glosario de Counter-Strike', 'news', 'Entry, lurk, trade, eco, force, retake, post-plant y más.', 'glosario terminos entry lurk trade eco force retake post-plant pistol full buy save clutch ace stack rush execute default peek spray awp igl rotar rotacion flash smoke molo he site kit', function () {
+    var G1 = [
+      ['Entry (entry fragger)', 'El primero que entra a un site para abrir el espacio; busca la primera baja aunque suponga arriesgarse.'],
+      ['Lurk / lurker', 'Jugador que va solo por un flanco, lejos del grupo, para castigar a quienes rotan o atacar por la espalda.'],
+      ['Trade (tradeo)', 'Vengar al compañero: matar al enemigo que acaba de matarlo, enseguida. Un buen equipo siempre «tradea».'],
+      ['Eco', 'Ronda en la que no se compra (o muy poco) para ahorrar dinero para la siguiente.'],
+      ['Force (forzada)', 'Compra con el dinero que haya aunque no alcance para todo, para aprovechar un momento débil del rival.'],
+      ['Full buy', 'Compra completa: fusil, armadura con casco y granadas.'],
+      ['Pistol round', 'Primera ronda de cada mitad: todos con pistola y 800 €.'],
+      ['Retake', 'Los CT recuperan un site en el que ya hay bomba plantada y la desactivan.'],
+      ['Post-plant', 'Lo que ocurre tras plantar: los T defienden la bomba mientras los CT intentan recuperarla.'],
+      ['Save (salvar)', 'No arriesgar el arma cuando la ronda está perdida, para conservarla en la siguiente.'],
+      ['Clutch / 1vX', 'Quedarse solo contra X rivales y ganar la ronda.'],
+      ['Stack', 'Cargar un site con más jugadores de lo normal (por ejemplo, 3 CT en A).'],
+      ['Rush', 'Ir todos juntos y rápido a un site, sin utilidad.'],
+      ['Execute (ejecución)', 'Ataque coordinado a un site con humos, flashes y molotovs.'],
+      ['Split', 'Atacar un site desde dos direcciones a la vez.'],
+      ['Default', 'Repartirse por el mapa a ganar información antes de elegir site.'],
+      ['Rotar', 'Cambiar de site para ayudar a defender el otro.'],
+      ['Peek', 'Asomar para disparar; «preaim» es llevar ya la mira donde sale el rival.'],
+      ['Spray', 'Ráfaga continua con un arma automática; el retroceso la desvía (ver Control).'],
+      ['AWPer', 'Jugador especializado en el francotirador AWP.'],
+      ['Soporte', 'Quien lanza granadas por el equipo y facilita las entradas.'],
+      ['IGL', 'Líder en juego que decide la estrategia (aquí, el rol «Cerebro» y el líder de la alineación).'],
+      ['Ancla', 'CT que aguanta su site pase lo que pase.'],
+      ['Flash', 'Granada que ciega unos segundos. Humo: tapa la visión 17 s. HE: explosiva. Molotov: fuego que bloquea una zona 7 s.'],
+      ['Kit', 'Kit de desactivación: baja de 10 a 5 s el tiempo de desactivar la bomba.'],
+      ['ADR', 'Daño medio por ronda.'],
+      ['KAST', '% de rondas con Baja, Asistencia, Supervivencia o Tradeo. Mide el impacto constante.'],
+      ['HS (headshot)', 'Disparo a la cabeza: hace muchísimo más daño.'],
+      ['Ace', 'Un jugador mata a los 5 rivales en una ronda.'],
+      ['Rating', 'Nota global del partido, ≈1,00 es el promedio.'],
+      ['MVP', 'El mejor jugador del partido por rating.'],
+      ['Scrim', 'Partido de práctica entre clanes que no puntúa.'],
+      ['Corazón', '(Del juego) bonus de afinidad de un jugador con tu club.']
+    ];
+    return p('Los términos que más se repiten en el juego. Si ves una palabra rara, búscala aquí.') +
+      '<dl class="wk-dl">' + G1.map(function (g) { return '<dt>' + E(g[0]) + '</dt><dd>' + E(g[1]) + '</dd>'; }).join('') + '</dl>';
+  });
+
+  // ------------------------------------------------------------------ búsqueda
+  function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  function textOf(t) {
+    if (IDX[t.id]) return IDX[t.id];
+    var html = '', d = document.createElement('div');
+    try { html = t.body(); } catch (e) { html = '<p>Contenido no disponible.</p>'; }
+    d.innerHTML = html.replace(/<\/(p|li|tr|h4|h5|div|dt|dd)>/g, '$& ').replace(/<\/(td|th|span|b)>/g, '$& ');
+    return (IDX[t.id] = d.textContent.replace(/\s+/g, ' ').trim());
+  }
+  function find(q) {
+    var words = norm(q).split(/\s+/).filter(function (w) { return w.length > 1; }), out = [];
+    if (!words.length) return out;
+    T.forEach(function (t) {
+      var tt = norm(t.n + ' ' + t.d), kw = norm(t.kw), body = norm(textOf(t)), score = 0, ok = true;
+      words.forEach(function (w) {
+        var s = 0;
+        if (tt.indexOf(w) >= 0) s += 12;
+        if (kw.indexOf(w) >= 0) s += 6;
+        var i = body.indexOf(w), n = 0; while (i >= 0 && n < 6) { n++; i = body.indexOf(w, i + w.length); }
+        s += n; if (!s) ok = false; score += s;
+      });
+      if (ok) {
+        var raw = textOf(t), nb = norm(raw), pos = nb.indexOf(words[0]);
+        if (pos < 0) { var j = 0; while (j < words.length && pos < 0) pos = nb.indexOf(words[j++]); }
+        var snip = pos >= 0 ? raw.slice(Math.max(0, pos - 40), pos + 110) : t.d;
+        if (pos > 40) snip = '…' + snip; if (pos >= 0 && pos + 110 < raw.length) snip += '…';
+        out.push({ t: t, score: score, snip: snip, words: words });
+      }
+    });
+    return out.sort(function (a, b) { return b.score - a.score; });
+  }
+  function mark(txt, words) {
+    var e = E(txt), n = norm(txt);
+    // resalta cada palabra (sin tildes) conservando la longitud
+    var spans = [];
+    words.forEach(function (w) { var i = n.indexOf(w); while (i >= 0) { spans.push([i, i + w.length]); i = n.indexOf(w, i + w.length); } });
+    if (!spans.length) return e;
+    spans.sort(function (a, b) { return a[0] - b[0]; });
+    var out = '', last = 0;
+    spans.forEach(function (s) { if (s[0] < last) return; out += E(txt.slice(last, s[0])) + '<mark>' + E(txt.slice(s[0], s[1])) + '</mark>'; last = s[1]; });
+    return out + E(txt.slice(last));
+  }
+
+  // ------------------------------------------------------------------ vistas
+  function byId(id) { return T.filter(function (t) { return t.id === id; })[0]; }
+  function indexHtml() {
+    if (st.q.trim()) {
+      var r = find(st.q);
+      if (!r.length) return '<p class="wk-empty">Sin resultados para «<b>' + E(st.q.trim()) + '</b>». Prueba con otra palabra: <i>energía, skills, patrocinio, AWP, scrim, tácticas…</i></p>';
+      return '<p class="wk-cnt">' + r.length + (r.length === 1 ? ' tema' : ' temas') + '</p>' + r.map(function (x) {
+        return '<button class="wk-row" data-act="wk-open" data-id="' + x.t.id + '"><i>' + CM.ic(x.t.ic) + '</i><span><b>' + E(x.t.n) + '</b><small>' + mark(x.snip, x.words) + '</small></span></button>';
+      }).join('');
+    }
+    return GROUPS.map(function (g) {
+      var list = T.filter(function (t) { return t.g === g; });
+      return '<h3 class="wk-g">' + E(g) + '</h3>' + list.map(function (t) { return '<button class="wk-row" data-act="wk-open" data-id="' + t.id + '"><i>' + CM.ic(t.ic) + '</i><span><b>' + E(t.n) + '</b><small>' + E(t.d) + '</small></span></button>'; }).join('');
+    }).join('');
+  }
+  function shell(head, body) {
+    return '<div class="wk"><div class="wk-top">' + head + '</div><div class="wk-body" id="wk-body">' + body + '</div></div>';
+  }
+  function showIndex() {
+    st.topic = null;
+    X().modal(shell('<div class="wk-bar"><b class="wk-h">Wiki del juego</b><button class="wk-x" data-act="wk-close" aria-label="Cerrar la wiki">Cerrar</button></div>' +
+      '<input id="wk-q" type="search" class="wk-q-in" placeholder="Buscar: energía, skills, patrocinio, AWP…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Buscar en la wiki" value="' + E(st.q) + '">', indexHtml()), 'wiki');
+    var b = document.getElementById('wk-body'); if (b) b.scrollTop = st.idxScroll || 0;
+  }
+  function showTopic(id) {
+    var t = byId(id); if (!t) return showIndex();
+    st.topic = id;
+    var rel = T.filter(function (o) { return o.g === t.g && o.id !== id; }).slice(0, 6);
+    var body = '<div class="wk-art">' + t.body() + '</div><h3 class="wk-g">Más temas</h3>' + rel.map(function (o) { return '<button class="wk-row" data-act="wk-open" data-id="' + o.id + '"><i>' + CM.ic(o.ic) + '</i><span><b>' + E(o.n) + '</b><small>' + E(o.d) + '</small></span></button>'; }).join('');
+    X().modal(shell('<div class="wk-bar"><button class="wk-back" data-act="wk-back" aria-label="Volver">' + CM.ic('chevL') + '<span>' + (st.hist.length ? 'Atrás' : 'Índice') + '</span></button><button class="wk-x" data-act="wk-close" aria-label="Cerrar la wiki">Cerrar</button></div><h2 class="wk-title"><i>' + CM.ic(t.ic) + '</i>' + E(t.n) + '</h2>', body), 'wiki');
+  }
+  function curScroll() { var b = document.getElementById('wk-body'); return b ? b.scrollTop : 0; }
+
+  // abre la wiki (en un tema concreto, o en el índice)
+  W.open = function (id) {
+    if (!X()) return;
+    var m = document.getElementById('modal');
+    if (!document.querySelector('#modal .sheet.wiki')) st.prev = m && m.className.indexOf('on') >= 0 && m.innerHTML ? m.innerHTML : null;
+    st.hist = [];
+    if (id && byId(id)) showTopic(id); else showIndex();
+  };
+  W.close = function () {
+    var m = document.getElementById('modal');
+    if (st.prev && m) { m.innerHTML = st.prev; m.className = 'on'; st.prev = null; } else { st.prev = null; X().closeModal(); }
+  };
+  // enlace contextual «?» (HTML) para usar desde otros archivos
+  W.link = function (id, label) { return '<button class="wk-q" data-act="wiki" data-id="' + E(id) + '" aria-label="' + E(label || 'Ayuda') + '" title="' + E(label || 'Ayuda') + '">?</button>'; };
+  W.topics = function () { return T.map(function (t) { return { id: t.id, n: t.n }; }); };
+  W.search = function (q) { return find(q).map(function (x) { return x.t.id; }); };
+
+  UIX.wiki = function (el, id) { W.open(id || null); };
+  UIX['wk-open'] = function (el, id) {
+    if (!document.querySelector('#modal .sheet.wiki')) return W.open(id);
+    if (st.topic) st.hist.push(st.topic); else st.idxScroll = curScroll();
+    showTopic(id);
+  };
+  UIX['wk-back'] = function () {
+    if (st.hist.length) showTopic(st.hist.pop()); else showIndex();
+  };
+  UIX['wk-close'] = function () { W.close(); };
+
+  document.addEventListener('input', function (e) {
+    var t = e.target; if (!t || t.id !== 'wk-q') return;
+    st.q = t.value; st.idxScroll = 0;
+    var b = document.getElementById('wk-body'); if (b) { b.innerHTML = indexHtml(); b.scrollTop = 0; }
+  });
+
+  // ------------------------------------------------------------------ enlaces contextuales «?»
+  // Se añaden solos junto a los títulos de tarjeta (.ch > b) cuyo texto empieza por lo indicado. No hace falta tocar ui.js para cada pantalla.
+  var CTX = [
+    ['Finanzas', 'economia'], ['Medios', 'economia'], ['Patrocinadores', 'patrocinadores'], ['Personal del club', 'staff'], ['Liga interna', 'liga-interna'],
+    ['Instalaciones del club', 'salas'], ['Scrim del día', 'scrims'], ['Alineación', 'progresion'], ['Academia', 'fichajes'], ['Lista de transferibles', 'fichajes'],
+    ['Prospectos', 'fichajes'], ['Talentos', 'talentos'], ['Dust II', 'tacticas'], ['Sala de entrenamiento', 'actividades'], ['Candidatos', 'staff']
+  ];
+  var busy = false;
+  function inject() {
+    busy = false;
+    if (!document.getElementById('view')) return;
+    var heads = document.querySelectorAll('#view .ch > b, #modal .sheet:not(.wiki) .ch > b');
+    for (var i = 0; i < heads.length; i++) {
+      var b = heads[i]; if (b.querySelector('.wk-q')) continue;
+      var tx = b.textContent.replace(/^\s+/, '');
+      for (var j = 0; j < CTX.length; j++) if (tx.indexOf(CTX[j][0]) === 0) { b.insertAdjacentHTML('beforeend', W.link(CTX[j][1], 'Ayuda: ' + CTX[j][0])); break; }
+    }
+    // energía y forma en la ficha del jugador
+    var pc = document.querySelectorAll('#modal .pm-cond > div > span > b');
+    for (var k = 0; k < pc.length; k++) if (!pc[k].querySelector('.wk-q')) pc[k].insertAdjacentHTML('beforeend', W.link('energia', 'Ayuda: energía y forma'));
+  }
+  function schedule() { if (busy) return; busy = true; (G.requestAnimationFrame || setTimeout)(inject); }
+  function watch() {
+    if (typeof MutationObserver === 'undefined') return;
+    var mo = new MutationObserver(schedule);
+    ['app', 'modal'].forEach(function (id) { var n = document.getElementById(id); if (n) mo.observe(n, { childList: true, subtree: true }); });   // #view se crea dentro de #app al empezar la partida
+    schedule();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* progress.js — progreso de los jugadores:
+   · ventana emergente con lo que ha mejorado cada jugador tras un día de entrenamiento, un partido o una sesión
+   · puntos ganados en la semana (en verde) en la ficha y en la lista de la plantilla
+   · reloj que termina las sesiones de entrenamiento en tiempo real aunque estés en otra pantalla */
+(function (G) {
+  'use strict';
+  var CM = G.CM, E = CM.esc;
+  function sk(k) { return CM.SKILLS.filter(function (s) { return s.k === k; })[0] || { n: k, s: k, ic: 'star' }; }
+  function mine(S) { var u = S.teams[S.userId]; return u ? u.players.map(function (id) { return S.players[id]; }).filter(Boolean) : []; }
+  function weekKey(S) { return (S.season || 1) * 100 + Math.floor(((S.day || 1) - 1) / 7); }
+  function pts(p, k) { return (p.sk[k] || 0) * 100 + (p.prog[k] || 0); }
+
+  // foto de los jugadores antes de un cambio
+  CM.progSnap = function (S) {
+    var o = {};
+    mine(S).forEach(function (p) { var q = { en: CM.enOf ? CM.enOf(p) : 100, fm: p.fm == null ? 50 : p.fm, lvl: p.lvl, p: {} }; CM.SKILL_KEYS.forEach(function (k) { q.p[k] = pts(p, k); }); o[p.id] = q; });
+    return o;
+  };
+  // diferencias respecto a la foto; también acumula lo ganado en la semana
+  CM.progDiff = function (S, snap) {
+    var rows = [];
+    mine(S).forEach(function (p) {
+      var q = snap[p.id]; if (!q) return;
+      var d = {}, any = false;
+      CM.SKILL_KEYS.forEach(function (k) { var v = Math.round(pts(p, k) - q.p[k]); if (v) { d[k] = v; any = true; } });
+      var en = Math.round((CM.enOf ? CM.enOf(p) : 100) - q.en), fm = Math.round((p.fm == null ? 50 : p.fm) - q.fm);
+      if (any || en || fm || p.lvl !== q.lvl) rows.push({ p: p, d: d, en: en, fm: fm, lvlUp: p.lvl > q.lvl });
+    });
+    CM.progRecord(S, rows);
+    return rows;
+  };
+  CM.progRecord = function (S, rows) {
+    var w = weekKey(S);
+    if (!S.wkg || S.wkg.w !== w) S.wkg = { w: w, g: {} };
+    rows.forEach(function (r) {
+      var g = S.wkg.g[r.p.id] = S.wkg.g[r.p.id] || {};
+      for (var k in r.d) if (r.d[k] > 0) g[k] = (g[k] || 0) + r.d[k];
+    });
+  };
+  // lo ganado esta semana (en puntos; 100 = +1 de skill)
+  CM.wkGain = function (S, pid, k) {
+    if (!S.wkg || S.wkg.w !== weekKey(S)) return 0;
+    var g = S.wkg.g[pid]; if (!g) return 0;
+    if (k) return g[k] || 0;
+    var t = 0; for (var q in g) t += g[q]; return t;
+  };
+  function fmt(v) { return (v / 100).toFixed(v >= 100 ? 1 : 2).replace('.', ','); }
+  CM.wkGainTxt = function (S, p, k) { var v = CM.wkGain(S, p.id, k); return v > 0 ? '<b class="up" title="Ganado esta semana">+' + fmt(v) + '</b>' : ''; };
+
+  // guardado: limpiar el registro semanal
+  function fix(S) {
+    var w = S.wkg; if (!w || typeof w !== 'object' || typeof w.g !== 'object') { S.wkg = null; return S; }
+    var g = {}; Object.keys(w.g).slice(0, 60).forEach(function (pid) { if (!S.players[pid]) return; var o = {}; CM.SKILL_KEYS.forEach(function (k) { var v = +w.g[pid][k]; if (v > 0) o[k] = Math.min(5000, Math.round(v)); }); g[pid] = o; });
+    S.wkg = { w: +w.w || 0, g: g }; return S;
+  }
+  var san = CM.sanitizeSave; if (san) CM.sanitizeSave = function (d) { return fix(san(d)); };
+
+  // ------------------------------------------------------------------ ventana emergente
+  CM.progModal = function (S, rows, title, sub) {
+    rows = rows.filter(function (r) { return Object.keys(r.d).length || r.en || r.lvlUp; });
+    if (!rows.length || !CM.UI || !CM.UI.modal) return false;
+    rows.sort(function (a, b) { var sa = 0, sb = 0, k; for (k in a.d) sa += a.d[k]; for (k in b.d) sb += b.d[k]; return sb - sa; });
+    var h = '<div class="ch"><b>' + CM.ic('train') + E(title) + '</b>' + (sub ? '<small>' + E(sub) + '</small>' : '') + '</div><div class="pg-list">';
+    rows.forEach(function (r) {
+      var p = r.p, chips = '';
+      Object.keys(r.d).sort(function (a, b) { return r.d[b] - r.d[a]; }).forEach(function (k) {
+        var v = r.d[k], s = sk(k), lv = Math.floor((pts(p, k)) / 100) - Math.floor((pts(p, k) - v) / 100);
+        chips += '<span class="pg-chip ' + (v > 0 ? 'up' : 'down') + (lv > 0 ? ' lv' : '') + '">' + CM.ic(s.ic, 'sm') + s.s + ' <b>' + (v > 0 ? '+' : '−') + (lv > 0 ? lv + ' nivel' + (lv > 1 ? 'es' : '') : Math.abs(v) + '%') + '</b></span>';
+      });
+      var cond = (r.en ? '<span class="pg-en ' + (r.en > 0 ? 'up' : 'down') + '">Energía ' + (r.en > 0 ? '+' : '') + r.en + '</span>' : '') + (r.fm ? '<span class="pg-en ' + (r.fm > 0 ? 'up' : 'down') + '">Forma ' + (r.fm > 0 ? '+' : '') + r.fm + '</span>' : '');
+      var wk = CM.wkGain(S, p.id);
+      h += '<div class="pg-row">' + (CM.UI.x && CM.UI.x.av ? CM.UI.x.av(p, 40) : '') + '<div class="pg-info"><b>' + E(p.nick) + (r.lvlUp ? ' <span class="tag gold">¡sube a nivel ' + p.lvl + '!</span>' : '') + '</b>' +
+        '<div class="pg-chips">' + (chips || '<span class="muted tiny">Sin mejora hoy</span>') + '</div><div class="pg-cond">' + cond + (wk ? '<span class="pg-wk">Esta semana <b>+' + fmt(wk) + '</b></span>' : '') + '</div></div></div>';
+    });
+    h += '</div><p class="tiny muted">El porcentaje es el avance hacia el siguiente punto de la habilidad (100% = +1). En verde, lo ganado esta semana.</p><button class="primary big" data-act="close">Vale</button>';
+    CM.UI.modal(h, 'pgm');
+    return true;
+  };
+
+  // ------------------------------------------------------------------ reloj de sesiones (cada 5 s)
+  var lastTick = 0;
+  CM.progTick = function () {
+    var S = CM.UI && CM.UI.x && CM.UI.x.S && CM.UI.x.S(); if (!S || !S.sess || !CM.checkSessions) return;
+    var now = Date.now(); if (now - lastTick < 900) return; lastTick = now;
+    if (!Object.keys(S.sess).length) return;
+    var snap = CM.progSnap(S), done = CM.checkSessions(S, now);
+    // cuenta atrás visible en el club
+    Array.prototype.forEach.call(document.querySelectorAll('[data-sess-end]'), function (el) {
+      var end = +el.getAttribute('data-sess-end'), start = +el.getAttribute('data-sess-start'), left = Math.max(0, end - now), pc = Math.min(100, (now - start) / Math.max(1, end - start) * 100);
+      var t = el.querySelector('.ss-t'); if (t) t.textContent = Math.floor(left / 60000) + ':' + ('0' + Math.floor(left / 1000) % 60).slice(-2);
+      var b = el.querySelector('.ss-b u'); if (b) b.style.width = pc.toFixed(1) + '%';
+    });
+    if (!done.length) return;
+    var rows = CM.progDiff(S, snap);
+    CM.UI.x.save();
+    var modalOpen = document.getElementById('modal') && document.getElementById('modal').className === 'on';
+    if (!modalOpen && !document.querySelector('#overlay.on')) {
+      CM.progModal(S, rows, done.length > 1 ? 'Sesiones terminadas' : 'Sesión terminada', done.map(function (d) { return S.players[d.pid].nick + ' en ' + CM.TROOMS[d.k].n.toLowerCase(); }).join(' · '));
+      CM.UI.x.render();
+    } else if (CM.toast) CM.toast('Sesión terminada: ' + done.map(function (d) { return S.players[d.pid].nick + ' +' + d.pts + '% ' + sk(d.sk).s; }).join(', '), 4000);
+  };
+  if (typeof setInterval !== 'undefined' && typeof document !== 'undefined') setInterval(function () { try { CM.progTick(); } catch (e) { /* sin partida cargada todavía */ } }, 1000);
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = 'a3754ef045';
+  CM.BUILD = '6aa10e1d3b';
   function boot() { CM.UI.start(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
