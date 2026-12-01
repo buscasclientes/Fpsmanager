@@ -142,7 +142,7 @@
     var S = {
       v: 2, season: 1, day: 1, money: 60000, used: {}, players: {}, teams: {}, userId: null, league: null,
       staff: { coach: 0, analyst: 0, pr: 1, scout: 1 }, rooms: { hardware: 1, chairs: 1, screen: 1, academy: 1, interview: 1 },
-      mp: 0, inbox: [], fin: [], wkFin: { inc: {}, exp: {} }, sponsors: [], offers: [], sponsorCd: {}, offersTaken: [], loseStreak: 0, wk: {}, trans: [], tryouts: [], interviews: [],
+      mp: 0, inbox: [], fin: [], wkFin: { inc: {}, exp: {} }, sponsors: [], offers: [], sponsorCd: {}, offersTaken: [], loseStreak: 0, wk: {}, trans: [], tryouts: [], interviews: [], cupReg: {}, cup: null,
       analysis: null, analysisUsed: {}, tac: {}, scrimDay: 0, trophies: [], history: [], lastMatch: null, created: Date.now()
     };
     var div = 7, L = CM.DIVS[div].lvl;
@@ -183,7 +183,8 @@
 
   // aplica los efectos de un partido terminado (oficial o scrim)
   CM.applyMatch = function (S, M, kind) {
-    var official = kind === 'league', ut = M.teams[0].user ? 0 : 1, won = M.winner === ut, mvp = null, best = -1;
+    // los torneos cuentan como oficiales (experiencia, fama, misiones) pero sin dinero por victoria ni tabla
+    var league = kind === 'league', official = league || kind === 'cup', ut = M.teams[0].user ? 0 : 1, won = M.winner === ut, mvp = null, best = -1;
     M.teams.forEach(function (tm) { tm.players.forEach(function (p) { var r = M.rating(p.id); if (r > best) { best = r; mvp = p; } }); });
     M.teams.forEach(function (tm, ti) {
       tm.players.forEach(function (p, pos) {
@@ -215,9 +216,9 @@
     if (official) {
       var kills = 0; M.teams[ut].players.forEach(function (p) { kills += M.stats[p.id].k; });
       S.wk.kills = (S.wk.kills || 0) + kills; S.wk.winRounds = (S.wk.winRounds || 0) + M.score[ut];
-      if (won) { S.wk.winMatches = (S.wk.winMatches || 0) + 1; S.mp += 3; income(S, 'Premios de liga', CM.DIVS[S.league.div].win); }
-      else S.mp += 0.5;
-      S.loseStreak = won ? 0 : (S.loseStreak || 0) + 1;
+      if (won) { S.wk.winMatches = (S.wk.winMatches || 0) + 1; S.mp += league ? 3 : 1; if (league) income(S, 'Premios de liga', CM.DIVS[S.league.div].win); }
+      else S.mp += league ? 0.5 : 0;
+      if (league) S.loseStreak = won ? 0 : (S.loseStreak || 0) + 1;
       // eventos
       CM.EVENTS.forEach(function (e) {
         var p = CM.pick(M.teams[ut].players);
@@ -337,6 +338,7 @@
     if (CM.matchPending(S)) return { blocked: 'Juega primero el partido de hoy.' };
     var md = CM.matchdayOfDay(S.day);
     if (md >= 0) simOtherMatches(S, md);
+    autoCup(S);
     var report = { gained: [] };
     var u = S.teams[S.userId];
     // entrenamiento / stream del equipo del usuario
@@ -404,6 +406,7 @@
     redDay(S);
     S.day++;
     if (S.day > SEASON_DAYS) endSeason(S);
+    startCup(S);
     return report;
   };
 
@@ -676,6 +679,104 @@
     var ids = S.league.teams.filter(function (id) { return id !== S.userId; }); if (tid && ids.indexOf(tid) >= 0) return tid; return CM.pick(ids);
   };
 
+  // ------------------------------------------------------------------ torneos semanales
+  // El día 1 de la temporada es lunes. Miércoles, sábado y domingo hay torneo de 8 equipos (cuartos, semis,
+  // final y tercer puesto) con premio para los 3 primeros. Hay que inscribirse antes del día del torneo.
+  CM.WEEKDAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+  CM.weekday = function (day) { return (day - 1) % 7; };
+  // f: premio del campeón en victorias de liga de tu división; guests: invitados de la división superior
+  CM.CUPS = {
+    wed: { wd: 2, n: 'Copa del Miércoles', h: '16:00', f: 2, guests: 0 },
+    sat: { wd: 5, n: 'Torneo del Sábado', h: '18:00', f: 3, guests: 3 },
+    sun: { wd: 6, n: 'Open del Domingo', h: '18:00', f: 3, guests: 3 }
+  };
+  CM.CUP_ROUNDS = ['Cuartos de final', 'Semifinal', 'Final'];
+  CM.cupOn = function (day) { var wd = CM.weekday(day); for (var k in CM.CUPS) if (CM.CUPS[k].wd === wd) return k; return null; };
+  CM.cupId = function (S, day) { return 's' + S.season + 'd' + day; };
+  CM.cupPrizes = function (S, k) { var b = CM.DIVS[S.league.div].win * CM.CUPS[k].f; return [1, 0.5, 0.25].map(function (x) { return Math.round(b * x / 50) * 50; }); };
+  // torneos de hoy y de los próximos 7 días
+  CM.upcomingCups = function (S) {
+    var out = [];
+    for (var d = S.day; d <= Math.min(SEASON_DAYS, S.day + 7); d++) { var k = CM.cupOn(d); if (k) out.push({ day: d, k: k, id: CM.cupId(S, d), reg: !!(S.cupReg || {})[CM.cupId(S, d)] }); }
+    return out;
+  };
+  CM.cupRegister = function (S, day, on) {
+    day = +day; var k = CM.cupOn(day);
+    if (!k || day < 1 || day > SEASON_DAYS) return 'No hay torneo ese día.';
+    if (day <= S.day) return 'La inscripción se cierra el día anterior al torneo.';
+    S.cupReg = S.cupReg || {}; var id = CM.cupId(S, day);
+    if (on === false) delete S.cupReg[id]; else S.cupReg[id] = true;
+    return null;
+  };
+  function cupName(S, tid) { var t = S.teams[tid]; return { n: t ? t.name : '?', t: t ? t.tag : '?' }; }
+  // empieza el torneo del día si estás inscrito (se llama al empezar cada día)
+  function startCup(S) {
+    var k = CM.cupOn(S.day), id = CM.cupId(S, S.day);
+    if (!k || !(S.cupReg || {})[id]) return;
+    delete S.cupReg[id];
+    var C = CM.CUPS[k], rivals = CM.shuffle(S.league.teams.filter(function (t) { return t !== S.userId; })).slice(0, 7 - C.guests), guests = [];
+    for (var i = 0; i < C.guests; i++) guests.push(genTeam(S, Math.max(1, S.league.div - 1), freshName(S)).id);
+    var ids = CM.shuffle([S.userId].concat(rivals, guests)), names = {};
+    ids.forEach(function (t) { names[t] = cupName(S, t); });
+    var r0 = []; for (i = 0; i < 8; i += 2) r0.push({ a: ids[i], b: ids[i + 1] });
+    S.cup = { id: id, k: k, s: S.season, day: S.day, guests: guests, names: names, prizes: CM.cupPrizes(S, k), rounds: [r0], done: false, place: 0 };
+    var mine = r0.filter(function (m) { return m.a === S.userId || m.b === S.userId; })[0];
+    msg(S, C.n, 'Hoy a las ' + C.h + ' empieza el torneo. En cuartos de final te toca ' + names[mine.a === S.userId ? mine.b : mine.a].n + '.');
+    advanceCup(S);
+  }
+  CM._startCup = startCup;
+  // partido del torneo que te toca jugar ahora (o null)
+  CM.cupMatch = function (S) {
+    var c = S.cup; if (!c || c.done || c.day !== S.day || c.s !== S.season) return null;
+    var r = c.rounds.length - 1, ms = c.rounds[r];
+    for (var i = 0; i < ms.length; i++) { var m = ms[i]; if (m.w == null && (m.a === S.userId || m.b === S.userId)) return { r: r, i: i, h: m.a, a: m.b, third: !!m.t, opp: m.a === S.userId ? m.b : m.a }; }
+    return null;
+  };
+  CM.cupRoundName = function (cm) { return cm.third ? 'Tercer puesto' : CM.CUP_ROUNDS[cm.r]; };
+  CM.recordCupMatch = function (S, M) {
+    var cm = CM.cupMatch(S); if (!cm) return;
+    var m = S.cup.rounds[cm.r][cm.i], h = M.teams[0].id === m.a ? 0 : 1;
+    m.sa = M.score[h]; m.sb = M.score[1 - h]; m.w = M.winner === h ? m.a : m.b;
+    var ut = M.teams[0].user ? 0 : 1; S.lastMatch = { s: S.season, d: S.day, opp: S.cup.names[cm.opp].n, us: M.score[ut], them: M.score[1 - ut], map: M.def.name };
+    advanceCup(S);
+  };
+  function advanceCup(S) {
+    var c = S.cup;
+    for (;;) {
+      var ms = c.rounds[c.rounds.length - 1], wait = false;
+      ms.forEach(function (m) {
+        if (m.w != null) return;
+        if (m.a === S.userId || m.b === S.userId) { wait = true; return; }
+        var sc = CM.quickMatch(CM.lineupPlayers(S, m.a), CM.lineupPlayers(S, m.b)); m.sa = sc[0]; m.sb = sc[1]; m.w = sc[0] > sc[1] ? m.a : m.b;
+      });
+      if (wait) return;
+      var W = ms.map(function (m) { return m.w; }), L = ms.map(function (m) { return m.w === m.a ? m.b : m.a; });
+      if (c.rounds.length === 1) c.rounds.push([{ a: W[0], b: W[1] }, { a: W[2], b: W[3] }]);
+      else if (c.rounds.length === 2) c.rounds.push([{ a: W[0], b: W[1] }, { a: L[0], b: L[1], t: 1 }]);
+      else { finishCup(S, W[0], L[0], W[1]); return; }
+    }
+  }
+  function finishCup(S, first, second, third) {
+    var c = S.cup, C = CM.CUPS[c.k], u = S.userId, place = u === first ? 1 : u === second ? 2 : u === third ? 3 : 0;
+    c.done = true; c.place = place; c.podium = [first, second, third];
+    if (place) {
+      income(S, 'Torneos', c.prizes[place - 1]); S.mp += [0, 4, 2, 1][place];
+      if (place === 1) S.trophies.push({ s: S.season, n: C.n + ' (día ' + c.day + ')' });
+      msg(S, C.n + ': ' + (place === 1 ? '¡campeones!' : place + 'º puesto'), 'Premio de ' + CM.money(c.prizes[place - 1]) + ' y más fama en los medios.');
+    } else msg(S, C.n, 'Eliminados. Ganó ' + c.names[first].n + '.');
+    // los invitados vuelven a su división
+    c.guests.forEach(function (tid) { var t = S.teams[tid]; if (!t) return; t.players.forEach(function (pid) { delete S.players[pid]; }); delete S.teams[tid]; });
+    c.guests = [];
+  }
+  // si avanzas el día sin jugar tus partidos del torneo, se juegan en resultado rápido
+  function autoCup(S) {
+    var guard = 0, cm;
+    while ((cm = CM.cupMatch(S)) && guard++ < 5) {
+      var M = CM.createMatch(S, cm.h, cm.a); M.simulateRest(); CM.recordCupMatch(S, M); CM.applyMatch(S, M, 'cup');
+    }
+  }
+  CM._autoCup = autoCup;
+
   // ------------------------------------------------------------------ fin de temporada
   function endSeason(S) {
     var order = CM.sortedTable(S), pos = order.indexOf(S.userId) + 1, div = S.league.div, D = CM.DIVS[div];
@@ -696,7 +797,7 @@
     while (ids.length < 8) ids.push(genTeam(S, newDiv, freshName(S)).id);
     ids.forEach(function (tid) { S.teams[tid].div = newDiv; });
     shiftDeadlines(S, function () { return true; });
-    S.season++; S.day = 1; S.sponsors = []; S.analysisUsed = {};
+    S.season++; S.day = 1; S.sponsors = []; S.analysisUsed = {}; S.cupReg = {};
     makeLeague(S, newDiv, ids); refreshOffers(S, 0); newMissionsWeek(S);
     msg(S, 'Temporada ' + S.season, 'Comienza la temporada en ' + CM.DIVS[newDiv].n + '. Los contratos de patrocinio han terminado: firma nuevos.');
   }
@@ -729,6 +830,26 @@
     return null;
   }
   var HEX = /^#[0-9a-fA-F]{6}$/;
+  function sanitizeCup(d) {
+    var c = d.cup; if (!c || typeof c !== 'object' || !CM.CUPS[c.k] || !Array.isArray(c.rounds) || c.rounds.length < 1 || c.rounds.length > 3) return null;
+    var num = function (v) { return CM.clamp(Math.round(+v) || 0, 0, 999); }, ok = true, names = {}, team = function (t) { return typeof t === 'string' && !!d.teams[t]; };
+    var rounds = c.rounds.map(function (ms) {
+      if (!Array.isArray(ms) || ms.length > 4) { ok = false; return []; }
+      return ms.map(function (m) {
+        if (!m || typeof m !== 'object') { ok = false; return {}; }
+        var o = { a: String(m.a), b: String(m.b) }; if (m.t) o.t = 1;
+        if (m.w != null) { o.w = m.w === m.a ? o.a : o.b; o.sa = num(m.sa); o.sb = num(m.sb); }
+        return o;
+      });
+    });
+    var guests = (Array.isArray(c.guests) ? c.guests : []).filter(team).slice(0, 3);
+    if (!c.done && !rounds.every(function (ms) { return ms.every(function (m) { return team(m.a) && team(m.b); }); })) ok = false;
+    rounds.forEach(function (ms) { ms.forEach(function (m) { [m.a, m.b].forEach(function (t) { var x = (c.names || {})[t] || {}, tm = d.teams[t]; names[t] = { n: String(x.n || (tm && tm.name) || '?').slice(0, 40), t: String(x.t || (tm && tm.tag) || '?').slice(0, 6) }; }); }); });
+    if (!ok) return null;
+    var pz = (Array.isArray(c.prizes) ? c.prizes : []).slice(0, 3).map(function (v) { return CM.clamp(Math.round(+v) || 0, 0, 1e6); });
+    var pod = Array.isArray(c.podium) ? c.podium.slice(0, 3).map(String) : undefined;
+    return { id: /^s\d+d\d+$/.test(c.id) ? c.id : '', k: c.k, s: Math.round(+c.s) || 0, day: Math.round(+c.day) || 0, guests: guests, names: names, prizes: pz, rounds: rounds, done: !!c.done, place: CM.clamp(Math.round(+c.place) || 0, 0, 3), podium: pod };
+  }
   CM.sanitizeSave = function (d) {
     if (!d || typeof d !== 'object' || d.v !== 2 || !d.teams || !d.players || !d.league || !d.userId) throw new Error('Partida no válida');
     d = cleanTree(d, 0);
@@ -755,6 +876,9 @@
     d.red = CM.clamp(Math.round(+d.red) || 0, 0, 60); d.tut = CM.clamp(Math.round(+d.tut) || 0, 0, 99);
     sanitizeSponsors(d);
     sanitizeTacStats(d);
+    // torneos: inscripciones y el torneo en curso (si algo no cuadra, se descarta)
+    var reg = {}; if (d.cupReg && typeof d.cupReg === 'object') Object.keys(d.cupReg).slice(0, 40).forEach(function (k) { if (/^s\d+d\d+$/.test(k)) reg[k] = true; }); d.cupReg = reg;
+    d.cup = sanitizeCup(d);
     // partidas guardadas con el mercado congelado: ningún plazo legítimo pasa de 10 días por delante
     var dd = +d.day || 1; shiftDeadlines(d, function (v) { return v > dd + 10; });
     return d;

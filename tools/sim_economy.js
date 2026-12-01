@@ -69,6 +69,21 @@ function grow(S, reserve) { // club completo: sube RR. PP., ojeador, academia y 
   CM.teamPlayers(S, S.userId).forEach(p => { if (p.academy && p.age >= 20 && CM.teamPlayers(S, S.userId).filter(x => !x.academy).length < 10) CM.promote && CM.promote(S, p.id); });
 }
 
+function cups(S) { // se inscribe en todos los torneos de la semana
+  CM.upcomingCups(S).forEach(u => { if (!u.reg && u.day > S.day) CM.cupRegister(S, u.day, true); });
+}
+function buy(S, reserve) { // ficha en las subastas a quien mejora el primer equipo; vende al peor si pasa de 7
+  const mine = first(S), worst = Math.min(...mine.map(p => CM.avgSkill(p)));
+  const winning = (S.trans || []).filter(a => a.bidder === 'user' && a.seller !== 'user');
+  if (S.red || S.money < 0) return;
+  for (const a of winning) return; // una puja a la vez
+  const cand = (S.trans || []).filter(a => a.seller !== 'user' && a.bidder !== 'user' && S.players[a.pid]).map(a => ({ a, p: S.players[a.pid] }))
+    .filter(x => x.p.age <= 27 && CM.avgSkill(x.p) >= worst + 4 && CM.minBid(x.a) <= Math.min(CM.freeMoney(S) - reserve, CM.valueOf(x.p) * 1.3))
+    .sort((x, y) => CM.avgSkill(y.p) - CM.avgSkill(x.p));
+  if (cand.length) CM.placeBid(S, cand[0].a.id);
+  if (mine.length > 7) { const w = mine.filter(p => !p.listed).sort((a, b) => CM.avgSkill(a) - CM.avgSkill(b))[0]; if (w) CM.listForSale(S, w.id); }
+}
+
 const STRATS = {
   'ahorrador': { int: 'gestion', il: 1, d: 'Gestionado + liga interna, no gasta nada' },
   'ahorrador + patroc.': { int: 'gestion', il: 1, sp: 1, d: 'Igual pero firmando patrocinadores' },
@@ -78,6 +93,10 @@ const STRATS = {
   'inversor a fondo': { int: 'gestion', invest: 2000, sp: 1, d: 'Gasta hasta quedarse con 2k + patrocinadores' },
   'todo + patroc.': { int: 'gestion', invest: 15000, sp: 1, scrim: 1, il: 1, sess: 2, tal: 1, d: 'Todo a la vez + patrocinadores' },
   'club completo': { int: 'gestion', invest: 15000, grow: 15000, sp: 1, scrim: 1, il: 1, sess: 2, tal: 1, d: 'Todo + patrocinadores + RR. PP., ojeador, academia y hardware' },
+  'ahorrador + torneos': { int: 'gestion', il: 1, cup: 1, d: 'Ahorrador sin patrocinios, jugando los 3 torneos semanales' },
+  'inversor + patroc. + torneos': { int: 'gestion', invest: 15000, sp: 1, cup: 1, d: 'Inversor con patrocinadores y torneos' },
+  'fichador': { int: 'gestion', invest: 15000, sp: 1, cup: 1, buy: 20000, d: 'Patrocinadores + torneos + ficha en subastas (colchón 20k)' },
+  'fichador sin patroc.': { int: 'gestion', cup: 1, buy: 15000, d: 'Sin patrocinadores: torneos y fichajes con el dinero de los premios' },
   'todo + patroc. + stream': { int: 'gestion', invest: 15000, sp: 1, scrim: 1, il: 1, sess: 2, tal: 1, stream: 1, d: 'Todo + patrocinadores + el peor en stream' }
 };
 
@@ -102,6 +121,8 @@ function run(name, cfg, seed) {
     if (cfg.invest != null && S.day % 7 === 1 && !S.red) invest2(S, cfg.invest);
     if (cfg.grow != null && S.day % 7 === 1 && !S.red) grow(S, cfg.grow);
     if (cfg.sp) sponsors(S);
+    if (cfg.cup) cups(S);
+    if (cfg.buy != null) buy(S, cfg.buy);
     snapshot(S, st);
     if (cfg.int) first(S).forEach(p => { if (p.inj || streamers.includes(p.id)) return; INT[cfg.int](p); });
     if (cfg.sess) sessions(S, cfg.sess);
@@ -112,7 +133,7 @@ function run(name, cfg, seed) {
     let pos = null; if (S.day === CM.SEASON_DAYS) pos = CM.sortedTable(S).indexOf(S.userId) + 1;
     const season = S.season, inbox0 = S.inbox[0];
     const r = CM.advanceDay(S); if (r.blocked) { console.log('BLOQUEADO', r.blocked); break; }
-    for (const m of S.inbox) { if (m === inbox0) break; if (m.t === 'Venta forzosa') st.forced++; if (m.t === 'Recorte de personal') st.cuts++; }
+    for (const m of S.inbox) { if (m === inbox0) break; if (m.t === 'Venta forzosa') st.forced++; if (m.t === 'Recorte de personal') st.cuts++; if (/^(Copa|Torneo|Open)/.test(m.t) && !/^Hoy/.test(m.x)) { st.cup = st.cup || [0, 0, 0, 0]; st.cup[/campeones/.test(m.t) ? 1 : /2º/.test(m.t) ? 2 : /3º/.test(m.t) ? 3 : 0]++; } if (m.t === 'Fichaje cerrado') st.buys = (st.buys || 0) + 1; }
     const fin = S.fin[S.fin.length - 1];
     if (fin && fin !== lastFin) { lastFin = fin; for (const k in fin.inc) st.inc[k] = (st.inc[k] || 0) + fin.inc[k]; for (const k in fin.exp) st.exp[k] = (st.exp[k] || 0) + fin.exp[k]; st.curve.push(Math.round(S.money)); }
     if (S.money < 0) { st.red++; } st.maxRed = Math.max(st.maxRed, S.red || 0); st.minMoney = Math.min(st.minMoney, S.money);
@@ -146,6 +167,7 @@ for (const [name, cfg] of Object.entries(STRATS)) {
   }
   console.log(`  Ingresos/temporada: ${cats('inc')}`);
   console.log(`  Gastos/temporada:   ${cats('exp')}`);
+  if (acc.some(x => x.cup || x.buys)) console.log(`  Torneos/temporada: jugados ${(m(x => x.cup ? x.cup.reduce((a, b) => a + b, 0) : 0) / SEASONS).toFixed(1)} · campeón ${(m(x => x.cup ? x.cup[1] : 0) / SEASONS).toFixed(1)} · 2º ${(m(x => x.cup ? x.cup[2] : 0) / SEASONS).toFixed(1)} · 3º ${(m(x => x.cup ? x.cup[3] : 0) / SEASONS).toFixed(1)} · fichajes ${m(x => x.buys || 0).toFixed(1)}`);
   console.log(`  Días en rojo ${f0(m(x => x.red))} · racha máx ${f0(m(x => x.maxRed))} · caja mínima ${f0(m(x => x.minMoney))} · ventas forzosas ${m(x => x.forced).toFixed(1)} · despidos ${m(x => x.cuts).toFixed(1)} · jugadores al final ${m(x => x.nplayers).toFixed(1)} · media ${m(x => x.ovr0).toFixed(1)}→${m(x => x.ovr1).toFixed(1)} · entrenador nv ${m(x => x.coach).toFixed(1)}`);
   console.log(`  Salas: ${JSON.stringify(acc[0].rooms)} · caja semanal (1.ª partida): ${acc[0].curve.join(' ')}\n`);
   out.push({ name, acc });

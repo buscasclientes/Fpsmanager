@@ -57,7 +57,7 @@
     }
     var u = S.teams[S.userId];
     $('#top').innerHTML = '<div class="clan">' + crest(u) + '<div><b>' + E(u.name) + '</b><small>' + divName() + ', temporada ' + S.season + '</small></div></div>' +
-      '<div class="meta"><span class="money ' + (S.money < 0 ? 'neg' : '') + '">' + CM.money(S.money) + '</span><small>Día ' + S.day + ' de ' + CM.SEASON_DAYS + '</small></div><button class="hbtn" data-act="wiki" aria-label="Ayuda y wiki del juego">?</button>';
+      '<div class="meta"><span class="money ' + (S.money < 0 ? 'neg' : '') + '">' + CM.money(S.money) + '</span><small>' + CM.WEEKDAYS[CM.weekday(S.day)].slice(0, 3) + ' · Día ' + S.day + ' de ' + CM.SEASON_DAYS + '</small></div><button class="hbtn" data-act="wiki" aria-label="Ayuda y wiki del juego">?</button>';
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === tab); });
     var v = $('#view'), fn = { home: home, squad: squad, tactics: tactics, market: market, league: league, club: club }[tab];
     v.innerHTML = fn(); v.scrollTop = v._keep || 0; v._keep = 0;
@@ -74,18 +74,44 @@
       h += '<section class="hero match"><canvas class="hero-map" width="400" height="400"></canvas><div class="hero-in"><p class="hero-k">Partido de hoy · jornada ' + (fx.md + 1) + ' de ' + S.league.fixtures.length + '</p>' +
         '<div class="vs"><div>' + crest(S.teams[S.userId], 'xl') + '<b>' + E(S.teams[S.userId].name) + '</b><small>Nivel medio ' + teamAvg(S.userId) + '</small></div><em>vs</em><div>' + crest(o, 'xl') + '<b>' + E(o.name) + '</b><small>' + pos + 'º · nivel ' + teamAvg(oid) + '</small></div></div>' +
         '<p class="hero-map-n">Dust II</p><div class="row2"><button class="primary" data-act="play" data-mode="live">' + CM.ic('play') + 'Ver en directo</button><button data-act="play" data-mode="quick">' + CM.ic('bolt') + 'Resultado rápido</button></div></div></section>';
+    } else if (CM.cupMatch(S)) {
+      var cm = CM.cupMatch(S), oc = S.teams[cm.opp], C = CM.CUPS[S.cup.k];
+      h += '<section class="hero match"><canvas class="hero-map" width="400" height="400"></canvas><div class="hero-in"><p class="hero-k">' + E(C.n) + ' · ' + C.h + ' · ' + CM.cupRoundName(cm) + '</p>' +
+        '<div class="vs"><div>' + crest(S.teams[S.userId], 'xl') + '<b>' + E(S.teams[S.userId].name) + '</b><small>Nivel medio ' + teamAvg(S.userId) + '</small></div><em>vs</em><div>' + crest(oc, 'xl') + '<b>' + E(oc.name) + '</b><small>' + (S.cup.guests.indexOf(cm.opp) >= 0 ? 'Invitado · ' : '') + 'nivel ' + teamAvg(cm.opp) + '</small></div></div>' +
+        '<p class="hero-map-n">Dust II · premios ' + S.cup.prizes.map(function (v) { return CM.money(v); }).join(' / ') + '</p><div class="row2"><button class="primary" data-act="cup-play" data-mode="live">' + CM.ic('play') + 'Ver en directo</button><button data-act="cup-play" data-mode="quick">' + CM.ic('bolt') + 'Resultado rápido</button></div></div></section>';
     } else {
       var nd = S.day % 2 === 0 ? S.day + 2 : S.day + 1, next = nd <= CM.SEASON_DAYS ? 'Próximo partido de liga: día ' + nd : 'Último día de la temporada';
       h += '<section class="hero day"><canvas class="hero-map" width="400" height="400"></canvas><div class="hero-in"><p class="hero-k">Día ' + S.day + ' de ' + CM.SEASON_DAYS + '</p><p class="hero-t">' + (S.day === CM.SEASON_DAYS && !pend ? 'Al avanzar termina la temporada: ascensos, premios y nueva liga.' : next + '.') + '</p>' +
         '<button class="primary big" data-act="advance">' + (S.day >= CM.SEASON_DAYS ? 'Terminar la temporada' : 'Avanzar al día ' + (S.day + 1)) + CM.ic('chevR') + '</button></div></section>';
     }
     if (CM.clubUI) h += CM.clubUI.lineupWarn(S);
+    h += cupsCard();
     if (S.scrimDay !== S.season * 100 + S.day) h += '<section class="card"><div class="ch"><b>Scrim del día</b><small>Experiencia para los jugadores y misiones de patrocinador</small></div>' + (CM.clubUI ? CM.clubUI.scrimPicker(S) : '') + '<div class="row2"><button data-act="scrim" data-mode="live">' + CM.ic('play') + 'En directo</button><button data-act="scrim" data-mode="quick">' + CM.ic('bolt') + 'Rápido</button></div></section>';
     if (S.lastMatch) { var L = S.lastMatch; h += '<section class="card"><div class="ch"><b>Último partido</b></div><p class="big-res ' + (L.us > L.them ? 'win' : 'loss') + '">' + L.us + ' – ' + L.them + ' <small>vs ' + E(L.opp) + ' · ' + L.map + '</small></p>' + (S.lastRes && CM.resultsHtml ? '<button data-act="last-match">' + CM.ic('team') + 'Ver estadísticas de los dos equipos</button>' : '') + (CM.listReplays && CM.listReplays().length ? '<button data-act="replays">' + CM.ic('play') + 'Repeticiones de rondas</button>' : '') + '</section>'; }
     var pos2 = CM.sortedTable(S).indexOf(S.userId) + 1, T = S.league.table[S.userId];
     h += '<section class="mini-stats"><div><b>' + pos2 + 'º</b><small>en ' + divName() + '</small></div><div><b>' + T.w + '–' + T.l + '</b><small>victorias y derrotas</small></div><div><b>' + CM.MEDIA[CM.mediaLevel(S)].n + '</b><small>en los medios</small></div></section>';
     h += '<section class="card"><div class="ch"><b>Noticias</b></div>' + S.inbox.slice(0, 10).map(function (m) { return '<div class="news"><small>Temporada ' + m.s + ', día ' + m.d + '</small><b>' + E(m.t) + '</b><p>' + E(m.x) + '</p></div>'; }).join('') + '</section>';
     return h;
+  }
+
+  // torneos de la semana: inscripción, premios y el cuadro del último
+  function cupsCard() {
+    var h = '<section class="card"><div class="ch"><b>Torneos</b><small>Miércoles, sábado y domingo · premio para los 3 primeros · inscríbete antes del día del torneo</small></div>';
+    CM.upcomingCups(S).forEach(function (u) {
+      var C = CM.CUPS[u.k], pz = CM.cupPrizes(S, u.k), today = u.day === S.day, c = S.cup && S.cup.id === u.id ? S.cup : null, st;
+      if (c) st = c.done ? '<span class="tag ' + (c.place ? 'gold' : '') + '">' + (c.place ? c.place + 'º · ' + CM.money(c.prizes[c.place - 1]) : 'Eliminados') + '</span>' : '<span class="tag">En juego</span>';
+      else if (today) st = '<small>Inscripción cerrada</small>';
+      else st = '<button data-act="cup-reg" data-day="' + u.day + '" data-on="' + (u.reg ? 0 : 1) + '" class="' + (u.reg ? '' : 'primary') + '">' + (u.reg ? 'Inscrito · cancelar' : 'Inscribirse') + '</button>';
+      h += '<div class="prow"><div class="pinfo"><b>' + E(C.n) + '</b><small>' + (today ? 'Hoy' : CM.WEEKDAYS[CM.weekday(u.day)] + ', día ' + u.day) + ' · ' + C.h + ' · 8 equipos' + (C.guests ? ' (' + C.guests + ' invitados de la división superior)' : '') + '<br>1º ' + CM.money(pz[0]) + ' · 2º ' + CM.money(pz[1]) + ' · 3º ' + CM.money(pz[2]) + '</small></div>' + st + '</div>';
+    });
+    var c = S.cup;
+    if (c && c.s === S.season && S.day - c.day <= 3) {
+      var nm = function (t) { var x = c.names[t] || { t: '?' }; return t === S.userId ? '<span class="pos">' + E(x.t) + '</span>' : E(x.t); };
+      h += '<p><small>Cuadro: ' + E(CM.CUPS[c.k].n) + ' (día ' + c.day + ')</small></p><table class="tbl">' + c.rounds.map(function (ms, r) {
+        return ms.map(function (m) { return '<tr><td><small>' + (m.t ? 'Tercer puesto' : CM.CUP_ROUNDS[r]) + '</small></td><td>' + nm(m.a) + ' ' + (m.w != null ? m.sa + '–' + m.sb : 'vs') + ' ' + nm(m.b) + '</td></tr>'; }).join('');
+      }).join('') + '</table>';
+    }
+    return h + '</section>';
   }
 
   // ------------------------------------------------------------------ EQUIPO
@@ -369,12 +395,14 @@
   // ------------------------------------------------------------------ partidos
   function startMatch(kind, mode) {
     var oppId, fx = null;
+    var cm = kind === 'cup' ? CM.cupMatch(S) : null; if (kind === 'cup' && !cm) return;
     if (kind === 'league') { fx = CM.userFixture(S); oppId = fx.h === S.userId ? fx.a : fx.h; }
+    else if (cm) { fx = cm; oppId = cm.opp; }
     else oppId = CM.scrimOpponent(S, CM.clubUI ? CM.clubUI.scrimPick : null);
     var home = fx ? fx.h : S.userId, away = fx ? fx.a : oppId;
     var M = CM.createMatch(S, home, away, 'dust2');
     function done(M2) {
-      if (kind === 'league') CM.recordLeagueMatch(S, fx, M2); else S.scrimDay = S.season * 100 + S.day;
+      if (kind === 'league') CM.recordLeagueMatch(S, fx, M2); else if (kind === 'cup') CM.recordCupMatch(S, M2); else S.scrimDay = S.season * 100 + S.day;
       var snap = CM.progSnap ? CM.progSnap(S) : null;
       var res = CM.applyMatch(S, M2, kind);
       UI._pg = snap ? { rows: CM.progDiff(S, snap), kind: kind } : null; save();
@@ -392,7 +420,7 @@
       return;
     }
     var ut = M.teams[0].user ? 0 : 1, won = M.winner === ut;
-    var h = '<div class="res"><div class="kicker">' + (kind === 'league' ? 'Liga' : 'Scrim') + ' · ' + M.def.name + '</div><div class="final ' + (won ? 'win' : 'loss') + '"><span>' + E(M.teams[0].tag) + '</span><b>' + M.score[0] + ' – ' + M.score[1] + '</b><span>' + E(M.teams[1].tag) + '</span></div>' +
+    var h = '<div class="res"><div class="kicker">' + (kind === 'league' ? 'Liga' : kind === 'cup' ? 'Torneo' : 'Scrim') + ' · ' + M.def.name + '</div><div class="final ' + (won ? 'win' : 'loss') + '"><span>' + E(M.teams[0].tag) + '</span><b>' + M.score[0] + ' – ' + M.score[1] + '</b><span>' + E(M.teams[1].tag) + '</span></div>' +
       '<p class="center">' + (won ? '¡Victoria!' : 'Derrota') + (res.mvp ? ' · MVP: <b>' + E(res.mvp.nick) + '</b> (' + res.best.toFixed(2) + ')' : '') + '</p>';
     M.teams.forEach(function (tm) {
       h += '<table class="tbl sb"><tr><th>' + E(tm.name) + '</th><th>K</th><th>D</th><th>A</th><th>ADR</th><th>KAST</th><th>HS%</th><th>Rating</th></tr>' + tm.players.map(function (p) {
@@ -453,7 +481,9 @@
       }
       case 'play': CM.SFX && CM.SFX.init(); startMatch('league', el.dataset.mode); break;
       case 'scrim': CM.SFX && CM.SFX.init(); startMatch('scrim', el.dataset.mode); break;
-      case 'res-ok': $('#overlay').className = ''; $('#overlay').innerHTML = ''; UI.viewer = null; render(); if (UI._pg && CM.progModal) { CM.progModal(S, UI._pg.rows, 'Después del partido', UI._pg.kind === 'league' ? 'Experiencia, forma y cansancio del partido oficial.' : 'Experiencia, forma y cansancio del partido de entrenamiento.'); UI._pg = null; } break;
+      case 'cup-play': CM.SFX && CM.SFX.init(); startMatch('cup', el.dataset.mode); break;
+      case 'cup-reg': err = CM.cupRegister(S, el.dataset.day, el.dataset.on === '1'); if (err) CM.toast(err); else { save(); keep(); render(); CM.toast(el.dataset.on === '1' ? 'Inscrito en el torneo' : 'Inscripción cancelada'); } break;
+      case 'res-ok': $('#overlay').className = ''; $('#overlay').innerHTML = ''; UI.viewer = null; render(); if (UI._pg && CM.progModal) { CM.progModal(S, UI._pg.rows, 'Después del partido', UI._pg.kind !== 'scrim' ? 'Experiencia, forma y cansancio del partido oficial.' : 'Experiencia, forma y cansancio del partido de entrenamiento.'); UI._pg = null; } break;
       case 'player': playerModal(id); break;
       case 'team': teamModal(id); break;
       case 'focus': S.players[id].focus = el.dataset.k; save(); playerModal(id); keep(); render(); break;

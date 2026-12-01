@@ -50,7 +50,7 @@
   CM.resultsHtml = function (D, tab, open) {
     tab = tab || 'players';
     var won = D.ut >= 0 && D.score[D.ut] > D.score[1 - D.ut];
-    var h = '<div class="res"><div class="kicker">' + (D.kind === 'league' ? 'Liga' : D.kind === 'scrim' ? 'Scrim' : 'Partido') + ' · ' + E(D.map) + '</div>' +
+    var h = '<div class="res"><div class="kicker">' + (D.kind === 'league' ? 'Liga' : D.kind === 'cup' ? 'Torneo' : D.kind === 'scrim' ? 'Scrim' : 'Partido') + ' · ' + E(D.map) + '</div>' +
       '<div class="final ' + (D.ut < 0 ? '' : won ? 'win' : 'loss') + '"><span>' + E(D.teams[0].tag) + '</span><b>' + D.score[0] + ' – ' + D.score[1] + '</b><span>' + E(D.teams[1].tag) + '</span></div>' +
       '<p class="center">' + (D.ut < 0 ? '' : won ? '¡Victoria!' : 'Derrota') + (D.mvp ? ' · MVP: <b>' + E(D.mvp) + '</b>' : '') + '</p>';
     h += '<div class="seg rs-tabs">' + [['players', 'Jugadores'], ['teams', 'Equipos'], ['rounds', 'Rondas']].map(function (t) { return '<button data-act="rs-tab" data-v="' + t[0] + '" data-rt="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
@@ -103,7 +103,7 @@
     if (!D || typeof D !== 'object' || !Array.isArray(D.teams) || D.teams.length !== 2 || !Array.isArray(D.hist)) return null;
     try {
       return {
-        kind: ['league', 'scrim'].indexOf(D.kind) >= 0 ? D.kind : 'scrim', rid: typeof D.rid === 'string' && /^[\w-]{1,40}$/.test(D.rid) ? D.rid : null, map: String(D.map || 'Dust II').slice(0, 30), score: [num(D.score && D.score[0], 0, 99), num(D.score && D.score[1], 0, 99)], ut: [0, 1].indexOf(D.ut) >= 0 ? D.ut : -1, mvp: D.mvp ? String(D.mvp).slice(0, 30) : null,
+        kind: ['league', 'scrim', 'cup'].indexOf(D.kind) >= 0 ? D.kind : 'scrim', rid: typeof D.rid === 'string' && /^[\w-]{1,40}$/.test(D.rid) ? D.rid : null, map: String(D.map || 'Dust II').slice(0, 30), score: [num(D.score && D.score[0], 0, 99), num(D.score && D.score[1], 0, 99)], ut: [0, 1].indexOf(D.ut) >= 0 ? D.ut : -1, mvp: D.mvp ? String(D.mvp).slice(0, 30) : null,
         teams: D.teams.map(function (t) { return { id: typeof t.id === 'string' ? t.id.slice(0, 40) : null, name: String(t.name || '').slice(0, 40), tag: String(t.tag || '').slice(0, 8), color: /^#[0-9a-f]{3,8}$/i.test(t.color) ? t.color : '#888888', user: !!t.user, pl: (Array.isArray(t.pl) ? t.pl : []).slice(0, 5).map(function (p) { var o = { id: String(p.id || '').slice(0, 40), n: String(p.n || '').slice(0, 30), rt: num(p.rt, 0, 9), age: Math.round(num(p.age, 0, 60)) }; if (p.sk && typeof p.sk === 'object') { o.sk = {}; CM.SKILL_KEYS.forEach(function (k) { o.sk[k] = Math.round(num(p.sk[k], 0, 130)); }); } ['k', 'd', 'a', 'adr', 'kast', 'hs', 'fk', 'fd', 'cl', 'mk', 'pl', 'df'].forEach(function (k) { o[k] = Math.round(num(p[k], 0, 999)); }); return o; }) }; }),
         hist: D.hist.slice(0, 60).map(function (x) { return { r: num(x.r, 1, 99), w: x.w === 1 ? 1 : 0, side: x.side === 'T' ? 'T' : 'CT', why: REASON[x.why] ? x.why : 'elim', t: x.t === 1 ? 1 : 0, pT: String(x.pT || '').slice(0, 40), pC: String(x.pC || '').slice(0, 40), site: x.site === 'A' || x.site === 'B' ? x.site : '', bT: BUY[x.bT] ? x.bT : 'full', bC: BUY[x.bC] ? x.bC : 'full' }; })
       };
@@ -165,7 +165,7 @@
     if (!L.length) { CM.toast('Aún no hay repeticiones: se guardan tus últimos ' + RMAX + ' partidos.'); return; }
     CM.UI.x.modal('<div class="ch"><b>' + CM.ic('play') + ' Repeticiones</b><small>Tus últimos ' + RMAX + ' partidos. Elige uno y, en «Rondas», la ronda que quieras volver a ver.</small></div>' + L.map(function (x, i) {
       var D = x.sum, won = D.ut >= 0 && D.score[D.ut] > D.score[1 - D.ut];
-      return '<button class="rp-item" data-act="rp-open" data-i="' + i + '"><b class="' + (won ? 'pos' : 'neg') + '">' + D.score[0] + '–' + D.score[1] + '</b><span>' + E(D.teams[0].tag) + ' vs ' + E(D.teams[1].tag) + '<small>' + (D.kind === 'league' ? 'Liga' : 'Scrim') + ' · ' + E(D.map) + '</small></span></button>';
+      return '<button class="rp-item" data-act="rp-open" data-i="' + i + '"><b class="' + (won ? 'pos' : 'neg') + '">' + D.score[0] + '–' + D.score[1] + '</b><span>' + E(D.teams[0].tag) + ' vs ' + E(D.teams[1].tag) + '<small>' + (D.kind === 'league' ? 'Liga' : D.kind === 'cup' ? 'Torneo' : 'Scrim') + ' · ' + E(D.map) + '</small></span></button>';
     }).join(''));
   };
   CM.UIX['rp-open'] = function (el) {

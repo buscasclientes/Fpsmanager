@@ -213,7 +213,7 @@
 
   // efectos de un partido en energía y forma (solo el club del usuario)
   CM.clubAfterMatch = function (S, M, kind) {
-    var ut = M.teams[0].user ? 0 : 1, official = kind === 'league', psych = S.staff.psych || 0, stable = CM.staffSpec(S, 'psych') === 'stable';
+    var ut = M.teams[0].user ? 0 : 1, official = kind === 'league' || kind === 'cup', psych = S.staff.psych || 0, stable = CM.staffSpec(S, 'psych') === 'stable';
     var won = M.winner === ut;
     M.teams[ut].players.forEach(function (pp) {
       var p = S.players[pp.id]; if (!p) return; fixPlayer(p);

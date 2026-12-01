@@ -156,13 +156,13 @@
 
   // ---------- Divisiones (pirámide de 7) ----------
   CM.DIVS = {
-    7: { n: 'Hierro', lvl: 34, sponsor: 1, win: 900, prize: 6000 },
-    6: { n: 'Bronce', lvl: 42, sponsor: 1.2, win: 1400, prize: 10000 },
-    5: { n: 'Plata', lvl: 50, sponsor: 1.45, win: 2000, prize: 16000 },
-    4: { n: 'Oro', lvl: 58, sponsor: 1.75, win: 2800, prize: 25000 },
-    3: { n: 'Esmeralda', lvl: 66, sponsor: 2.1, win: 3800, prize: 40000 },
-    2: { n: 'Diamante', lvl: 74, sponsor: 2.6, win: 5200, prize: 65000 },
-    1: { n: 'Master', lvl: 82, sponsor: 3.2, win: 7500, prize: 110000 }
+    7: { n: 'Hierro', lvl: 34, sponsor: 1, win: 1300, prize: 9000 },
+    6: { n: 'Bronce', lvl: 42, sponsor: 1.2, win: 1900, prize: 15000 },
+    5: { n: 'Plata', lvl: 50, sponsor: 1.45, win: 2600, prize: 24000 },
+    4: { n: 'Oro', lvl: 58, sponsor: 1.75, win: 3500, prize: 36000 },
+    3: { n: 'Esmeralda', lvl: 66, sponsor: 2.1, win: 4600, prize: 55000 },
+    2: { n: 'Diamante', lvl: 74, sponsor: 2.6, win: 6200, prize: 85000 },
+    1: { n: 'Master', lvl: 82, sponsor: 3.2, win: 8500, prize: 130000 }
   };
 
   // ---------- Valoración de medios ----------

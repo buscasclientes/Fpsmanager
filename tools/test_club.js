@@ -175,5 +175,25 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   const d = JSON.parse(JSON.stringify(S)); d.day = 10; d.trans.forEach(a => a.end = 31);
   t('Partida guardada con el mercado congelado se arregla al cargar', CM.sanitizeSave(d).trans.every(a => a.end === 3));
 }
+// torneos semanales: inscripción previa, cuadro de 8, premios para los 3 primeros y los invitados se van
+{
+  const S = fresh(); S.day = 1;
+  t('Torneos: miércoles, sábado y domingo', CM.cupOn(3) === 'wed' && CM.cupOn(6) === 'sat' && CM.cupOn(7) === 'sun' && !CM.cupOn(1) && CM.cupOn(10) === 'wed');
+  t('Torneos: no se puede inscribir el mismo día ni un día sin torneo', CM.cupRegister(S, 1) && CM.cupRegister(S, 4) && !CM.cupRegister(S, 3));
+  const teams0 = Object.keys(S.teams).length, players0 = Object.keys(S.players).length;
+  S.day = 6; S.cupReg[CM.cupId(S, 6)] = true; CM._startCup(S);
+  t('Torneo del sábado: 8 equipos con 3 invitados', S.cup && S.cup.rounds[0].length === 4 && S.cup.guests.length === 3 && Object.keys(S.teams).length === teams0 + 3);
+  const m0 = S.money; let guard = 0;
+  while (CM.cupMatch(S) && guard++ < 5) { const cm = CM.cupMatch(S), M = CM.createMatch(S, cm.h, cm.a); M.simulateRest(); CM.recordCupMatch(S, M); CM.applyMatch(S, M, 'cup'); }
+  const c = S.cup, pz = c.prizes;
+  t('Torneo terminado con final y tercer puesto', c.done && c.rounds.length === 3 && c.rounds[2].length === 2 && c.rounds[2][1].t === 1);
+  t('Premio según el puesto', S.money - m0 === (c.place ? pz[c.place - 1] : 0), 'puesto ' + c.place + ' · ' + (S.money - m0));
+  t('Los invitados se van al acabar', Object.keys(S.teams).length === teams0 && c.guests.length === 0 && Object.keys(S.players).length === players0);
+  const d = CM.sanitizeSave(JSON.parse(JSON.stringify(S)));
+  t('El torneo se conserva al guardar', d.cup && d.cup.done && d.cup.rounds.length === 3 && d.cup.names[S.userId]);
+  const bad = JSON.parse(JSON.stringify(S)); bad.cup.rounds = 'x'; bad.cupReg = { '<img>': true, s1d10: true };
+  const d2 = CM.sanitizeSave(bad);
+  t('Guardado trucado: torneo descartado e inscripciones filtradas', d2.cup === null && Object.keys(d2.cupReg).join() === 's1d10');
+}
 console.log('\n' + ok + ' bien, ' + bad + ' mal');
 process.exit(bad ? 1 : 0);
