@@ -16,8 +16,9 @@
     var m = CM.compileMap(def), W = def.w, H = def.h, c = document.createElement('canvas'); c.width = W * px; c.height = H * px;
     var g = c.getContext('2d'), F = function (x, y) { return CM.isFloor(m, x, y); }, X, Y, x, y, k;
     var mat = {}; (def.materials || []).forEach(function (z) { for (var yy = z.r[1]; yy < z.r[1] + z.r[3]; yy++) for (var xx = z.r[0]; xx < z.r[0] + z.r[2]; xx++) mat[xx + ',' + yy] = z.m; });
-    var blockSet = {}; (def.blocks || []).forEach(function (r) { for (var yy = r[1]; yy < r[1] + r[3]; yy++) for (var xx = r[0]; xx < r[0] + r[2]; xx++) blockSet[xx + ',' + yy] = r; });
-    var roof = function (x, y) { return !F(x, y) && !blockSet[x + ',' + y]; };
+    var blockSet = {}; (def.blocks || []).forEach(function (r) { if (r[4] === 'wall') return; for (var yy = r[1]; yy < r[1] + r[3]; yy++) for (var xx = r[0]; xx < r[0] + r[2]; xx++) blockSet[xx + ',' + yy] = r; });
+    var lowSet = {}; (def.low || []).forEach(function (o) { var r = o.r; for (var yy = r[1]; yy < r[1] + r[3]; yy++) for (var xx = r[0]; xx < r[0] + r[2]; xx++) lowSet[xx + ',' + yy] = o; });
+    var roof = function (x, y) { return !F(x, y) && !blockSet[x + ',' + y] && !lowSet[x + ',' + y]; };
     // distancia al suelo más cercano (para saber qué es borde de edificio y qué es interior del tejado)
     var dist = []; for (y = 0; y < H; y++) for (x = 0; x < W; x++) dist[y * W + x] = F(x, y) ? 0 : 99;
     for (var pass = 0; pass < 6; pass++) for (y = 0; y < H; y++) for (x = 0; x < W; x++) { var d0 = dist[y * W + x]; if (!d0) continue; for (k = 0; k < 4; k++) { var nx = x + [1, -1, 0, 0][k], ny = y + [0, 0, 1, -1][k]; if (nx >= 0 && ny >= 0 && nx < W && ny < H && dist[ny * W + nx] + 1 < d0) d0 = dist[ny * W + nx] + 1; } dist[y * W + x] = d0; }
@@ -36,7 +37,7 @@
     }
     // ---- 2. sombras proyectadas de los edificios (sol arriba-izquierda): máscara desplazada y difuminada a mano
     var sh = document.createElement('canvas'); sh.width = c.width; sh.height = c.height; var sg = sh.getContext('2d');
-    sg.fillStyle = '#000'; for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (!F(x, y)) sg.fillRect(x * px, y * px, px + 0.5, px + 0.5);
+    sg.fillStyle = '#000'; for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (roof(x, y) || blockSet[x + ',' + y]) sg.fillRect(x * px, y * px, px + 0.5, px + 0.5);
     g.save(); g.globalAlpha = 0.085;
     for (var sx = 0; sx < 6; sx++) for (var sy = 0; sy < 3; sy++) g.drawImage(sh, px * (0.25 + sx * 0.22), px * (0.35 + sx * 0.28 + sy * 0.15));
     g.restore();
@@ -77,12 +78,28 @@
     }
     // ---- 5. cajas de madera
     (def.blocks || []).forEach(function (r) {
+      if (r[4] === 'wall') return; // tramo de muro: se pinta como tejado
       var X0 = r[0] * px, Y0 = r[1] * px, w = r[2] * px, h = r[3] * px;
       g.fillStyle = 'rgba(40,28,15,.4)'; g.fillRect(X0 + px * 0.4, Y0 + px * 0.5, w, h);
       g.fillStyle = '#9b7a4f'; g.fillRect(X0, Y0, w, h);
       g.strokeStyle = '#6d5232'; g.lineWidth = px * 0.12; g.strokeRect(X0 + px * 0.06, Y0 + px * 0.06, w - px * 0.12, h - px * 0.12);
       g.strokeStyle = 'rgba(80,58,32,.6)'; g.lineWidth = px * 0.06; for (var t = 1; t < r[3] * 2; t++) { g.beginPath(); g.moveTo(X0, Y0 + t * px / 2); g.lineTo(X0 + w, Y0 + t * px / 2); g.stroke(); }
       g.fillStyle = 'rgba(255,240,210,.25)'; g.fillRect(X0, Y0, w, px * 0.1); g.fillRect(X0, Y0, px * 0.1, h);
+    });
+    // ---- 5b. coberturas bajas: repisa de piedra (borde de un nivel elevado) o barandilla
+    (def.low || []).forEach(function (o) {
+      var r = o.r, X0 = r[0] * px, Y0 = r[1] * px, w = r[2] * px, h = r[3] * px, hz = r[2] >= r[3];
+      if (o.k === 'rail') {
+        g.fillStyle = 'rgba(40,28,15,.25)'; g.fillRect(X0 + px * 0.2, Y0 + px * 0.25, w, h);
+        g.fillStyle = '#6a5a44'; if (hz) g.fillRect(X0, Y0 + h / 2 - px * 0.12, w, px * 0.24); else g.fillRect(X0 + w / 2 - px * 0.12, Y0, px * 0.24, h);
+        g.fillStyle = '#4a3e2e'; for (var t = 0; t <= (hz ? r[2] : r[3]); t++) { if (hz) g.fillRect(X0 + t * px - px * 0.1, Y0 + h / 2 - px * 0.2, px * 0.2, px * 0.4); else g.fillRect(X0 + w / 2 - px * 0.2, Y0 + t * px - px * 0.1, px * 0.4, px * 0.2); }
+        return;
+      }
+      g.fillStyle = 'rgba(40,28,15,.32)'; g.fillRect(X0 + px * 0.25, Y0 + px * 0.35, w, h);
+      g.fillStyle = '#d8c6a2'; g.fillRect(X0, Y0, w, h);
+      g.fillStyle = 'rgba(255,250,235,.45)'; if (hz) g.fillRect(X0, Y0, w, px * 0.18); else g.fillRect(X0, Y0, px * 0.18, h);
+      g.fillStyle = 'rgba(90,70,45,.35)'; if (hz) g.fillRect(X0, Y0 + h - px * 0.16, w, px * 0.16); else g.fillRect(X0 + w - px * 0.16, Y0, px * 0.16, h);
+      g.strokeStyle = 'rgba(110,90,60,.35)'; g.lineWidth = px * 0.05; for (var u = 1; u < (hz ? r[2] : r[3]); u++) { g.beginPath(); if (hz) { g.moveTo(X0 + u * px, Y0); g.lineTo(X0 + u * px, Y0 + h); } else { g.moveTo(X0, Y0 + u * px); g.lineTo(X0 + w, Y0 + u * px); } g.stroke(); }
     });
     // ---- 6. escaleras de piedra
     (def.stairs || []).forEach(function (st) {

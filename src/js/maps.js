@@ -1,6 +1,7 @@
-/* Mapas en rejilla 64x64. Cada mapa se define con rectángulos transitables
-   (carve), obstáculos (blocks), zonas (sites/spawns), puntos con nombre (pts)
-   y rutas/posiciones que usan las tácticas predefinidas. 1 celda ≈ 70 unidades CS. */
+/* Mapas en rejilla 64x64. La planta (grid: '.' suelo, '#' muro) se ha trazado a partir de un radar de referencia
+   para respetar proporciones, esquinas y distancias. Encima: cajas (blocks, tapan visión), coberturas bajas
+   (low: no se pisan pero se dispara por encima), zonas (sites/spawns), puntos con nombre (pts) y rutas.
+   Coordenadas [x, y] en celdas; 1 celda ≈ 70 unidades de CS. */
 (function (G) {
   var CM = G.CM;
   CM.MAPS = {};
@@ -8,51 +9,106 @@
   CM.MAPS.dust2 = {
     id: 'dust2', name: 'Dust II', w: 64, h: 64,
     theme: { bg: '#141008', floor: '#c9a96b', floor2: '#b8955a', wall: '#3a2c18', edge: '#7a5f37', siteA: 'rgba(255,90,60,.18)', siteB: 'rgba(255,90,60,.18)' },
-    carve: [
-      [22, 52, 18, 8],  // T spawn
-      [40, 50, 9, 4],   // Outside long
-      [45, 41, 4, 9],   // Long doors (desplazadas, como en el original)
-      [47, 16, 8, 25],  // Long A
-      [55, 32, 5, 9],   // Fosa (pit): hundida al final de larga, junto a las puertas
-      [55, 29, 3, 3],   // Lado de fosa
-      [38, 4, 22, 12],  // Site A
-      [28, 4, 10, 9],   // CT spawn
-      [38, 16, 4, 11],  // Short / escaleras
-      [34, 24, 8, 3],   // Catwalk
-      [28, 22, 6, 22],  // Mid
-      [22, 44, 14, 3],  // Top mid + suicida (repisa sobre medio; quiebro: sin visión al spawn)
-      [22, 47, 4, 5],   // Rampa desde spawn T
-      [29, 17, 3, 5],   // Mid doors
-      [24, 13, 10, 4],  // CT mid
-      [16, 13, 8, 3],   // B doors
-      [18, 9, 6, 2],    // Ventana de B (hueco en el muro hacia medio CT)
-      [22, 11, 2, 2],   // Andamio: une la ventana con las puertas de B
-      [4, 4, 14, 14],   // Site B
-      [12, 50, 10, 4],  // Entrada túneles superiores
-      [10, 30, 4, 24],  // Túneles superiores
-      [14, 36, 14, 3],  // Túneles inferiores
-      [5, 27, 9, 3],    // Codo de túneles
-      [5, 18, 4, 9],    // Salida túneles B (desalineada: sin visión directa)
-      [9, 18, 2, 2]     // Closet de B, junto al coche
+    grid: [
+      '################################################################',
+      '###....############################################........#####',
+      '###....############################################........#####',
+      '###..........######################################........#####',
+      '###............###########################..######.........#####',
+      '###............#########################....................####',
+      '###.................####################....................####',
+      '###.................##....##############....................####',
+      '###.......................##########........................####',
+      '###........................#########........................####',
+      '##............................######........................####',
+      '##............................######........................####',
+      '##............................................................##',
+      '##............................................................##',
+      '##.............................................................#',
+      '##.............................................................#',
+      '##.............###########..........###....########............#',
+      '##.............###########....#########....###########.........#',
+      '##.............###########....#########....###########.........#',
+      '##............############.....########....###########.......###',
+      '####..###....#############.....########....###########......####',
+      '####..###...##############.....########....###########......####',
+      '####..###..###############.....##...###....###########......####',
+      '#################..............##..........###########......####',
+      '#################..........................###########......####',
+      '###.......#######..........................###########......####',
+      '##........#######..........................########.........####',
+      '##..................#######.......#################.........####',
+      '##..................#######......############...............####',
+      '##..................#######......##########.................####',
+      '##.................########......##########.................####',
+      '#######.....###############......##########...................##',
+      '#########...###############......##########...................##',
+      '#########..################......##########...................##',
+      '#########..################......##########...................##',
+      '#########..################......##########....##.............##',
+      '######........############.......##########....###............##',
+      '####...........###########.......##########....###............##',
+      '####...........###########........#########....##.............##',
+      '####............########..................#....##.............##',
+      '####............#######........................##.............##',
+      '####............#######........................##.............##',
+      '####............########.......................##.............##',
+      '####............#########.....#######.........##################',
+      '####............###########...#######.........##################',
+      '####............###########...#######.........##################',
+      '####...........############...#######.........##################',
+      '####..........#############...#######.........##################',
+      '####..........#############...#######.........##################',
+      '####..........####...######...#######.........##################',
+      '####...........##....######...#######.........##################',
+      '####.................######...#######.........##################',
+      '####.................######...#######.........##################',
+      '####.................######.......##.......#####################',
+      '###..................######................#####################',
+      '##...................######................#####################',
+      '##........................................######################',
+      '##........................................######################',
+      '##........................................######################',
+      '##........................................######################',
+      '##........................................######################',
+      '##........................................######################',
+      '################################################################',
+      '################################################################'
     ],
     blocks: [
-      [56, 5, 3, 2], [49, 9, 2, 2], [42, 12, 2, 2],   // A: goose, caja, coche
-      [9, 12, 2, 2], [5, 5, 2, 2], [12, 8, 2, 2],     // B: coche, back plat, caja
-      [30, 30, 2, 2],                                // xbox: arriba de medio, cerca de la baranda
-      [47, 44, 2, 2],                                // caja azul (puertas de larga)
-      [53, 19, 2, 3]                                 // coche de larga, cerca del site
+      [49, 7, 2, 2],   // A: caja gorda (junto al punto de plante)
+      [42, 5, 2, 1],   // A: caja blanca
+      [60, 15, 2, 3],  // coche de fondo, al pie de la rampa del site
+      [45, 29, 2, 2],  // caja azul
+      [10, 5, 2, 2],   // B: cajas del site
+      [6, 9, 2, 2],    // B: caja gorda
+      [10, 18, 2, 1],  // B: coche
+      [28, 27, 2, 2],  // medio: xbox
+      [26, 19, 2, 1, 'wall'], [30, 19, 1, 1, 'wall'], // puerta medio: hojas medio cerradas (solo queda el hueco central)
+      [33, 12, 2, 3, 'wall'],  // base CT: muro que cierra la base hacia medio CT (queda paso abajo)
+      [19, 12, 1, 2, 'wall'],  // puerta B: hoja cerrada
+      [42, 14, 2, 2, 'wall'],  // base CT: muro bajo hacia rampa CT
+      [32, 37, 1, 2],  // top mid: caja junto al coquero (tapa el cruce desde puerta medio)
+      [27, 44, 3, 9, 'wall']   // suicida: el salto desde la base T solo es de bajada (no se sube), aquí cuenta como muro
     ],
-    sites: { A: [38, 4, 22, 12], B: [4, 4, 14, 14] },
-    spawnT: [24, 54, 14, 4], spawnCT: [29, 5, 8, 6],
+    low: [
+      { r: [46, 11, 8, 1], k: 'ledge' },   // borde del site A elevado (se sube por el salto o por la rampa)
+      { r: [55, 5, 1, 8], k: 'rail' },     // barandilla entre la rampa del site y el site
+      { r: [21, 6, 1, 3], k: 'rail' }      // andamio de B
+    ],
+    sites: { A: [44, 3, 12, 8], B: [3, 2, 14, 10] },
+    spawnT: [16, 57, 10, 4], spawnCT: [36, 9, 6, 5],
     pts: {
-      A: [46, 10], B: [10, 10],
-      outsideLong: [42, 51], longDoors: [46, 46], longMid: [50, 30], longCorner: [51, 18],
-      midLow: [27, 45], midXbox: [30, 35], topMid: [30, 24], midDoors: [30, 19], ctMid: [27, 14],
-      catBottom: [36, 25], catTop: [39, 18],
-      upperTun: [16, 51], tunHold: [11, 41], tunTop: [11, 32], lowerTun: [20, 37], bTunExit: [6, 21], bDoors: [19, 14],
-      midHold: [25, 45],
-      aLong: [52, 14], aShort: [41, 13], aGoose: [57, 8], bPlat: [10, 16], bWindow: [16, 9], bBack: [5, 9], pit: [57, 36], suicide: [33, 45], bWindowOut: [22, 10], bCloset: [9, 19], elevator: [39, 11], ctMidHold: [30, 15],
-      pushA: [50, 32], pushB: [11, 34], pushMid: [30, 25]
+      A: [52, 8], B: [12, 8],
+      outsideLong: [40, 47], longDoors: [44, 40], longMid: [53, 31], longCorner: [57, 20],
+      midLow: [25, 40], midXbox: [29, 31], topMid: [29, 25], midDoors: [28, 20], ctMid: [25, 13],
+      catBottom: [33, 24], catTop: [41, 17],
+      upperTun: [9, 43], tunHold: [10, 34], tunTop: [8, 28], lowerTun: [21, 25], bTunExit: [5, 19], bDoors: [17, 14],
+      midHold: [24, 41],
+      aLong: [57, 12], aShort: [41, 12], aGoose: [54, 3], bPlat: [8, 13], bWindow: [17, 8], bBack: [5, 5],
+      pit: [57, 38], suicide: [26, 42], bWindowOut: [20, 9], bCloset: [3, 19], elevator: [50, 10], ctMidHold: [27, 14],
+      cross: [48, 14], ninja: [47, 9], casita: [44, 36], plataforma: [61, 38],
+      pushA: [52, 30], pushB: [8, 31], pushMid: [29, 30]
     },
     routes: {
       A: [['outsideLong', 'longDoors', 'longMid', 'longCorner', 'A'], ['midLow', 'midXbox', 'catBottom', 'catTop', 'A']],
@@ -66,43 +122,44 @@
       mid: [['ctMidHold', 'topMid']],
       push: { A: ['pushA', 'longDoors'], B: ['pushB', 'upperTun'], mid: ['pushMid', 'midLow'] }
     },
-    smokes: { A: [[38, 8], [44, 15]], B: [[17, 14], [19, 10]] },
-    midSmoke: { at: 'midLow', p: [30, 20] }, // humo de Xbox/Mid doors al cruzar mid
+    smokes: { A: [[40, 12], [50, 14]], B: [[16, 7], [18, 13]] },
+    midSmoke: { at: 'midLow', p: [28, 21] }, // humo de puerta medio al cruzar medio
     // Acabados (solo visuales; no afectan a la simulación)
     materials: [
-      { r: [28, 4, 10, 9], m: 'tile' },              // CT spawn: losas
-      { r: [38, 4, 22, 12], m: 'stone' },            // sitio A: piedra
-      { r: [4, 4, 14, 14], m: 'stone' },             // sitio B: piedra
-      { r: [28, 22, 6, 22], m: 'concrete' },         // mid
-      { r: [24, 13, 10, 4], m: 'tile' },             // CT mid
-      { r: [10, 30, 4, 24], m: 'indoor' }, { r: [14, 36, 14, 3], m: 'indoor' }, { r: [12, 50, 10, 4], m: 'indoor' },
-      { r: [5, 18, 4, 9], m: 'indoor' }, { r: [5, 27, 9, 3], m: 'indoor' },   // túneles (a cubierto)
-      { r: [47, 16, 8, 25], m: 'sand2' }             // long: arena suelta
+      { r: [36, 8, 7, 8], m: 'tile' },               // base CT: losas
+      { r: [43, 3, 12, 8], m: 'stone' },             // site A: piedra
+      { r: [3, 1, 16, 12], m: 'stone' },             // site B: piedra
+      { r: [27, 16, 6, 37], m: 'concrete' },         // medio
+      { r: [20, 12, 12, 5], m: 'tile' },             // medio CT
+      { r: [2, 24, 16, 8], m: 'indoor' }, { r: [9, 31, 3, 5], m: 'indoor' }, { r: [17, 23, 10, 5], m: 'indoor' }, { r: [4, 20, 2, 4], m: 'indoor' }, // oscuro
+      { r: [43, 32, 4, 11], m: 'indoor' },           // casita
+      { r: [51, 16, 11, 27], m: 'sand2' }            // fondo: arena suelta
     ],
     stairs: [
-      { r: [38, 16, 4, 4], dir: 'v' },   // escaleras de short
-      { r: [22, 47, 4, 4], dir: 'v' },   // rampa del spawn T
-      { r: [5, 18, 4, 3], dir: 'v' },    // salida de túneles a B
-      { r: [47, 16, 8, 2], dir: 'v' },   // rampa de A (el site está elevado)
-      { r: [34, 24, 3, 3], dir: 'h' }    // subida a catwalk
+      { r: [4, 48, 3, 7], dir: 'v' },    // rampa T
+      { r: [56, 4, 3, 9], dir: 'v' },    // rampa del site A
+      { r: [4, 20, 2, 3], dir: 'v' },    // subida de oscuro a B
+      { r: [31, 23, 2, 3], dir: 'h' },   // subida a baranda
+      { r: [39, 15, 4, 2], dir: 'v' }    // salto
     ],
     doors: [
-      { x: 45, y: 43, len: 4, o: 'h' },  // long doors
-      { x: 29, y: 18, len: 3, o: 'h' },  // mid doors
-      { x: 20, y: 13, len: 3, o: 'v' }   // puertas de B
+      { x: 43, y: 39, len: 4, o: 'h' },  // puertas de fondo
+      { x: 26, y: 19, len: 5, o: 'h', arch: 1 },  // puerta medio
+      { x: 19, y: 12, len: 4, o: 'v' }   // puerta B
     ],
     decor: [
-      ['barrel', 23.2, 33.4], ['barrel', 24, 33.6], ['pallet', 38.5, 53.5], ['barrel', 30.6, 58.4], ['pallet', 25, 57.5],
-      ['barrel', 58.6, 14.5], ['pallet', 44.5, 4.6], ['barrel', 4.6, 16.5], ['pallet', 16.4, 4.6], ['barrel', 33.4, 12.5],
-      ['barrel', 56.4, 33.2], ['plant', 36.4, 6.4], ['plant', 27.5, 5.5], ['plant', 52.5, 51.2], ['pallet', 12.6, 52.6]
+      ['barrel', 53.4, 5.4], ['barrel', 54.2, 5.8], ['pallet', 47.5, 4.6], ['barrel', 8.6, 3.4], ['pallet', 15.4, 10.6],
+      ['barrel', 3.6, 16.5], ['pallet', 23.6, 10.5], ['barrel', 33.4, 13.6], ['barrel', 61.2, 34.4], ['pallet', 42.6, 52.6],
+      ['plant', 37.4, 4.6], ['plant', 24.5, 41.4], ['pallet', 12.6, 49.6], ['barrel', 6.4, 46.5], ['pallet', 38.6, 44.6], ['barrel', 2.6, 29.5]
     ],
     labels: [
-      ['Base T', 31, 57], ['Base CT', 32, 7], ['A', 48, 8, 1], ['B', 9, 9, 1], ['Larga', 51, 26], ['Puertas larga', 41, 47],
-      ['Fosa', 57, 37], ['Lado fosa', 56, 30], ['Baranda', 37, 23], ['Medio', 30, 40], ['Xbox', 30, 31], ['Puerta medio', 31, 19], ['Medio CT', 27, 15],
-      ['Puertas B', 18, 15], ['Oscuro', 12, 44], ['Oscuro bajo', 21, 35], ['Previa larga', 44, 52], ['Previa oscuro', 16, 51],
-      ['Graffiti', 57, 4], ['Caja A', 43, 14], ['Plat B', 10, 16], ['Ventana', 20, 9], ['Andamio', 22, 12], ['Coche B', 12, 13], ['Closet', 10, 19],
-      ['Piscina', 6, 6], ['Caja gorda', 13, 7], ['Suicida', 34, 45], ['Top mid', 25, 45], ['Rampa T', 23, 50], ['Salto', 40, 21],
-      ['Rampa A', 51, 16], ['Coche', 54, 22], ['Caja azul', 49, 45], ['Elevador', 41, 11], ['Rampa CT', 33, 12]
+      ['Base T', 23, 59], ['Base CT', 39, 11], ['A', 52, 8, 1], ['B', 12, 7, 1],
+      ['Piscina', 5, 4], ['Ninja', 14, 3], ['Ventana', 16, 6], ['Andamio', 20, 4], ['Caja gorda', 7, 12], ['Puerta B', 15, 14],
+      ['Medio CT', 25, 13], ['Coche de medio', 25, 10], ['Caja', 7, 17], ['Coche', 11, 20], ['Esquina', 3, 21],
+      ['Oscuro', 8, 28], ['Oscuro bajo', 22, 25], ['Puerta medio', 28, 21], ['Medio', 29, 33], ['Xbox', 29, 29], ['Baranda', 37, 24],
+      ['Coquero', 32, 37], ['Coquero inverso', 24, 40], ['Suicida', 28, 46], ['Previa oscuro', 9, 40], ['Terraza', 11, 50], ['Rampa T', 5, 52],
+      ['Previa fondo', 41, 47], ['Casita', 44, 35], ['Caja azul', 46, 28], ['Fondo', 55, 30], ['Lado fosa', 51, 38], ['Fosa', 57, 39], ['Plataforma', 60, 41],
+      ['Coche', 59, 19], ['Rampa site', 57, 13], ['Graffiti', 55, 1], ['Caja blanca', 43, 4], ['Caja gorda', 48, 6], ['Salto', 44, 10], ['Elevador', 50, 12], ['Rampa CT', 47, 15]
     ]
   };
 

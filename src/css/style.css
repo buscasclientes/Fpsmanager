@@ -202,11 +202,11 @@ label.inline select{width:auto;max-width:60%}
 .vw-stage canvas{width:100%;height:100%;display:block}
 .vw-clock{position:absolute;left:50%;top:8px;transform:translateX(-50%);font:700 17px var(--fd);background:rgba(10,15,22,.8);border:1px solid var(--line);padding:3px 12px;border-radius:10px;z-index:3;pointer-events:none}
 .vw-clock .bomb{color:#ff7d70;display:inline-flex;align-items:center}
-.vw-feed{position:absolute;left:8px;top:44px;display:flex;flex-direction:column;gap:3px;pointer-events:none;max-width:72%}
-.vw-feed div{background:rgba(10,15,22,.78);font-size:12px;padding:2px 7px;border-radius:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .3s}
+.vw-feed{position:absolute;left:6px;top:6px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;pointer-events:none;max-width:calc(50% - 52px)}
+.vw-feed div{background:rgba(10,15,22,.55);font-size:10.5px;line-height:1.35;padding:1px 6px;border-radius:5px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .3s}
 .vw-feed .a2{opacity:.7}.vw-feed .a3{opacity:.45}
-@media (orientation:portrait) and (max-width:520px){.vw-feed{max-width:62%}.vw-feed div{font-size:11px}}
-.vw-feed b.T{color:var(--T)}.vw-feed b.CT{color:var(--CT)}.vw-feed i{color:#cfd6e0;font-style:normal;font-size:11.5px}
+@media (orientation:portrait) and (max-width:520px){.vw-feed div{font-size:9.5px;padding:1px 5px}}
+.vw-feed b.T{color:var(--T)}.vw-feed b.CT{color:var(--CT)}.vw-feed i{color:#cfd6e0;font-style:normal;font-size:.95em}
 .vw-banner{position:absolute;left:50%;top:auto;bottom:14px;transform:translate(-50%,8px) scale(.96);background:rgba(16,22,32,.92);border:1px solid var(--line2);padding:12px 20px;border-radius:14px;text-align:center;opacity:0;transition:.2s;pointer-events:none;max-width:86%}
 .vw-banner.on{opacity:1;transform:translate(-50%,0) scale(1)}.vw-banner b{display:block;font:700 22px var(--fd)}.vw-banner span{font-size:13.5px;color:#c8d2df}
 .vw-banner.T b{color:var(--T)}.vw-banner.CT b{color:var(--CT)}

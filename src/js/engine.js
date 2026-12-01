@@ -18,14 +18,18 @@
     if (def._c) return def._c;
     var w = def.w, h = def.h, g = new Uint8Array(w * h);
     function fill(r, v) { for (var y = r[1]; y < r[1] + r[3]; y++) for (var x = r[0]; x < r[0] + r[2]; x++) g[y * w + x] = v; }
-    def.carve.forEach(function (r) { fill(r, 1); });
+    if (def.grid) def.grid.forEach(function (row, y) { for (var x = 0; x < w; x++) g[y * w + x] = row.charAt(x) === '.' ? 1 : 0; });
+    (def.carve || []).forEach(function (r) { fill(r, 1); });
     (def.blocks || []).forEach(function (r) { fill(r, 0); });
+    // cobertura baja (repisas, barandillas, bordes de rampa): no se puede pisar, pero se ve y se dispara por encima
+    (def.low || []).forEach(function (o) { fill(o.r, 2); });
     var m = { def: def, w: w, h: h, g: g, fields: {} };
     Object.defineProperty(def, '_c', { value: m, enumerable: false, writable: true });
     return m;
   };
   function fl(m, x, y) { return x >= 0 && y >= 0 && x < m.w && y < m.h && m.g[y * m.w + x] === 1; }
-  CM.isFloor = fl;
+  function see(m, x, y) { return x >= 0 && y >= 0 && x < m.w && y < m.h && m.g[y * m.w + x] !== 0; }
+  CM.isFloor = fl; CM.isSeeThrough = see;
   var NB = [[1, 0, 10], [-1, 0, 10], [0, 1, 10], [0, -1, 10], [1, 1, 14], [1, -1, 14], [-1, 1, 14], [-1, -1, 14]];
 
   CM.field = function (m, tx, ty) {
@@ -73,7 +77,7 @@
     var x0 = ax | 0, y0 = ay | 0, x1 = bx | 0, y1 = by | 0;
     var dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx + dy;
     for (;;) {
-      if (!fl(m, x0, y0)) return false;
+      if (!see(m, x0, y0)) return false;
       if (x0 === x1 && y0 === y1) break;
       var e2 = 2 * err;
       if (e2 >= dy) { err += dy; x0 += sx; }
