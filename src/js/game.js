@@ -141,7 +141,7 @@
   CM.newGame = function (name, tag, color) {
     var S = {
       v: 2, season: 1, day: 1, money: 60000, used: {}, players: {}, teams: {}, userId: null, league: null,
-      staff: { coach: 0, analyst: 0, pr: 1, scout: 1 }, rooms: { hardware: 1, chairs: 1, screen: 1, academy: 1, interview: 1 },
+      staff: { coach: 0, analyst: 0, pr: 1, scout: 1 }, rooms: { hardware: 1, screen: 1, academy: 1, interview: 1 },
       mp: 0, inbox: [], fin: [], wkFin: { inc: {}, exp: {} }, sponsors: [], offers: [], sponsorCd: {}, offersTaken: [], loseStreak: 0, wk: {}, trans: [], tryouts: [], interviews: [], cupReg: {}, cup: null,
       analysis: null, analysisUsed: {}, tac: {}, scrimDay: 0, trophies: [], history: [], lastMatch: null, created: Date.now()
     };
@@ -637,7 +637,13 @@
   CM.refreshTryouts = function (S) { return refreshTryouts(S); };
   function refreshTryouts(S) {
     var sc = S.staff.scout || 0, n = 2 + sc, pres = CM.clubPrestige(S);
-    S.tryouts = (S.tryouts || []).filter(function (x) { return x.until >= S.day && S.players[x.pid]; });
+    // los prospectos que se van (y no estás entrevistando) se borran: antes quedaban sueltos en el guardado
+    S.tryouts = (S.tryouts || []).filter(function (x) {
+      var p = S.players[x.pid]; if (!p) return false;
+      if (x.until >= S.day || (S.interviews || []).some(function (iv) { return iv.pid === x.pid; })) return true;
+      if (!p.teamId) delete S.players[x.pid];
+      return false;
+    });
     for (var i = 0; i < n; i++) {
       var monster = CM.rnd() < 0.0027 * (1 + sc) * (1 + pres * 0.1), age = monster ? 15 : CM.ri(13, 17);
       var p = CM.genPlayer(S, 18 + sc * 2 + pres + (age - 13) * 3, age, { academy: true, monster: monster, fame: CM.rnd() < 0.15 ? 1 : 0 });
@@ -928,6 +934,11 @@
       p.face = CM.cleanFace(p.face, p);
       var tal = {}; Object.keys(p.talents || {}).forEach(function (k) { if (CM.TALENTS[k]) tal[k] = CM.clamp(Math.round(+p.talents[k] || 0), 0, CM.TALENTS[k].max); }); p.talents = tal;
     });
+    // jugadores sueltos (sin equipo ni subasta, prueba o entrevista): basura de versiones anteriores
+    var keep = {}; (d.trans || []).concat(d.tryouts || [], d.interviews || []).forEach(function (x) { if (x && x.pid) keep[x.pid] = 1; });
+    Object.keys(d.players).forEach(function (id) { var p = d.players[id]; if (p && !(p.teamId && d.teams[p.teamId]) && !keep[id]) delete d.players[id]; });
+    // instalaciones (hardware, pantalla, academia, entrevistas): solo las conocidas y dentro de su nivel
+    var rooms = {}; Object.keys(CM.ROOMS).forEach(function (k) { rooms[k] = CM.clamp(Math.round(+(d.rooms || {})[k] || 1), 1, CM.ROOMS[k].max); }); d.rooms = rooms;
     d.money = +d.money || 0;
     d.red = CM.clamp(Math.round(+d.red) || 0, 0, 60); d.tut = CM.clamp(Math.round(+d.tut) || 0, 0, 99);
     sanitizeSponsors(d);

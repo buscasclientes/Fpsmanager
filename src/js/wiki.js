@@ -169,7 +169,7 @@
       return '<div class="wk-card"><div class="wk-ct"><i>' + CM.ic(R.ic) + '</i><b>' + E(R.n) + '</b>' + (R.sk.length ? R.sk.map(function (q) { return '<span class="tag">' + sk(q).s + '</span>'; }).join('') : '') + '</div><p class="wk-sm">' + E(R.d) + '</p>' +
         '<div class="kv wk-kv"><span>Coste nv 1 / 2 / 3 / 4</span><b>' + lvls([0].concat(c)) + '</b><span>Mantenimiento/sem</span><b>' + lvls(R.upkeep) + '</b></div></div>';
     }).join('');
-    var other = Object.keys(CM.ROOMS).filter(function (k) { return k !== 'chairs'; }).map(function (k) { var R = CM.ROOMS[k]; return ['<b>' + E(R.n) + '</b><br><small>' + E(R.d) + ' Hasta nivel ' + R.max + '.</small>', lvls(R.cost.slice(1)), lvls(R.upkeep.slice(1))]; });
+    var other = Object.keys(CM.ROOMS).map(function (k) { var R = CM.ROOMS[k]; return ['<b>' + E(R.n) + '</b><br><small>' + E(R.d) + ' Hasta nivel ' + R.max + '.</small>', lvls(R.cost.slice(1)), lvls(R.upkeep.slice(1))]; });
     var s = p('Las <b>salas de entrenamiento</b> son donde se mejoran las skills. Están en el plano de <b>Club</b>: toca una sala para construirla, mejorarla, ver quién está dentro y elegir la skill y la intensidad de cada uno.') +
       h4('Qué sala sube qué') +
       cards +

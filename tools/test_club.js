@@ -231,5 +231,15 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   t('Mercado: una espera de varios días da una sola renovación', CM.marketTick(S, t0 + 100 * H) > 0 && CM.marketTick(S, t0 + 100 * H + 1) === 0);
   t('Copa del miércoles: campeón 1,5 victorias de liga', CM.cupPrizes(S, 'wed')[0] === Math.round(CM.DIVS[S.league.div].win * 1.5 / 50) * 50);
 }
+// auditoría: prospectos caducados, jugadores sueltos e instalaciones trucadas
+{
+  const S = fresh(); const n0 = Object.keys(S.players).length;
+  for (let w = 0; w < 6; w++) { S.day += 7; CM.refreshTryouts(S); }
+  t('Los prospectos que caducan se borran (sin jugadores sueltos)', Object.keys(S.players).length <= n0 + S.tryouts.length, Object.keys(S.players).length + ' jugadores');
+  const junk = CM.genPlayer(S, 30, 20); const d = JSON.parse(JSON.stringify(S)); d.rooms = { hardware: 999, chairs: 3, foo: 1 };
+  const D = CM.sanitizeSave(d);
+  t('Guardado: se limpian los jugadores sueltos', !D.players[junk.id]);
+  t('Guardado: instalaciones solo conocidas y en su rango', JSON.stringify(D.rooms) === JSON.stringify({ hardware: 3, screen: 1, academy: 1, interview: 1 }), JSON.stringify(D.rooms));
+}
 console.log('\n' + ok + ' bien, ' + bad + ' mal');
 process.exit(bad ? 1 : 0);

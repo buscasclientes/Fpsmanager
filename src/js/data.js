@@ -180,8 +180,7 @@
     scout: { n: 'Ojeador', d: 'Más y mejores prospectos para la academia; entrevistas más rápidas.', wage: [0, 300, 600, 1000, 1500, 2200] }
   };
   CM.ROOMS = {
-    hardware: { n: 'Hardware de entrenamiento', d: 'Aumenta el progreso de todos.', cost: [0, 0, 15000, 40000], upkeep: [0, 0, 400, 900], max: 3 },
-    chairs: { n: 'Sillas de entrenamiento', d: 'Más jugadores entrenando a la vez (5/6/7).', cost: [0, 0, 8000, 20000], upkeep: [0, 0, 200, 450], max: 3 },
+    hardware: { n: 'Hardware de entrenamiento', d: 'Más progreso para todo el primer equipo: +12 puntos de entrenamiento al día por nivel (≈ +25–30 %).', cost: [0, 0, 15000, 40000], upkeep: [0, 0, 400, 900], max: 3 },
     screen: { n: 'Pantalla de análisis', d: 'Potencia las sesiones de análisis.', cost: [0, 0, 20000, 50000], upkeep: [0, 0, 500, 1100], max: 3 },
     academy: { n: 'Academia (plazas)', d: 'Plazas para canteranos (4/6/8).', cost: [0, 0, 10000, 25000], upkeep: [0, 0, 300, 700], max: 3 },
     interview: { n: 'Sala de entrevistas', d: 'Entrevistar 1 o 2 prospectos a la vez.', cost: [0, 0, 3000], upkeep: [0, 0, 750], max: 2 }
