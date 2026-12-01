@@ -43,14 +43,15 @@
       ul(['Tus jugadores <b>entrenan, hacen stream o descansan</b> según la actividad que les hayas puesto (' + lnk('actividades', 'Entrenar / Stream / Descansar') + ').',
         'Recuperan energía, avanzan las subastas y las entrevistas de la academia.',
         'En los <b>días pares</b> (2, 4, 6… 28) hay <b>partido de liga</b>. Tienes que jugarlo antes de poder avanzar. Puedes verlo en directo o pedir el «Resultado rápido».',
-        'Una vez al día puedes jugar un ' + lnk('scrims', 'scrim') + ' y una ' + lnk('liga-interna', 'liga interna') + '.',
+        'Una vez al día puedes jugar un ' + lnk('scrims', 'PCW (scrim)') + ' y una ' + lnk('liga-interna', 'liga interna') + '.',
+        '<b>Miércoles, sábado y domingo</b> hay ' + lnk('torneos', 'torneos') + ' con premio para los 3 primeros si te has inscrito el día antes.',
         'Cada <b>7 días</b> (días 7, 14, 21 y 28) es el <b>cierre semanal</b>: se pagan salarios, personal y mantenimiento, cobras patrocinios, y llegan ofertas, candidatos y misiones nuevas (' + lnk('economia', 'Economía del club') + ').']) +
       h4('La temporada') +
       p('Una temporada dura <b>' + CM.SEASON_DAYS + ' días</b>: 8 equipos en liga a doble vuelta (ida y vuelta) = <b>14 jornadas</b>, una cada 2 días. Cuando llegas al día ' + CM.SEASON_DAYS + ' y avanzas, la temporada termina: premio por posición, ascensos y descensos, nuevos rivales y se acaban los contratos de patrocinio (' + lnk('liga', 'Liga y divisiones') + ').') +
       p('Cada temporada es también <b>un año de edad</b> para los jugadores: cumplen años en un día al azar de la temporada (' + lnk('progresion', 'Edad, nivel y liderazgo') + ').') +
       h4('Las 6 pestañas') +
       tbl(['Pestaña', 'Para qué sirve'], [
-        ['Inicio', 'Avanzar el día, jugar el partido, scrim del día, noticias.'],
+        ['Inicio', 'Avanzar el día, jugar el partido, torneos, PCW del día, último partido y noticias.'],
         ['Equipo', 'Alineación (5 titulares), banquillo, academia. Toca un jugador para ver su ficha.'],
         ['Tácticas', 'Planes de ataque y defensa en Dust II y política económica (' + lnk('tacticas', 'Tácticas') + ').'],
         ['Fichajes', 'Subastas de jugadores y prospectos de la academia (' + lnk('fichajes', 'Fichajes') + ').'],
@@ -62,7 +63,43 @@
         'Revisa la <b>energía</b>: con poca energía rinden peor (' + lnk('energia', 'Energía, forma y sobrecarga') + ').',
         'Juega el partido del día 2. El día 7 cobras y pagas por primera vez: mira el balance en Club → Finanzas.',
         'Con ' + M(60000) + ' puedes construir salas nuevas o contratar personal, pero ojo: cada sala y cada persona cobra mantenimiento o sueldo cada semana.']) +
-      tip('La partida se guarda sola en este dispositivo. En Club → Partida puedes exportarla como texto e importarla en otro.');
+      p('Al empezar una partida, un <b>tutorial</b> te enseña las 6 pestañas con una tarjeta flotante que no bloquea: puedes pulsar «Siguiente» o «Saltar». Se repite desde Club → Partida → «Repetir el tutorial».') +
+      p('Para ir más allá: ' + lnk('calendario', 'la semana de un vistazo') + ', ' + lnk('consejos', 'estrategia y consejos') + ' y ' + lnk('faq', 'preguntas frecuentes') + '.') +
+      tip('La partida se guarda sola en este dispositivo. En Club → Partida puedes exportarla como texto e importarla en otro. Si el navegador no deja guardar, verás un aviso: exporta la partida para no perderla.');
+  });
+
+  topic('calendario', 'Empezar', 'La semana de un vistazo', 'news', 'Qué pasa cada día de la semana: liga, torneos, cierre semanal y renovaciones.', 'calendario semana dias lunes martes miercoles jueves viernes sabado domingo cierre semanal torneo liga horario mercado 12 horas renovacion', function () {
+    var rows = [0, 1, 2, 3, 4, 5, 6].map(function (wd) {
+      var day = wd + 1, ev = [];
+      ev.push(day % 2 === 0 ? '<b>Partido de liga</b> (día par)' : 'Sin liga');
+      for (var k in CM.CUPS) if (CM.CUPS[k].wd === wd) ev.push('<b>' + E(CM.CUPS[k].n) + '</b> a las ' + CM.CUPS[k].h);
+      if (wd === 6) ev.push('<b>Cierre semanal</b> al avanzar: salarios, patrocinios, ofertas, candidatos, misiones, mercado y prospectos nuevos');
+      return ['<b>' + CM.WEEKDAYS[wd] + '</b>', ev.join(' · ')];
+    });
+    return p('El día 1 de cada temporada es <b>lunes</b> y la temporada dura 4 semanas (' + CM.SEASON_DAYS + ' días). La cabecera muestra siempre el día de la semana («Mié · Día 3 de 28»). La liga se juega los <b>días pares</b> (2, 4, 6… 28), así que en las semanas 1 y 3 cae en martes, jueves y sábado, y en las semanas 2 y 4 en lunes, miércoles, viernes y domingo. La semana 1:') +
+      tbl(['Día', 'Qué pasa'], rows) +
+      h4('Todos los días') +
+      ul(['Entrenamiento, stream o descanso de cada jugador, recuperación de energía y vuelta de la forma hacia lo normal.', 'Un ' + lnk('scrims', 'PCW') + ' contra el equipo que elijas (los de la IA se anotan solos con una hora) y una ' + lnk('liga-interna', 'liga interna') + '.', 'Las subastas que acaban ese día se resuelven al avanzar; si quedan menos de 8, entran jugadores nuevos.', 'Las entrevistas de la academia avanzan y los cumpleaños caen en un día al azar.']) +
+      h4('En tiempo real (aunque no avances días)') +
+      ul(['<b>Mercado de fichajes:</b> cada <b>12 horas reales</b> las subastas sin pujas se cambian por jugadores nuevos (' + lnk('fichajes', 'Fichajes') + ').', '<b>Sesiones de entrenamiento:</b> duran ' + Object.keys(CM.SESSION || {}).map(function (k) { return CM.SESSION[k].min; }).join(' / ') + ' minutos reales (' + lnk('salas', 'Salas') + ').']) +
+      h4('Fin de temporada') +
+      p('Al avanzar el día ' + CM.SEASON_DAYS + ': premio por posición, ascensos y descensos, fin de los contratos de patrocinio, se borran las inscripciones a torneos y los plazos que pasaban de temporada (subastas, pruebas, entrevistas) se ajustan al nuevo calendario.');
+  });
+
+  topic('consejos', 'Empezar', 'Estrategia y consejos', 'bulb', 'Qué funciona mejor según cientos de temporadas simuladas: dinero, entrenamiento y fichajes.', 'consejos estrategia guia ayuda como ganar ascender dinero rentable invertir ahorrar fichar entrenar intensidad simulacion', function () {
+    return p('Estos consejos salen de <b>simular cientos de temporadas</b> con distintas formas de llevar el club (herramientas <code>sim_season</code> y <code>sim_economy</code>). Los números son orientativos: tu partida variará.') +
+      h4('El dinero') +
+      tbl(['Forma de llevar el club (4 temporadas)', 'Caja al final', 'Qué pasa'], [
+        ['No gastar, sin patrocinios ni torneos', '≈42.000 €', 'Los salarios suben con el nivel: <b>pierde dinero</b> cada temporada.'],
+        ['No gastar + torneos', '≈69.000 €', 'Los torneos dan ≈15.000 € por temporada: ya no se arruina.'],
+        ['Invertir en salas + patrocinios + torneos', '≈60.000 €', 'La 1.ª temporada cuesta ≈40.000 €; desde la 2.ª se recupera. Llega a Plata u Oro.'],
+        ['Fichar con los premios', '≈70.000–160.000 €', 'El que más progresa: nivel medio de 30 a 50–56 y Oro en 4 temporadas.']]) +
+      ul(['<b>Firma patrocinadores cuanto antes</b> (necesitas ' + lnk('staff', 'RR. PP.') + '): cuota + misiones dan 30.000–60.000 € por temporada, más que la liga.', '<b>Inscríbete en todos los ' + lnk('torneos', 'torneos') + '</b>: son gratis y pagan bien. Solo cuidado con la energía (−10 por partido).', 'Construir salas sale caro el primer año pero se nota en el nivel; el mantenimiento semanal suma: mira el balance en Club → Finanzas.', 'Nunca te quedes en ' + lnk('economia', 'números rojos') + ': a los 21 días la directiva vende a tu mejor jugador.']) +
+      h4('El entrenamiento') +
+      tbl(['Hábito (1 temporada)', 'Puntos de skill del equipo'], [['Solo jugar los partidos', '≈+20'], ['Entrenar siempre en Normal', '≈+106'], ['Gestionar la energía (Intensa con energía, descanso si baja)', '≈+118'], ['Todo a la vez gestionando (salas, sesiones, liga interna, PCW)', '≈+219']]) +
+      ul(['<b>Intensa</b> rinde un 45 % más, pero con menos de ' + CM.OVERLOAD_EN + ' de energía puede causar <b>sobrecarga</b> (3–5 días fuera y −10 % en partido). Regla que funciona: Intensa con 55 o más de energía, descanso por debajo de 35 (' + lnk('energia', 'Energía') + ').', 'Los <b>jóvenes progresan mucho más rápido</b>: el factor de edad del entrenamiento es 3 por debajo de 18 años, 2 hasta 23, 1,5 hasta 28 y 1 hasta 35. Desde los 28 empieza el declive (' + lnk('progresion', 'Edad') + ').', 'Cuando una skill llega a su <b>límite</b> ya no sube: cambia la skill que entrena o pásalo a otra sala (el juego lo hace solo si hay hueco).', 'La ' + lnk('liga-interna', 'liga interna') + ' y el ' + lnk('scrims', 'PCW') + ' son baratos y dan experiencia a los suplentes.']) +
+      h4('Los fichajes') +
+      ul(['Mira el <b>potencial</b> (límites) y la edad, no solo el nivel actual: un jugador de 19 años con potencial alto valdrá el doble en dos temporadas.', 'Las pujas que vas ganando <b>reservan</b> ese dinero: no pujes por más de lo que puedes pagar.', 'Vuelve cada 12 horas: el mercado se renueva y puede salir una ganga.', 'El ' + lnk('prestigio', 'prestigio') + ' trae mejores prospectos y personal: ascender y salir en los medios compensa.']);
   });
 
   topic('liga', 'Empezar', 'Liga, divisiones y premios', 'trophy', 'Puntos, ascensos, descensos y cuánto se cobra por cada puesto.', 'liga division hierro bronce plata oro esmeralda diamante master ascenso descenso premio clasificacion puntos', function () {
@@ -78,9 +115,7 @@
       p('Es el premio de la división multiplicado por tu posición final: ' + mult.map(function (m, i) { return (i + 1) + 'º ×' + num(m, 2); }).join(' · ') + '. Ejemplo en ' + E(D[7].n) + ': 1º ' + M(D[7].prize) + ', 4º ' + M(Math.round(D[7].prize * 0.4)) + '.') +
       p('Aparte, <b>cada victoria de liga</b> paga el premio por victoria de tu división y suma <b>3 puntos de medios</b> (una derrota, 0,5). Ver ' + lnk('economia', 'Economía del club') + '.') +
       h4('Torneos semanales') +
-      p('El día 1 de la temporada es lunes. Cada semana hay tres torneos de <b>8 equipos</b> por eliminatorias (cuartos, semifinal, final y partido por el tercer puesto):') +
-      ul(Object.keys(CM.CUPS).map(function (k) { var C = CM.CUPS[k]; return '<b>' + E(C.n) + '</b> — ' + CM.WEEKDAYS[C.wd].toLowerCase() + ' a las ' + C.h + '. Campeón: ' + String(C.f).replace('.', ',') + ' victorias de liga de tu división' + (C.guests ? '; juegan ' + C.guests + ' equipos invitados de la división superior' : '; solo equipos de tu división') + '.'; })) +
-      ul(['<b>Hay que inscribirse</b> en Inicio → Torneos, como tarde el día anterior. Es gratis.', 'Los equipos de la IA <b>se inscriben solos</b>: en cada torneo ves quiénes están ya inscritos antes de apuntarte.', 'Premios para los 3 primeros: el 2º cobra la mitad que el campeón y el 3º un cuarto. El campeón suma 4 puntos de medios (2º 2, 3º 1) y un trofeo.', 'Cuentan como partidos oficiales: dan experiencia, fama y progreso, pero cansan (−10 de energía cada uno) y no suman a la clasificación de la liga.', 'Si avanzas el día sin jugarlos, tus partidos se juegan en resultado rápido.']);
+      p('Miércoles, sábado y domingo hay torneos de 8 equipos con premio para los 3 primeros. No suman a la clasificación de la liga. Todo en ' + lnk('torneos', 'Torneos semanales') + '.');
   });
 
   // ---------------------------------------------------------------- JUGADORES
@@ -186,7 +221,7 @@
       s += h4('Sesiones en tiempo real') +
         p('Además del entrenamiento diario, puedes arrastrar a un jugador a una sala para una <b>sesión en tiempo real</b> que dura unos minutos reales y suma sus puntos al terminar:') +
         tbl(['Intensidad', 'Duración', 'Energía', 'Progreso'], Object.keys(CM.SESSION).map(function (k) { var q = CM.SESSION[k]; return [E(q.n), q.min + ' min', '−' + q.en, '×' + num(q.mult, 1)]; })) +
-        p('<small>La energía se paga al empezar y lo que se gana queda fijado desde el principio. Hace falta energía suficiente (coste + 5) y que la skill no esté en su límite.</small>');
+        p('<small>La energía se paga al empezar y lo que se gana queda fijado desde el principio. Hace falta energía suficiente (coste + 5) y que la skill no esté en su límite. Las sesiones tienen sus propios puestos (tantos como plazas tiene la sala), aparte de quienes entrenan allí cada día; un jugador puede hacer las dos cosas, pero la sesión le quita energía y eso rebaja su entrenamiento diario.</small>');
     }
     return s;
   });
@@ -269,27 +304,64 @@
       tip('Es una forma barata de dar experiencia y algo de skill a los suplentes, a costa de un poco de energía.');
   });
 
-  topic('scrims', 'Tu club', 'Scrims', 'play', 'Partidos de entrenamiento contra otros equipos de tu liga.', 'scrim amistoso entrenamiento rival mision', function () {
-    return p('Un <b>scrim</b> es un partido amistoso contra cualquier equipo de tu liga. Se juega desde <b>Inicio → PCW del día</b>, <b>una vez al día</b>, en directo o rápido.') +
+  topic('torneos', 'Tu club', 'Torneos semanales', 'trophy', 'Copa del Miércoles, Torneo del Sábado y Open del Domingo: inscripción, cuadro y premios.', 'torneo torneos copa open miercoles sabado domingo inscripcion inscribirse premio cuadro cuartos semifinal final tercer puesto invitados', function () {
+    var rows = [7, 6, 5, 4, 3, 2, 1].map(function (d) {
+      return ['<b>' + E(CM.DIVS[d].n) + '</b>'].concat(Object.keys(CM.CUPS).map(function (k) { var b = CM.DIVS[d].win * CM.CUPS[k].f; return [1, 0.5, 0.25].map(function (x) { return CM.fmt(Math.round(b * x / 50) * 50); }).join(' / '); }));
+    });
+    return p('Cada semana hay <b>tres torneos</b> de 8 equipos por eliminatorias: cuartos de final, semifinal, final y partido por el tercer puesto. Se juegan el mismo día, uno tras otro.') +
+      tbl(['Torneo', 'Día y hora', 'Participantes'], Object.keys(CM.CUPS).map(function (k) { var C = CM.CUPS[k]; return ['<b>' + E(C.n) + '</b>', CM.WEEKDAYS[C.wd] + ', ' + C.h, C.guests ? 'Tu división + ' + C.guests + ' invitados de la división superior' : 'Solo equipos de tu división']; })) +
+      h4('Inscripción') +
+      ul(['En <b>Inicio → Torneos</b> ves los torneos de los próximos 7 días con sus premios. Pulsa <b>Inscribirse</b>; es gratis y se puede cancelar.', 'La inscripción <b>se cierra el día anterior</b>: el mismo día del torneo ya no puedes apuntarte.', 'Los equipos de la IA <b>se inscriben solos</b>. En cada torneo ves quiénes están ya inscritos (por ejemplo «Inscritos: ZENI, XENO, UMBR, FNRO + 3 invitados · queda 1 plaza»).', 'Si no te inscribes, el torneo se juega sin ti y no aparece el cuadro.']) +
+      h4('El día del torneo') +
+      ul(['Al empezar el día ves a quién te toca en cuartos. El partido aparece en Inicio con «Ver en directo» o «Resultado rápido». Si ese día también hay liga, juegas primero la liga.', 'Si ganas, pasas a semifinal y luego a la final; si pierdes en semifinal, juegas el <b>tercer puesto</b>. Si caes en cuartos, se acaba para ti.', 'Si avanzas el día sin jugar tus partidos, se juegan solos en resultado rápido.', 'El cuadro con todos los resultados se ve en la tarjeta de Torneos durante 3 días.']) +
+      h4('Premios (1º / 2º / 3º)') +
+      tbl(['División'].concat(Object.keys(CM.CUPS).map(function (k) { return E(CM.CUPS[k].n); })), rows) +
+      ul(['El premio del campeón es un número de victorias de liga de tu división: ' + Object.keys(CM.CUPS).map(function (k) { return E(CM.CUPS[k].n) + ' ' + String(CM.CUPS[k].f).replace('.', ','); }).join(', ') + '. El 2º cobra la mitad y el 3º un cuarto.', 'El campeón suma <b>4 puntos de medios</b> y un <b>trofeo</b> en la vitrina; el 2º, 2 puntos, y el 3º, 1. Cada victoria suma 1 punto de medios más.']) +
+      h4('Cómo cuentan') +
+      tbl(['', 'Liga', 'Torneo', 'PCW'], [['Puntos en la clasificación', 'Sí', 'No', 'No'], ['Dinero por victoria', 'Sí', 'No (solo el premio final)', 'No'], ['Experiencia, fama, corazones', 'Oficial', 'Oficial', 'Reducida'], ['Energía por partido', '−10', '−10', '−6'], ['Misiones de victorias y bajas', 'Sí', 'Sí', 'No']]) +
+      tip('Un torneo completo son hasta 3 partidos el mismo día (−30 de energía). Si el domingo hay liga y torneo, deja a los titulares descansar el sábado o rota con el banquillo.');
+  });
+
+  topic('scrims', 'Tu club', 'PCW (scrims)', 'play', 'Partidos de entrenamiento contra otros equipos: el tablón diario y los PCW de la IA.', 'scrim scrims pcw amistoso entrenamiento rival mision tablon anotado aceptar', function () {
+    return p('Un <b>PCW</b> (<i>practice clan war</i>, también llamado <b>scrim</b>) es un partido amistoso contra cualquier equipo de tu liga. Se juega desde <b>Inicio → PCW del día</b>, <b>una vez al día</b>, en directo o rápido.') +
       ul(['Cada día <b>los equipos de la IA se anotan solos</b> en el tablón de PCW con una hora («busca PCW 19:00»); cambian de un día a otro.', 'Puedes <b>elegir rival</b> entre todos los equipos de tu liga (por defecto, el anotado más cercano a ti en la tabla). <b>Aceptan al momento</b>, estén anotados o no.', 'Los anotados que no juegan contigo hacen PCW entre ellos al acabar el día (ganan algo de experiencia). Los resultados salen al día siguiente en la misma tarjeta.']) +
       tbl(['', 'Partido oficial', 'Scrim'], [
         ['Puntos de liga y premios', 'Sí', 'No'], ['Experiencia de los jugadores', '12–30 (según edad)', '4–10 (según edad)'], ['Experiencia de liderazgo', '24', '7'],
         ['Energía', '−10', '−6'], ['Forma', 'Normal', 'La mitad'], ['Fama, corazones y estadísticas de temporada', 'Sí', 'No'],
+        ['Progreso de skills por jugar (tus jugadores)', '≈22 puntos según su rating', 'La mitad'],
         ['Misión «Juega N scrims»', 'No', 'Sí'], ['Misiones de victorias, rondas y bajas', 'Sí', 'No']]) +
       p('Sirven para <b>probar tácticas</b> sin arriesgar la clasificación, dar experiencia a los jugadores y cumplir misiones de patrocinador. Pero cuestan energía: no los hagas con el equipo agotado antes de un partido de liga.');
   });
 
   topic('economia', 'Tu club', 'Economía del club', 'sell', 'De dónde sale y a dónde va el dinero; el cierre semanal.', 'dinero economia finanzas salarios mantenimiento premios ingresos gastos semanal medios numeros rojos balance', function () {
-    var M0 = CM.MEDIA;
     return p('En Club → Finanzas ves el saldo y el <b>balance semanal fijo</b> (patrocinios − salarios − personal − instalaciones). Los pagos se hacen cada <b>7 días</b> (4 cierres por temporada).') +
       h4('Ingresos') +
-      ul(['<b>Premio por victoria de liga</b> (según división, ver ' + lnk('liga', 'Liga') + ').', '<b>Premio de final de temporada</b> según tu posición.', '<b>Patrocinadores:</b> la cuota semanal y las misiones cumplidas (' + lnk('patrocinadores', 'Patrocinadores') + ').', '<b>Stream</b> de los jugadores (' + lnk('actividades', 'Stream') + ').', '<b>Ventas</b> de jugadores y eventos (donaciones de 300 €, entrevistas tras ser MVP de 500 €).']) +
+      ul(['<b>Premio por victoria de liga</b> (según división, ver ' + lnk('liga', 'Liga') + ').', '<b>Premio de final de temporada</b> según tu posición.', '<b>Torneos</b> semanales: premio para los 3 primeros (' + lnk('torneos', 'Torneos') + ').', '<b>Patrocinadores:</b> la cuota semanal y las misiones cumplidas (' + lnk('patrocinadores', 'Patrocinadores') + ').', '<b>Stream</b> de los jugadores (' + lnk('actividades', 'Stream') + ').', '<b>Ventas</b> de jugadores y eventos (donaciones de 300 €, entrevistas tras ser MVP de 500 €).']) +
       h4('Gastos') +
       ul(['<b>Salarios</b> del primer equipo, cada semana. Los de la academia no cobran.', '<b>Personal:</b> sueldo semanal de cada puesto.', '<b>Instalaciones:</b> mantenimiento semanal de cada sala y mejora construida (' + lnk('salas', 'Salas') + ').', '<b>Fichajes</b>, compras de personal y obras: se pagan al momento.', '<b>Despidos:</b> 2 semanas de sueldo.', '<b>Multas</b> por eventos tras perder (800 € por toxicidad, 500 € por pelea; ≈5% y 3% tras cada derrota).', '<b>Penalización</b> por rescindir un patrocinio.']) +
       h4('Números rojos') + ul(['Con saldo negativo <b>no puedes fichar, construir ni contratar personal</b>.', 'Desde el <b>3.er día</b> en rojo los jugadores cobran tarde y pierden <b>1 de forma al día</b>.', 'A los <b>14 días</b>, aviso de la directiva; a los <b>21</b>, <b>venta forzosa</b> de tu jugador más valioso al 70% de su valor (si solo tienes 5 en el primer equipo, se vende uno de la academia o se despide al personal más caro). Si sigues en rojo, otra medida cada 7 días.', 'Para salir: vende jugadores, haz stream, baja salas de nivel o firma patrocinadores.']) +
       h4('Medios') +
-      p('Los <b>puntos de medios</b> miden lo conocido que es tu club. Suben con victorias (+3; derrota +0,5), misiones de patrocinador (+1), eventos y, cada semana, un 4% de la fama de los 5 titulares. Un nivel de medios mayor sube las cuotas de patrocinio, los salarios (hasta +75%) y las visitas de los streams.') +
-      tbl(['Nivel de medios', 'Puntos', 'Cuota base de patrocinio/sem'], M0.map(function (m) { return [E(m.n), m.mp, M(m.fee)]; }));
+      p('Los <b>puntos de medios</b> miden lo conocido que es tu club y suben las cuotas de patrocinio, los streams y los salarios. Detalle en ' + lnk('prestigio', 'Medios y prestigio') + '.') +
+      h4('Cuánto se mueve en una temporada') +
+      tbl(['Concepto (Hierro–Plata)', 'Por temporada'], [['Premios de liga', '17.000–34.000 €'], ['Torneos (inscrito en todos)', '12.000–36.000 €'], ['Patrocinio + misiones', '30.000–65.000 €'], ['Salarios', '18.000–35.000 €'], ['Personal y mantenimiento', '3.500–15.000 €']]) +
+      p('<small>Medias de las simulaciones de economía; ver ' + lnk('consejos', 'Estrategia y consejos') + '.</small>');
+  });
+
+  topic('prestigio', 'Tu club', 'Medios y prestigio', 'star', 'Lo conocido que es tu club y lo que eso te abre: patrocinios, personal y prospectos.', 'prestigio medios fama puntos de medios nivel emergente reconocido foco cartel prime time mundial personal prospectos joyas', function () {
+    var M0 = CM.MEDIA, mx = function (pr) { return Math.min(5, 2 + Math.floor(pr / 3)); };
+    return p('Dos medidas de lo grande que es tu club: los <b>medios</b> (puntos que vas sumando) y el <b>prestigio</b> (división + nivel de medios).') +
+      h4('Puntos de medios') +
+      ul(['Victoria de liga <b>+3</b> (derrota +0,5); victoria en torneo +1; podio de torneo +4 / +2 / +1.', 'Cada misión de patrocinador cumplida, +1.', 'Eventos: podcast o meet & greet de tus streamers (+2), gran victoria (+1)…', 'Cada cierre semanal, un 4 % de la fama de los 5 titulares (la fama sube jugando partidos oficiales y siendo MVP).']) +
+      tbl(['Nivel de medios', 'Puntos', 'Cuota base de patrocinio/sem'], M0.map(function (m) { return [E(m.n), m.mp, M(m.fee)]; })) +
+      p('Más medios = mejores cuotas de patrocinio, más espectadores en los streams y, también, <b>salarios más altos</b> (hasta +75 %).') +
+      h4('Prestigio (0–12)') +
+      p('Prestigio = <b>(7 − división)</b> (Hierro 0 … Master 6) + <b>nivel de medios</b> (0 Fuera del radar … 6 Escenario mundial).') +
+      tbl(['Prestigio', 'Nivel máximo del personal que ficha', 'Prospectos de la academia'], [0, 3, 6, 9, 12].map(function (pr) { return [String(pr), String(mx(pr)), '+' + pr + ' de nivel, +' + num(pr * 0.8, 1) + ' de límite, joyas ×' + num(1 + pr * 0.1, 1)]; })) +
+      ul(['El personal que ya trabaja contigo <b>se queda</b> aunque bajes de prestigio.', 'En el modal de candidatos verás un aviso si el prestigio te limita.']) +
+      h4('Qué ofrece el juego según creces') +
+      tbl(['Temporada (media simulada)', 'Medios', 'Patrocinio medio/sem', 'Mercado (nivel medio / límite)', 'Prospectos (límite medio)'], [
+        ['1.ª', 'Emergente–Reconocido', '≈1.000 €', '31 / 48', '54'], ['2.ª', 'En el foco', '≈1.800 €', '34 / 51', '57'], ['3.ª', 'En el foco–Cabeza de cartel', '≈2.700 €', '39 / 56', '60'], ['5.ª', 'Cabeza de cartel', '≈4.700 €', '47 / 64', '63 (73 con ojeador y RR. PP. al máximo)']]) +
+      tip('Ascender y salir en los medios se retroalimentan: más prestigio trae mejor personal y mejores canteranos, que te hacen ganar más.');
   });
 
   topic('patrocinadores', 'Tu club', 'Patrocinadores', 'mega', 'Contratos, misiones semanales, penalización por rescindir y cooldown.', 'patrocinio patrocinador contrato mision cuota penalizacion rescindir cooldown relaciones publicas oferta racha derrotas', function () {
@@ -311,7 +383,10 @@
   topic('fichajes', 'Tu club', 'Fichajes, subastas y academia', 'transfer', 'Pujar por jugadores, vender y fichar canteranos.', 'fichajes subastas pujar vender jugadores academia prospectos entrevista cantera ojeador traspaso despedir valor transferibles', function () {
     var seats = [4, 6, 8];
     return h4('Subastas') +
-      p('En Fichajes → Subastas hay <b>14 jugadores a la venta</b> en cada momento. Cada subasta dura de 1 a 4 días y se resuelve al <b>pasar el día</b> en que acaba.') +
+      p('En Fichajes → Subastas hay <b>14 jugadores a la venta</b> en cada momento. Cada subasta dura de 1 a 4 días y se resuelve al <b>pasar el día</b> en que acaba. Su nivel depende de tu división.') +
+      h4('Mercado renovado cada 12 horas') +
+      ul(['Cada <b>12 horas reales</b>, al abrir el juego, las subastas en las que <b>nadie ha pujado</b> se cambian por jugadores nuevos con otras edades y estadísticas. La lista de transferibles muestra cuánto falta («Jugadores nuevos en 5 h 20 min»).', 'Las subastas con pujas (tuyas o de la IA) y tus jugadores a la venta <b>se quedan</b>: no pierdes un fichaje a medias.', 'En Noticias sale un aviso con el mejor jugador nuevo.', 'Además, al cerrar cada semana se repone la lista, y cuando quedan menos de 8 subastas entran jugadores nuevos.', 'Cambiar la hora del dispositivo no adelanta nada: si el reloj va hacia atrás se reinicia la cuenta, y esperar varios días da una sola renovación.']) +
+      h4('Pujar') +
       ul(['Salida: el 45% del valor del jugador. Cada puja debe superar la anterior en un 5% (mínimo 500 €).', 'Los clanes de la IA <b>pueden pujar contra ti</b>, en el momento o al final del día. Si lideras al acabar, <b>pagas la puja</b> y el jugador entra en tu equipo (si no tienes el dinero, lo pierdes).', 'En la lista ves sus 8 límites (potencial) y el salario que cobraría.', 'Máximo <b>10 jugadores</b> en total (contando la academia) para pujar; el primer equipo admite hasta 10.', '<b>Dinero reservado:</b> lo que pujas en las subastas que vas ganando queda reservado hasta que cierran: no puedes usarlo para otras pujas, salas ni personal. Si aun así al cerrar no te llega (por salarios o gastos de la semana), te avisamos el día antes y, si no pagas, el fichaje se cae.']) +
       h4('Vender') +
       p('En la ficha de un jugador, «Poner en venta»: sale <b>3 días</b> en la lista con salida del 60% de su valor. Si alguien puja, se vende al final; si no, se queda. Necesitas <b>al menos 5 jugadores</b> en el primer equipo.') +
@@ -429,10 +504,29 @@
       if (!list.length) return;
       s += '<div class="wk-card"><div class="wk-ct"><b>' + E(z[0]) + '</b></div><p class="wk-sm">' + E(z[2]) + '</p>' + chips(list) + '</div>';
     });
+    s += h4('Alturas') +
+      p('El mapa tiene <b>alturas</b> (sacadas del radar de alturas de Dust II): la base T y los sitios A y B están altos; medio CT, el oscuro bajo y la fosa de larga, abajo. En el visor lo alto se ve más claro y hay una sombra donde el suelo baja.') +
+      ul(['<b>Desde abajo no se ve lo que hay arriba de un borde</b>: la visión se corta si algo más alto queda entre los ojos de los dos jugadores. Esto cambia los duelos en medio, el corto y la rampa de B.', 'Las alturas <b>no cambian por dónde se puede andar</b>, solo lo que se ve.']) +
+      h4('Armas en el suelo') +
+      p('Al morir, un jugador suelta su arma y una granada. Los demás la recogen si les sirve (un riflero cambia una pistola por un rifle, pero no su AK por un AWP salvo que sea AWPer) y pueden desviarse unos pasos a por ella. Lo recogido se conserva para la ronda siguiente si sobrevive.');
     return s + tip('Si te pierdes en un partido, activa «Nombres de zonas» (' + lnk('ver', 'Ver el partido') + '). Los plantes solo se pueden hacer en A y B.');
   });
 
   // ---------------------------------------------------------------- REFERENCIA
+  topic('faq', 'Referencia', 'Preguntas frecuentes', 'news', 'Respuestas rápidas a las dudas más habituales.', 'faq preguntas dudas no puedo avanzar pujar dinero mejora limite sobrecarga ascender perder partida guardar', function () {
+    function q(t, a) { return '<div class="wk-card"><div class="wk-ct"><b>' + t + '</b></div><p class="wk-sm">' + a + '</p></div>'; }
+    return q('No puedo avanzar el día', 'Hay un partido pendiente: los días pares se juega la liga y hay que jugarla antes de avanzar (en directo o con «Resultado rápido»). Los partidos de torneo, en cambio, se juegan solos si avanzas.') +
+      q('¿Ganar partidos da dinero?', 'Sí: cada victoria de liga paga el premio por victoria de tu división, y al final de la temporada cobras según tu puesto. Los torneos pagan a los 3 primeros. Los PCW no dan dinero (' + lnk('economia', 'Economía') + ').') +
+      q('No me deja pujar', 'Puede ser por: números rojos (no se puede fichar), falta de dinero <b>libre</b> (lo que pujas en subastas que vas ganando queda reservado) o tener ya 10 jugadores contando esas pujas (' + lnk('fichajes', 'Fichajes') + ').') +
+      q('Mi jugador no mejora', 'Mira su ficha: si una skill ha llegado a su <b>límite</b> ya no sube; elige otra o súbele el límite (puntos de límite de los jóvenes). También rinde menos con poca energía (por debajo de 50) o con sobrecarga, y desde los 28 años empieza el declive.') +
+      q('¿Qué es la sobrecarga?', 'Entrenar en Intensa con menos de ' + CM.OVERLOAD_EN + ' de energía puede dejar a un jugador 3–5 días sin entrenar, con −8 de forma y −10 % de rendimiento si juega (' + lnk('energia', 'Energía') + ').') +
+      q('¿Por qué no aparecen patrocinadores?', 'Necesitas un responsable de <b>relaciones públicas</b> (empiezas con uno de nivel 1) y no llevar 4 derrotas seguidas. Las ofertas cambian cada cierre semanal (' + lnk('patrocinadores', 'Patrocinadores') + ').') +
+      q('¿Cómo asciendo?', 'Terminando entre los 2 primeros de tu división. Para eso: entrena con cabeza, ficha jóvenes con potencial y usa una táctica que encaje con tus jugadores (' + lnk('consejos', 'Estrategia') + ').') +
+      q('¿Cada cuánto cambian los jugadores del mercado?', 'Cada 12 horas reales se cambian los que nadie ha pujado; además, cada semana de juego y cuando quedan menos de 8 (' + lnk('fichajes', 'Fichajes') + ').') +
+      q('Los equipos de la IA, ¿juegan PCW y torneos?', 'Sí: se anotan solos al tablón de PCW y aceptan tu reto al momento; los que no juegan contigo hacen PCW entre ellos. También se inscriben solos en los torneos (' + lnk('scrims', 'PCW') + ', ' + lnk('torneos', 'Torneos') + ').') +
+      q('¿Se puede perder la partida?', 'No hay «game over», pero con 21 días en números rojos la directiva vende a tu mejor jugador. La partida se guarda sola; si el navegador no deja guardar, exporta la partida desde Club → Partida.');
+  });
+
   topic('glosario', 'Referencia', 'Glosario de Counter-Strike', 'news', 'Entry, lurk, trade, eco, force, retake, post-plant y más.', 'glosario terminos entry lurk trade eco force retake post-plant pistol full buy save clutch ace stack rush execute default peek spray awp igl rotar rotacion flash smoke molo he site kit', function () {
     var G1 = [
       ['Entry (entry fragger)', 'El primero que entra a un site para abrir el espacio; busca la primera baja aunque suponga arriesgarse.'],
@@ -587,7 +681,7 @@
   // Se añaden solos junto a los títulos de tarjeta (.ch > b) cuyo texto empieza por lo indicado. No hace falta tocar ui.js para cada pantalla.
   var CTX = [
     ['Finanzas', 'economia'], ['Medios', 'economia'], ['Patrocinadores', 'patrocinadores'], ['Personal del club', 'staff'], ['Liga interna', 'liga-interna'],
-    ['Instalaciones del club', 'salas'], ['Scrim del día', 'scrims'], ['Alineación', 'progresion'], ['Academia', 'fichajes'], ['Lista de transferibles', 'fichajes'],
+    ['Instalaciones del club', 'salas'], ['PCW del día', 'scrims'], ['Torneos', 'torneos'], ['Alineación', 'progresion'], ['Academia', 'fichajes'], ['Lista de transferibles', 'fichajes'],
     ['Prospectos', 'fichajes'], ['Talentos', 'talentos'], ['Dust II', 'tacticas'], ['Sala de entrenamiento', 'actividades'], ['Candidatos', 'staff']
   ];
   var busy = false;

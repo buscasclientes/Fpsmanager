@@ -7,7 +7,7 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - `src/js/engine.js` — motor del partido: pathfinding, visión, combate, granadas, bomba, economía.
 - `src/js/game.js` — gestión (plantilla, liga, entrenamiento, staff), guardado/carga en `localStorage` con `CM.sanitizeSave`.
 - `src/js/ui.js` / `clubui.js` — interfaz; `viewer.js` — visor en directo; `editor.js` — editor de tácticas por waypoints.
-- `src/js/maps.js` (Dust II 64x64), `data.js`, `wiki.js` (22 temas y ayudas «?»).
+- `src/js/maps.js` (Dust II 64x64), `data.js`, `wiki.js` (27 temas y ayudas «?»).
 - Documentación: `docs/GDD.md`, `docs/ROADMAP.md` (hoja de ruta con casillas), `docs/FUNCIONES.md`, `docs/PLATAFORMAS.md`, `docs/SEGURIDAD.md`.
 
 ## Construir y probar
@@ -56,6 +56,9 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - **Premios más altos** (`DIVS.win`/`prize` en `data.js`, p. ej. Hierro 1.300 por victoria y 9.000 de premio final) para que se pueda fichar.
 - **Torneos semanales** (`game.js`, `CM.CUPS`): miércoles 16:00, sábado y domingo 18:00; 8 equipos (cuartos, semis, final y 3.er puesto), los del fin de semana con 3 invitados de la división superior (se crean al empezar y se borran al acabar). Hay que inscribirse como tarde el día anterior (`S.cupReg`, `CM.cupRegister`); premio a los 3 primeros (`CM.cupPrizes` = victoria de liga × f × [1, ½, ¼]); cuentan como oficiales (XP, fama, −10 energía) pero sin tabla ni dinero por victoria. Los equipos de la IA se inscriben solos: `CM.cupEntrants` (sorteo fijo por partida/temporada/día) y se ven en la tarjeta antes de apuntarte.
 - **PCW del día** (antes «Scrim del día»): `CM.pcwBoard(S, day)` — cada día ~60 % de los equipos de la IA se anotan solos con una hora (sorteo fijo, no cambia al recargar) y aceptan al momento cualquier PCW, estén anotados o no. Los anotados que no juegan contigo hacen PCW entre ellos al acabar el día (`aiPcws`, `quickMatch`, XP de scrim) y el resultado sale al día siguiente (`S.pcwRes`; `S.scrimOpp` = tu rival de hoy). Pruebas en `test_club` (58).
+- **Mercado cada 12 h reales** (`CM.marketTick(S, now)`, llamado en cada `render()`): las subastas sin pujas se cambian por jugadores nuevos (se borran los viejos), aviso en Noticias y cuenta atrás en Fichajes (`CM.marketNext`). `S.mkt` = última renovación; reloj hacia atrás → reinicia la cuenta; esperar días → una sola renovación. Copa del Miércoles bajada a 1,5 victorias (el fichador sin patrocinios ganaba demasiado).
+- **Auditoría (2026-12-01)**: los prospectos caducados de la academia no se borraban (+12 jugadores sueltos por temporada en el guardado) → arreglado y `sanitizeSave` limpia jugadores sin equipo/subasta/prueba/entrevista; `S.rooms` ahora se valida (solo claves de `CM.ROOMS` y nivel 1..max); fuera la sala muerta «Sillas». Las 11 salas comprobadas (cada una entrena solo sus skills; plazas y multiplicador por nivel; gimnasio y descanso hacen efecto). Las sesiones en tiempo real tienen puestos propios aparte del entrenamiento diario (decisión de diseño, documentada en la wiki).
+- **Wiki ampliada a 27 temas**: nuevos «La semana de un vistazo», «Estrategia y consejos» (datos de las simulaciones), «Torneos semanales», «Medios y prestigio» y «Preguntas frecuentes»; PCW, mercado cada 12 h, alturas y armas en el suelo, tutorial. Si cambian los números de las simulaciones, revisar las tablas de `consejos`, `economia` y `prestigio` (están copiadas a mano).
 - Economía con torneos (4 temporadas): `sim_economy.js` tiene estrategias con torneos y fichajes. Sin patrocinios pero con torneos el club ya no se arruina (+15k/temporada de torneos); fichando con los premios se llega a Oro con 7,5 fichajes/temporada.
 
 ## En curso / pendiente (v0.2, ver `docs/ROADMAP.md`)
@@ -71,3 +74,4 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - 2026-12-01 (noche, 2) — Publicado en `gh-pages`; resultados del entrenamiento animados; simulación de temporada con 12 estrategias (`docs/simulacion_temporada.md`).
 - 2026-12-01 (noche, 3) — Prestigio del club (personal y prospectos); arreglo del mercado congelado entre temporadas; simulación de economía a 5 temporadas.
 - 2026-12-01 (noche, 4) — Premios más altos, torneos semanales con inscripción, la IA se anota y acepta los PCW sola e inscribe sus equipos en los torneos.
+- 2026-12-01 (noche, 5) — Mercado cada 12 h, Copa del Miércoles a 1,5; revisión de salas y auditoría (prospectos sueltos, `S.rooms` sin validar, sala muerta); wiki a 27 temas; publicado en `gh-pages`.
