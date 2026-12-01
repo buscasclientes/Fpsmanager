@@ -375,6 +375,14 @@ label.inline select{width:auto;max-width:60%}
 .upd{position:fixed;left:10px;right:10px;bottom:calc(74px + var(--safe-b));z-index:90;display:flex;align-items:center;gap:10px;background:var(--s2);border:1px solid var(--sand);border-radius:14px;padding:10px 10px 10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .upd span{flex:1;display:flex;flex-direction:column}.upd b{font:700 16px var(--fd)}.upd small{font-size:12px;color:var(--mut)}
 .upd button{flex:none;min-height:42px}
+/* editor: selección de varios jugadores */
+.ed-quick{display:flex;gap:4px}
+.ed-quick button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1}
+.ed-quick button small{font-size:9px;color:var(--mut);font-weight:600}
+.ed-quick button b{font:800 15px var(--fd)}
+.ed-quick button.on{background:color-mix(in srgb,var(--sand) 22%,var(--s2));border-color:var(--sand)}
+.ed-quick button.on small{color:var(--tx)}
+.ed-players button.on2{background:color-mix(in srgb,var(--c) 12%,var(--s2));border-color:color-mix(in srgb,var(--c) 70%,transparent);border-style:dashed}
 
 </style>
 </head>
@@ -2867,6 +2875,118 @@ label.inline select{width:auto;max-width:60%}
   // si la fuente carga después, regenerar los mapas cacheados con ella
   if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) document.fonts.ready.then(function () { imgCache = {}; });
 
+
+  // ---------- armas vistas desde arriba (sustituyen a la línea de dirección) ----------
+  // Vista cenital estricta: se ve la parte SUPERIOR del arma (corredera, caja, culata, cañón, visor como tubo con campanas).
+  // Coordenadas locales: +x hacia donde apunta, +y a la derecha del jugador, 1 = radio del jugador aprox. Escala uniforme.
+  // Formas: T = trapecio simétrico [color, x0, x1, semiancho0, semiancho1, desplazamientoY, sinBrillo]
+  //         C = círculo [color, cx, cy, radio]    ·    L = línea fina [color, x0, y0, x1, y1, grosor]
+  var GUN = (function () {
+    var BK = '#1b1d20', GM = '#34373c', GM2 = '#44484e', ST = '#aeb4bc', WD = '#9b5f2b', WD2 = '#6f4220', TAN = '#8c7d58', OD = '#55663a', OD2 = '#3e4b2a', SC = '#0e0f11';
+    function T(col, x0, x1, a, b, oy, nh) { return ['T', col, x0, x1, a, b === undefined ? a : b, oy || 0, nh]; }
+    function C(col, x, y, r) { return ['C', col, x, y, r]; }
+    function L(col, x0, y0, x1, y1, w) { return ['L', col, x0, y0, x1, y1, w]; }
+    // mano enguantada vista desde arriba: [x, y, escala, ángulo de los dedos]
+    var G = {
+      glock: { h: [[0.5, 0.0, 1, 0], [0.62, -0.035, 0.85, 0]], s: [
+        T('#2b2d31', 0.36, 0.82, 0.05, 0.047), T('#202225', 0.46, 0.8, 0.026, 0.024, 0, 1), T('#17181a', 0.82, 0.86, 0.025, 0.02), T(GM2, 0.66, 0.84, 0.032, 0.03, 0, 1),
+        L('#0b0b0c', 0.5, -0.045, 0.5, 0.045, 0.02), L('#0b0b0c', 0.54, -0.045, 0.54, 0.045, 0.02), L('#0b0b0c', 0.58, -0.045, 0.58, 0.045, 0.02), C('#d8d8d0', 0.8, 0, 0.012), T('#101113', 0.37, 0.41, 0.03, 0.03, 0, 1)] },
+      p2000: { h: [[0.5, 0.0, 1, 0], [0.62, -0.035, 0.85, 0]], s: [
+        T('#3b3f45', 0.36, 0.86, 0.052, 0.044), T('#2a2d31', 0.42, 0.8, 0.03, 0.03, 0, 1), T('#505660', 0.78, 0.9, 0.036, 0.03), T('#15161a', 0.9, 0.93, 0.02, 0.018),
+        L('#111', 0.5, -0.048, 0.5, 0.048, 0.02), L('#111', 0.54, -0.048, 0.54, 0.048, 0.02), L('#111', 0.58, -0.048, 0.58, 0.048, 0.02), T('#14151a', 0.36, 0.4, 0.034, 0.034, 0, 1)] },
+      deagle: { h: [[0.52, 0.0, 1.05, 0], [0.66, -0.04, 0.9, 0]], s: [
+        T('#9aa1aa', 0.38, 0.97, 0.082, 0.074), T('#c9ced5', 0.44, 0.92, 0.05, 0.046, 0, 1), T('#20232a', 0.52, 0.94, 0.016, 0.014, 0, 1), T('#6d747d', 0.94, 1.04, 0.05, 0.046), T('#12141a', 1.04, 1.07, 0.03, 0.03),
+        L('#4a4f56', 0.6, -0.078, 0.6, 0.078, 0.02), L('#4a4f56', 0.66, -0.078, 0.66, 0.078, 0.02), T('#15171b', 0.38, 0.44, 0.07, 0.07, 0, 1), C('#e8e8e0', 0.99, 0, 0.012)] },
+      mac10: { h: [[0.62, 0.02, 1, 0], [0.92, -0.04, 0.95, 0]], s: [
+        L('#2c2f33', 0.0, -0.06, 0.34, -0.06, 0.028), L('#2c2f33', 0.0, 0.06, 0.34, 0.06, 0.028), L('#2c2f33', 0.0, -0.06, 0.0, 0.06, 0.03),
+        T('#2f3236', 0.3, 0.92, 0.1, 0.1), T('#44484e', 0.38, 0.9, 0.06, 0.06, 0, 1), T('#1c1e21', 0.5, 0.58, 0.115, 0.115, 0, 1), T('#202226', 0.92, 1.13, 0.04, 0.04), T('#111', 1.13, 1.17, 0.032, 0.032),
+        C('#8a8e94', 0.62, 0, 0.026), L('#16181a', 0.7, -0.09, 0.7, 0.09, 0.02), L('#16181a', 0.76, -0.09, 0.76, 0.09, 0.02)] },
+      mp9: { h: [[0.62, 0.02, 1, 0], [0.9, -0.04, 0.95, 0]], s: [
+        L('#33363a', 0.14, -0.05, 0.48, -0.05, 0.028), L('#33363a', 0.14, 0.05, 0.48, 0.05, 0.028), T('#25272b', 0.1, 0.2, 0.072, 0.07),
+        T('#202225', 0.42, 1.0, 0.08, 0.07), T('#34373c', 0.5, 0.96, 0.03, 0.03, 0, 1), T('#15161a', 0.46, 0.52, 0.09, 0.09, 0, 1), T('#2d3035', 1.0, 1.2, 0.042, 0.042), T('#101113', 1.2, 1.25, 0.036, 0.036),
+        L('#0c0c0d', 0.62, -0.075, 0.62, 0.075, 0.016), C('#8a8e94', 0.58, 0.075, 0.02)] },
+      galil: { h: [[0.62, 0.03, 1, 0], [1.08, -0.02, 1, 0]], s: [
+        L('#2b2e2a', 0.03, -0.055, 0.5, -0.04, 0.03), L('#2b2e2a', 0.03, 0.055, 0.5, 0.04, 0.03), T('#222622', 0.0, 0.07, 0.08, 0.075), T('#2b2e2a', 0.2, 0.28, 0.07, 0.07),
+        T('#3c4138', 0.48, 0.96, 0.088, 0.088), T('#2a2d27', 0.5, 0.94, 0.05, 0.05, 0, 1), T('#171916', 0.82, 0.9, 0.098, 0.098, 0, 1), T('#1c1d1b', 0.54, 0.6, 0.065, 0.065, 0, 1),
+        T('#62573f', 0.96, 1.44, 0.082, 0.07), T('#7a6e52', 1.0, 1.4, 0.04, 0.036, 0, 1), T('#26282a', 1.0, 1.58, 0.028, 0.028, -0.0, 1),
+        T('#1d1f21', 1.44, 1.78, 0.022, 0.022), T('#181a1c', 1.52, 1.6, 0.052, 0.052), T('#181a1c', 1.78, 1.9, 0.036, 0.036), L('#8a8e94', 0.68, 0.09, 0.82, 0.19, 0.03), C('#8a8e94', 0.84, 0.2, 0.03)] },
+      famas: { h: [[0.62, 0.03, 1, 0], [1.0, -0.02, 1, 0]], s: [
+        T('#2a2e29', 0.08, 0.34, 0.1, 0.092), T('#161816', 0.04, 0.1, 0.092, 0.092), T('#343a33', 0.3, 1.02, 0.096, 0.094), T('#4a5247', 0.34, 0.98, 0.058, 0.058, 0, 1),
+        T('#1a1c1a', 0.4, 0.92, 0.036, 0.036, 0, 1), T('#101110', 0.34, 0.42, 0.05, 0.05, 0, 1), T('#101110', 0.88, 0.98, 0.05, 0.05, 0, 1), T('#2f352e', 1.0, 1.28, 0.075, 0.06), T('#222', 1.28, 1.64, 0.024, 0.024),
+        T('#1a1c1a', 1.36, 1.44, 0.05, 0.05), T('#161816', 1.64, 1.76, 0.034, 0.034), L('#0d0e0d', 0.66, 0.098, 0.84, 0.098, 0.02), C('#8a8e94', 0.78, 0.115, 0.022)] },
+      ak47: { h: [[0.66, 0.03, 1, 0], [1.1, -0.02, 1, 0]], s: [
+        T(WD2, 0.0, 0.06, 0.1, 0.1), T(WD, 0.05, 0.56, 0.1, 0.06), T('#b9783a', 0.1, 0.5, 0.045, 0.03, 0, 1),
+        T('#3a3c3f', 0.56, 1.0, 0.075, 0.075), T('#4e5156', 0.62, 0.96, 0.04, 0.04, 0, 1), T('#232528', 0.9, 0.98, 0.058, 0.058, 0, 1), L('#17181a', 0.62, -0.075, 0.62, 0.075, 0.016),
+        T(WD, 1.0, 1.36, 0.082, 0.082), T('#b9783a', 1.04, 1.34, 0.034, 0.034, 0, 1), T('#1d1e20', 1.1, 1.5, 0.03, 0.03, 0, 1), T('#111214', 1.4, 1.5, 0.05, 0.05), T('#222427', 1.36, 1.7, 0.022, 0.022),
+        T('#15161a', 1.7, 1.84, 0.04, 0.04), T('#15161a', 1.56, 1.6, 0.04, 0.04), L('#8f949a', 0.7, 0.085, 0.7, 0.13, 0.03)] },
+      m4a1: { h: [[0.62, 0.03, 1, 0], [1.08, -0.02, 1, 0]], s: [
+        T('#1b1d20', 0.0, 0.06, 0.082, 0.082), T('#202226', 0.05, 0.46, 0.07, 0.056), T('#191b1e', 0.44, 0.62, 0.044, 0.044), T('#26292e', 0.58, 1.04, 0.074, 0.074), T('#383c43', 0.6, 1.02, 0.025, 0.025, 0, 1),
+        L('#0a0a0b', 0.64, -0.026, 1.0, -0.026, 0.012), L('#0a0a0b', 0.64, 0.026, 1.0, 0.026, 0.012), T('#15171a', 0.9, 0.96, 0.06, 0.06, 0, 1), T('#16181b', 0.9, 0.97, 0.014, 0.014, 0, 1),
+        T('#212429', 1.04, 1.4, 0.07, 0.07), T('#2e3238', 1.08, 1.38, 0.022, 0.022, 0, 1), T('#3a3e45', 1.4, 1.84, 0.052, 0.052), T('#4b5058', 1.46, 1.8, 0.02, 0.02, 0, 1),
+        L('#14161a', 1.52, -0.05, 1.52, 0.05, 0.016), L('#14161a', 1.64, -0.05, 1.64, 0.05, 0.016), L('#14161a', 1.76, -0.05, 1.76, 0.05, 0.016), T('#15171a', 1.84, 1.88, 0.04, 0.04)] },
+      ssg08: { h: [[0.62, 0.03, 1, 0], [1.15, -0.02, 1, 0]], s: [
+        T('#2c3328', 0.02, 0.62, 0.075, 0.056), T('#3d4636', 0.08, 0.58, 0.032, 0.024, 0, 1), T('#1f2228', 0.6, 1.0, 0.062, 0.062), T('#2c3036', 0.62, 0.98, 0.02, 0.02, 0, 1),
+        L('#6f747a', 0.74, 0.07, 0.8, 0.15, 0.028), C('#6f747a', 0.82, 0.16, 0.034),
+        T('#2c3328', 1.0, 1.5, 0.056, 0.05), T('#3d4636', 1.04, 1.46, 0.022, 0.02, 0, 1), T('#17191c', 1.5, 1.94, 0.02, 0.02), T('#101113', 1.94, 2.04, 0.032, 0.032),
+        T('#0e0f11', 0.66, 0.78, 0.062, 0.05, 0, 1), T('#101113', 0.78, 1.26, 0.034, 0.034), T('#0e0f11', 1.2, 1.26, 0.04, 0.062, 0, 1), T('#0e0f11', 1.26, 1.36, 0.062, 0.062), C('#3c6aa0', 1.35, 0, 0.03), C('#3c6aa0', 0.67, 0, 0.026), C('#262a30', 0.94, 0, 0.036), T('#262a30', 0.92, 0.98, 0.012, 0.012, 0.045, 1)] },
+      awp: { h: [[0.62, 0.03, 1.05, 0], [1.2, -0.02, 1.05, 0]], s: [
+        T('#2c3820', 0.0, 0.08, 0.1, 0.1), T(OD, 0.06, 0.62, 0.11, 0.085), T('#6d8048', 0.1, 0.58, 0.045, 0.035, 0, 1), T('#1a2112', 0.5, 0.64, 0.032, 0.026, 0, 1),
+        T('#2a2d31', 0.6, 1.1, 0.075, 0.075), T('#3d4148', 0.64, 1.08, 0.028, 0.028, 0, 1),
+        T(OD, 1.06, 1.56, 0.082, 0.07), T('#6d8048', 1.1, 1.52, 0.035, 0.03, 0, 1),
+        T('#6f747a', 0.78, 0.9, 0.012, 0.012, 0.09, 1), L('#6f747a', 0.78, 0.075, 0.84, 0.2, 0.034), C('#8a8f96', 0.85, 0.22, 0.045),
+        T('#16181b', 1.5, 2.02, 0.03, 0.026), T('#2a2d31', 1.52, 1.98, 0.012, 0.01, 0, 1), T('#0f1012', 2.02, 2.2, 0.054, 0.054), L('#35383d', 2.07, -0.05, 2.07, 0.05, 0.016), L('#35383d', 2.13, -0.05, 2.13, 0.05, 0.016),
+        T('#17191c', 0.62, 0.74, 0.07, 0.056, 0, 1), T('#1e2125', 0.72, 1.28, 0.05, 0.05), T('#2c3036', 0.76, 1.24, 0.016, 0.016, 0, 1), T('#17191c', 1.24, 1.32, 0.05, 0.09, 0, 1), T('#17191c', 1.32, 1.44, 0.09, 0.09), C('#4a7cb8', 1.43, 0, 0.044), C('#4a7cb8', 0.63, 0, 0.034),
+        C('#2c3036', 0.98, 0, 0.05), C('#3c4046', 0.98, 0, 0.026), T('#2c3036', 0.94, 1.02, 0.014, 0.014, 0.075, 1)] }
+    };
+    // construye (una sola vez) los Path2D de cada arma
+    var P2 = typeof Path2D !== 'undefined';
+    function poly(p, x0, x1, a, b, oy) {
+      a *= 1.25; b *= 1.25; var k = Math.min(0.018, a * 0.5, b * 0.5, (x1 - x0) * 0.3);
+      p.moveTo(x0 + k, oy - a); p.lineTo(x1 - k, oy - b); p.lineTo(x1, oy - b + k); p.lineTo(x1, oy + b - k); p.lineTo(x1 - k, oy + b); p.lineTo(x0 + k, oy + a); p.lineTo(x0, oy + a - k); p.lineTo(x0, oy - a + k); p.closePath();
+    }
+    var built = {};
+    function build(w) {
+      var g = G[w], out = { shapes: [], shadow: new Path2D(), hl: new Path2D(), hands: g.h }, i, q, p;
+      for (i = 0; i < g.s.length; i++) {
+        q = g.s[i]; p = new Path2D();
+        if (q[0] === 'T') {
+          poly(p, q[2], q[3], q[4], q[5], q[6]); out.shapes.push([q[1], p, 0, 0]);
+          if (q[7] !== 1 && q[4] > 0.04) { var hy = q[6] - q[4] * 0.52, hw = Math.min(0.018, q[4] * 0.2); out.hl.rect(q[2] + 0.02, hy - hw, q[3] - q[2] - 0.04, hw * 1.6); }
+          out.shadow.addPath ? out.shadow.addPath(p) : poly(out.shadow, q[2], q[3], q[4], q[5], q[6]);
+        } else if (q[0] === 'C') {
+          p.arc(q[2], q[3], q[4], 0, 6.2832); out.shapes.push([q[1], p, 0, 0]); out.shadow.moveTo(q[2] + q[4], q[3]); out.shadow.arc(q[2], q[3], q[4], 0, 6.2832);
+        } else {
+          p.moveTo(q[2], q[3]); p.lineTo(q[4], q[5]); out.shapes.push([q[1], p, q[6], 1]);
+        }
+      }
+      return out;
+    }
+    var GLOVE = '#2b2f33', GLOVE_HI = '#5a626b';
+    function hand(c, hx, hy, s) { // guante visto desde arriba: dorso + dedos agarrando por la derecha + nudillos claros
+      c.fillStyle = GLOVE; c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 0.025;
+      c.beginPath(); c.ellipse(hx, hy, 0.075 * s, 0.06 * s, 0, 0, 6.2832); c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(hx + 0.02 * s, hy + 0.06 * s, 0.05 * s, 0.028 * s, 0.25, 0, 6.2832); c.fill(); c.stroke(); // dedos
+      c.beginPath(); c.ellipse(hx - 0.005 * s, hy - 0.052 * s, 0.046 * s, 0.024 * s, -0.25, 0, 6.2832); c.fill(); c.stroke(); // pulgar
+      c.strokeStyle = GLOVE_HI; c.lineWidth = 0.022; c.beginPath(); c.moveTo(hx + 0.03 * s, hy - 0.035 * s); c.quadraticCurveTo(hx + 0.045 * s, hy, hx + 0.03 * s, hy + 0.045 * s); c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.moveTo(hx - 0.05 * s, hy - 0.015 * s); c.lineTo(hx + 0.01 * s, hy - 0.015 * s); c.stroke();
+    }
+    return { get: function (w) { var k = G[w] ? w : 'ak47'; return built[k] || (built[k] = build(k)); }, hand: hand, ok: P2 };
+  })();
+  CM.drawGun = function (c, w, x, y, ang, u) {
+    var B = GUN.get(w), i, q, h;
+    c.save(); c.translate(x, y); c.rotate(ang); c.scale(u, u);
+    // sombra proyectada
+    c.save(); c.translate(0.035, 0.05); c.fillStyle = 'rgba(0,0,0,.3)'; c.fill(B.shadow); c.restore();
+    c.lineJoin = 'round'; c.lineCap = 'butt';
+    for (i = 0; i < B.shapes.length; i++) {
+      q = B.shapes[i];
+      if (q[3]) { c.strokeStyle = q[0]; c.lineWidth = q[2]; c.stroke(q[1]); }
+      else { c.fillStyle = q[0]; c.fill(q[1]); c.lineWidth = 0.022; c.strokeStyle = 'rgba(0,0,0,.55)'; c.stroke(q[1]); }
+    }
+    c.fillStyle = 'rgba(255,255,255,.2)'; c.fill(B.hl); // brillo superior
+    for (i = 0; i < B.hands.length; i++) { h = B.hands[i]; GUN.hand(c, h[0], h[1], h[2]); }
+    c.restore();
+  };
   // ---------- ruta real entre dos celdas (sigue el pathfinding del motor) ----------
   CM.tracePath = function (def, from, to) {
     var m = CM.compileMap(def), f = CM.field(m, to[0], to[1]), x = from[0] | 0, y = from[1] | 0, out = [[x + 0.5, y + 0.5]], guard = 0;
@@ -3186,6 +3306,17 @@ label.inline select{width:auto;max-width:60%}
     // jugadores vivos
     // tamaño mínimo en pantalla: con el mapa entero en un móvil vertical los jugadores no bajan de ~5.5 px de radio
     var u = Math.max(1, 5.5 / (0.62 * s)), fs = Math.max(0.55, 0.95 / Math.sqrt(cam.z), 10 / s);
+    // textos (nombres, avisos) en píxeles de pantalla: con tamaños de letra diminutos en unidades del mapa,
+    // Safari en iPhone redondea la fuente hacia arriba y el texto se descoloca respecto a su fondo
+    function screenText(t, wx, wy, px, bubble) {
+      c.save(); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var sx = wx * s + cam.ox, sy = wy * s + cam.oy;
+      c.font = (bubble ? '700 ' : '600 ') + px + 'px system-ui,-apple-system,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+      var tw = c.measureText(t).width, h = px + 4;
+      if (bubble) { c.fillStyle = 'rgba(255,255,255,.92)'; c.beginPath(); if (c.roundRect) c.roundRect(sx - tw / 2 - 4, sy - h, tw + 8, h, 4); else c.rect(sx - tw / 2 - 4, sy - h, tw + 8, h); c.fill(); c.fillStyle = '#111'; c.fillText(t, sx, sy - 4); }
+      else { c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.75)'; c.strokeText(t, sx, sy - 3); c.fillStyle = '#fff'; c.fillText(t, sx, sy - 3); }
+      c.restore();
+    }
     for (i = 0; i < n; i++) {
       p = P[i]; if (!(p.fl & 1)) continue;
       var A2 = r.agents[i], col = COL[A2.side], user = A2.ti === this.ut, under = p.fl & 256;
@@ -3197,7 +3328,7 @@ label.inline select{width:auto;max-width:60%}
       c.fillStyle = col; c.beginPath(); c.arc(p.x, p.y, 0.62 * u, 0, 7); c.fill(); c.globalAlpha = under ? 0.4 : 1;
       if (p.fl & 64) { c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 0.08; c.setLineDash([0.2, 0.2]); c.beginPath(); c.arc(p.x, p.y, 0.85 * u, 0, 7); c.stroke(); c.setLineDash([]); }
       c.lineWidth = 0.14 * u; c.strokeStyle = user ? '#ffffff' : 'rgba(0,0,0,.6)'; c.stroke();
-      c.strokeStyle = '#111'; c.lineWidth = 0.16 * u; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + Math.cos(p.ang) * 0.9 * u, p.y + Math.sin(p.ang) * 0.9 * u); c.stroke();
+      CM.drawGun(c, p.w, p.x, p.y, p.ang, u);
       // vida
       c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(p.x - 0.7 * u, p.y + 0.8 * u, 1.4 * u, 0.22 * u);
       c.fillStyle = p.hp > 50 ? '#4cd964' : p.hp > 20 ? '#ffcc00' : '#ff3b30'; c.fillRect(p.x - 0.7 * u, p.y + 0.8 * u, 1.4 * u * p.hp / 100, 0.22 * u);
@@ -3207,14 +3338,10 @@ label.inline select{width:auto;max-width:60%}
       var call = this.calls[i];
       if (call && this.t - call.t < 1.8) {
         var txt = { trade: '¡Voy!', fallback: '¡Atrás!', peek: 'Asomo', retreat: 'Herido', save: 'Salvo' }[call.c] || '';
-        c.font = '700 ' + (fs * 0.9) + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom';
-        var tw2 = c.measureText(txt).width; c.fillStyle = 'rgba(255,255,255,.92)'; c.fillRect(p.x - tw2 / 2 - 0.2, p.y - 1.5 * u - 0.85 - fs * 0.9, tw2 + 0.4, fs * 0.9 + 0.12);
-        c.fillStyle = '#111'; c.fillText(txt, p.x, p.y - 1.5 * u - 0.8);
+        screenText(txt, p.x, p.y - 1.45 * u, 11, true);
       }
       if (this.labels) {
-        c.font = '600 ' + fs + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom';
-        c.fillStyle = 'rgba(0,0,0,.65)'; var tw = c.measureText(A2.nick).width; c.fillRect(p.x - tw / 2 - 0.15, p.y - 0.85 * u - fs, tw + 0.3, fs + 0.05);
-        c.fillStyle = '#fff'; c.fillText(A2.nick, p.x, p.y - 0.8 * u);
+        screenText(A2.nick, p.x, p.y - 0.85 * u, 11, false);
       }
     }
     c.globalAlpha = 1;
@@ -3271,7 +3398,7 @@ label.inline select{width:auto;max-width:60%}
     smoke: 'Toca dónde cae el humo (se lanza desde el punto elegido).', flash: 'Toca dónde explota la flash.', he: 'Toca dónde cae la HE.', molo: 'Toca dónde cae el molotov (bloquea 7 s).' };
 
   CM.Editor = function (host, plan, def, opts) {
-    this.host = host; this.plan = JSON.parse(JSON.stringify(plan)); this.def = def; this.opts = opts || {}; this.cur = 0; this.mode = 'move'; this.sel = null; this.hist = [];
+    this.host = host; this.plan = JSON.parse(JSON.stringify(plan)); this.def = def; this.opts = opts || {}; this.cur = 0; this.mode = 'move'; this.sel = null; this.hist = []; this.multi = false; this.grp = [0];
     while (this.plan.players.length < 5) this.plan.players.push({ wps: [] });
     this.m = CM.compileMap(def);
     this.build();
@@ -3297,7 +3424,7 @@ label.inline select{width:auto;max-width:60%}
       '<div class="ed-ov"><span class="pill ' + p.side + '">' + p.side + '</span><select class="ed-buy" aria-label="Cuándo se usa"><option value="any">Toda ronda</option><option value="full">Compra completa</option><option value="pistol">Pistolas</option><option value="eco">Eco</option><option value="force">Forzada</option></select></div>' +
       '<div class="ed-zoom"><button data-z="in" aria-label="Acercar">' + CM.ic('plus') + '</button><button data-z="out" aria-label="Alejar">' + CM.ic('minus') + '</button><button data-z="fit" aria-label="Ver todo">' + CM.ic('fit') + '</button></div>' +
       '<div class="ed-hint"></div></div>' +
-      '<div class="ed-side"><div class="ed-row"><div class="ed-players"></div><div class="ed-quick"><button data-e="undo" aria-label="Deshacer">' + CM.ic('undo') + '</button></div></div>' +
+      '<div class="ed-side"><div class="ed-row"><div class="ed-players"></div><div class="ed-quick"><button data-e="multi" class="ed-multi" aria-label="Elegir varios jugadores">' + CM.ic('team') + '<small>Varios</small></button><button data-e="all" aria-label="Todo el equipo"><b>5</b><small>Todos</small></button><button data-e="undo" aria-label="Deshacer">' + CM.ic('undo') + '<small>Deshacer</small></button></div></div>' +
       '<div class="ed-modes"></div><div class="ed-ctx"></div><div class="ed-chips"></div></div></div></div>';
     this.cv = this.host.querySelector('canvas'); this.ctx = this.cv.getContext('2d');
     this.host.querySelector('.ed-buy').value = p.buy || 'any';
@@ -3305,12 +3432,32 @@ label.inline select{width:auto;max-width:60%}
     this.host.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.m) { self.mode = b.dataset.m; self.refresh(); }
-      else if (b.dataset.pl != null) { self.cur = +b.dataset.pl; self.sel = null; self.refresh(); }
+      else if (b.dataset.pl != null) { self.pickPlayer(+b.dataset.pl); }
       else if (b.dataset.wp != null) { self.sel = +b.dataset.wp === self.sel ? null : +b.dataset.wp; self.refresh(); }
       else if (b.dataset.z) { var c = self.cam, w = self.cv.clientWidth / 2, h = self.cv.clientHeight / 2; if (b.dataset.z === 'in') c.zoomAt(w, h, 1.5); else if (b.dataset.z === 'out') c.zoomAt(w, h, 1 / 1.5); else c.reset(); c.clamp(); self.draw(); }
       else if (b.dataset.e) self.action(b.dataset.e);
     });
     this.refresh();
+  };
+  // selección de jugadores: uno (normal) o varios a la vez (modo Varios / Todos)
+  EP.pickPlayer = function (i) {
+    if (!this.multi) { this.cur = i; this.grp = [i]; this.sel = null; return this.refresh(); }
+    var k = this.grp.indexOf(i);
+    if (k >= 0 && this.grp.length > 1) { this.grp.splice(k, 1); if (this.cur === i) this.cur = this.grp[0]; }
+    else if (k < 0) { this.grp.push(i); this.cur = i; }
+    this.sel = null; this.refresh();
+  };
+  EP.inGrp = function (i) { return this.grp.indexOf(i) >= 0; };
+  // celda libre cerca del punto para cada miembro del grupo (para que no se amontonen)
+  var RING = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1], [2, 0], [-2, 0], [0, 2], [0, -2], [2, 1], [-2, -1], [1, 2], [-1, -2]];
+  EP.spread = function (x, y, n) {
+    var out = [], used = {};
+    for (var k = 0; k < RING.length && out.length < n; k++) {
+      var cx = x + RING[k][0], cy = y + RING[k][1];
+      if (CM.isFloor(this.m, cx, cy) && !used[cx + ',' + cy]) { used[cx + ',' + cy] = 1; out.push([cx, cy]); }
+    }
+    while (out.length < n) out.push([x, y]);
+    return out;
   };
   EP.snap = function () { this.hist.push(JSON.stringify(this.plan.players)); if (this.hist.length > 60) this.hist.shift(); };
   EP.target = function () { var w = this.plan.players[this.cur].wps; return this.sel != null && w[this.sel] ? this.sel : w.length - 1; };
@@ -3318,12 +3465,16 @@ label.inline select{width:auto;max-width:60%}
     var self = this, host = this.host, ro = this.opts.roster || [], col = this.opts.color;
     host.querySelector('.ed-players').innerHTML = this.plan.players.map(function (pl, i) {
       var r = ro[i];
-      return '<button data-pl="' + i + '" class="' + (i === self.cur ? 'on' : '') + '" style="--c:' + PCOL[i] + '">' + (r ? CM.avatar(r, 30, col) : '<b class="num">' + (i + 1) + '</b>') +
+      return '<button data-pl="' + i + '" class="' + (i === self.cur ? 'on' : self.multi && self.inGrp(i) ? 'on2' : '') + '" style="--c:' + PCOL[i] + '">' + (r ? CM.avatar(r, 30, col) : '<b class="num">' + (i + 1) + '</b>') +
         '<span><b>' + CM.esc(self.slotName(i)) + '</b><small>' + (pl.wps.length ? pl.wps.length + ' pts' : 'sin ruta') + '</small></span></button>';
     }).join('');
     host.querySelectorAll('.ed-modes button').forEach(function (b) { b.classList.toggle('on', b.dataset.m === self.mode); });
+    host.querySelector('.ed-multi').classList.toggle('on', this.multi && this.grp.length < 5);
+    host.querySelector('[data-e="all"]').classList.toggle('on', this.grp.length === 5);
+    var gnames = this.grp.map(function (i) { return '<b style="color:' + PCOL[i] + '">' + CM.esc(self.slotName(i)) + '</b>'; }).join(', ');
     var wps = this.plan.players[this.cur].wps, t = this.target(), w = wps[t];
-    host.querySelector('.ed-hint').innerHTML = '<b style="color:' + PCOL[this.cur] + '">' + CM.esc(this.slotName(this.cur)) + '</b> · ' + HINT[this.mode] + (this.sel != null && MODES.some(function (m) { return m[0] === self.mode && m[3] === 'p'; }) ? ' Se inserta tras el punto ' + (this.sel + 1) + '.' : '');
+    var isNade = ['smoke', 'flash', 'he', 'molo'].indexOf(this.mode) >= 0;
+    host.querySelector('.ed-hint').innerHTML = (this.grp.length > 1 ? (isNade ? '<b style="color:' + PCOL[this.cur] + '">' + CM.esc(this.slotName(this.cur)) + '</b> lanza' : gnames + ' (juntos)') : '<b style="color:' + PCOL[this.cur] + '">' + CM.esc(this.slotName(this.cur)) + '</b>') + ' · ' + HINT[this.mode] + (this.sel != null && MODES.some(function (m) { return m[0] === self.mode && m[3] === 'p'; }) ? ' Se inserta tras el punto ' + (this.sel + 1) + '.' : '');
     // contexto del punto elegido (o del último)
     var ctx = '';
     if (w) {
@@ -3338,7 +3489,7 @@ label.inline select{width:auto;max-width:60%}
     host.querySelector('.ed-ctx').innerHTML = ctx;
     host.querySelector('.ed-chips').innerHTML = wps.map(function (q, i) {
       return '<button data-wp="' + i + '" class="' + (i === self.sel ? 'on' : '') + '" style="--c:' + PCOL[self.cur] + '"><b>' + (i + 1) + '</b>' + (q.walk ? 'Sigilo' : TN[q.k]) + (q.k === 'wait' ? ' ' + (q.until != null ? '→' + q.until : (q.t || 5)) + 's' : '') + (q.nade ? ' · ' + CM.NADES[q.nade.k].n : '') + (q.look ? ' · mira' : '') + '</button>';
-    }).join('') + (wps.length ? '<button data-e="clear" class="ghost danger">' + CM.ic('trash') + 'Toda la ruta</button>' : '');
+    }).join('') + (wps.length ? '<button data-e="clear" class="ghost danger">' + CM.ic('trash') + (this.grp.length > 1 ? 'Rutas del grupo' : 'Toda la ruta') + '</button>' : '');
     this.draw();
   };
   // punto bajo el dedo (primero del jugador activo, luego de los demás)
@@ -3361,21 +3512,41 @@ label.inline select{width:auto;max-width:60%}
     if (!CM.isFloor(this.m, x, y)) { CM.toast('Ahí hay una pared'); return; }
     var pl = this.plan.players[this.cur], t = this.target(), tw = pl.wps[t];
     this.snap();
-    if (this.mode === 'look') { if (!tw) { this.hist.pop(); return CM.toast('Primero añade un punto'); } tw.look = [x, y]; }
+    var self = this, many = this.grp.length > 1;
+    if (this.mode === 'look') {
+      if (many) { var any = false; this.grp.forEach(function (gi) { var ww = self.plan.players[gi].wps; if (ww.length) { ww[gi === self.cur ? t : ww.length - 1].look = [x, y]; any = true; } }); if (!any) { this.hist.pop(); return CM.toast('Primero añade un punto'); } }
+      else { if (!tw) { this.hist.pop(); return CM.toast('Primero añade un punto'); } tw.look = [x, y]; }
+    }
     else if (isAct) { if (!tw) { this.hist.pop(); return CM.toast('Primero añade un punto'); } tw.nade = { k: this.mode, p: [x, y] }; }
     else {
-      var o = { p: [x, y], k: this.mode === 'walk' ? 'move' : this.mode }; if (this.mode === 'wait') o.t = 5; if (this.mode === 'walk') o.walk = true;
-      if (this.mode === 'hold' && CM.siteOfPoint(this.def, x, y)) o.site = 1;
-      var at = this.sel != null ? this.sel + 1 : pl.wps.length;
-      if (at === pl.wps.length && tw && tw.k === 'hold') tw.k = 'move';
-      pl.wps.splice(at, 0, o); if (this.sel != null) this.sel = at;
+      var cells = this.spread(x, y, this.grp.length);
+      this.grp.forEach(function (gi, k) {
+        var P = self.plan.players[gi], last = P.wps[P.wps.length - 1], c = cells[k];
+        var o = { p: c, k: self.mode === 'walk' ? 'move' : self.mode }; if (self.mode === 'wait') o.t = 5; if (self.mode === 'walk') o.walk = true;
+        if (self.mode === 'hold' && CM.siteOfPoint(self.def, c[0], c[1])) o.site = 1;
+        if (gi === self.cur && !many) {
+          var at = self.sel != null ? self.sel + 1 : P.wps.length;
+          if (at === P.wps.length && last && last.k === 'hold') last.k = 'move';
+          P.wps.splice(at, 0, o); if (self.sel != null) self.sel = at;
+        } else { if (last && last.k === 'hold') last.k = 'move'; P.wps.push(o); }
+      });
+      if (many) this.sel = null;
     }
     this.refresh();
   };
   EP.action = function (a) {
     var pl = this.plan.players[this.cur], t = this.target(), w = pl.wps[t], self = this;
     if (a === 'undo') { if (!this.hist.length) return CM.toast('Nada que deshacer'); this.plan.players = JSON.parse(this.hist.pop()); this.sel = null; }
-    else if (a === 'clear') { if (!pl.wps.length) return; this.snap(); pl.wps = []; this.sel = null; CM.toast('Ruta borrada (puedes deshacer)'); }
+    else if (a === 'multi') { this.multi = !this.multi; if (!this.multi) this.grp = [this.cur]; else CM.toast('Toca jugadores para añadirlos o quitarlos del grupo'); }
+    else if (a === 'all') { var allOn = this.grp.length === 5; this.multi = !allOn; this.grp = allOn ? [this.cur] : [0, 1, 2, 3, 4]; this.sel = null; CM.toast(allOn ? 'Vuelves a editar un jugador' : 'Todo el equipo: cada punto se añade a los 5'); }
+    else if (a === 'clear') {
+      var gr = this.grp.length > 1 ? this.grp : [this.cur];
+      if (!gr.some(function (gi) { return self.plan.players[gi].wps.length; })) return;
+      this.snap(); gr.forEach(function (gi) { self.plan.players[gi].wps = []; }); this.sel = null; CM.toast((gr.length > 1 ? 'Rutas borradas' : 'Ruta borrada') + ' (puedes deshacer)');
+    }
+    else if (a === 'delpt' && this.grp.length > 1 && this.sel == null) {
+      this.snap(); this.grp.forEach(function (gi) { self.plan.players[gi].wps.pop(); });
+    }
     else if (a === 'delpt') { if (!w) return; this.snap(); pl.wps.splice(t, 1); this.sel = pl.wps.length ? Math.min(t, pl.wps.length - 1) : null; if (this.sel === pl.wps.length - 1) this.sel = null; }
     else if (a === 'tohold') { if (!w) return; this.snap(); w.k = 'hold'; delete w.walk; delete w.t; if (CM.siteOfPoint(this.def, w.p[0], w.p[1])) w.site = 1; }
     else if (a === 'nolook') { this.snap(); delete w.look; }
@@ -3422,9 +3593,11 @@ label.inline select{width:auto;max-width:60%}
     var s = cam.scale(); c.setTransform(dpr * s, 0, 0, dpr * s, dpr * cam.ox, dpr * cam.oy);
     c.drawImage(CM.mapImage(def, 24), 0, 0, def.w, def.h);
     var u = Math.max(1, 9 / (0.7 * s)); // tamaño mínimo en pantalla de los puntos
-    var paths = CM.planPaths(def, this.plan), order = [0, 1, 2, 3, 4].filter(function (i) { return i !== self.cur; }).concat([this.cur]);
+    var paths = CM.planPaths(def, this.plan), order = [0, 1, 2, 3, 4].filter(function (i) { return i !== self.cur && !(self.grp.length > 1 && self.inGrp(i)); }).concat(this.grp.length > 1 ? this.grp.filter(function (i) { return i !== self.cur; }) : []).concat([this.cur]);
+    var tagged = [];
+    order.slice().reverse().forEach(function (i) { var l = self.plan.players[i].wps.slice(-1)[0]; if (l && !tagged.some(function (q) { return Math.abs(q[0] - l.p[0]) + Math.abs(q[1] - l.p[1]) < 3; })) tagged.push([l.p[0], l.p[1], i]); });
     order.forEach(function (i) {
-      var pl = self.plan.players[i], on = i === self.cur; c.globalAlpha = on ? 1 : 0.35;
+      var pl = self.plan.players[i], on = i === self.cur, ing = self.grp.length > 1 && self.inGrp(i); c.globalAlpha = on || ing ? 1 : 0.35;
       c.strokeStyle = PCOL[i]; c.lineWidth = (on ? 0.3 : 0.18) * Math.min(u, 1.6); c.setLineDash([]); c.lineJoin = 'round';
       c.beginPath(); paths[i].forEach(function (q, k) { if (k) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); c.stroke();
       pl.wps.forEach(function (w, j) {
@@ -3438,7 +3611,7 @@ label.inline select{width:auto;max-width:60%}
       });
       // etiqueta con el nombre al final de la ruta
       var lw = pl.wps[pl.wps.length - 1];
-      if (lw) {
+      if (lw && tagged.some(function (q) { return q[2] === i; })) {
         var name = self.slotName(i), fs = 0.85 * u; c.font = '700 ' + fs + 'px system-ui,sans-serif'; var tw = c.measureText(name).width;
         var lx = lw.p[0] + 0.5, ly = lw.p[1] + 0.5 - (on ? 0.72 : 0.5) * u - 0.25 * u;
         c.fillStyle = 'rgba(10,15,22,.85)'; c.fillRect(lx - tw / 2 - 0.25 * u, ly - fs - 0.1 * u, tw + 0.5 * u, fs + 0.2 * u);
@@ -3902,7 +4075,7 @@ label.inline select{width:auto;max-width:60%}
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = '8b7da2b112';
+  CM.BUILD = '100c84f051';
   function boot() { CM.UI.start(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
