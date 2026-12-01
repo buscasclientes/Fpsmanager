@@ -1,5 +1,7 @@
 # Capturas de todas las pantallas en varios tamaños. python3 tools/screens.py
 import asyncio, os
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
+from browser_path import chrome_path
 from playwright.async_api import async_playwright
 URL='file://'+os.path.abspath('dist/index.html'); OUT='/tmp/scr'; os.makedirs(OUT,exist_ok=True)
 VPS={'s360':(360,740),'m390':(390,844),'l430':(430,932),'land':(844,390),'tab':(820,1180)}
@@ -30,7 +32,7 @@ async def shots(b,name,w,h,errs):
     await ctx.close()
 async def main():
     async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']); errs=[]
+        b=await p.chromium.launch(executable_path=chrome_path(),args=['--no-sandbox']); errs=[]
         for n,(w,h) in VPS.items(): await shots(b,n,w,h,errs)
         print('errores:',errs or 'ninguno'); await b.close()
 asyncio.run(main())

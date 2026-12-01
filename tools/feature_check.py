@@ -1,6 +1,8 @@
 # Comprobación de TODAS las funciones del juego (Chrome headless, móvil 390x844).
 # Genera docs/FUNCIONES.md con el resultado de cada comprobación.  python3 tools/feature_check.py
 import asyncio, os, json, datetime
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
+from browser_path import chrome_path
 from playwright.async_api import async_playwright
 URL = 'file://' + os.path.abspath('dist/index.html')
 R = []  # (grupo, función, ok, detalle)
@@ -12,7 +14,7 @@ def rec(name, ok, det=''):
 
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch(executable_path=chrome_path(), args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         pg = await ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: (errs.append(str(e)), print('JSERR', str(e), (getattr(e,'stack','') or '')[:600].replace(chr(10),' | '))))

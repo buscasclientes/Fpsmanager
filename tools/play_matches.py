@@ -1,10 +1,12 @@
 # Juega varias partidas como usuario y resume marcadores, MVP y sorpresas. python3 tools/play_matches.py [n]
 import asyncio, os, sys, json
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
+from browser_path import chrome_path
 from playwright.async_api import async_playwright
 N=int(sys.argv[1]) if len(sys.argv)>1 else 6
 async def main():
   async with async_playwright() as p:
-    b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    b=await p.chromium.launch(executable_path=chrome_path(),args=['--no-sandbox'])
     pg=await (await b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,is_mobile=True,has_touch=True)).new_page(); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)+' | '+(e.stack or '')[:600]))
     await pg.goto(os.environ.get('GAME_URL') or 'file://'+os.path.abspath('dist/index.html')); await pg.fill('#ng-name','Underdogs'); await pg.fill('#ng-tag','UDG'); await pg.click('[data-act=newgame]'); await pg.wait_for_timeout(200)

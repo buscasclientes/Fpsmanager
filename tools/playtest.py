@@ -1,5 +1,7 @@
 # Prueba de juego completa como usuario (Chrome headless, móvil). python3 tools/playtest.py
 import asyncio, os, json
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
+from browser_path import chrome_path
 from playwright.async_api import async_playwright
 URL=os.environ.get('GAME_URL') or 'file://'+os.path.abspath('dist/index.html'); OUT='/tmp/pt'; os.makedirs(OUT,exist_ok=True)
 LOG=[]
@@ -76,7 +78,7 @@ CHECK_JS = r'''(expect)=>{
 
 async def main():
     async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+        b=await p.chromium.launch(executable_path=chrome_path(),args=['--no-sandbox'])
         ctx=await b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,is_mobile=True,has_touch=True)
         pg=await ctx.new_page(); errs=[]
         pg.on('pageerror',lambda e:errs.append('PAGEERROR '+str(e)))
