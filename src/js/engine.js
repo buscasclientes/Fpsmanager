@@ -446,7 +446,7 @@
     res.r = r; res.buyT = kT; res.buyC = kC; res.planT = planT.name; res.planC = planC.name;
     res.coachT = CM.coachOf(this, tI); res.coachC = CM.coachOf(this, cI); res.callT = this._called[tI] || null; res.callC = this._called[cI] || null;
     this.afterRound(res);
-    this.history.push({ r: r, w: res.winTeam, side: res.winSide, reason: res.reason, tI: tI, planT: planT.name, planC: planC.name, site: res.site, buyT: kT, buyC: kC });
+    this.history.push({ r: r, w: res.winTeam, side: res.winSide, reason: res.reason, tI: tI, planT: planT.name, planC: planC.name, planTid: planT.id, planCid: planC.id, planted: res.planted, site: res.site, buyT: kT, buyC: kC });
     return res;
   };
 

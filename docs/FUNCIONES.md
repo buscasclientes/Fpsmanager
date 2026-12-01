@@ -1,6 +1,6 @@
 # Funciones de FPSManager y comprobación
 
-Comprobación automática del 01/12/2026: **87 de 87 correctas**. Se ejecuta con `python3 tools/feature_check.py` (Chrome sin pantalla, móvil de 390×844).
+Comprobación automática del 01/12/2026: **88 de 88 correctas**. Se ejecuta con `python3 tools/feature_check.py` (Chrome sin pantalla, móvil de 390×844).
 
 
 ## Partida y guardado
@@ -9,7 +9,7 @@ Comprobación automática del 01/12/2026: **87 de 87 correctas**. Se ejecuta con
 |---|---|---|
 | Crear clan con nombre, tag y color | ✅ | {"n": "Check Clan", "t": "CHK", "c": "#2ecc71", "p": 6} |
 | Guardado automático (recargar conserva la partida) | ✅ |  |
-| Exportar partida (texto copiable) | ✅ | 70 KB |
+| Exportar partida (texto copiable) | ✅ | 69 KB |
 | Importar partida | ✅ |  |
 | Borrar partida pide confirmación (diálogo propio) | ✅ |  |
 
@@ -46,10 +46,10 @@ Comprobación automática del 01/12/2026: **87 de 87 correctas**. Se ejecuta con
 | Función | Estado | Detalle |
 |---|---|---|
 | Economía y compras: pistolas, eco, forzada y completa | ✅ | pistol, force, eco, full |
-| Bomba: plantar, detonar, desactivar | ✅ | plantas 64 · desactivadas 20 · detonadas 2 |
-| Bomba caída y recogida por otro T | ✅ | caídas 135 · recogidas 76 |
-| Granadas: humo, flash, HE y molotov | ✅ | humos 62 · flashes 51 · HE 128 · molotov 42 |
-| Personalidad: trade, retroceder, asomarse, herido, salvar | ✅ | fallback, trade, save, peek, retreat, go |
+| Bomba: plantar, detonar, desactivar | ✅ | plantas 52 · desactivadas 10 · detonadas 1 |
+| Bomba caída y recogida por otro T | ✅ | caídas 157 · recogidas 91 |
+| Granadas: humo, flash, HE y molotov | ✅ | humos 54 · flashes 45 · HE 121 · molotov 37 |
+| Personalidad: trade, retroceder, asomarse, herido, salvar | ✅ | peek, retreat, fallback, trade, save |
 | Ronda de 1:55 y bomba de 40 s | ✅ |  |
 | Azar: un equipo peor puede ganar | ✅ | el equipo de 52 ganó 0/3 contra uno de 60 en esta muestra (~6-19% esperado) |
 
@@ -61,10 +61,10 @@ Comprobación automática del 01/12/2026: **87 de 87 correctas**. Se ejecuta con
 | Ajustar el peso de cada táctica y ver su % de uso | ✅ |  |
 | Activar/desactivar tácticas | ✅ |  |
 | Política económica | ✅ |  |
-| Probar una táctica (20 rondas) | ✅ | Mi táctica T: 7/20 rondas ganadas · plantó 11 veces |
+| Probar una táctica (20 rondas) | ✅ | Mi táctica T: 2/20 rondas ganadas · plantó 7 veces |
 | Editor: crear táctica con Ir/Sigilo, Esperar, Sincro, Posición, Mirar y las 4 granadas | ✅ | "m~ w s+smoke h+L" |
 | Solo mis tácticas | ✅ |  |
-| Los jugadores ejecutan la táctica creada | ✅ | usada en 6/6 rondas · puntos alcanzados por los supervivientes 0/0 |
+| Los jugadores ejecutan la táctica creada | ✅ | usada en 6/6 rondas · puntos alcanzados por los supervivientes 36/36 |
 | Borrar táctica propia | ✅ |  |
 
 ## Jugadores
@@ -76,11 +76,11 @@ Comprobación automática del 01/12/2026: **87 de 87 correctas**. Se ejecuta con
 | Elegir foco de entrenamiento (pasa a la sala de reflejos) | ✅ |  |
 | Ficha: estrellas, energía y forma visibles | ✅ |  |
 | Entrenar / Stream / Descansar | ✅ |  |
-| Estilo de juego visible en la ficha | ✅ | Individualista |
+| Estilo de juego visible en la ficha | ✅ | Equilibrado |
 | Rasgos, arma y mapa favoritos | ✅ |  |
-| El entrenamiento diario sube las skills | ✅ | puntería 39→42 · 48 puntos/día (100 = +1) |
-| Cumpleaños y edad | ✅ | 28→29 |
-| Declive por edad (veteranos) | ✅ | jugador de 33 años: total 486→477 en 10 días |
+| El entrenamiento diario sube las skills | ✅ | puntería 34→36 · 42 puntos/día (100 = +1) |
+| Cumpleaños y edad | ✅ | 29→30 |
+| Declive por edad (veteranos) | ✅ | jugador de 33 años: total 474→464 en 10 días |
 | Experiencia, niveles y talentos | ✅ | talento pistols → nivel 1 |
 | Liderazgo del jugador en posición 1 | ✅ | {"lead": 3, "lvl": 2, "pp": 90, "heart": "Corazón pequeño"} |
 | Corazones por partidos jugados | ✅ | 90 puntos · Corazón pequeño |
@@ -93,10 +93,10 @@ Comprobación automática del 01/12/2026: **87 de 87 correctas**. Se ejecuta con
 |---|---|---|
 | Pujar en subasta (la IA puede contrapujar) | ✅ | respuesta: puja aceptada · pujador actual user |
 | Ganar una subasta incorpora al jugador | ✅ |  |
-| Vender jugador en subasta | ✅ | ingresos del día 10700 € |
+| Vender jugador en subasta | ✅ | ingresos del día 10000 € |
 | Entrevistar prospecto | ✅ |  |
 | Fichar prospecto para la academia | ✅ |  |
-| Asignar puntos de límite (cumpleaños de canterano) | ✅ | 65→66 |
+| Asignar puntos de límite (cumpleaños de canterano) | ✅ | 47→48 |
 | Subir canterano al primer equipo | ✅ |  |
 | Despedir jugador | ✅ |  |
 
@@ -108,7 +108,7 @@ Comprobación automática del 01/12/2026: **87 de 87 correctas**. Se ejecuta con
 | Despedir al staff | ✅ |  |
 | Mejorar instalaciones | ✅ |  |
 | Firmar patrocinador con 3 misiones | ✅ | {"n": 1, "m": 3, "pr": 1, "offers": 1, "ls": 0, "why": null} |
-| Cierre semanal: salarios, staff, mantenimiento y patrocinio | ✅ | {"ingresos": {"Premios de liga": 1800, "Traspasos": 10700, "Patrocinio": 600}, "gastos": {"Multas": 1300, "Fichajes": 8600, "Indemnizaciones": 160, "Fichajes de staff": 900, "Despidos": 800, "Instalaciones": 15000, "Salarios": 1965, "Staff": 650, "Mantenimiento": 400, "Salas de entrenamiento": 390}} |
+| Cierre semanal: salarios, staff, mantenimiento y patrocinio | ✅ | {"ingresos": {"Premios de liga": 1800, "Eventos": 500, "Traspasos": 10000, "Patrocinio": 700}, "gastos": {"Fichajes": 7500, "Indemnizaciones": 366, "Fichajes de staff": 750, "Despidos": 800, "Instalaciones": 15000, "Salarios": 1893, "Staff": 650, "Mantenimiento": 400, "Salas de entrenamiento": 390}} |
 | Valoración de medios | ✅ | 20 puntos · Emergente |
 | Noticias y eventos en la bandeja | ✅ |  |
 
@@ -135,7 +135,7 @@ Comprobación automática del 01/12/2026: **87 de 87 correctas**. Se ejecuta con
 
 | Función | Estado | Detalle |
 |---|---|---|
-| Fin de temporada: premios, ascenso/descenso y nueva liga | ✅ | Has terminado 3º en Hierro. Premio: 3.000 €. Sigues en Hierro. |
+| Fin de temporada: premios, ascenso/descenso y nueva liga | ✅ | Has terminado 7º en Hierro. Premio: 1.200 €. Sigues en Hierro. |
 
 ## Interfaz móvil
 
@@ -143,4 +143,5 @@ Comprobación automática del 01/12/2026: **87 de 87 correctas**. Se ejecuta con
 |---|---|---|
 | Sin scroll horizontal en 360, 390 y 430 px | ✅ |  |
 | Botones principales de al menos 44 px de alto | ✅ | 0 por debajo |
+| Aviso (una vez) si el navegador no deja guardar | ✅ | No se pudo guardar la partida en este navegador: expórtala desde Club para no perderla. |
 | Sin errores de JavaScript en toda la sesión | ✅ |  |

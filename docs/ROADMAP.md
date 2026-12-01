@@ -20,7 +20,7 @@
 - [ ] Posts post-plant y retakes definidos en la táctica
 - [ ] Ajustes de eco avanzados (umbrales)
 - [ ] Repetición de rondas de partidos pasados
-- [ ] Estadísticas de tácticas (rondas ganadas por plan y mapa)
+- [x] Estadísticas de tácticas (rondas, % ganadas y plantes por plan y mapa, en la pestaña Tácticas)
 
 ## v0.3 — Más mapas
 - [ ] Mirage, Inferno, Nuke (con 2 alturas), Overpass, Ancient, Train

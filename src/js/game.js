@@ -228,10 +228,37 @@
         if (cand.length) { var q = CM.pick(cand), ks = K().filter(function (k) { return q.sk[k] < q.lim[k]; }), kk = CM.pick(ks); var g = addSP(q, kk, S.staff.analyst * 20 * (CM.staffSpec && CM.staffSpec(S, 'analyst') === 'demo' ? 1.25 : 1)); if (g) msg(S, 'Revisión del analista', q.nick + ' mejora ' + CM.SKILLS.filter(function (s) { return s.k === kk; })[0].n + ' tras revisar el partido.'); }
       }
     }
+    CM.recordTacStats(S, M);
     if (CM.clubAfterMatch) CM.clubAfterMatch(S, M, kind);
     checkMissions(S);
     return { won: won, mvp: mvp, best: best };
   };
+  // estadísticas de tus tácticas (todas las rondas jugadas, oficiales y scrims): S.tacStats[mapa][lado][idPlan] = {r rondas, w ganadas, pl plantes}
+  CM.recordTacStats = function (S, M) {
+    var ut = M.teams[0].user ? 0 : M.teams[1].user ? 1 : -1; if (ut < 0) return;
+    var mp = M.def.id, ts = S.tacStats = S.tacStats || {}; ts[mp] = ts[mp] || { T: {}, CT: {} };
+    (M.history || []).forEach(function (h) {
+      var side = h.tI === ut ? 'T' : 'CT', id = side === 'T' ? h.planTid : h.planCid; if (!id) return;
+      var o = ts[mp][side][id] = ts[mp][side][id] || { r: 0, w: 0, pl: 0 };
+      o.r++; if (h.w === ut) o.w++; if (h.planted) o.pl++;
+    });
+  };
+  CM.tacStat = function (S, mapId, side, id) { var t = S.tacStats && S.tacStats[mapId] && S.tacStats[mapId][side]; return (t && t[id]) || null; };
+  function sanitizeTacStats(d) {
+    var out = {}, src = d.tacStats && typeof d.tacStats === 'object' ? d.tacStats : {};
+    Object.keys(src).forEach(function (mp) {
+      if (!CM.MAPS[mp] || !src[mp] || typeof src[mp] !== 'object') return; out[mp] = { T: {}, CT: {} };
+      ['T', 'CT'].forEach(function (side) {
+        var o = src[mp][side]; if (!o || typeof o !== 'object') return;
+        Object.keys(o).slice(0, 60).forEach(function (id) {
+          var x = o[id]; if (!x || typeof x !== 'object' || !/^[\w-]{1,40}$/.test(id)) return;
+          var r = CM.clamp(Math.round(+x.r) || 0, 0, 1e6);
+          out[mp][side][id] = { r: r, w: CM.clamp(Math.round(+x.w) || 0, 0, r), pl: CM.clamp(Math.round(+x.pl) || 0, 0, r) };
+        });
+      });
+    });
+    d.tacStats = out;
+  }
   function gainXP(S, p, xp) {
     p.xp += xp;
     while (p.xp >= CM.xpNeeded(p.lvl)) { p.xp -= CM.xpNeeded(p.lvl); p.lvl++; p.tpts++; if (S.players[p.id] && S.teams[p.teamId] && S.teams[p.teamId].user) msg(S, 'Subida de nivel', p.nick + ' alcanza el nivel ' + p.lvl + ' y gana un punto de talento.'); else autoTalents(p, p.tpts), p.tpts = 0; }
@@ -670,6 +697,7 @@
     });
     d.money = +d.money || 0;
     sanitizeSponsors(d);
+    sanitizeTacStats(d);
     return d;
   };
   // valida contratos, ofertas y contadores de patrocinio de una partida cargada/importada (acota cuotas, semanas, misiones y recompensas)

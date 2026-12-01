@@ -167,7 +167,7 @@
       h += '<section class="card"><div class="ch"><b>' + (side === 'T' ? CM.ic('bomb') + 'Ataque <span class="pill T">T</span>' : CM.ic('shield') + 'Defensa <span class="pill CT">CT</span>') + '</b><span><button class="mini primary" data-act="newplan" data-side="' + side + '">' + CM.ic('plus') + 'Nueva</button>' + (hasCustom ? ' <button class="mini" data-act="onlymine" data-side="' + side + '">Solo mis tácticas</button>' : '') + '</span></div>';
       var order = tac[side].map(function (p, i) { return i; }).sort(function (a, b) { return (tac[side][b].custom ? 1 : 0) - (tac[side][a].custom ? 1 : 0) || a - b; });
       h += order.map(function (i) { var p = tac[side][i], pct = p.off ? 0 : Math.round((p.w == null ? 1 : p.w) / wsum * 100);
-        return '<div class="plan ' + (p.off ? 'off' : '') + '"><canvas class="mm" data-side="' + side + '" data-i="' + i + '" width="96" height="96"></canvas><div class="pinfo"><b>' + E(p.name) + (p.custom ? ' <span class="tag">propia</span>' : '') + '</b><small>' + ({ any: 'Cualquier compra', full: 'Compra completa', pistol: 'Pistolas', eco: 'Eco', force: 'Forzada' }[p.buy || 'any']) + (p.dyn ? ' · decide con información' : '') + ' · <b class="' + (p.off ? '' : 'pos') + '">' + (p.off ? 'desactivada' : '~' + pct + '% de las rondas') + '</b></small>' +
+        return '<div class="plan ' + (p.off ? 'off' : '') + '"><canvas class="mm" data-side="' + side + '" data-i="' + i + '" width="96" height="96"></canvas><div class="pinfo"><b>' + E(p.name) + (p.custom ? ' <span class="tag">propia</span>' : '') + '</b><small>' + ({ any: 'Cualquier compra', full: 'Compra completa', pistol: 'Pistolas', eco: 'Eco', force: 'Forzada' }[p.buy || 'any']) + (p.dyn ? ' · decide con información' : '') + ' · <b class="' + (p.off ? '' : 'pos') + '">' + (p.off ? 'desactivada' : '~' + pct + '% de las rondas') + '</b></small>' + tacStatLine(side, p) +
           '<div class="wctl"><button class="mini" data-act="pw" data-side="' + side + '" data-i="' + i + '" data-d="-1">−</button><span>Peso ' + (p.w == null ? 1 : p.w).toFixed(1) + '</span><button class="mini" data-act="pw" data-side="' + side + '" data-i="' + i + '" data-d="1">＋</button>' +
           '<button class="mini" data-act="ptoggle" data-side="' + side + '" data-i="' + i + '">' + (p.off ? 'Activar' : 'Desactivar') + '</button>' + (!p.dyn ? '<button class="mini" data-act="pedit" data-side="' + side + '" data-i="' + i + '">' + CM.ic('edit') + 'Editar</button>' : '') + (p.custom ? '<button class="mini" aria-label="Borrar" data-act="pdel" data-side="' + side + '" data-i="' + i + '">' + CM.ic('trash') + '</button>' : '') + '</div></div></div>';
       }).join('') + '</section>';
@@ -175,6 +175,13 @@
     h += '<section class="card"><button data-act="resettac">Restaurar tácticas por defecto</button></section>';
     setTimeout(function () { var sel = document.querySelector('[data-ch=eco]'); if (sel) sel.value = tac.eco || 'normal'; }, 0);
     return h;
+  }
+  // rondas jugadas con el plan y su rendimiento (se acumula en todos tus partidos)
+  function tacStatLine(side, p) {
+    var st = CM.tacStat(S, 'dust2', side, p.id);
+    if (!st || !st.r) return '<small class="tst muted">Sin rondas jugadas todavía</small>';
+    var wp = Math.round(st.w / st.r * 100);
+    return '<small class="tst">' + st.r + ' ronda' + (st.r === 1 ? '' : 's') + ' · <b class="' + (wp >= 55 ? 'pos' : wp < 45 ? 'neg' : '') + '">' + wp + ' % ganadas</b>' + (side === 'T' ? ' · planta el ' + Math.round(st.pl / st.r * 100) + ' %' : ' · le plantan el ' + Math.round(st.pl / st.r * 100) + ' %') + '</small>';
   }
   function drawMiniMaps() {
     var def = CM.MAPS.dust2, tac = S.tac.dust2, img = CM.mapImage(def, 8);

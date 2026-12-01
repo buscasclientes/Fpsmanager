@@ -1565,7 +1565,7 @@ body.ss-dragging{cursor:grabbing}
     res.r = r; res.buyT = kT; res.buyC = kC; res.planT = planT.name; res.planC = planC.name;
     res.coachT = CM.coachOf(this, tI); res.coachC = CM.coachOf(this, cI); res.callT = this._called[tI] || null; res.callC = this._called[cI] || null;
     this.afterRound(res);
-    this.history.push({ r: r, w: res.winTeam, side: res.winSide, reason: res.reason, tI: tI, planT: planT.name, planC: planC.name, site: res.site, buyT: kT, buyC: kC });
+    this.history.push({ r: r, w: res.winTeam, side: res.winSide, reason: res.reason, tI: tI, planT: planT.name, planC: planC.name, planTid: planT.id, planCid: planC.id, planted: res.planted, site: res.site, buyT: kT, buyC: kC });
     return res;
   };
 
@@ -2465,10 +2465,37 @@ body.ss-dragging{cursor:grabbing}
         if (cand.length) { var q = CM.pick(cand), ks = K().filter(function (k) { return q.sk[k] < q.lim[k]; }), kk = CM.pick(ks); var g = addSP(q, kk, S.staff.analyst * 20 * (CM.staffSpec && CM.staffSpec(S, 'analyst') === 'demo' ? 1.25 : 1)); if (g) msg(S, 'Revisión del analista', q.nick + ' mejora ' + CM.SKILLS.filter(function (s) { return s.k === kk; })[0].n + ' tras revisar el partido.'); }
       }
     }
+    CM.recordTacStats(S, M);
     if (CM.clubAfterMatch) CM.clubAfterMatch(S, M, kind);
     checkMissions(S);
     return { won: won, mvp: mvp, best: best };
   };
+  // estadísticas de tus tácticas (todas las rondas jugadas, oficiales y scrims): S.tacStats[mapa][lado][idPlan] = {r rondas, w ganadas, pl plantes}
+  CM.recordTacStats = function (S, M) {
+    var ut = M.teams[0].user ? 0 : M.teams[1].user ? 1 : -1; if (ut < 0) return;
+    var mp = M.def.id, ts = S.tacStats = S.tacStats || {}; ts[mp] = ts[mp] || { T: {}, CT: {} };
+    (M.history || []).forEach(function (h) {
+      var side = h.tI === ut ? 'T' : 'CT', id = side === 'T' ? h.planTid : h.planCid; if (!id) return;
+      var o = ts[mp][side][id] = ts[mp][side][id] || { r: 0, w: 0, pl: 0 };
+      o.r++; if (h.w === ut) o.w++; if (h.planted) o.pl++;
+    });
+  };
+  CM.tacStat = function (S, mapId, side, id) { var t = S.tacStats && S.tacStats[mapId] && S.tacStats[mapId][side]; return (t && t[id]) || null; };
+  function sanitizeTacStats(d) {
+    var out = {}, src = d.tacStats && typeof d.tacStats === 'object' ? d.tacStats : {};
+    Object.keys(src).forEach(function (mp) {
+      if (!CM.MAPS[mp] || !src[mp] || typeof src[mp] !== 'object') return; out[mp] = { T: {}, CT: {} };
+      ['T', 'CT'].forEach(function (side) {
+        var o = src[mp][side]; if (!o || typeof o !== 'object') return;
+        Object.keys(o).slice(0, 60).forEach(function (id) {
+          var x = o[id]; if (!x || typeof x !== 'object' || !/^[\w-]{1,40}$/.test(id)) return;
+          var r = CM.clamp(Math.round(+x.r) || 0, 0, 1e6);
+          out[mp][side][id] = { r: r, w: CM.clamp(Math.round(+x.w) || 0, 0, r), pl: CM.clamp(Math.round(+x.pl) || 0, 0, r) };
+        });
+      });
+    });
+    d.tacStats = out;
+  }
   function gainXP(S, p, xp) {
     p.xp += xp;
     while (p.xp >= CM.xpNeeded(p.lvl)) { p.xp -= CM.xpNeeded(p.lvl); p.lvl++; p.tpts++; if (S.players[p.id] && S.teams[p.teamId] && S.teams[p.teamId].user) msg(S, 'Subida de nivel', p.nick + ' alcanza el nivel ' + p.lvl + ' y gana un punto de talento.'); else autoTalents(p, p.tpts), p.tpts = 0; }
@@ -2907,6 +2934,7 @@ body.ss-dragging{cursor:grabbing}
     });
     d.money = +d.money || 0;
     sanitizeSponsors(d);
+    sanitizeTacStats(d);
     return d;
   };
   // valida contratos, ofertas y contadores de patrocinio de una partida cargada/importada (acota cuotas, semanas, misiones y recompensas)
@@ -4689,7 +4717,7 @@ body.ss-dragging{cursor:grabbing}
       h += '<section class="card"><div class="ch"><b>' + (side === 'T' ? CM.ic('bomb') + 'Ataque <span class="pill T">T</span>' : CM.ic('shield') + 'Defensa <span class="pill CT">CT</span>') + '</b><span><button class="mini primary" data-act="newplan" data-side="' + side + '">' + CM.ic('plus') + 'Nueva</button>' + (hasCustom ? ' <button class="mini" data-act="onlymine" data-side="' + side + '">Solo mis tácticas</button>' : '') + '</span></div>';
       var order = tac[side].map(function (p, i) { return i; }).sort(function (a, b) { return (tac[side][b].custom ? 1 : 0) - (tac[side][a].custom ? 1 : 0) || a - b; });
       h += order.map(function (i) { var p = tac[side][i], pct = p.off ? 0 : Math.round((p.w == null ? 1 : p.w) / wsum * 100);
-        return '<div class="plan ' + (p.off ? 'off' : '') + '"><canvas class="mm" data-side="' + side + '" data-i="' + i + '" width="96" height="96"></canvas><div class="pinfo"><b>' + E(p.name) + (p.custom ? ' <span class="tag">propia</span>' : '') + '</b><small>' + ({ any: 'Cualquier compra', full: 'Compra completa', pistol: 'Pistolas', eco: 'Eco', force: 'Forzada' }[p.buy || 'any']) + (p.dyn ? ' · decide con información' : '') + ' · <b class="' + (p.off ? '' : 'pos') + '">' + (p.off ? 'desactivada' : '~' + pct + '% de las rondas') + '</b></small>' +
+        return '<div class="plan ' + (p.off ? 'off' : '') + '"><canvas class="mm" data-side="' + side + '" data-i="' + i + '" width="96" height="96"></canvas><div class="pinfo"><b>' + E(p.name) + (p.custom ? ' <span class="tag">propia</span>' : '') + '</b><small>' + ({ any: 'Cualquier compra', full: 'Compra completa', pistol: 'Pistolas', eco: 'Eco', force: 'Forzada' }[p.buy || 'any']) + (p.dyn ? ' · decide con información' : '') + ' · <b class="' + (p.off ? '' : 'pos') + '">' + (p.off ? 'desactivada' : '~' + pct + '% de las rondas') + '</b></small>' + tacStatLine(side, p) +
           '<div class="wctl"><button class="mini" data-act="pw" data-side="' + side + '" data-i="' + i + '" data-d="-1">−</button><span>Peso ' + (p.w == null ? 1 : p.w).toFixed(1) + '</span><button class="mini" data-act="pw" data-side="' + side + '" data-i="' + i + '" data-d="1">＋</button>' +
           '<button class="mini" data-act="ptoggle" data-side="' + side + '" data-i="' + i + '">' + (p.off ? 'Activar' : 'Desactivar') + '</button>' + (!p.dyn ? '<button class="mini" data-act="pedit" data-side="' + side + '" data-i="' + i + '">' + CM.ic('edit') + 'Editar</button>' : '') + (p.custom ? '<button class="mini" aria-label="Borrar" data-act="pdel" data-side="' + side + '" data-i="' + i + '">' + CM.ic('trash') + '</button>' : '') + '</div></div></div>';
       }).join('') + '</section>';
@@ -4697,6 +4725,13 @@ body.ss-dragging{cursor:grabbing}
     h += '<section class="card"><button data-act="resettac">Restaurar tácticas por defecto</button></section>';
     setTimeout(function () { var sel = document.querySelector('[data-ch=eco]'); if (sel) sel.value = tac.eco || 'normal'; }, 0);
     return h;
+  }
+  // rondas jugadas con el plan y su rendimiento (se acumula en todos tus partidos)
+  function tacStatLine(side, p) {
+    var st = CM.tacStat(S, 'dust2', side, p.id);
+    if (!st || !st.r) return '<small class="tst muted">Sin rondas jugadas todavía</small>';
+    var wp = Math.round(st.w / st.r * 100);
+    return '<small class="tst">' + st.r + ' ronda' + (st.r === 1 ? '' : 's') + ' · <b class="' + (wp >= 55 ? 'pos' : wp < 45 ? 'neg' : '') + '">' + wp + ' % ganadas</b>' + (side === 'T' ? ' · planta el ' + Math.round(st.pl / st.r * 100) + ' %' : ' · le plantan el ' + Math.round(st.pl / st.r * 100) + ' %') + '</small>';
   }
   function drawMiniMaps() {
     var def = CM.MAPS.dust2, tac = S.tac.dust2, img = CM.mapImage(def, 8);
@@ -6398,7 +6433,7 @@ body.ss-dragging{cursor:grabbing}
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = '97591d6424';
+  CM.BUILD = 'b5f3213974';
   function boot() { CM.UI.start(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
