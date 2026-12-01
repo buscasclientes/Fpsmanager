@@ -60,12 +60,16 @@
     return Math.round(v / 100) * 100;
   };
   CM.declineStart = function (p) { return p.specials.indexOf('shortlived') >= 0 ? 26 : p.specials.indexOf('longlived') >= 0 ? 30 : 28; };
+  // declive diario por edad (puntos; 100 = 1 SP) con la edad ya corregida por «shortlived»/«longlived»: suave hasta 31, después más rápido
+  CM.declinePts = function (a) { return a < 28 ? 0 : a <= 31 ? 10 * (a - 27) : a <= 35 ? 40 + 20 * (a - 31) : 120 * Math.pow(1.4, a - 35); };
+  // puntos de skill que reparte un partido (antes del factor de rating y edad): los oficiales pesan más que el resto
+  CM.MATCH_SP = { official: 40, scrim: 14 };
   CM.retireAge = function (p) { return p.specials.indexOf('shortlived') >= 0 ? 38 : p.specials.indexOf('longlived') >= 0 ? 42 : 40; };
 
   // progreso diario de entrenamiento (puntos; 100 = 1 SP)
   CM.trainPoints = function (S, p, k) {
     var a = p.age, ageAp = a < 18 ? 3 : a <= 23 ? 2 : a <= 28 ? 1.5 : a <= 35 ? 1 : 0;
-    var v = p.sk[k], skAp = v < 30 ? 2 : v <= 60 ? 1 : v < 90 ? 0.5 : 0;
+    var v = p.sk[k], skAp = v < 35 ? 2.5 : v <= 55 ? 1.5 : v < 75 ? 0.75 : v < 90 ? 0.5 : 0;
     var coach = p.academy ? 0 : (S.staff.coach || 0) * 0.5, hw = p.academy ? 1 : (S.rooms.hardware || 1);
     var base = (coach + ageAp + skAp + hw) * 12, boost = 0;
     if (!p.academy && S.analysis && S.analysis.pid === p.id && S.day <= S.analysis.until) boost = ((S.staff.analyst || 0) * 2 + [0, 0, 5, 10][S.rooms.screen || 1]) * 12 * (CM.staffSpec && CM.staffSpec(S, 'analyst') === 'session' ? 1.25 : 1);
@@ -198,7 +202,7 @@
         gainXP(S, p, xp);
         // jugar también hace mejorar: puntos de skill según lo que hizo en el partido (solo tus jugadores)
         if (tm.user && !p.academy) {
-          var base = (official ? 22 : 11) * CM.clamp(r, 0.6, 1.6), age = p.age < 25 ? 1.15 : p.age < 30 ? 1 : 0.8;
+          var base = (official ? CM.MATCH_SP.official : CM.MATCH_SP.scrim) * CM.clamp(r, 0.6, 1.6), age = p.age < 25 ? 1.15 : p.age < 30 ? 1 : 0.8;
           var by = { aim: 1 + st.k * 0.12, hand: 0.6 + st.hs * 0.15, quick: 0.6 + st.fk * 0.5, det: 0.6 + st.cl * 0.8, tp: 0.6 + st.a * 0.25 + (st.kast || 0) * 0.02, awa: 0.6, gs: 0.6 + (st.pl + st.df) * 0.4, mov: 0.6 + st.k * 0.05 }, tot = 0, kk;
           for (kk in by) tot += by[kk];
           for (kk in by) addSP(p, kk, base * age * by[kk] / tot * 3);
@@ -369,7 +373,7 @@
     for (id in S.players) {
       var p2 = S.players[id], ds = CM.declineStart(p2);
       if (p2.age >= ds) {
-        var a = p2.age - (ds - 28), pts3 = a <= 33 ? 20 * (a - 27) : 20 * Math.pow(1.4, a - 28);
+        var a = p2.age - (ds - 28), pts3 = CM.declinePts(a);
         if (p2.specials.indexOf('tryhard') >= 0) pts3 *= 1.25;
         var k2 = CM.pick(K()); p2.prog[k2] = (p2.prog[k2] || 0) - pts3;
         while (p2.prog[k2] <= -100) { p2.prog[k2] += 100; p2.sk[k2] = Math.max(1, Math.round((p2.sk[k2] - 1) * 10) / 10); }

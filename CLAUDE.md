@@ -61,6 +61,8 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - **Wiki ampliada a 27 temas**: nuevos «La semana de un vistazo», «Estrategia y consejos» (datos de las simulaciones), «Torneos semanales», «Medios y prestigio» y «Preguntas frecuentes»; PCW, mercado cada 12 h, alturas y armas en el suelo, tutorial. Si cambian los números de las simulaciones, revisar las tablas de `consejos`, `economia` y `prestigio` (están copiadas a mano).
 - Economía con torneos (4 temporadas): `sim_economy.js` tiene estrategias con torneos y fichajes. Sin patrocinios pero con torneos el club ya no se arruina (+15k/temporada de torneos); fichando con los premios se llega a Oro con 7,5 fichajes/temporada.
 
+- **Progresión ajustada (2026-12-01, noche 6)**: los oficiales hacen progresar más que la liga interna (`CM.MATCH_SP` oficial 40 / PCW 14; interna 20+10 puntos y 5 XP); entrenamiento más rápido con skills bajas (factor 2,5 bajo 35, 1,5 hasta 55, 0,75 hasta 74); declive más suave (`CM.declinePts`). Una temporada sin tocar nada: +3,4 de media (antes +2,2); liga 74 frente a interna 32. Datos en `docs/simulacion_temporada.md` y tablas de la wiki (`consejos`, `progresion`) actualizadas. Pruebas en `test_club` (72).
+
 ## En curso / pendiente (v0.2, ver `docs/ROADMAP.md`)
 - [ ] Afinar el trazado de Dust II (escala, coberturas, pit, B window). Alturas hechas; posible siguiente paso: caídas de un solo sentido explícitas (corto → medio, largo → fosa) y ventaja leve por altura en los duelos, midiendo el equilibrio con `npm run balance`.
 - [x] Publicado en `gh-pages` (2026-12-01, versión 826cfc8552). Para publicar: worktree de `gh-pages` (fetch con refspec explícito `+refs/heads/gh-pages:refs/remotes/origin/gh-pages`), copiar `dist/index.html`, `sw.js` y `version.json`.
@@ -75,3 +77,4 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - 2026-12-01 (noche, 3) — Prestigio del club (personal y prospectos); arreglo del mercado congelado entre temporadas; simulación de economía a 5 temporadas.
 - 2026-12-01 (noche, 4) — Premios más altos, torneos semanales con inscripción, la IA se anota y acepta los PCW sola e inscribe sus equipos en los torneos.
 - 2026-12-01 (noche, 5) — Mercado cada 12 h, Copa del Miércoles a 1,5; revisión de salas y auditoría (prospectos sueltos, `S.rooms` sin validar, sala muerta); wiki a 27 temas; publicado en `gh-pages`.
+- 2026-12-01 (noche, 6) — Progresión: partidos oficiales pesan más, liga interna menos, comienzo más rápido y declive más suave; publicado.

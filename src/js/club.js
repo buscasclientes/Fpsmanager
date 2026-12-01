@@ -266,8 +266,8 @@
         r.w += tbl[i].w; r.l += tbl[i].l; r.pts += Math.max(0, teams.length - pos) * 2 + tbl[i].w; r.t++; if (pos === 0) r.t1 = (r.t1 || 0) + 1;
         p.en = CM.clamp(p.en - 6, 0, 100);
         p.fm = CM.clamp(p.fm + (pos === 0 ? 3 : pos === teams.length - 1 ? -1.5 : 0.5), 0, 100);
-        CM._gainXP && CM._gainXP(S, p, 8);
-        var sk = CM.pick(L.sk); if (p.sk[sk] < p.lim[sk]) CM._addSP(p, sk, 35 + (pos === 0 ? 20 : 0));
+        CM._gainXP && CM._gainXP(S, p, 5);
+        var sk = CM.pick(L.sk); if (p.sk[sk] < p.lim[sk]) CM._addSP(p, sk, 20 + (pos === 0 ? 10 : 0));
       });
     });
     var res = { mode: mode, teams: teams.map(function (t) { return t.map(function (p) { return p.id; }); }), tbl: tbl, games: games, order: order };

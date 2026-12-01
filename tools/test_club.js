@@ -241,5 +241,18 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   t('Guardado: se limpian los jugadores sueltos', !D.players[junk.id]);
   t('Guardado: instalaciones solo conocidas y en su rango', JSON.stringify(D.rooms) === JSON.stringify({ hardware: 3, screen: 1, academy: 1, interview: 1 }), JSON.stringify(D.rooms));
 }
+// progresión: oficiales pesan más que la liga interna, comienzo más rápido, declive suave hasta 31
+{
+  const S = fresh(), p = CM.teamPlayers(S, S.userId).find(q => !q.academy);
+  const sum = q => CM.SKILL_KEYS.reduce((a, k) => a + q.sk[k] * 100 + (q.prog[k] || 0), 0);
+  const pts = (q, f) => { const b = sum(q); f(); return sum(q) - b; };
+  // liga interna: máximo 30 puntos por jugador (ganador)
+  const il = pts(p, () => CM.playInternal(S, 1));
+  t('Liga interna: como mucho 30 puntos de progreso por jugador', il <= 30 + 1e-6, il.toFixed(1));
+  t('Partido oficial: reparte más del doble que la liga interna', CM.MATCH_SP.official * 3 * 0.6 > 30 * 2 && CM.MATCH_SP.official > CM.MATCH_SP.scrim * 2);
+  const q = { age: 20, sk: { aim: 30 }, specials: [], academy: false, id: 'x' };
+  t('Entreno: una skill baja (<35) sube más rápido que una media', CM.trainPoints(S, q, 'aim') > CM.trainPoints(S, Object.assign({}, q, { sk: { aim: 45 } }), 'aim'));
+  t('Declive: nada antes de 28, suave hasta 31 y creciente después', CM.declinePts(27) === 0 && CM.declinePts(28) === 10 && CM.declinePts(31) === 40 && CM.declinePts(33) === 80 && CM.declinePts(36) > CM.declinePts(35));
+}
 console.log('\n' + ok + ' bien, ' + bad + ' mal');
 process.exit(bad ? 1 : 0);

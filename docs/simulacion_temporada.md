@@ -1,5 +1,20 @@
 # Simulación de una temporada completa (2026-12-01)
 
+## Ajuste de progresión (2026-12-01, noche 6)
+Cambios: los partidos reparten más progreso (`CM.MATCH_SP` oficial 22 → 40, PCW 11 → 14), la liga interna menos (35+20 → 20+10 puntos, 8 → 5 XP), el factor de skill del entrenamiento sube para skills bajas (<35: 2,5; 35–55: 1,5; 56–74: 0,75; 75–89: 0,5) y el declive por edad es más suave (`CM.declinePts`: 10/día a los 28 … 40 a los 31, +20 por año hasta los 35, luego ×1,4).
+
+| Estrategia (1 temporada, 5 partidas) | + puntos skill | media jug. | entreno | liga | scrim | interna | sesiones | % vict. | asciende |
+|---|---|---|---|---|---|---|---|---|---|
+| solo partidos | 54 (antes 20) | +1,1 | 0 | 54 | 0 | 0 | 0 | 37 | 0 % |
+| sin tocar nada (Normal) | 162 (106) | +3,4 | 89 | 74 | 0 | 0 | 0 | 71 | 60 % |
+| gestionado | 177 (118) | +3,7 | 103 | 75 | 0 | 0 | 0 | 66 | 60 % |
+| + liga interna | 188 (156) | +3,9 | 83 | 74 | 0 | 32 | 0 | 66 | 60 % |
+| todo a la vez | 262 (219) | +5,4 | 86 | 72 | 55 | 17 | 32 | 53 | 20 % |
+
+A 3 temporadas (4 partidas): sin tocar nada +8,2 de media (30,3 → 38,5; entreno 206, liga 194, declive −6), gestionado +8,7. Los partidos oficiales ya dan más que la liga interna (74 frente a 32 por temporada) y casi la mitad del progreso de un club normal. Los equipos de la IA no ganan progreso por partido, así que la ventaja relativa del jugador crece algo (más ascensos en la 1.ª temporada).
+
+Las tablas de abajo son de antes del ajuste.
+
 `node tools/sim_season.js 5 1` — 12 formas de llevar el club, 5 partidas cada una, mismas plantillas iniciales (6 jugadores de 17–28 años, división 7, 60.000 €, aimlab 1 y táctica 1, sin entrenador). Media inicial de los jugadores: 30,4.
 
 | Estrategia | + puntos skill (equipo) | media jug. | entreno | liga | scrim | interna | sesiones | % vict. | pos. | asciende | dinero | energía / forma | sobrecargas |
