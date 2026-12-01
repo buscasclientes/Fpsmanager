@@ -551,21 +551,23 @@
   UIX.cilall = function () { ilAll = !ilAll; X().render(); };
 
   // ------------------------------------------------------------------ scrim: rival elegible
-  var scrimPick = null, scrimOpen = false;
+  var scrimPick = null, scrimOpen = false, scrimPickDay = 0;
   function teamAvg(s, tid) { var pl = CM.lineupPlayers(s, tid), t = 0; pl.forEach(function (p) { t += CM.avgSkill(p); }); return Math.round(t / Math.max(1, pl.length)); }
   CU.scrimTarget = function (s) {
-    var ids = s.league.teams.filter(function (id) { return id !== s.userId; });
-    if (ids.indexOf(scrimPick) < 0) { var order = CM.sortedTable(s), me = order.indexOf(s.userId), best = null; ids.forEach(function (id) { var d = Math.abs(order.indexOf(id) - me); if (best == null || d < best[0]) best = [d, id]; }); scrimPick = best ? best[1] : ids[0]; }
+    var ids = s.league.teams.filter(function (id) { return id !== s.userId; }), today = s.season * 100 + s.day;
+    if (scrimPickDay !== today) { scrimPick = null; scrimPickDay = today; } // cada día, por defecto, uno de los anotados
+    if (ids.indexOf(scrimPick) < 0) { var order = CM.sortedTable(s), me = order.indexOf(s.userId), best = null, on = CM.pcwBoard(s).map(function (x) { return x.t; }); if (on.length) ids = on; ids.forEach(function (id) { var d = Math.abs(order.indexOf(id) - me); if (best == null || d < best[0]) best = [d, id]; }); scrimPick = best ? best[1] : ids[0]; }
     return scrimPick;
   };
   Object.defineProperty(CU, 'scrimPick', { get: function () { return S() ? CU.scrimTarget(S()) : null; } });
-  function oppRow(s, id, order, sel, btn) {
-    var t = s.teams[id], pos = order.indexOf(id) + 1;
-    return '<' + (btn ? 'button data-act="cscrim" data-id="' + id + '" class="rowbtn' + (sel ? ' on' : '') + '"' : 'div class="rowbtn static"') + '>' + CM.UI.crest(t, '') + '<span class="ra-i"><b>' + E(t.name) + '</b><small class="muted">' + pos + 'º · nivel medio ' + teamAvg(s, id) + '</small></span>' + '<span class="mini ra-v" data-act="team" data-id="' + id + '" role="button" tabindex="0" aria-label="Ver plantilla de ' + E(t.name) + '">' + CM.ic('team', 'sm') + 'Plantilla</span>' + (btn ? '<span class="ra-b">' + (sel ? CM.ic('check') : '') + '</span>' : '<button class="mini" data-act="cscrimopen">' + (scrimOpen ? 'Cerrar' : 'Cambiar') + '</button>') + '</' + (btn ? 'button' : 'div') + '>';
+  function oppRow(s, id, order, sel, btn, board) {
+    var t = s.teams[id], pos = order.indexOf(id) + 1, slot = (board || []).filter(function (x) { return x.t === id; })[0];
+    return '<' + (btn ? 'button data-act="cscrim" data-id="' + id + '" class="rowbtn' + (sel ? ' on' : '') + '"' : 'div class="rowbtn static"') + '>' + CM.UI.crest(t, '') + '<span class="ra-i"><b>' + E(t.name) + '</b><small class="muted">' + pos + 'º · nivel medio ' + teamAvg(s, id) + (slot ? ' · <span class="pos">busca PCW ' + slot.h + '</span>' : '') + '</small></span>' + '<span class="mini ra-v" data-act="team" data-id="' + id + '" role="button" tabindex="0" aria-label="Ver plantilla de ' + E(t.name) + '">' + CM.ic('team', 'sm') + 'Plantilla</span>' + (btn ? '<span class="ra-b">' + (sel ? CM.ic('check') : '') + '</span>' : '<button class="mini" data-act="cscrimopen">' + (scrimOpen ? 'Cerrar' : 'Cambiar') + '</button>') + '</' + (btn ? 'button' : 'div') + '>';
   }
   CU.scrimPicker = function (s) {
-    var sel = CU.scrimTarget(s), order = CM.sortedTable(s), h = '<div class="scrim-pick"><small class="lbl">Rival del scrim</small>' + oppRow(s, sel, order, true, false);
-    if (scrimOpen) h += '<div class="opp-list">' + s.league.teams.filter(function (id) { return id !== s.userId; }).sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); }).map(function (id) { return oppRow(s, id, order, id === sel, true); }).join('') + '</div>';
+    var sel = CU.scrimTarget(s), order = CM.sortedTable(s), board = CM.pcwBoard(s), on = function (id) { return board.some(function (x) { return x.t === id; }) ? 0 : 1; };
+    var h = '<div class="scrim-pick"><small class="lbl">Rival del PCW · ' + board.length + (board.length === 1 ? ' equipo anotado' : ' equipos anotados') + ' hoy (aceptan al momento)</small>' + oppRow(s, sel, order, true, false, board);
+    if (scrimOpen) h += '<div class="opp-list">' + s.league.teams.filter(function (id) { return id !== s.userId; }).sort(function (a, b) { return on(a) - on(b) || order.indexOf(a) - order.indexOf(b); }).map(function (id) { return oppRow(s, id, order, id === sel, true, board); }).join('') + '</div>';
     return h + '</div>';
   };
   UIX.cscrim = function (el, id) { scrimPick = id; scrimOpen = false; X().render(); };

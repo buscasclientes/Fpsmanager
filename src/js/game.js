@@ -212,7 +212,7 @@
         }
       });
     });
-    if (kind === 'scrim') { S.wk.scrims = (S.wk.scrims || 0) + 1; }
+    if (kind === 'scrim') { S.wk.scrims = (S.wk.scrims || 0) + 1; S.scrimOpp = M.teams[1 - ut].id; }
     if (official) {
       var kills = 0; M.teams[ut].players.forEach(function (p) { kills += M.stats[p.id].k; });
       S.wk.kills = (S.wk.kills || 0) + kills; S.wk.winRounds = (S.wk.winRounds || 0) + M.score[ut];
@@ -404,6 +404,7 @@
     if (S.day % 7 === 0) weekly(S);
     checkMissions(S);
     redDay(S);
+    aiPcws(S);
     S.day++;
     if (S.day > SEASON_DAYS) endSeason(S);
     startCup(S);
@@ -678,6 +679,29 @@
   CM.scrimOpponent = function (S, tid) {
     var ids = S.league.teams.filter(function (id) { return id !== S.userId; }); if (tid && ids.indexOf(tid) >= 0) return tid; return CM.pick(ids);
   };
+  // Tablón de PCW: cada día los equipos de la IA se anotan solos (sorteo fijo por partida, temporada y día, así
+  // recargar no cambia la lista) y aceptan al momento el PCW que les propongas, estén anotados o no. Los anotados
+  // que no juegan contigo se emparejan entre ellos al acabar el día (aiPcws).
+  var PCW_HOURS = ['12:00', '15:00', '17:00', '19:00', '21:00'];
+  CM.pcwBoard = function (S, day) {
+    day = day || S.day;
+    var rng = seedRng('pcw|' + S.created + '|' + S.season + '|' + day), out = [];
+    S.league.teams.forEach(function (id) { var on = rng() < 0.6, h = PCW_HOURS[Math.floor(rng() * PCW_HOURS.length)]; if (id !== S.userId && on) out.push({ t: id, h: h }); });
+    if (!out.length) { var ids = S.league.teams.filter(function (id) { return id !== S.userId; }); if (ids.length) out.push({ t: ids[Math.floor(rng() * ids.length)], h: PCW_HOURS[2] }); }
+    return out.sort(function (a, b) { return a.h < b.h ? -1 : a.h > b.h ? 1 : 0; });
+  };
+  CM.pcwPlayedToday = function (S) { return S.scrimDay === S.season * 100 + S.day; };
+  function aiPcws(S) {
+    var played = CM.pcwPlayedToday(S) ? S.scrimOpp : null;
+    var ids = CM.pcwBoard(S).map(function (x) { return x.t; }).filter(function (t) { return t !== played && S.teams[t]; }), list = [];
+    for (var i = 0; i + 1 < ids.length; i += 2) {
+      var a = ids[i], b = ids[i + 1], sc = CM.quickMatch(CM.lineupPlayers(S, a), CM.lineupPlayers(S, b));
+      list.push({ a: a, b: b, sa: sc[0], sb: sc[1] });
+      [a, b].forEach(function (tid) { CM.lineupPlayers(S, tid).forEach(function (p) { gainXP(S, p, p.age < 25 ? 10 : p.age < 30 ? 8 : p.age < 37 ? 6 : 4); }); });
+    }
+    S.pcwRes = { s: S.season, d: S.day, list: list };
+  }
+  CM._aiPcws = aiPcws;
 
   // ------------------------------------------------------------------ torneos semanales
   // El día 1 de la temporada es lunes. Miércoles, sábado y domingo hay torneo de 8 equipos (cuartos, semis,
@@ -708,13 +732,20 @@
     if (on === false) delete S.cupReg[id]; else S.cupReg[id] = true;
     return null;
   };
+  // equipos de tu liga que se inscriben solos en el torneo de ese día (sorteo fijo: se ven antes de que empiece)
+  CM.cupEntrants = function (S, day) {
+    var k = CM.cupOn(day); if (!k) return [];
+    var rng = seedRng('cup|' + S.created + '|' + S.season + '|' + day), ids = S.league.teams.filter(function (t) { return t !== S.userId; }), i, j, t;
+    for (i = ids.length - 1; i > 0; i--) { j = Math.floor(rng() * (i + 1)); t = ids[i]; ids[i] = ids[j]; ids[j] = t; }
+    return ids.slice(0, 7 - CM.CUPS[k].guests);
+  };
   function cupName(S, tid) { var t = S.teams[tid]; return { n: t ? t.name : '?', t: t ? t.tag : '?' }; }
   // empieza el torneo del día si estás inscrito (se llama al empezar cada día)
   function startCup(S) {
     var k = CM.cupOn(S.day), id = CM.cupId(S, S.day);
     if (!k || !(S.cupReg || {})[id]) return;
     delete S.cupReg[id];
-    var C = CM.CUPS[k], rivals = CM.shuffle(S.league.teams.filter(function (t) { return t !== S.userId; })).slice(0, 7 - C.guests), guests = [];
+    var C = CM.CUPS[k], rivals = CM.cupEntrants(S, S.day).filter(function (t) { return S.teams[t]; }), guests = [];
     for (var i = 0; i < C.guests; i++) guests.push(genTeam(S, Math.max(1, S.league.div - 1), freshName(S)).id);
     var ids = CM.shuffle([S.userId].concat(rivals, guests)), names = {};
     ids.forEach(function (t) { names[t] = cupName(S, t); });
@@ -879,6 +910,9 @@
     // torneos: inscripciones y el torneo en curso (si algo no cuadra, se descarta)
     var reg = {}; if (d.cupReg && typeof d.cupReg === 'object') Object.keys(d.cupReg).slice(0, 40).forEach(function (k) { if (/^s\d+d\d+$/.test(k)) reg[k] = true; }); d.cupReg = reg;
     d.cup = sanitizeCup(d);
+    if (d.scrimOpp != null && !d.teams[d.scrimOpp]) d.scrimOpp = null;
+    var pr = d.pcwRes;
+    d.pcwRes = pr && typeof pr === 'object' && Array.isArray(pr.list) ? { s: +pr.s || 0, d: +pr.d || 0, list: pr.list.slice(0, 10).filter(function (m) { return m && d.teams[m.a] && d.teams[m.b]; }).map(function (m) { return { a: m.a, b: m.b, sa: Math.max(0, Math.min(99, +m.sa || 0)), sb: Math.max(0, Math.min(99, +m.sb || 0)) }; }) } : null;
     // partidas guardadas con el mercado congelado: ningún plazo legítimo pasa de 10 días por delante
     var dd = +d.day || 1; shiftDeadlines(d, function (v) { return v > dd + 10; });
     return d;

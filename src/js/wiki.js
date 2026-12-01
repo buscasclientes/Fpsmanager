@@ -80,7 +80,7 @@
       h4('Torneos semanales') +
       p('El día 1 de la temporada es lunes. Cada semana hay tres torneos de <b>8 equipos</b> por eliminatorias (cuartos, semifinal, final y partido por el tercer puesto):') +
       ul(Object.keys(CM.CUPS).map(function (k) { var C = CM.CUPS[k]; return '<b>' + E(C.n) + '</b> — ' + CM.WEEKDAYS[C.wd].toLowerCase() + ' a las ' + C.h + '. Campeón: ' + C.f + ' victorias de liga de tu división' + (C.guests ? '; juegan ' + C.guests + ' equipos invitados de la división superior' : '; solo equipos de tu división') + '.'; })) +
-      ul(['<b>Hay que inscribirse</b> en Inicio → Torneos, como tarde el día anterior. Es gratis.', 'Premios para los 3 primeros: el 2º cobra la mitad que el campeón y el 3º un cuarto. El campeón suma 4 puntos de medios (2º 2, 3º 1) y un trofeo.', 'Cuentan como partidos oficiales: dan experiencia, fama y progreso, pero cansan (−10 de energía cada uno) y no suman a la clasificación de la liga.', 'Si avanzas el día sin jugarlos, tus partidos se juegan en resultado rápido.']);
+      ul(['<b>Hay que inscribirse</b> en Inicio → Torneos, como tarde el día anterior. Es gratis.', 'Los equipos de la IA <b>se inscriben solos</b>: en cada torneo ves quiénes están ya inscritos antes de apuntarte.', 'Premios para los 3 primeros: el 2º cobra la mitad que el campeón y el 3º un cuarto. El campeón suma 4 puntos de medios (2º 2, 3º 1) y un trofeo.', 'Cuentan como partidos oficiales: dan experiencia, fama y progreso, pero cansan (−10 de energía cada uno) y no suman a la clasificación de la liga.', 'Si avanzas el día sin jugarlos, tus partidos se juegan en resultado rápido.']);
   });
 
   // ---------------------------------------------------------------- JUGADORES
@@ -270,7 +270,8 @@
   });
 
   topic('scrims', 'Tu club', 'Scrims', 'play', 'Partidos de entrenamiento contra otros equipos de tu liga.', 'scrim amistoso entrenamiento rival mision', function () {
-    return p('Un <b>scrim</b> es un partido amistoso contra cualquier equipo de tu liga. Se juega desde <b>Inicio → Scrim del día</b>, <b>una vez al día</b>, en directo o rápido. Puedes <b>elegir rival</b> (por defecto, el más cercano a ti en la tabla).') +
+    return p('Un <b>scrim</b> es un partido amistoso contra cualquier equipo de tu liga. Se juega desde <b>Inicio → PCW del día</b>, <b>una vez al día</b>, en directo o rápido.') +
+      ul(['Cada día <b>los equipos de la IA se anotan solos</b> en el tablón de PCW con una hora («busca PCW 19:00»); cambian de un día a otro.', 'Puedes <b>elegir rival</b> entre todos los equipos de tu liga (por defecto, el anotado más cercano a ti en la tabla). <b>Aceptan al momento</b>, estén anotados o no.', 'Los anotados que no juegan contigo hacen PCW entre ellos al acabar el día (ganan algo de experiencia). Los resultados salen al día siguiente en la misma tarjeta.']) +
       tbl(['', 'Partido oficial', 'Scrim'], [
         ['Puntos de liga y premios', 'Sí', 'No'], ['Experiencia de los jugadores', '12–30 (según edad)', '4–10 (según edad)'], ['Experiencia de liderazgo', '24', '7'],
         ['Energía', '−10', '−6'], ['Forma', 'Normal', 'La mitad'], ['Fama, corazones y estadísticas de temporada', 'Sí', 'No'],

@@ -2770,7 +2770,7 @@ body.ss-dragging{cursor:grabbing}
         }
       });
     });
-    if (kind === 'scrim') { S.wk.scrims = (S.wk.scrims || 0) + 1; }
+    if (kind === 'scrim') { S.wk.scrims = (S.wk.scrims || 0) + 1; S.scrimOpp = M.teams[1 - ut].id; }
     if (official) {
       var kills = 0; M.teams[ut].players.forEach(function (p) { kills += M.stats[p.id].k; });
       S.wk.kills = (S.wk.kills || 0) + kills; S.wk.winRounds = (S.wk.winRounds || 0) + M.score[ut];
@@ -2962,6 +2962,7 @@ body.ss-dragging{cursor:grabbing}
     if (S.day % 7 === 0) weekly(S);
     checkMissions(S);
     redDay(S);
+    aiPcws(S);
     S.day++;
     if (S.day > SEASON_DAYS) endSeason(S);
     startCup(S);
@@ -3236,6 +3237,29 @@ body.ss-dragging{cursor:grabbing}
   CM.scrimOpponent = function (S, tid) {
     var ids = S.league.teams.filter(function (id) { return id !== S.userId; }); if (tid && ids.indexOf(tid) >= 0) return tid; return CM.pick(ids);
   };
+  // Tablón de PCW: cada día los equipos de la IA se anotan solos (sorteo fijo por partida, temporada y día, así
+  // recargar no cambia la lista) y aceptan al momento el PCW que les propongas, estén anotados o no. Los anotados
+  // que no juegan contigo se emparejan entre ellos al acabar el día (aiPcws).
+  var PCW_HOURS = ['12:00', '15:00', '17:00', '19:00', '21:00'];
+  CM.pcwBoard = function (S, day) {
+    day = day || S.day;
+    var rng = seedRng('pcw|' + S.created + '|' + S.season + '|' + day), out = [];
+    S.league.teams.forEach(function (id) { var on = rng() < 0.6, h = PCW_HOURS[Math.floor(rng() * PCW_HOURS.length)]; if (id !== S.userId && on) out.push({ t: id, h: h }); });
+    if (!out.length) { var ids = S.league.teams.filter(function (id) { return id !== S.userId; }); if (ids.length) out.push({ t: ids[Math.floor(rng() * ids.length)], h: PCW_HOURS[2] }); }
+    return out.sort(function (a, b) { return a.h < b.h ? -1 : a.h > b.h ? 1 : 0; });
+  };
+  CM.pcwPlayedToday = function (S) { return S.scrimDay === S.season * 100 + S.day; };
+  function aiPcws(S) {
+    var played = CM.pcwPlayedToday(S) ? S.scrimOpp : null;
+    var ids = CM.pcwBoard(S).map(function (x) { return x.t; }).filter(function (t) { return t !== played && S.teams[t]; }), list = [];
+    for (var i = 0; i + 1 < ids.length; i += 2) {
+      var a = ids[i], b = ids[i + 1], sc = CM.quickMatch(CM.lineupPlayers(S, a), CM.lineupPlayers(S, b));
+      list.push({ a: a, b: b, sa: sc[0], sb: sc[1] });
+      [a, b].forEach(function (tid) { CM.lineupPlayers(S, tid).forEach(function (p) { gainXP(S, p, p.age < 25 ? 10 : p.age < 30 ? 8 : p.age < 37 ? 6 : 4); }); });
+    }
+    S.pcwRes = { s: S.season, d: S.day, list: list };
+  }
+  CM._aiPcws = aiPcws;
 
   // ------------------------------------------------------------------ torneos semanales
   // El día 1 de la temporada es lunes. Miércoles, sábado y domingo hay torneo de 8 equipos (cuartos, semis,
@@ -3266,13 +3290,20 @@ body.ss-dragging{cursor:grabbing}
     if (on === false) delete S.cupReg[id]; else S.cupReg[id] = true;
     return null;
   };
+  // equipos de tu liga que se inscriben solos en el torneo de ese día (sorteo fijo: se ven antes de que empiece)
+  CM.cupEntrants = function (S, day) {
+    var k = CM.cupOn(day); if (!k) return [];
+    var rng = seedRng('cup|' + S.created + '|' + S.season + '|' + day), ids = S.league.teams.filter(function (t) { return t !== S.userId; }), i, j, t;
+    for (i = ids.length - 1; i > 0; i--) { j = Math.floor(rng() * (i + 1)); t = ids[i]; ids[i] = ids[j]; ids[j] = t; }
+    return ids.slice(0, 7 - CM.CUPS[k].guests);
+  };
   function cupName(S, tid) { var t = S.teams[tid]; return { n: t ? t.name : '?', t: t ? t.tag : '?' }; }
   // empieza el torneo del día si estás inscrito (se llama al empezar cada día)
   function startCup(S) {
     var k = CM.cupOn(S.day), id = CM.cupId(S, S.day);
     if (!k || !(S.cupReg || {})[id]) return;
     delete S.cupReg[id];
-    var C = CM.CUPS[k], rivals = CM.shuffle(S.league.teams.filter(function (t) { return t !== S.userId; })).slice(0, 7 - C.guests), guests = [];
+    var C = CM.CUPS[k], rivals = CM.cupEntrants(S, S.day).filter(function (t) { return S.teams[t]; }), guests = [];
     for (var i = 0; i < C.guests; i++) guests.push(genTeam(S, Math.max(1, S.league.div - 1), freshName(S)).id);
     var ids = CM.shuffle([S.userId].concat(rivals, guests)), names = {};
     ids.forEach(function (t) { names[t] = cupName(S, t); });
@@ -3437,6 +3468,9 @@ body.ss-dragging{cursor:grabbing}
     // torneos: inscripciones y el torneo en curso (si algo no cuadra, se descarta)
     var reg = {}; if (d.cupReg && typeof d.cupReg === 'object') Object.keys(d.cupReg).slice(0, 40).forEach(function (k) { if (/^s\d+d\d+$/.test(k)) reg[k] = true; }); d.cupReg = reg;
     d.cup = sanitizeCup(d);
+    if (d.scrimOpp != null && !d.teams[d.scrimOpp]) d.scrimOpp = null;
+    var pr = d.pcwRes;
+    d.pcwRes = pr && typeof pr === 'object' && Array.isArray(pr.list) ? { s: +pr.s || 0, d: +pr.d || 0, list: pr.list.slice(0, 10).filter(function (m) { return m && d.teams[m.a] && d.teams[m.b]; }).map(function (m) { return { a: m.a, b: m.b, sa: Math.max(0, Math.min(99, +m.sa || 0)), sb: Math.max(0, Math.min(99, +m.sb || 0)) }; }) } : null;
     // partidas guardadas con el mercado congelado: ningún plazo legítimo pasa de 10 días por delante
     var dd = +d.day || 1; shiftDeadlines(d, function (v) { return v > dd + 10; });
     return d;
@@ -5187,12 +5221,22 @@ body.ss-dragging{cursor:grabbing}
     }
     if (CM.clubUI) h += CM.clubUI.lineupWarn(S);
     h += cupsCard();
-    if (S.scrimDay !== S.season * 100 + S.day) h += '<section class="card"><div class="ch"><b>Scrim del día</b><small>Experiencia para los jugadores y misiones de patrocinador</small></div>' + (CM.clubUI ? CM.clubUI.scrimPicker(S) : '') + '<div class="row2"><button data-act="scrim" data-mode="live">' + CM.ic('play') + 'En directo</button><button data-act="scrim" data-mode="quick">' + CM.ic('bolt') + 'Rápido</button></div></section>';
+    h += pcwCard();
     if (S.lastMatch) { var L = S.lastMatch; h += '<section class="card"><div class="ch"><b>Último partido</b></div><p class="big-res ' + (L.us > L.them ? 'win' : 'loss') + '">' + L.us + ' – ' + L.them + ' <small>vs ' + E(L.opp) + ' · ' + L.map + '</small></p>' + (S.lastRes && CM.resultsHtml ? '<button data-act="last-match">' + CM.ic('team') + 'Ver estadísticas de los dos equipos</button>' : '') + (CM.listReplays && CM.listReplays().length ? '<button data-act="replays">' + CM.ic('play') + 'Repeticiones de rondas</button>' : '') + '</section>'; }
     var pos2 = CM.sortedTable(S).indexOf(S.userId) + 1, T = S.league.table[S.userId];
     h += '<section class="mini-stats"><div><b>' + pos2 + 'º</b><small>en ' + divName() + '</small></div><div><b>' + T.w + '–' + T.l + '</b><small>victorias y derrotas</small></div><div><b>' + CM.MEDIA[CM.mediaLevel(S)].n + '</b><small>en los medios</small></div></section>';
     h += '<section class="card"><div class="ch"><b>Noticias</b></div>' + S.inbox.slice(0, 10).map(function (m) { return '<div class="news"><small>Temporada ' + m.s + ', día ' + m.d + '</small><b>' + E(m.t) + '</b><p>' + E(m.x) + '</p></div>'; }).join('') + '</section>';
     return h;
+  }
+
+  // PCW (scrim) del día: los equipos de la IA se anotan y aceptan solos; resultados de sus PCW de ayer
+  function pcwCard() {
+    var played = CM.pcwPlayedToday(S), h = '<section class="card"><div class="ch"><b>PCW del día</b><small>Scrim de entrenamiento: experiencia para los jugadores y misiones de patrocinador</small></div>';
+    if (!played) h += (CM.clubUI ? CM.clubUI.scrimPicker(S) : '') + '<div class="row2"><button data-act="scrim" data-mode="live">' + CM.ic('play') + 'En directo</button><button data-act="scrim" data-mode="quick">' + CM.ic('bolt') + 'Rápido</button></div>';
+    else h += '<p><small>Ya has jugado el PCW de hoy' + (S.scrimOpp && S.teams[S.scrimOpp] ? ' contra ' + E(S.teams[S.scrimOpp].name) : '') + '. Mañana habrá otros equipos anotados.</small></p>';
+    var R = S.pcwRes;
+    if (R && R.s === S.season && R.d === S.day - 1 && R.list.length) h += '<p><small>PCW de ayer entre otros equipos: ' + R.list.map(function (m) { return E(S.teams[m.a].tag) + ' ' + m.sa + '–' + m.sb + ' ' + E(S.teams[m.b].tag); }).join(' · ') + '</small></p>';
+    return h + '</section>';
   }
 
   // torneos de la semana: inscripción, premios y el cuadro del último
@@ -5203,7 +5247,8 @@ body.ss-dragging{cursor:grabbing}
       if (c) st = c.done ? '<span class="tag ' + (c.place ? 'gold' : '') + '">' + (c.place ? c.place + 'º · ' + CM.money(c.prizes[c.place - 1]) : 'Eliminados') + '</span>' : '<span class="tag">En juego</span>';
       else if (today) st = '<small>Inscripción cerrada</small>';
       else st = '<button data-act="cup-reg" data-day="' + u.day + '" data-on="' + (u.reg ? 0 : 1) + '" class="' + (u.reg ? '' : 'primary') + '">' + (u.reg ? 'Inscrito · cancelar' : 'Inscribirse') + '</button>';
-      h += '<div class="prow"><div class="pinfo"><b>' + E(C.n) + '</b><small>' + (today ? 'Hoy' : CM.WEEKDAYS[CM.weekday(u.day)] + ', día ' + u.day) + ' · ' + C.h + ' · 8 equipos' + (C.guests ? ' (' + C.guests + ' invitados de la división superior)' : '') + '<br>1º ' + CM.money(pz[0]) + ' · 2º ' + CM.money(pz[1]) + ' · 3º ' + CM.money(pz[2]) + '</small></div>' + st + '</div>';
+      var ent = c ? [] : CM.cupEntrants(S, u.day).filter(function (t) { return S.teams[t]; }), ins = c ? '' : '<br>Inscritos: ' + (ent.map(function (t) { return E(S.teams[t].tag); }).join(', ') || 'nadie') + (C.guests ? ' + ' + C.guests + ' invitados' : '') + (u.reg ? ' y tú' : today ? '' : ' · queda 1 plaza');
+      h += '<div class="prow"><div class="pinfo"><b>' + E(C.n) + '</b><small>' + (today ? 'Hoy' : CM.WEEKDAYS[CM.weekday(u.day)] + ', día ' + u.day) + ' · ' + C.h + ' · 8 equipos' + (C.guests ? ' (' + C.guests + ' invitados de la división superior)' : '') + '<br>1º ' + CM.money(pz[0]) + ' · 2º ' + CM.money(pz[1]) + ' · 3º ' + CM.money(pz[2]) + ins + '</small></div>' + st + '</div>';
     });
     var c = S.cup;
     if (c && c.s === S.season && S.day - c.day <= 3) {
@@ -6183,21 +6228,23 @@ body.ss-dragging{cursor:grabbing}
   UIX.cilall = function () { ilAll = !ilAll; X().render(); };
 
   // ------------------------------------------------------------------ scrim: rival elegible
-  var scrimPick = null, scrimOpen = false;
+  var scrimPick = null, scrimOpen = false, scrimPickDay = 0;
   function teamAvg(s, tid) { var pl = CM.lineupPlayers(s, tid), t = 0; pl.forEach(function (p) { t += CM.avgSkill(p); }); return Math.round(t / Math.max(1, pl.length)); }
   CU.scrimTarget = function (s) {
-    var ids = s.league.teams.filter(function (id) { return id !== s.userId; });
-    if (ids.indexOf(scrimPick) < 0) { var order = CM.sortedTable(s), me = order.indexOf(s.userId), best = null; ids.forEach(function (id) { var d = Math.abs(order.indexOf(id) - me); if (best == null || d < best[0]) best = [d, id]; }); scrimPick = best ? best[1] : ids[0]; }
+    var ids = s.league.teams.filter(function (id) { return id !== s.userId; }), today = s.season * 100 + s.day;
+    if (scrimPickDay !== today) { scrimPick = null; scrimPickDay = today; } // cada día, por defecto, uno de los anotados
+    if (ids.indexOf(scrimPick) < 0) { var order = CM.sortedTable(s), me = order.indexOf(s.userId), best = null, on = CM.pcwBoard(s).map(function (x) { return x.t; }); if (on.length) ids = on; ids.forEach(function (id) { var d = Math.abs(order.indexOf(id) - me); if (best == null || d < best[0]) best = [d, id]; }); scrimPick = best ? best[1] : ids[0]; }
     return scrimPick;
   };
   Object.defineProperty(CU, 'scrimPick', { get: function () { return S() ? CU.scrimTarget(S()) : null; } });
-  function oppRow(s, id, order, sel, btn) {
-    var t = s.teams[id], pos = order.indexOf(id) + 1;
-    return '<' + (btn ? 'button data-act="cscrim" data-id="' + id + '" class="rowbtn' + (sel ? ' on' : '') + '"' : 'div class="rowbtn static"') + '>' + CM.UI.crest(t, '') + '<span class="ra-i"><b>' + E(t.name) + '</b><small class="muted">' + pos + 'º · nivel medio ' + teamAvg(s, id) + '</small></span>' + '<span class="mini ra-v" data-act="team" data-id="' + id + '" role="button" tabindex="0" aria-label="Ver plantilla de ' + E(t.name) + '">' + CM.ic('team', 'sm') + 'Plantilla</span>' + (btn ? '<span class="ra-b">' + (sel ? CM.ic('check') : '') + '</span>' : '<button class="mini" data-act="cscrimopen">' + (scrimOpen ? 'Cerrar' : 'Cambiar') + '</button>') + '</' + (btn ? 'button' : 'div') + '>';
+  function oppRow(s, id, order, sel, btn, board) {
+    var t = s.teams[id], pos = order.indexOf(id) + 1, slot = (board || []).filter(function (x) { return x.t === id; })[0];
+    return '<' + (btn ? 'button data-act="cscrim" data-id="' + id + '" class="rowbtn' + (sel ? ' on' : '') + '"' : 'div class="rowbtn static"') + '>' + CM.UI.crest(t, '') + '<span class="ra-i"><b>' + E(t.name) + '</b><small class="muted">' + pos + 'º · nivel medio ' + teamAvg(s, id) + (slot ? ' · <span class="pos">busca PCW ' + slot.h + '</span>' : '') + '</small></span>' + '<span class="mini ra-v" data-act="team" data-id="' + id + '" role="button" tabindex="0" aria-label="Ver plantilla de ' + E(t.name) + '">' + CM.ic('team', 'sm') + 'Plantilla</span>' + (btn ? '<span class="ra-b">' + (sel ? CM.ic('check') : '') + '</span>' : '<button class="mini" data-act="cscrimopen">' + (scrimOpen ? 'Cerrar' : 'Cambiar') + '</button>') + '</' + (btn ? 'button' : 'div') + '>';
   }
   CU.scrimPicker = function (s) {
-    var sel = CU.scrimTarget(s), order = CM.sortedTable(s), h = '<div class="scrim-pick"><small class="lbl">Rival del scrim</small>' + oppRow(s, sel, order, true, false);
-    if (scrimOpen) h += '<div class="opp-list">' + s.league.teams.filter(function (id) { return id !== s.userId; }).sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); }).map(function (id) { return oppRow(s, id, order, id === sel, true); }).join('') + '</div>';
+    var sel = CU.scrimTarget(s), order = CM.sortedTable(s), board = CM.pcwBoard(s), on = function (id) { return board.some(function (x) { return x.t === id; }) ? 0 : 1; };
+    var h = '<div class="scrim-pick"><small class="lbl">Rival del PCW · ' + board.length + (board.length === 1 ? ' equipo anotado' : ' equipos anotados') + ' hoy (aceptan al momento)</small>' + oppRow(s, sel, order, true, false, board);
+    if (scrimOpen) h += '<div class="opp-list">' + s.league.teams.filter(function (id) { return id !== s.userId; }).sort(function (a, b) { return on(a) - on(b) || order.indexOf(a) - order.indexOf(b); }).map(function (id) { return oppRow(s, id, order, id === sel, true, board); }).join('') + '</div>';
     return h + '</div>';
   };
   UIX.cscrim = function (el, id) { scrimPick = id; scrimOpen = false; X().render(); };
@@ -6298,7 +6345,7 @@ body.ss-dragging{cursor:grabbing}
       h4('Torneos semanales') +
       p('El día 1 de la temporada es lunes. Cada semana hay tres torneos de <b>8 equipos</b> por eliminatorias (cuartos, semifinal, final y partido por el tercer puesto):') +
       ul(Object.keys(CM.CUPS).map(function (k) { var C = CM.CUPS[k]; return '<b>' + E(C.n) + '</b> — ' + CM.WEEKDAYS[C.wd].toLowerCase() + ' a las ' + C.h + '. Campeón: ' + C.f + ' victorias de liga de tu división' + (C.guests ? '; juegan ' + C.guests + ' equipos invitados de la división superior' : '; solo equipos de tu división') + '.'; })) +
-      ul(['<b>Hay que inscribirse</b> en Inicio → Torneos, como tarde el día anterior. Es gratis.', 'Premios para los 3 primeros: el 2º cobra la mitad que el campeón y el 3º un cuarto. El campeón suma 4 puntos de medios (2º 2, 3º 1) y un trofeo.', 'Cuentan como partidos oficiales: dan experiencia, fama y progreso, pero cansan (−10 de energía cada uno) y no suman a la clasificación de la liga.', 'Si avanzas el día sin jugarlos, tus partidos se juegan en resultado rápido.']);
+      ul(['<b>Hay que inscribirse</b> en Inicio → Torneos, como tarde el día anterior. Es gratis.', 'Los equipos de la IA <b>se inscriben solos</b>: en cada torneo ves quiénes están ya inscritos antes de apuntarte.', 'Premios para los 3 primeros: el 2º cobra la mitad que el campeón y el 3º un cuarto. El campeón suma 4 puntos de medios (2º 2, 3º 1) y un trofeo.', 'Cuentan como partidos oficiales: dan experiencia, fama y progreso, pero cansan (−10 de energía cada uno) y no suman a la clasificación de la liga.', 'Si avanzas el día sin jugarlos, tus partidos se juegan en resultado rápido.']);
   });
 
   // ---------------------------------------------------------------- JUGADORES
@@ -6488,7 +6535,8 @@ body.ss-dragging{cursor:grabbing}
   });
 
   topic('scrims', 'Tu club', 'Scrims', 'play', 'Partidos de entrenamiento contra otros equipos de tu liga.', 'scrim amistoso entrenamiento rival mision', function () {
-    return p('Un <b>scrim</b> es un partido amistoso contra cualquier equipo de tu liga. Se juega desde <b>Inicio → Scrim del día</b>, <b>una vez al día</b>, en directo o rápido. Puedes <b>elegir rival</b> (por defecto, el más cercano a ti en la tabla).') +
+    return p('Un <b>scrim</b> es un partido amistoso contra cualquier equipo de tu liga. Se juega desde <b>Inicio → PCW del día</b>, <b>una vez al día</b>, en directo o rápido.') +
+      ul(['Cada día <b>los equipos de la IA se anotan solos</b> en el tablón de PCW con una hora («busca PCW 19:00»); cambian de un día a otro.', 'Puedes <b>elegir rival</b> entre todos los equipos de tu liga (por defecto, el anotado más cercano a ti en la tabla). <b>Aceptan al momento</b>, estén anotados o no.', 'Los anotados que no juegan contigo hacen PCW entre ellos al acabar el día (ganan algo de experiencia). Los resultados salen al día siguiente en la misma tarjeta.']) +
       tbl(['', 'Partido oficial', 'Scrim'], [
         ['Puntos de liga y premios', 'Sí', 'No'], ['Experiencia de los jugadores', '12–30 (según edad)', '4–10 (según edad)'], ['Experiencia de liderazgo', '24', '7'],
         ['Energía', '−10', '−6'], ['Forma', 'Normal', 'La mitad'], ['Fama, corazones y estadísticas de temporada', 'Sí', 'No'],
@@ -7205,7 +7253,7 @@ body.ss-dragging{cursor:grabbing}
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = 'bf2b4c0f79';
+  CM.BUILD = 'bca0bf7fa9';
   function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;

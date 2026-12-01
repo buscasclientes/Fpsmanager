@@ -195,5 +195,27 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   const d2 = CM.sanitizeSave(bad);
   t('Guardado trucado: torneo descartado e inscripciones filtradas', d2.cup === null && Object.keys(d2.cupReg).join() === 's1d10');
 }
+// los equipos de la IA se anotan solos a los PCW y a los torneos, y juegan PCW entre ellos
+{
+  const S = fresh(); S.day = 2;
+  const b1 = CM.pcwBoard(S), b2 = CM.pcwBoard(S);
+  t('PCW: hay equipos de la IA anotados y la lista no cambia al recargar', b1.length > 0 && JSON.stringify(b1) === JSON.stringify(b2) && b1.every(x => x.t !== S.userId && /^\d\d:00$/.test(x.h)));
+  let days = 0; for (let d = 1; d <= 28; d++) if (JSON.stringify(CM.pcwBoard(S, d)) !== JSON.stringify(b1)) days++;
+  t('PCW: cada día se anotan otros equipos', days >= 20, days + ' días distintos');
+  const ent = CM.cupEntrants(S, 6);
+  t('Torneos: los equipos de la IA se inscriben solos (4 + 3 invitados el sábado, 7 el miércoles)', ent.length === 4 && CM.cupEntrants(S, 3).length === 7 && !CM.cupEntrants(S, 4).length && ent.indexOf(S.userId) < 0);
+  S.day = 6; S.cupReg[CM.cupId(S, 6)] = true; CM._startCup(S);
+  const ids = S.cup.rounds[0].flatMap(m => [m.a, m.b]);
+  t('El torneo se juega con los inscritos que se veían antes', ent.every(x => ids.indexOf(x) >= 0));
+  S.cup = null; S.day = 2;
+  const opp = CM.pcwBoard(S)[0].t, M = CM.createMatch(S, S.userId, opp); M.simulateRest(); S.scrimDay = S.season * 100 + S.day; CM.applyMatch(S, M, 'scrim');
+  const xp0 = {}; Object.keys(S.players).forEach(k => { xp0[k] = S.players[k].xp + S.players[k].lvl * 1e4; });
+  CM._aiPcws(S);
+  const R = S.pcwRes, played = R.list.flatMap(m => [m.a, m.b]);
+  t('PCW entre equipos de la IA: sin tu rival de hoy y con resultado', R.d === 2 && R.list.length >= 1 && played.indexOf(opp) < 0 && played.indexOf(S.userId) < 0 && R.list.every(m => Math.max(m.sa, m.sb) >= 13));
+  t('Los equipos de la IA ganan experiencia en sus PCW', CM.lineupPlayers(S, R.list[0].a).every(p => p.xp + p.lvl * 1e4 > xp0[p.id]));
+  const d = CM.sanitizeSave(JSON.parse(JSON.stringify(S)));
+  t('El resultado de los PCW y tu rival se conservan al guardar', d.pcwRes.list.length === R.list.length && d.scrimOpp === opp);
+}
 console.log('\n' + ok + ' bien, ' + bad + ' mal');
 process.exit(bad ? 1 : 0);
