@@ -61,6 +61,7 @@ label.inline select{width:auto;max-width:60%}
 #tabs button small{font:600 11.5px/1 var(--fb);color:inherit}
 #tabs button .ic{width:22px;height:22px}
 #tabs button.on{color:var(--sand2)}
+@media (orientation:landscape) and (max-height:500px){#tabs button{min-height:44px;flex-direction:row;gap:6px;padding:4px 2px}#tabs button .ic{width:19px;height:19px}#tabs button.on::before{left:30%;right:30%}}
 #tabs button.on::before{content:"";position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:var(--sand)}
 
 /* ---------- tarjetas ---------- */
@@ -202,10 +203,12 @@ label.inline select{width:auto;max-width:60%}
 .vw-clock{position:absolute;left:50%;top:8px;transform:translateX(-50%);font:700 17px var(--fd);background:rgba(10,15,22,.8);border:1px solid var(--line);padding:3px 12px;border-radius:10px;z-index:3;pointer-events:none}
 .vw-clock .bomb{color:#ff7d70;display:inline-flex;align-items:center}
 .vw-feed{position:absolute;left:8px;top:44px;display:flex;flex-direction:column;gap:3px;pointer-events:none;max-width:72%}
-.vw-feed div{background:rgba(10,15,22,.78);font-size:12.5px;padding:3px 8px;border-radius:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vw-feed div{background:rgba(10,15,22,.78);font-size:12px;padding:2px 7px;border-radius:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .3s}
+.vw-feed .a2{opacity:.7}.vw-feed .a3{opacity:.45}
+@media (orientation:portrait) and (max-width:520px){.vw-feed{max-width:62%}.vw-feed div{font-size:11px}}
 .vw-feed b.T{color:var(--T)}.vw-feed b.CT{color:var(--CT)}.vw-feed i{color:#cfd6e0;font-style:normal;font-size:11.5px}
-.vw-banner{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) scale(.92);background:rgba(16,22,32,.9);border:1px solid var(--line2);padding:12px 20px;border-radius:14px;text-align:center;opacity:0;transition:.2s;pointer-events:none;max-width:86%}
-.vw-banner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}.vw-banner b{display:block;font:700 22px var(--fd)}.vw-banner span{font-size:13.5px;color:#c8d2df}
+.vw-banner{position:absolute;left:50%;top:auto;bottom:14px;transform:translate(-50%,8px) scale(.96);background:rgba(16,22,32,.92);border:1px solid var(--line2);padding:12px 20px;border-radius:14px;text-align:center;opacity:0;transition:.2s;pointer-events:none;max-width:86%}
+.vw-banner.on{opacity:1;transform:translate(-50%,0) scale(1)}.vw-banner b{display:block;font:700 22px var(--fd)}.vw-banner span{font-size:13.5px;color:#c8d2df}
 .vw-banner.T b{color:var(--T)}.vw-banner.CT b{color:var(--CT)}
 .vw-zoom{position:absolute;right:8px;top:44px;display:flex;flex-direction:column;gap:6px}
 .vw-zoom button{width:44px;height:44px;min-height:44px;padding:0;background:rgba(22,30,43,.88);border-color:var(--line)}
@@ -223,13 +226,20 @@ label.inline select{width:auto;max-width:60%}
 .vw-ctrl{display:flex;gap:6px;margin-top:8px}.vw-ctrl button{flex:1 1 auto;white-space:nowrap;padding:8px 8px;font-size:13.5px}
 .vw-ctrl button[data-c=pause]{flex:0 0 48px}.vw-ctrl button[data-c=speed]{flex:0 0 50px;font:700 16px var(--fd)}
 @media (max-width:380px){.vw-ctrl button{font-size:12.5px;padding:8px 5px}.vw-ctrl .ic{display:none}.vw-ctrl button[data-c=pause] .ic{display:inline}}
+.vw-ctrl .tn{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:var(--s3);font-size:11px;margin-left:4px}
 @media (orientation:landscape) and (min-width:560px){
   .vw-main{flex-direction:row}
   .vw-stage{flex:1;height:auto}
   .vw-side{width:min(42vw,370px);flex:none;border-top:0;border-left:1px solid var(--line)}
-  .vw-teams{grid-template-columns:1fr}
+  .vw-side{padding:6px 8px calc(6px + var(--safe-b))}
+  .vw-plan{flex-wrap:nowrap;overflow:hidden}.vw-plan>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+  .vw-teams{grid-template-columns:1fr 1fr;gap:8px}
+  .pr{grid-template-columns:minmax(0,1fr) 30px;grid-template-areas:"nk kd" "hp hp" "wp wp";padding:2px 0 3px;row-gap:1px;font-size:12px}
+  .vw-banner{padding:8px 14px;bottom:10px}.vw-banner b{font-size:17px}.vw-banner span{font-size:12px}
+  .pr .hpb{height:4px}.pr .mn{display:none}.pr .wp{font-size:10.5px}
+  .tlh{font-size:14px}
   .vw-top{padding:3px 12px}.vw-score{font-size:26px}
-  .vw-ctrl{flex-wrap:wrap}
+  .vw-ctrl{flex-wrap:nowrap;margin-top:6px}.vw-ctrl .tx{display:none}.vw-ctrl button{padding:8px 0}
   .vw-zoom{display:grid;grid-template-columns:repeat(2,40px);gap:5px;top:8px}
   .vw-zoom button{width:40px;height:40px;min-height:40px}
   .vw-zoom .ic{width:18px;height:18px}

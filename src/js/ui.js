@@ -241,7 +241,8 @@
     var stf = 0; for (var k in S.staff) stf += CM.STAFF[k].wage[S.staff[k] || 0];
     var up = 0; for (k in S.rooms) up += CM.ROOMS[k].upkeep[S.rooms[k]] || 0;
     var spn = 0; S.sponsors.forEach(function (s) { spn += s.fee; });
-    h += '<span>Salarios</span><b class="neg">−' + CM.money(sal) + '</b><span>Staff</span><b class="neg">−' + CM.money(stf) + '</b><span>Instalaciones</span><b class="neg">−' + CM.money(up) + '</b><span>Patrocinios</span><b class="pos">+' + CM.money(spn) + '</b><span>Neto semanal fijo</span><b>' + CM.money(spn - sal - stf - up) + '</b></div>';
+    var sg = function (v, neg) { return v ? '<b class="' + (neg ? 'neg">−' : 'pos">+') + CM.money(v) + '</b>' : '<b class="muted">0 €</b>'; };
+    h += '<span>Salarios</span>' + sg(sal, 1) + '<span>Staff</span>' + sg(stf, 1) + '<span>Instalaciones</span>' + sg(up, 1) + '<span>Patrocinios</span>' + sg(spn, 0) + '<span>Neto semanal fijo</span><b>' + CM.money(spn - sal - stf - up) + '</b></div>';
     var hist = S.fin.slice(-6);
     if (hist.length) h += '<div class="finhist">' + hist.map(function (f) { var i = 0, e = 0, k2; for (k2 in f.inc) i += f.inc[k2]; for (k2 in f.exp) e += f.exp[k2]; return '<div><small>T' + f.s + ' S' + f.w + '</small><b class="pos">+' + CM.fmt(i) + '</b><b class="neg">−' + CM.fmt(e) + '</b></div>'; }).join('') + '</div>';
     h += '</section>';
@@ -274,7 +275,7 @@
   UI.modal = modal; UI.closeModal = closeModal;
 
   UI.timeoutModal = function (M, ut, done) {
-    var tac = M.teams[ut].tac, h = '<div class="ch"><b>⏱ Tiempo muerto</b><small>Fuerza un plan para las próximas rondas o deja que el entrenador varíe.</small></div>';
+    var tac = M.teams[ut].tac, h = '<div class="ch"><b>' + CM.ic('clock') + ' Tiempo muerto</b><small>Fuerza un plan para las próximas rondas o deja que el entrenador varíe.</small></div>';
     ['T', 'CT'].forEach(function (side) {
       h += '<label class="inline">' + (side === 'T' ? 'Ataque' : 'Defensa') + ' <select data-to="' + side + '"><option value="">Variar (automático)</option>' + tac[side].map(function (p, i) { return p.off ? '' : '<option value="' + i + '"' + (p._forced ? ' selected' : '') + '>' + E(p.name) + '</option>'; }).join('') + '</select></label>';
     });

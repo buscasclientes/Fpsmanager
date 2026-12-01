@@ -79,6 +79,7 @@ label.inline select{width:auto;max-width:60%}
 #tabs button small{font:600 11.5px/1 var(--fb);color:inherit}
 #tabs button .ic{width:22px;height:22px}
 #tabs button.on{color:var(--sand2)}
+@media (orientation:landscape) and (max-height:500px){#tabs button{min-height:44px;flex-direction:row;gap:6px;padding:4px 2px}#tabs button .ic{width:19px;height:19px}#tabs button.on::before{left:30%;right:30%}}
 #tabs button.on::before{content:"";position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:var(--sand)}
 
 /* ---------- tarjetas ---------- */
@@ -220,10 +221,12 @@ label.inline select{width:auto;max-width:60%}
 .vw-clock{position:absolute;left:50%;top:8px;transform:translateX(-50%);font:700 17px var(--fd);background:rgba(10,15,22,.8);border:1px solid var(--line);padding:3px 12px;border-radius:10px;z-index:3;pointer-events:none}
 .vw-clock .bomb{color:#ff7d70;display:inline-flex;align-items:center}
 .vw-feed{position:absolute;left:8px;top:44px;display:flex;flex-direction:column;gap:3px;pointer-events:none;max-width:72%}
-.vw-feed div{background:rgba(10,15,22,.78);font-size:12.5px;padding:3px 8px;border-radius:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vw-feed div{background:rgba(10,15,22,.78);font-size:12px;padding:2px 7px;border-radius:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .3s}
+.vw-feed .a2{opacity:.7}.vw-feed .a3{opacity:.45}
+@media (orientation:portrait) and (max-width:520px){.vw-feed{max-width:62%}.vw-feed div{font-size:11px}}
 .vw-feed b.T{color:var(--T)}.vw-feed b.CT{color:var(--CT)}.vw-feed i{color:#cfd6e0;font-style:normal;font-size:11.5px}
-.vw-banner{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) scale(.92);background:rgba(16,22,32,.9);border:1px solid var(--line2);padding:12px 20px;border-radius:14px;text-align:center;opacity:0;transition:.2s;pointer-events:none;max-width:86%}
-.vw-banner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}.vw-banner b{display:block;font:700 22px var(--fd)}.vw-banner span{font-size:13.5px;color:#c8d2df}
+.vw-banner{position:absolute;left:50%;top:auto;bottom:14px;transform:translate(-50%,8px) scale(.96);background:rgba(16,22,32,.92);border:1px solid var(--line2);padding:12px 20px;border-radius:14px;text-align:center;opacity:0;transition:.2s;pointer-events:none;max-width:86%}
+.vw-banner.on{opacity:1;transform:translate(-50%,0) scale(1)}.vw-banner b{display:block;font:700 22px var(--fd)}.vw-banner span{font-size:13.5px;color:#c8d2df}
 .vw-banner.T b{color:var(--T)}.vw-banner.CT b{color:var(--CT)}
 .vw-zoom{position:absolute;right:8px;top:44px;display:flex;flex-direction:column;gap:6px}
 .vw-zoom button{width:44px;height:44px;min-height:44px;padding:0;background:rgba(22,30,43,.88);border-color:var(--line)}
@@ -241,13 +244,20 @@ label.inline select{width:auto;max-width:60%}
 .vw-ctrl{display:flex;gap:6px;margin-top:8px}.vw-ctrl button{flex:1 1 auto;white-space:nowrap;padding:8px 8px;font-size:13.5px}
 .vw-ctrl button[data-c=pause]{flex:0 0 48px}.vw-ctrl button[data-c=speed]{flex:0 0 50px;font:700 16px var(--fd)}
 @media (max-width:380px){.vw-ctrl button{font-size:12.5px;padding:8px 5px}.vw-ctrl .ic{display:none}.vw-ctrl button[data-c=pause] .ic{display:inline}}
+.vw-ctrl .tn{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:var(--s3);font-size:11px;margin-left:4px}
 @media (orientation:landscape) and (min-width:560px){
   .vw-main{flex-direction:row}
   .vw-stage{flex:1;height:auto}
   .vw-side{width:min(42vw,370px);flex:none;border-top:0;border-left:1px solid var(--line)}
-  .vw-teams{grid-template-columns:1fr}
+  .vw-side{padding:6px 8px calc(6px + var(--safe-b))}
+  .vw-plan{flex-wrap:nowrap;overflow:hidden}.vw-plan>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+  .vw-teams{grid-template-columns:1fr 1fr;gap:8px}
+  .pr{grid-template-columns:minmax(0,1fr) 30px;grid-template-areas:"nk kd" "hp hp" "wp wp";padding:2px 0 3px;row-gap:1px;font-size:12px}
+  .vw-banner{padding:8px 14px;bottom:10px}.vw-banner b{font-size:17px}.vw-banner span{font-size:12px}
+  .pr .hpb{height:4px}.pr .mn{display:none}.pr .wp{font-size:10.5px}
+  .tlh{font-size:14px}
   .vw-top{padding:3px 12px}.vw-score{font-size:26px}
-  .vw-ctrl{flex-wrap:wrap}
+  .vw-ctrl{flex-wrap:nowrap;margin-top:6px}.vw-ctrl .tx{display:none}.vw-ctrl button{padding:8px 0}
   .vw-zoom{display:grid;grid-template-columns:repeat(2,40px);gap:5px;top:8px}
   .vw-zoom button{width:40px;height:40px;min-height:40px}
   .vw-zoom .ic{width:18px;height:18px}
@@ -2604,8 +2614,8 @@ label.inline select{width:auto;max-width:60%}
       '<div class="vw-main"><div class="vw-stage"><canvas></canvas><div class="vw-clock"></div><div class="vw-feed"></div><div class="vw-banner"></div>' +
       '<div class="vw-zoom"><button aria-label="Acercar" data-z="in">' + CM.ic('plus') + '</button><button aria-label="Alejar" data-z="out">' + CM.ic('minus') + '</button><button aria-label="Ver todo el mapa" data-z="reset">' + CM.ic('fit') + '</button><button aria-label="Nombres" data-z="lbl">' + CM.ic('text') + '</button><button aria-label="Sonido" data-z="snd">' + CM.ic(CM.SFX && CM.SFX.isOn() ? 'sound' : 'mute') + '</button><button aria-label="Pantalla completa" data-z="fs">' + CM.ic('full') + '</button></div></div>' +
       '<div class="vw-side"><div class="vw-plan"></div><div class="vw-teams"><div class="vw-tl t0"></div><div class="vw-tl t1"></div></div>' +
-      '<div class="vw-ctrl"><button aria-label="Pausa" data-c="pause">' + CM.ic('pause') + '</button><button data-c="speed">2x</button><button data-c="skip">' + CM.ic('next') + 'Ronda</button>' +
-      (this.ut >= 0 ? '<button data-c="timeout">' + CM.ic('clock') + 'Tiempo muerto</button>' : '') + '<button data-c="end">' + CM.ic('end') + 'Final</button></div></div></div></div>';
+      '<div class="vw-ctrl"><button aria-label="Pausa" data-c="pause">' + CM.ic('pause') + '</button><button data-c="speed">2x</button><button data-c="skip" aria-label="Saltar ronda">' + CM.ic('next') + '<span class="tx">Ronda</span></button>' +
+      (this.ut >= 0 ? '<button data-c="timeout" aria-label="Tiempo muerto">' + CM.ic('clock') + '<span class="tx">Timeout</span></button>' : '') + '<button data-c="end" aria-label="Ir al final">' + CM.ic('end') + '<span class="tx">Final</span></button></div></div></div></div>';
     this.cv = h.querySelector('canvas'); this.ctx = this.cv.getContext('2d');
     this.el = { s0: h.querySelector('.s0'), s1: h.querySelector('.s1'), rnd: h.querySelector('.vw-rnd'), clock: h.querySelector('.vw-clock'), feed: h.querySelector('.vw-feed'), banner: h.querySelector('.vw-banner'), t0: h.querySelector('.t0'), t1: h.querySelector('.t1'), plan: h.querySelector('.vw-plan') };
     h.querySelector('.vw-zoom').addEventListener('click', function (e) {
@@ -2670,7 +2680,7 @@ label.inline select{width:auto;max-width:60%}
     if (this.dirty || !this.paused || this.phase !== 'play') { this.draw(); this.dirty = false; }
     if (!this._pl || now - this._pl > 200) { this._pl = now; this.drawPanels(); }
   };
-  VP.resetTimeoutBtn = function () { var b = this.host.querySelector('[data-c=timeout]'); if (b) b.innerHTML = CM.ic('clock') + 'Tiempo muerto (' + this.M.timeouts[this.ut] + ')'; };
+  VP.resetTimeoutBtn = function () { var b = this.host.querySelector('[data-c=timeout]'); if (b) b.innerHTML = CM.ic('clock') + '<span class="tx">Timeout</span> <b class="tn">' + this.M.timeouts[this.ut] + '</b>'; };
 
   VP.endRound = function () {
     this.phase = 'between'; this.betweenLeft = this.M.over ? 2.2 : 1.6;
@@ -2706,8 +2716,8 @@ label.inline select{width:auto;max-width:60%}
     });
   };
   VP.addFeed = function (html) {
-    this.feed.unshift({ h: html, at: performance.now() }); if (this.feed.length > 5) this.feed.length = 5;
-    this.el.feed.innerHTML = this.feed.map(function (f) { return '<div>' + f.h + '</div>'; }).join('');
+    this.feed.unshift({ h: html, at: performance.now() }); if (this.feed.length > 4) this.feed.length = 4;
+    this.el.feed.innerHTML = this.feed.map(function (f, k) { return '<div class="a' + k + '">' + f.h + '</div>'; }).join('');
   };
 
   VP.frameAt = function () {
@@ -2775,35 +2785,36 @@ label.inline select{width:auto;max-width:60%}
       else if (f.k === 'boom') { c.fillStyle = 'rgba(255,90,30,' + (0.7 * (1 - life)) + ')'; c.beginPath(); c.arc(bs[1], bs[2], 2 + 22 * life, 0, 7); c.fill(); }
     });
     // jugadores vivos
-    var fs = Math.max(0.55, 0.95 / Math.sqrt(cam.z)) ;
+    // tamaño mínimo en pantalla: con el mapa entero en un móvil vertical los jugadores no bajan de ~5.5 px de radio
+    var u = Math.max(1, 5.5 / (0.62 * s)), fs = Math.max(0.55, 0.95 / Math.sqrt(cam.z), 10 / s);
     for (i = 0; i < n; i++) {
       p = P[i]; if (!(p.fl & 1)) continue;
       var A2 = r.agents[i], col = COL[A2.side], user = A2.ti === this.ut;
       // cono de visión
       c.fillStyle = A2.side === 'T' ? 'rgba(240,168,48,.13)' : 'rgba(90,169,255,.13)';
-      c.beginPath(); c.moveTo(p.x, p.y); c.arc(p.x, p.y, 4.5, p.ang - Math.PI / 4, p.ang + Math.PI / 4); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(p.x, p.y); c.arc(p.x, p.y, 4.5 * Math.min(u, 1.3), p.ang - Math.PI / 4, p.ang + Math.PI / 4); c.closePath(); c.fill();
       c.globalAlpha = (p.fl & 64) ? 0.7 : 1;
-      c.fillStyle = col; c.beginPath(); c.arc(p.x, p.y, 0.62, 0, 7); c.fill(); c.globalAlpha = 1;
-      if (p.fl & 64) { c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 0.08; c.setLineDash([0.2, 0.2]); c.beginPath(); c.arc(p.x, p.y, 0.85, 0, 7); c.stroke(); c.setLineDash([]); }
-      c.lineWidth = 0.14; c.strokeStyle = user ? '#ffffff' : 'rgba(0,0,0,.6)'; c.stroke();
-      c.strokeStyle = '#111'; c.lineWidth = 0.16; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + Math.cos(p.ang) * 0.9, p.y + Math.sin(p.ang) * 0.9); c.stroke();
+      c.fillStyle = col; c.beginPath(); c.arc(p.x, p.y, 0.62 * u, 0, 7); c.fill(); c.globalAlpha = 1;
+      if (p.fl & 64) { c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 0.08; c.setLineDash([0.2, 0.2]); c.beginPath(); c.arc(p.x, p.y, 0.85 * u, 0, 7); c.stroke(); c.setLineDash([]); }
+      c.lineWidth = 0.14 * u; c.strokeStyle = user ? '#ffffff' : 'rgba(0,0,0,.6)'; c.stroke();
+      c.strokeStyle = '#111'; c.lineWidth = 0.16 * u; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + Math.cos(p.ang) * 0.9 * u, p.y + Math.sin(p.ang) * 0.9 * u); c.stroke();
       // vida
-      c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(p.x - 0.7, p.y + 0.8, 1.4, 0.22);
-      c.fillStyle = p.hp > 50 ? '#4cd964' : p.hp > 20 ? '#ffcc00' : '#ff3b30'; c.fillRect(p.x - 0.7, p.y + 0.8, 1.4 * p.hp / 100, 0.22);
-      if (p.fl & 16) { c.fillStyle = '#ff3b30'; c.fillRect(p.x + 0.45, p.y - 0.95, 0.42, 0.3); }
-      if (p.fl & 8) { c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.arc(p.x, p.y, 0.9, 0, 7); c.fill(); }
-      if (p.fl & 6) { c.strokeStyle = '#ff3b30'; c.lineWidth = 0.12; c.beginPath(); c.arc(p.x, p.y, 1.1, -Math.PI / 2, -Math.PI / 2 + (fa.t % 1) * 6.28); c.stroke(); }
+      c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(p.x - 0.7 * u, p.y + 0.8 * u, 1.4 * u, 0.22 * u);
+      c.fillStyle = p.hp > 50 ? '#4cd964' : p.hp > 20 ? '#ffcc00' : '#ff3b30'; c.fillRect(p.x - 0.7 * u, p.y + 0.8 * u, 1.4 * u * p.hp / 100, 0.22 * u);
+      if (p.fl & 16) { c.fillStyle = '#ff3b30'; c.fillRect(p.x + 0.45 * u, p.y - 0.95 * u, 0.42 * u, 0.3 * u); }
+      if (p.fl & 8) { c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.arc(p.x, p.y, 0.9 * u, 0, 7); c.fill(); }
+      if (p.fl & 6) { c.strokeStyle = '#ff3b30'; c.lineWidth = 0.12 * u; c.beginPath(); c.arc(p.x, p.y, 1.1 * u, -Math.PI / 2, -Math.PI / 2 + (fa.t % 1) * 6.28); c.stroke(); }
       var call = this.calls[i];
       if (call && this.t - call.t < 1.8) {
         var txt = { trade: '¡Voy!', fallback: '¡Atrás!', peek: 'Asomo', retreat: 'Herido', save: 'Salvo' }[call.c] || '';
         c.font = '700 ' + (fs * 0.9) + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom';
-        var tw2 = c.measureText(txt).width; c.fillStyle = 'rgba(255,255,255,.92)'; c.fillRect(p.x - tw2 / 2 - 0.2, p.y - 2.35 - fs * 0.9, tw2 + 0.4, fs * 0.9 + 0.12);
-        c.fillStyle = '#111'; c.fillText(txt, p.x, p.y - 2.3);
+        var tw2 = c.measureText(txt).width; c.fillStyle = 'rgba(255,255,255,.92)'; c.fillRect(p.x - tw2 / 2 - 0.2, p.y - 1.5 * u - 0.85 - fs * 0.9, tw2 + 0.4, fs * 0.9 + 0.12);
+        c.fillStyle = '#111'; c.fillText(txt, p.x, p.y - 1.5 * u - 0.8);
       }
       if (this.labels) {
         c.font = '600 ' + fs + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom';
-        c.fillStyle = 'rgba(0,0,0,.65)'; var tw = c.measureText(A2.nick).width; c.fillRect(p.x - tw / 2 - 0.15, p.y - 0.85 - fs, tw + 0.3, fs + 0.05);
-        c.fillStyle = '#fff'; c.fillText(A2.nick, p.x, p.y - 0.8);
+        c.fillStyle = 'rgba(0,0,0,.65)'; var tw = c.measureText(A2.nick).width; c.fillRect(p.x - tw / 2 - 0.15, p.y - 0.85 * u - fs, tw + 0.3, fs + 0.05);
+        c.fillStyle = '#fff'; c.fillText(A2.nick, p.x, p.y - 0.8 * u);
       }
     }
     // reloj
@@ -2868,7 +2879,7 @@ label.inline select{width:auto;max-width:60%}
     var p = this.plan, self = this;
     this.host.innerHTML =
       '<div class="ed"><div class="ed-head"><input class="ed-name" value="' + CM.esc(p.name) + '" maxlength="28"> <span class="pill ' + p.side + '">' + p.side + '</span>' +
-      '<select class="ed-buy"><option value="any">Cualquier compra</option><option value="full">Compra completa</option><option value="pistol">Ronda de pistolas</option><option value="eco">Eco</option><option value="force">Forzada</option></select></div>' +
+      '<select class="ed-buy"><option value="any">Toda ronda</option><option value="full">Compra completa</option><option value="pistol">Pistolas</option><option value="eco">Eco</option><option value="force">Forzada</option></select></div>' +
       '<div class="ed-main"><div class="ed-stage"><canvas></canvas><div class="ed-hint"></div></div>' +
       '<div class="ed-side"><div class="ed-players"></div><div class="ed-modes"></div>' +
       '<div class="ed-tools"><button data-e="undo">' + CM.ic('undo') + 'Deshacer</button><button data-e="clear">' + CM.ic('trash') + 'Borrar jugador</button><button data-e="wm">−1 s</button><button data-e="wp">+1 s</button></div>' +
@@ -3223,7 +3234,8 @@ label.inline select{width:auto;max-width:60%}
     var stf = 0; for (var k in S.staff) stf += CM.STAFF[k].wage[S.staff[k] || 0];
     var up = 0; for (k in S.rooms) up += CM.ROOMS[k].upkeep[S.rooms[k]] || 0;
     var spn = 0; S.sponsors.forEach(function (s) { spn += s.fee; });
-    h += '<span>Salarios</span><b class="neg">−' + CM.money(sal) + '</b><span>Staff</span><b class="neg">−' + CM.money(stf) + '</b><span>Instalaciones</span><b class="neg">−' + CM.money(up) + '</b><span>Patrocinios</span><b class="pos">+' + CM.money(spn) + '</b><span>Neto semanal fijo</span><b>' + CM.money(spn - sal - stf - up) + '</b></div>';
+    var sg = function (v, neg) { return v ? '<b class="' + (neg ? 'neg">−' : 'pos">+') + CM.money(v) + '</b>' : '<b class="muted">0 €</b>'; };
+    h += '<span>Salarios</span>' + sg(sal, 1) + '<span>Staff</span>' + sg(stf, 1) + '<span>Instalaciones</span>' + sg(up, 1) + '<span>Patrocinios</span>' + sg(spn, 0) + '<span>Neto semanal fijo</span><b>' + CM.money(spn - sal - stf - up) + '</b></div>';
     var hist = S.fin.slice(-6);
     if (hist.length) h += '<div class="finhist">' + hist.map(function (f) { var i = 0, e = 0, k2; for (k2 in f.inc) i += f.inc[k2]; for (k2 in f.exp) e += f.exp[k2]; return '<div><small>T' + f.s + ' S' + f.w + '</small><b class="pos">+' + CM.fmt(i) + '</b><b class="neg">−' + CM.fmt(e) + '</b></div>'; }).join('') + '</div>';
     h += '</section>';
@@ -3256,7 +3268,7 @@ label.inline select{width:auto;max-width:60%}
   UI.modal = modal; UI.closeModal = closeModal;
 
   UI.timeoutModal = function (M, ut, done) {
-    var tac = M.teams[ut].tac, h = '<div class="ch"><b>⏱ Tiempo muerto</b><small>Fuerza un plan para las próximas rondas o deja que el entrenador varíe.</small></div>';
+    var tac = M.teams[ut].tac, h = '<div class="ch"><b>' + CM.ic('clock') + ' Tiempo muerto</b><small>Fuerza un plan para las próximas rondas o deja que el entrenador varíe.</small></div>';
     ['T', 'CT'].forEach(function (side) {
       h += '<label class="inline">' + (side === 'T' ? 'Ataque' : 'Defensa') + ' <select data-to="' + side + '"><option value="">Variar (automático)</option>' + tac[side].map(function (p, i) { return p.off ? '' : '<option value="' + i + '"' + (p._forced ? ' selected' : '') + '>' + E(p.name) + '</option>'; }).join('') + '</select></label>';
     });

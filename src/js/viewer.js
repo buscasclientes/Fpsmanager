@@ -264,8 +264,8 @@
       '<div class="vw-main"><div class="vw-stage"><canvas></canvas><div class="vw-clock"></div><div class="vw-feed"></div><div class="vw-banner"></div>' +
       '<div class="vw-zoom"><button aria-label="Acercar" data-z="in">' + CM.ic('plus') + '</button><button aria-label="Alejar" data-z="out">' + CM.ic('minus') + '</button><button aria-label="Ver todo el mapa" data-z="reset">' + CM.ic('fit') + '</button><button aria-label="Nombres" data-z="lbl">' + CM.ic('text') + '</button><button aria-label="Sonido" data-z="snd">' + CM.ic(CM.SFX && CM.SFX.isOn() ? 'sound' : 'mute') + '</button><button aria-label="Pantalla completa" data-z="fs">' + CM.ic('full') + '</button></div></div>' +
       '<div class="vw-side"><div class="vw-plan"></div><div class="vw-teams"><div class="vw-tl t0"></div><div class="vw-tl t1"></div></div>' +
-      '<div class="vw-ctrl"><button aria-label="Pausa" data-c="pause">' + CM.ic('pause') + '</button><button data-c="speed">2x</button><button data-c="skip">' + CM.ic('next') + 'Ronda</button>' +
-      (this.ut >= 0 ? '<button data-c="timeout">' + CM.ic('clock') + 'Tiempo muerto</button>' : '') + '<button data-c="end">' + CM.ic('end') + 'Final</button></div></div></div></div>';
+      '<div class="vw-ctrl"><button aria-label="Pausa" data-c="pause">' + CM.ic('pause') + '</button><button data-c="speed">2x</button><button data-c="skip" aria-label="Saltar ronda">' + CM.ic('next') + '<span class="tx">Ronda</span></button>' +
+      (this.ut >= 0 ? '<button data-c="timeout" aria-label="Tiempo muerto">' + CM.ic('clock') + '<span class="tx">Timeout</span></button>' : '') + '<button data-c="end" aria-label="Ir al final">' + CM.ic('end') + '<span class="tx">Final</span></button></div></div></div></div>';
     this.cv = h.querySelector('canvas'); this.ctx = this.cv.getContext('2d');
     this.el = { s0: h.querySelector('.s0'), s1: h.querySelector('.s1'), rnd: h.querySelector('.vw-rnd'), clock: h.querySelector('.vw-clock'), feed: h.querySelector('.vw-feed'), banner: h.querySelector('.vw-banner'), t0: h.querySelector('.t0'), t1: h.querySelector('.t1'), plan: h.querySelector('.vw-plan') };
     h.querySelector('.vw-zoom').addEventListener('click', function (e) {
@@ -330,7 +330,7 @@
     if (this.dirty || !this.paused || this.phase !== 'play') { this.draw(); this.dirty = false; }
     if (!this._pl || now - this._pl > 200) { this._pl = now; this.drawPanels(); }
   };
-  VP.resetTimeoutBtn = function () { var b = this.host.querySelector('[data-c=timeout]'); if (b) b.innerHTML = CM.ic('clock') + 'Tiempo muerto (' + this.M.timeouts[this.ut] + ')'; };
+  VP.resetTimeoutBtn = function () { var b = this.host.querySelector('[data-c=timeout]'); if (b) b.innerHTML = CM.ic('clock') + '<span class="tx">Timeout</span> <b class="tn">' + this.M.timeouts[this.ut] + '</b>'; };
 
   VP.endRound = function () {
     this.phase = 'between'; this.betweenLeft = this.M.over ? 2.2 : 1.6;
@@ -366,8 +366,8 @@
     });
   };
   VP.addFeed = function (html) {
-    this.feed.unshift({ h: html, at: performance.now() }); if (this.feed.length > 5) this.feed.length = 5;
-    this.el.feed.innerHTML = this.feed.map(function (f) { return '<div>' + f.h + '</div>'; }).join('');
+    this.feed.unshift({ h: html, at: performance.now() }); if (this.feed.length > 4) this.feed.length = 4;
+    this.el.feed.innerHTML = this.feed.map(function (f, k) { return '<div class="a' + k + '">' + f.h + '</div>'; }).join('');
   };
 
   VP.frameAt = function () {
@@ -435,35 +435,36 @@
       else if (f.k === 'boom') { c.fillStyle = 'rgba(255,90,30,' + (0.7 * (1 - life)) + ')'; c.beginPath(); c.arc(bs[1], bs[2], 2 + 22 * life, 0, 7); c.fill(); }
     });
     // jugadores vivos
-    var fs = Math.max(0.55, 0.95 / Math.sqrt(cam.z)) ;
+    // tamaño mínimo en pantalla: con el mapa entero en un móvil vertical los jugadores no bajan de ~5.5 px de radio
+    var u = Math.max(1, 5.5 / (0.62 * s)), fs = Math.max(0.55, 0.95 / Math.sqrt(cam.z), 10 / s);
     for (i = 0; i < n; i++) {
       p = P[i]; if (!(p.fl & 1)) continue;
       var A2 = r.agents[i], col = COL[A2.side], user = A2.ti === this.ut;
       // cono de visión
       c.fillStyle = A2.side === 'T' ? 'rgba(240,168,48,.13)' : 'rgba(90,169,255,.13)';
-      c.beginPath(); c.moveTo(p.x, p.y); c.arc(p.x, p.y, 4.5, p.ang - Math.PI / 4, p.ang + Math.PI / 4); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(p.x, p.y); c.arc(p.x, p.y, 4.5 * Math.min(u, 1.3), p.ang - Math.PI / 4, p.ang + Math.PI / 4); c.closePath(); c.fill();
       c.globalAlpha = (p.fl & 64) ? 0.7 : 1;
-      c.fillStyle = col; c.beginPath(); c.arc(p.x, p.y, 0.62, 0, 7); c.fill(); c.globalAlpha = 1;
-      if (p.fl & 64) { c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 0.08; c.setLineDash([0.2, 0.2]); c.beginPath(); c.arc(p.x, p.y, 0.85, 0, 7); c.stroke(); c.setLineDash([]); }
-      c.lineWidth = 0.14; c.strokeStyle = user ? '#ffffff' : 'rgba(0,0,0,.6)'; c.stroke();
-      c.strokeStyle = '#111'; c.lineWidth = 0.16; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + Math.cos(p.ang) * 0.9, p.y + Math.sin(p.ang) * 0.9); c.stroke();
+      c.fillStyle = col; c.beginPath(); c.arc(p.x, p.y, 0.62 * u, 0, 7); c.fill(); c.globalAlpha = 1;
+      if (p.fl & 64) { c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 0.08; c.setLineDash([0.2, 0.2]); c.beginPath(); c.arc(p.x, p.y, 0.85 * u, 0, 7); c.stroke(); c.setLineDash([]); }
+      c.lineWidth = 0.14 * u; c.strokeStyle = user ? '#ffffff' : 'rgba(0,0,0,.6)'; c.stroke();
+      c.strokeStyle = '#111'; c.lineWidth = 0.16 * u; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + Math.cos(p.ang) * 0.9 * u, p.y + Math.sin(p.ang) * 0.9 * u); c.stroke();
       // vida
-      c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(p.x - 0.7, p.y + 0.8, 1.4, 0.22);
-      c.fillStyle = p.hp > 50 ? '#4cd964' : p.hp > 20 ? '#ffcc00' : '#ff3b30'; c.fillRect(p.x - 0.7, p.y + 0.8, 1.4 * p.hp / 100, 0.22);
-      if (p.fl & 16) { c.fillStyle = '#ff3b30'; c.fillRect(p.x + 0.45, p.y - 0.95, 0.42, 0.3); }
-      if (p.fl & 8) { c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.arc(p.x, p.y, 0.9, 0, 7); c.fill(); }
-      if (p.fl & 6) { c.strokeStyle = '#ff3b30'; c.lineWidth = 0.12; c.beginPath(); c.arc(p.x, p.y, 1.1, -Math.PI / 2, -Math.PI / 2 + (fa.t % 1) * 6.28); c.stroke(); }
+      c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(p.x - 0.7 * u, p.y + 0.8 * u, 1.4 * u, 0.22 * u);
+      c.fillStyle = p.hp > 50 ? '#4cd964' : p.hp > 20 ? '#ffcc00' : '#ff3b30'; c.fillRect(p.x - 0.7 * u, p.y + 0.8 * u, 1.4 * u * p.hp / 100, 0.22 * u);
+      if (p.fl & 16) { c.fillStyle = '#ff3b30'; c.fillRect(p.x + 0.45 * u, p.y - 0.95 * u, 0.42 * u, 0.3 * u); }
+      if (p.fl & 8) { c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.arc(p.x, p.y, 0.9 * u, 0, 7); c.fill(); }
+      if (p.fl & 6) { c.strokeStyle = '#ff3b30'; c.lineWidth = 0.12 * u; c.beginPath(); c.arc(p.x, p.y, 1.1 * u, -Math.PI / 2, -Math.PI / 2 + (fa.t % 1) * 6.28); c.stroke(); }
       var call = this.calls[i];
       if (call && this.t - call.t < 1.8) {
         var txt = { trade: '¡Voy!', fallback: '¡Atrás!', peek: 'Asomo', retreat: 'Herido', save: 'Salvo' }[call.c] || '';
         c.font = '700 ' + (fs * 0.9) + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom';
-        var tw2 = c.measureText(txt).width; c.fillStyle = 'rgba(255,255,255,.92)'; c.fillRect(p.x - tw2 / 2 - 0.2, p.y - 2.35 - fs * 0.9, tw2 + 0.4, fs * 0.9 + 0.12);
-        c.fillStyle = '#111'; c.fillText(txt, p.x, p.y - 2.3);
+        var tw2 = c.measureText(txt).width; c.fillStyle = 'rgba(255,255,255,.92)'; c.fillRect(p.x - tw2 / 2 - 0.2, p.y - 1.5 * u - 0.85 - fs * 0.9, tw2 + 0.4, fs * 0.9 + 0.12);
+        c.fillStyle = '#111'; c.fillText(txt, p.x, p.y - 1.5 * u - 0.8);
       }
       if (this.labels) {
         c.font = '600 ' + fs + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom';
-        c.fillStyle = 'rgba(0,0,0,.65)'; var tw = c.measureText(A2.nick).width; c.fillRect(p.x - tw / 2 - 0.15, p.y - 0.85 - fs, tw + 0.3, fs + 0.05);
-        c.fillStyle = '#fff'; c.fillText(A2.nick, p.x, p.y - 0.8);
+        c.fillStyle = 'rgba(0,0,0,.65)'; var tw = c.measureText(A2.nick).width; c.fillRect(p.x - tw / 2 - 0.15, p.y - 0.85 * u - fs, tw + 0.3, fs + 0.05);
+        c.fillStyle = '#fff'; c.fillText(A2.nick, p.x, p.y - 0.8 * u);
       }
     }
     // reloj

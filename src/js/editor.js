@@ -20,7 +20,7 @@
     var p = this.plan, self = this;
     this.host.innerHTML =
       '<div class="ed"><div class="ed-head"><input class="ed-name" value="' + CM.esc(p.name) + '" maxlength="28"> <span class="pill ' + p.side + '">' + p.side + '</span>' +
-      '<select class="ed-buy"><option value="any">Cualquier compra</option><option value="full">Compra completa</option><option value="pistol">Ronda de pistolas</option><option value="eco">Eco</option><option value="force">Forzada</option></select></div>' +
+      '<select class="ed-buy"><option value="any">Toda ronda</option><option value="full">Compra completa</option><option value="pistol">Pistolas</option><option value="eco">Eco</option><option value="force">Forzada</option></select></div>' +
       '<div class="ed-main"><div class="ed-stage"><canvas></canvas><div class="ed-hint"></div></div>' +
       '<div class="ed-side"><div class="ed-players"></div><div class="ed-modes"></div>' +
       '<div class="ed-tools"><button data-e="undo">' + CM.ic('undo') + 'Deshacer</button><button data-e="clear">' + CM.ic('trash') + 'Borrar jugador</button><button data-e="wm">−1 s</button><button data-e="wp">+1 s</button></div>' +
