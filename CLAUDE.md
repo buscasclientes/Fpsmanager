@@ -49,6 +49,7 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - `test_club`: la prueba de intensidades usa semilla fija (ya no falla ~1/30).
 - Controles del visor (rueda dentada) abajo a la derecha: en vertical tapaban el site A.
 - `tools/sim_season.js [partidas] [temporadas] [estrategia]` (`JSON_OUT=archivo`): temporada completa con 12 formas de llevar el club; resultados en `docs/simulacion_temporada.md` (solo partidos +20 puntos de skill, Normal +106, gestionado +118, todo a la vez gestionando +219; un partido tarda ~1 s: lanzar estrategias en paralelo).
+- **Prestigio del club** (`CM.clubPrestige` = (7 − división) + nivel de medios, 0–12): el personal ofrecido se limita a `CM.staffMaxLvl` = 2 + ⌊prestigio/3⌋ (quien ya está se queda); los prospectos de la academia suben +1 de nivel y +0,8 de límite por punto y +10 % de joyas por punto (límite medio 53 en Hierro → 74 en Master con ojeador 1). Aviso en el modal de candidatos y en la ayuda (Personal). Pruebas en `test_club` (41). `tools/sim_economy.js [rep] [temporadas] [estrategia]`: economía a varias temporadas (ingresos/gastos, números rojos, ventas forzosas) y lo que ofrece el juego por temporada (patrocinios, medios, mercado, prospectos).
 - `test_tactics` (34 pruebas) con semilla fija (`SEED=n` para probar otra); el lurker ahora espera a que entre el grupo (antes a veces llegaba primero) y la prueba de retake ignora a los CT que ya estaban junto a la bomba.
 
 ## En curso / pendiente (v0.2, ver `docs/ROADMAP.md`)

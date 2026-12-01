@@ -164,6 +164,9 @@
   function expense(S, cat, v) { S.money -= v; S.wkFin.exp[cat] = (S.wkFin.exp[cat] || 0) + v; }
   CM.income = income; CM.expense = expense;
   CM.mediaLevel = function (S) { var l = 0; CM.MEDIA.forEach(function (m, i) { if (S.mp >= m.mp) l = i; }); return l; };
+  // prestigio del club (0–12): división (Hierro 0 … Master 6) + nivel de medios (0–6). Atrae mejores prospectos y mejor personal.
+  CM.clubPrestige = function (S) { return (7 - ((S.league && S.league.div) || 7)) + CM.mediaLevel(S); };
+  CM.staffMaxLvl = function (S) { return Math.min(5, 2 + Math.floor(CM.clubPrestige(S) / 3)); };
 
   // ------------------------------------------------------------------ partido del usuario
   CM.teamForMatch = function (S, tid) {
@@ -602,13 +605,14 @@
   };
 
   // ------------------------------------------------------------------ academia
+  CM.refreshTryouts = function (S) { return refreshTryouts(S); };
   function refreshTryouts(S) {
-    var sc = S.staff.scout || 0, n = 2 + sc;
+    var sc = S.staff.scout || 0, n = 2 + sc, pres = CM.clubPrestige(S);
     S.tryouts = (S.tryouts || []).filter(function (x) { return x.until >= S.day && S.players[x.pid]; });
     for (var i = 0; i < n; i++) {
-      var monster = CM.rnd() < 0.0027 * (1 + sc), age = monster ? 15 : CM.ri(13, 17);
-      var p = CM.genPlayer(S, 18 + sc * 2 + (age - 13) * 3, age, { academy: true, monster: monster, fame: CM.rnd() < 0.15 ? 1 : 0 });
-      K().forEach(function (k) { p.lim[k] = Math.round(CM.clamp(p.lim[k] + CM.ri(-4, 10) + sc * 1.5, 30, 100)); });
+      var monster = CM.rnd() < 0.0027 * (1 + sc) * (1 + pres * 0.1), age = monster ? 15 : CM.ri(13, 17);
+      var p = CM.genPlayer(S, 18 + sc * 2 + pres + (age - 13) * 3, age, { academy: true, monster: monster, fame: CM.rnd() < 0.15 ? 1 : 0 });
+      K().forEach(function (k) { p.lim[k] = Math.round(CM.clamp(p.lim[k] + CM.ri(-4, 10) + sc * 1.5 + pres * 0.8, 30, 100)); });
       p.monster = monster;
       var ins = Math.max(0, sc); K().slice().sort(function () { return CM.rnd() - 0.5; }).slice(0, ins).forEach(function (k) { p.revealed[k] = 1; });
       S.tryouts.push({ pid: p.id, until: S.day + 4 + sc });

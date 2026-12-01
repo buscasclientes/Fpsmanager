@@ -2722,6 +2722,9 @@ body.ss-dragging{cursor:grabbing}
   function expense(S, cat, v) { S.money -= v; S.wkFin.exp[cat] = (S.wkFin.exp[cat] || 0) + v; }
   CM.income = income; CM.expense = expense;
   CM.mediaLevel = function (S) { var l = 0; CM.MEDIA.forEach(function (m, i) { if (S.mp >= m.mp) l = i; }); return l; };
+  // prestigio del club (0–12): división (Hierro 0 … Master 6) + nivel de medios (0–6). Atrae mejores prospectos y mejor personal.
+  CM.clubPrestige = function (S) { return (7 - ((S.league && S.league.div) || 7)) + CM.mediaLevel(S); };
+  CM.staffMaxLvl = function (S) { return Math.min(5, 2 + Math.floor(CM.clubPrestige(S) / 3)); };
 
   // ------------------------------------------------------------------ partido del usuario
   CM.teamForMatch = function (S, tid) {
@@ -3160,13 +3163,14 @@ body.ss-dragging{cursor:grabbing}
   };
 
   // ------------------------------------------------------------------ academia
+  CM.refreshTryouts = function (S) { return refreshTryouts(S); };
   function refreshTryouts(S) {
-    var sc = S.staff.scout || 0, n = 2 + sc;
+    var sc = S.staff.scout || 0, n = 2 + sc, pres = CM.clubPrestige(S);
     S.tryouts = (S.tryouts || []).filter(function (x) { return x.until >= S.day && S.players[x.pid]; });
     for (var i = 0; i < n; i++) {
-      var monster = CM.rnd() < 0.0027 * (1 + sc), age = monster ? 15 : CM.ri(13, 17);
-      var p = CM.genPlayer(S, 18 + sc * 2 + (age - 13) * 3, age, { academy: true, monster: monster, fame: CM.rnd() < 0.15 ? 1 : 0 });
-      K().forEach(function (k) { p.lim[k] = Math.round(CM.clamp(p.lim[k] + CM.ri(-4, 10) + sc * 1.5, 30, 100)); });
+      var monster = CM.rnd() < 0.0027 * (1 + sc) * (1 + pres * 0.1), age = monster ? 15 : CM.ri(13, 17);
+      var p = CM.genPlayer(S, 18 + sc * 2 + pres + (age - 13) * 3, age, { academy: true, monster: monster, fame: CM.rnd() < 0.15 ? 1 : 0 });
+      K().forEach(function (k) { p.lim[k] = Math.round(CM.clamp(p.lim[k] + CM.ri(-4, 10) + sc * 1.5 + pres * 0.8, 30, 100)); });
       p.monster = monster;
       var ins = Math.max(0, sc); K().slice().sort(function () { return CM.rnd() - 0.5; }).slice(0, ins).forEach(function (k) { p.revealed[k] = 1; });
       S.tryouts.push({ pid: p.id, until: S.day + 4 + sc });
@@ -3502,8 +3506,8 @@ body.ss-dragging{cursor:grabbing}
   function refreshCandidates(S) {
     S.staffCand = {};
     CM.STAFF_ROLES.forEach(function (k) {
-      var cur = S.staff[k] || 0, lvls = {}, out = [];
-      [Math.max(1, cur), Math.min(5, cur + 1), Math.min(5, cur + CM.ri(1, 2)), CM.ri(1, 3)].forEach(function (l) { if (l !== cur && !lvls[l] && out.length < 3) { lvls[l] = 1; out.push(genStaffPerson(k, l)); } });
+      var cur = S.staff[k] || 0, lvls = {}, out = [], mx = CM.staffMaxLvl ? CM.staffMaxLvl(S) : 5; // el personal bueno solo va a clubes con prestigio
+      [Math.max(1, cur), Math.min(5, cur + 1), Math.min(5, cur + CM.ri(1, 2)), CM.ri(1, 3)].map(function (l) { return Math.min(l, Math.max(1, mx)); }).forEach(function (l) { if (l !== cur && !lvls[l] && out.length < 3) { lvls[l] = 1; out.push(genStaffPerson(k, l)); } });
       if (!out.length) out.push(genStaffPerson(k, Math.max(1, cur - 1)));
       S.staffCand[k] = out;
     });
@@ -5945,7 +5949,8 @@ body.ss-dragging{cursor:grabbing}
   function candModal(k) {
     var s = S(), D = CM.STAFF[k], cur = s.staff[k] ? s.staffP[k] : null, sev = cur ? CM.severance(s, k) : 0;
     var h = '<div class="ch"><b>Candidatos: ' + E(D.n) + '</b><small>' + (cur ? 'Fichar a uno despide a ' + E(cur.name) + ' (indemnización de ' + CM.money(sev) + ', 2 semanas de sueldo). ' : 'Puesto vacante. ') + 'Saldo: ' + CM.money(s.money) + '. Se renuevan cada semana.</small></div>';
-    var list = s.staffCand[k] || [];
+    var list = s.staffCand[k] || [], mx = CM.staffMaxLvl ? CM.staffMaxLvl(s) : 5;
+    if (mx < 5) h += '<p class="muted">Prestigio del club ' + CM.clubPrestige(s) + '/12: el personal de nivel ' + (mx + 1) + ' o más solo ficha por clubes con más prestigio (sube de división y gana fama en los medios).</p>';
     if (!list.length) h += '<p class="muted">No hay candidatos ahora mismo. Vuelve la semana que viene.</p>';
     h += list.map(function (c) {
       var sp = specOf(k, c.spec), tot = c.fee + sev, can = s.money >= tot;
@@ -6158,7 +6163,7 @@ body.ss-dragging{cursor:grabbing}
       p('A los <b>prospectos de la academia</b> no les ves los límites (se muestran como «?»). Se descubren con la <b>sala de entrevistas</b>: cada entrevista revela un límite al azar. Al fichar a un prospecto se revelan todos. Ver ' + lnk('fichajes', 'Fichajes y academia') + '.') +
       h4('Subir el límite') +
       p('Los jugadores de academia y los de <b>20 años o menos</b> ganan <b>1 punto de límite en cada cumpleaños</b> (etiqueta dorada «+N límite»). En la ficha aparece un botón «+1» junto a cada skill para subir su límite. Quien ficha de la academia con 15 años o menos recibe 5 puntos de límite de golpe.') +
-      p('Las <b>joyas</b> (etiqueta dorada) son prospectos de 15 años con límites mucho más altos. Son raros (≈0,3% por prospecto, más con mejor ojeador).');
+      p('Las <b>joyas</b> (etiqueta dorada) son prospectos de 15 años con límites mucho más altos. Son raros (≈0,3% por prospecto, más con mejor ojeador y más prestigio del club).');
   });
 
   topic('energia', 'Tus jugadores', 'Energía, forma y sobrecarga', 'bolt', 'Qué pasa cuando tu equipo está cansado o en mala racha.', 'energia forma sobrecarga cansancio cansado agotado racha fisio psicologo lesion descanso gimnasio zona de descanso', function () {
@@ -6243,6 +6248,8 @@ body.ss-dragging{cursor:grabbing}
         '<b>Psicólogo:</b> las derrotas bajan menos la forma (−10% por nivel) y la forma baja se recupera antes.',
         '<b>Relaciones públicas:</b> <b>imprescindible para tener patrocinadores</b>. Cada nivel añade una oferta más y sube un 8% las cuotas (' + lnk('patrocinadores', 'Patrocinadores') + ').',
         '<b>Ojeador:</b> más prospectos en la academia (2 + nivel), que se quedan más días, entrevistas más rápidas (una cada 5 − nivel días) y más probabilidad de joyas (' + lnk('fichajes', 'Fichajes') + ').']) +
+      h4('Prestigio del club') +
+      p('El <b>prestigio</b> va de 0 a 12: la división (Hierro 0 … Master 6) más el nivel en los medios (0–6). El personal de nivel alto solo ficha por clubes con prestigio: hasta nivel 2 cualquiera, nivel 3 con prestigio 3, nivel 4 con 6 y nivel 5 con 9. Quien ya trabaja en tu club se queda aunque bajes. El prestigio también atrae mejores prospectos a la academia: cada punto sube su nivel en 1 y sus límites en 0,8, y hace más probables las joyas (+10 % por punto).') +
       h4('Especialidades');
     h += tbl(['Puesto', 'Especialidad', 'Efecto'], Object.keys(CM.STAFF_SPECS).reduce(function (a, k) {
       CM.STAFF_SPECS[k].forEach(function (s) { a.push([E(CM.STAFF[k].n), '<b>' + E(s.n) + '</b>', E(s.d)]); }); return a;
@@ -7025,7 +7032,7 @@ body.ss-dragging{cursor:grabbing}
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = '4a532da98b';
+  CM.BUILD = 'ac54b0b1b3';
   function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;

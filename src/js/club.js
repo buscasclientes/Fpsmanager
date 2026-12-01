@@ -92,8 +92,8 @@
   function refreshCandidates(S) {
     S.staffCand = {};
     CM.STAFF_ROLES.forEach(function (k) {
-      var cur = S.staff[k] || 0, lvls = {}, out = [];
-      [Math.max(1, cur), Math.min(5, cur + 1), Math.min(5, cur + CM.ri(1, 2)), CM.ri(1, 3)].forEach(function (l) { if (l !== cur && !lvls[l] && out.length < 3) { lvls[l] = 1; out.push(genStaffPerson(k, l)); } });
+      var cur = S.staff[k] || 0, lvls = {}, out = [], mx = CM.staffMaxLvl ? CM.staffMaxLvl(S) : 5; // el personal bueno solo va a clubes con prestigio
+      [Math.max(1, cur), Math.min(5, cur + 1), Math.min(5, cur + CM.ri(1, 2)), CM.ri(1, 3)].map(function (l) { return Math.min(l, Math.max(1, mx)); }).forEach(function (l) { if (l !== cur && !lvls[l] && out.length < 3) { lvls[l] = 1; out.push(genStaffPerson(k, l)); } });
       if (!out.length) out.push(genStaffPerson(k, Math.max(1, cur - 1)));
       S.staffCand[k] = out;
     });

@@ -486,7 +486,8 @@
   function candModal(k) {
     var s = S(), D = CM.STAFF[k], cur = s.staff[k] ? s.staffP[k] : null, sev = cur ? CM.severance(s, k) : 0;
     var h = '<div class="ch"><b>Candidatos: ' + E(D.n) + '</b><small>' + (cur ? 'Fichar a uno despide a ' + E(cur.name) + ' (indemnización de ' + CM.money(sev) + ', 2 semanas de sueldo). ' : 'Puesto vacante. ') + 'Saldo: ' + CM.money(s.money) + '. Se renuevan cada semana.</small></div>';
-    var list = s.staffCand[k] || [];
+    var list = s.staffCand[k] || [], mx = CM.staffMaxLvl ? CM.staffMaxLvl(s) : 5;
+    if (mx < 5) h += '<p class="muted">Prestigio del club ' + CM.clubPrestige(s) + '/12: el personal de nivel ' + (mx + 1) + ' o más solo ficha por clubes con más prestigio (sube de división y gana fama en los medios).</p>';
     if (!list.length) h += '<p class="muted">No hay candidatos ahora mismo. Vuelve la semana que viene.</p>';
     h += list.map(function (c) {
       var sp = specOf(k, c.spec), tot = c.fee + sev, can = s.money >= tot;

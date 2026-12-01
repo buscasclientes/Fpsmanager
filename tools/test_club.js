@@ -155,5 +155,16 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   t('Los jóvenes progresan en una temporada', ts1.every((v, i) => v > ts0[i]), ts0.join(',') + ' → ' + ts1.join(','));
   t('Energías dentro de rango tras la temporada', mine(S).every(p => p.en >= 0 && p.en <= 100 && p.fm >= 0 && p.fm <= 100));
 }
+// prestigio: el personal bueno y los mejores prospectos van a clubes con división y fama
+{
+  const S = fresh(), seen = lvl => { const o = {}; for (let i = 0; i < 150; i++) { CM.refreshStaffCandidates(S); S.staffCand.coach.forEach(c => o[c.lvl] = 1); } return o; };
+  S.staff.coach = 3; S.league.div = 7; S.mp = 0;
+  t('Club sin prestigio: no le ofrecen personal por encima de nivel 2', CM.clubPrestige(S) === 0 && CM.staffMaxLvl(S) === 2 && !seen()[4] && !seen()[5]);
+  S.league.div = 1; S.mp = 700;
+  t('Club de Master famoso: le ofrecen personal de nivel 5', CM.clubPrestige(S) === 12 && CM.staffMaxLvl(S) === 5 && seen()[5]);
+  const limOf = (div, mp) => { S.league.div = div; S.mp = mp; let a = 0, n = 0; for (let i = 0; i < 200; i++) { S.tryouts = []; CM.refreshTryouts(S); S.tryouts.forEach(x => { const p = S.players[x.pid]; a += CM.SKILL_KEYS.reduce((s, k) => s + p.lim[k], 0) / 8; n++; delete S.players[x.pid]; }); } return a / n; };
+  const lo = limOf(7, 0), hi = limOf(1, 700);
+  t('Los prospectos de un club con prestigio tienen más límite', hi > lo + 15, lo.toFixed(1) + ' → ' + hi.toFixed(1));
+}
 console.log('\n' + ok + ' bien, ' + bad + ' mal');
 process.exit(bad ? 1 : 0);

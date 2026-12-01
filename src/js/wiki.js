@@ -114,7 +114,7 @@
       p('A los <b>prospectos de la academia</b> no les ves los límites (se muestran como «?»). Se descubren con la <b>sala de entrevistas</b>: cada entrevista revela un límite al azar. Al fichar a un prospecto se revelan todos. Ver ' + lnk('fichajes', 'Fichajes y academia') + '.') +
       h4('Subir el límite') +
       p('Los jugadores de academia y los de <b>20 años o menos</b> ganan <b>1 punto de límite en cada cumpleaños</b> (etiqueta dorada «+N límite»). En la ficha aparece un botón «+1» junto a cada skill para subir su límite. Quien ficha de la academia con 15 años o menos recibe 5 puntos de límite de golpe.') +
-      p('Las <b>joyas</b> (etiqueta dorada) son prospectos de 15 años con límites mucho más altos. Son raros (≈0,3% por prospecto, más con mejor ojeador).');
+      p('Las <b>joyas</b> (etiqueta dorada) son prospectos de 15 años con límites mucho más altos. Son raros (≈0,3% por prospecto, más con mejor ojeador y más prestigio del club).');
   });
 
   topic('energia', 'Tus jugadores', 'Energía, forma y sobrecarga', 'bolt', 'Qué pasa cuando tu equipo está cansado o en mala racha.', 'energia forma sobrecarga cansancio cansado agotado racha fisio psicologo lesion descanso gimnasio zona de descanso', function () {
@@ -199,6 +199,8 @@
         '<b>Psicólogo:</b> las derrotas bajan menos la forma (−10% por nivel) y la forma baja se recupera antes.',
         '<b>Relaciones públicas:</b> <b>imprescindible para tener patrocinadores</b>. Cada nivel añade una oferta más y sube un 8% las cuotas (' + lnk('patrocinadores', 'Patrocinadores') + ').',
         '<b>Ojeador:</b> más prospectos en la academia (2 + nivel), que se quedan más días, entrevistas más rápidas (una cada 5 − nivel días) y más probabilidad de joyas (' + lnk('fichajes', 'Fichajes') + ').']) +
+      h4('Prestigio del club') +
+      p('El <b>prestigio</b> va de 0 a 12: la división (Hierro 0 … Master 6) más el nivel en los medios (0–6). El personal de nivel alto solo ficha por clubes con prestigio: hasta nivel 2 cualquiera, nivel 3 con prestigio 3, nivel 4 con 6 y nivel 5 con 9. Quien ya trabaja en tu club se queda aunque bajes. El prestigio también atrae mejores prospectos a la academia: cada punto sube su nivel en 1 y sus límites en 0,8, y hace más probables las joyas (+10 % por punto).') +
       h4('Especialidades');
     h += tbl(['Puesto', 'Especialidad', 'Efecto'], Object.keys(CM.STAFF_SPECS).reduce(function (a, k) {
       CM.STAFF_SPECS[k].forEach(function (s) { a.push([E(CM.STAFF[k].n), '<b>' + E(s.n) + '</b>', E(s.d)]); }); return a;
