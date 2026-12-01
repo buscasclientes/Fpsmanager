@@ -560,7 +560,7 @@
   Object.defineProperty(CU, 'scrimPick', { get: function () { return S() ? CU.scrimTarget(S()) : null; } });
   function oppRow(s, id, order, sel, btn) {
     var t = s.teams[id], pos = order.indexOf(id) + 1;
-    return '<' + (btn ? 'button data-act="cscrim" data-id="' + id + '" class="rowbtn' + (sel ? ' on' : '') + '"' : 'div class="rowbtn static"') + '>' + CM.UI.crest(t, '') + '<span class="ra-i"><b>' + E(t.name) + '</b><small class="muted">' + pos + 'º · nivel medio ' + teamAvg(s, id) + '</small></span>' + (btn ? '<span class="ra-b">' + (sel ? CM.ic('check') : '') + '</span>' : '<button class="mini" data-act="cscrimopen">' + (scrimOpen ? 'Cerrar' : 'Cambiar') + '</button>') + '</' + (btn ? 'button' : 'div') + '>';
+    return '<' + (btn ? 'button data-act="cscrim" data-id="' + id + '" class="rowbtn' + (sel ? ' on' : '') + '"' : 'div class="rowbtn static"') + '>' + CM.UI.crest(t, '') + '<span class="ra-i"><b>' + E(t.name) + '</b><small class="muted">' + pos + 'º · nivel medio ' + teamAvg(s, id) + '</small></span>' + '<span class="mini ra-v" data-act="team" data-id="' + id + '" role="button" tabindex="0" aria-label="Ver plantilla de ' + E(t.name) + '">' + CM.ic('team', 'sm') + 'Plantilla</span>' + (btn ? '<span class="ra-b">' + (sel ? CM.ic('check') : '') + '</span>' : '<button class="mini" data-act="cscrimopen">' + (scrimOpen ? 'Cerrar' : 'Cambiar') + '</button>') + '</' + (btn ? 'button' : 'div') + '>';
   }
   CU.scrimPicker = function (s) {
     var sel = CU.scrimTarget(s), order = CM.sortedTable(s), h = '<div class="scrim-pick"><small class="lbl">Rival del scrim</small>' + oppRow(s, sel, order, true, false);

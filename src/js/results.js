@@ -12,9 +12,9 @@
     var teams = M.teams.map(function (tm, ti) {
       var pl = tm.players.map(function (p) {
         var s = M.stats[p.id];
-        return { id: p.id, n: p.nick, k: s.k, d: s.d, a: s.a, adr: Math.round(s.dmg / R), kast: Math.round(s.kast / R * 100), hs: s.k ? Math.round(s.hs / s.k * 100) : 0, fk: s.fk, fd: s.fd, cl: s.cl, mk: s.mk, pl: s.pl, df: s.df, rt: Math.round(M.rating(p.id) * 100) / 100 };
+        return { id: p.id, n: p.nick, k: s.k, d: s.d, a: s.a, adr: Math.round(s.dmg / R), kast: Math.round(s.kast / R * 100), hs: s.k ? Math.round(s.hs / s.k * 100) : 0, fk: s.fk, fd: s.fd, cl: s.cl, mk: s.mk, pl: s.pl, df: s.df, rt: Math.round(M.rating(p.id) * 100) / 100, sk: CM.SKILL_KEYS.reduce(function (o, k) { o[k] = Math.round(p.sk[k] || 0); return o; }, {}), age: p.age || 0 };
       });
-      return { name: tm.name, tag: tm.tag, color: tm.color, user: ti === ut, pl: pl };
+      return { id: tm.id, name: tm.name, tag: tm.tag, color: tm.color, user: ti === ut, pl: pl };
     });
     var hist = M.history.map(function (h) { return { r: h.r, w: h.w, side: h.side, why: h.reason, t: h.tI, pT: h.planT, pC: h.planC, site: h.site || '', bT: h.buyT, bC: h.buyC }; });
     return { kind: kind, map: M.def.name, score: M.score.slice(), ut: ut, mvp: res && res.mvp ? res.mvp.nick : null, teams: teams, hist: hist, day: null, rid: M.rid || null };
@@ -38,6 +38,15 @@
   }
   function rtCls(v) { return v >= 1.1 ? 'pos' : v < 0.9 ? 'neg' : ''; }
 
+  // habilidades del jugador tal y como jugó el partido (transparencia: también las del rival)
+  function skillsHtml(p) {
+    if (!p.sk) return '';
+    var S = CM.UI && CM.UI.x && CM.UI.x.S && CM.UI.x.S(), here = S && S.players[p.id];
+    var tot = 0; CM.SKILL_KEYS.forEach(function (k) { tot += p.sk[k] || 0; });
+    return '<div class="rs-sk"><div class="rs-skh"><b>Habilidades</b><small>media ' + Math.round(tot / 8) + (p.age ? ' · ' + p.age + ' años' : '') + '</small></div>' + CM.SKILLS.map(function (q) {
+      var v = p.sk[q.k] || 0; return '<div class="rs-skr"><span>' + CM.ic(q.ic, 'sm') + q.n + '</span><i><u style="width:' + Math.min(100, v) + '%;background:' + (v >= 75 ? '#47d18c' : v >= 55 ? '#d9b26f' : v >= 40 ? '#e89b4f' : '#ff6b6b') + '"></u></i><b>' + v + '</b></div>';
+    }).join('') + (here ? '<button class="mini rs-ficha" data-act="player" data-id="' + E(p.id) + '">Ver ficha completa</button>' : '') + '</div>';
+  }
   CM.resultsHtml = function (D, tab, open) {
     tab = tab || 'players';
     var won = D.ut >= 0 && D.score[D.ut] > D.score[1 - D.ut];
@@ -48,12 +57,13 @@
     if (tab === 'players') {
       D.teams.forEach(function (t, ti) {
         var pl = t.pl.slice().sort(function (a, b) { return b.rt - a.rt; });
-        h += '<div class="rs-team" style="--tc:' + E(t.color || '#888') + '"><div class="rs-th"><i></i><b>' + E(t.name) + '</b><span>' + D.score[ti] + '</span></div>';
+        var S0 = CM.UI && CM.UI.x && CM.UI.x.S && CM.UI.x.S(), canTeam = t.id && S0 && S0.teams[t.id];
+        h += '<div class="rs-team" style="--tc:' + E(t.color || '#888') + '"><div class="rs-th"><i></i><b>' + E(t.name) + '</b>' + (canTeam ? '<button class="mini" data-act="team" data-id="' + E(t.id) + '">Plantilla</button>' : '') + '<span>' + D.score[ti] + '</span></div>';
         h += '<div class="rs-row rs-head"><span>Jugador</span><span>K</span><span>D</span><span>A</span><span>ADR</span><span>Rt</span></div>';
         pl.forEach(function (p) {
           var isOpen = open === p.id;
           h += '<div class="rs-row' + (isOpen ? ' open' : '') + '" data-act="rs-pl" data-id="' + E(p.id) + '" role="button" tabindex="0"><span class="nk">' + E(p.n) + (D.mvp === p.n ? ' <em class="mvp">MVP</em>' : '') + '</span><span>' + p.k + '</span><span>' + p.d + '</span><span>' + p.a + '</span><span>' + p.adr + '</span><span class="' + rtCls(p.rt) + '">' + p.rt.toFixed(2) + '</span></div>';
-          if (isOpen) h += '<div class="rs-det">' + [['KAST', p.kast + '%'], ['HS', p.hs + '%'], ['+/−', (p.k - p.d > 0 ? '+' : '') + (p.k - p.d)], ['1ª baja', p.fk], ['1ª muerte', p.fd], ['Clutches', p.cl], ['Rondas 3+ bajas', p.mk], ['Plantas', p.pl], ['Desactivas', p.df]].map(function (x) { return '<span><small>' + x[0] + '</small><b>' + x[1] + '</b></span>'; }).join('') + '</div>';
+          if (isOpen) h += '<div class="rs-det">' + [['KAST', p.kast + '%'], ['HS', p.hs + '%'], ['+/−', (p.k - p.d > 0 ? '+' : '') + (p.k - p.d)], ['1ª baja', p.fk], ['1ª muerte', p.fd], ['Clutches', p.cl], ['Rondas 3+ bajas', p.mk], ['Plantas', p.pl], ['Desactivas', p.df]].map(function (x) { return '<span><small>' + x[0] + '</small><b>' + x[1] + '</b></span>'; }).join('') + skillsHtml(p) + '</div>';
         });
         h += '</div>';
       });
@@ -67,6 +77,14 @@
         h += '<div class="rs-c"><small>' + r[0] + '</small><div class="rs-cv"><b class="' + (a > b ? 'hi' : '') + '">' + a + (r[2] || '') + '</b><span class="rs-cb"><u style="width:' + pa.toFixed(1) + '%;background:' + E(D.teams[0].color) + '"></u><u style="width:' + (100 - pa).toFixed(1) + '%;background:' + E(D.teams[1].color) + '"></u></span><b class="' + (b > a ? 'hi' : '') + '">' + b + (r[2] || '') + '</b></div></div>';
       });
       h += '</div>';
+      if (D.teams[0].pl[0] && D.teams[0].pl[0].sk) { // media de habilidades de cada alineación
+        h += '<div class="rs-cmp"><div class="rs-ch"><b>Habilidades medias</b><small class="muted">de los 5 que jugaron</small></div>';
+        CM.SKILLS.forEach(function (q) {
+          var av = D.teams.map(function (t) { return Math.round(t.pl.reduce(function (x, p) { return x + ((p.sk && p.sk[q.k]) || 0); }, 0) / Math.max(1, t.pl.length)); }), a = av[0], b = av[1], pa = a / Math.max(1, a + b) * 100;
+          h += '<div class="rs-c"><small>' + q.n + '</small><div class="rs-cv"><b class="' + (a > b ? 'hi' : '') + '">' + a + '</b><span class="rs-cb"><u style="width:' + pa.toFixed(1) + '%;background:' + E(D.teams[0].color) + '"></u><u style="width:' + (100 - pa).toFixed(1) + '%;background:' + E(D.teams[1].color) + '"></u></span><b class="' + (b > a ? 'hi' : '') + '">' + b + '</b></div></div>';
+        });
+        h += '</div>';
+      }
     } else {
       var canReplay = !!(D.rid && CM.getReplay(D.rid));
       if (canReplay) h += '<p class="tiny muted">Pulsa ' + CM.ic('play', 'sm') + ' para ver la repetición de una ronda.</p>';
@@ -86,7 +104,7 @@
     try {
       return {
         kind: ['league', 'scrim'].indexOf(D.kind) >= 0 ? D.kind : 'scrim', rid: typeof D.rid === 'string' && /^[\w-]{1,40}$/.test(D.rid) ? D.rid : null, map: String(D.map || 'Dust II').slice(0, 30), score: [num(D.score && D.score[0], 0, 99), num(D.score && D.score[1], 0, 99)], ut: [0, 1].indexOf(D.ut) >= 0 ? D.ut : -1, mvp: D.mvp ? String(D.mvp).slice(0, 30) : null,
-        teams: D.teams.map(function (t) { return { name: String(t.name || '').slice(0, 40), tag: String(t.tag || '').slice(0, 8), color: /^#[0-9a-f]{3,8}$/i.test(t.color) ? t.color : '#888888', user: !!t.user, pl: (Array.isArray(t.pl) ? t.pl : []).slice(0, 5).map(function (p) { var o = { id: String(p.id || '').slice(0, 40), n: String(p.n || '').slice(0, 30), rt: num(p.rt, 0, 9) }; ['k', 'd', 'a', 'adr', 'kast', 'hs', 'fk', 'fd', 'cl', 'mk', 'pl', 'df'].forEach(function (k) { o[k] = Math.round(num(p[k], 0, 999)); }); return o; }) }; }),
+        teams: D.teams.map(function (t) { return { id: typeof t.id === 'string' ? t.id.slice(0, 40) : null, name: String(t.name || '').slice(0, 40), tag: String(t.tag || '').slice(0, 8), color: /^#[0-9a-f]{3,8}$/i.test(t.color) ? t.color : '#888888', user: !!t.user, pl: (Array.isArray(t.pl) ? t.pl : []).slice(0, 5).map(function (p) { var o = { id: String(p.id || '').slice(0, 40), n: String(p.n || '').slice(0, 30), rt: num(p.rt, 0, 9), age: Math.round(num(p.age, 0, 60)) }; if (p.sk && typeof p.sk === 'object') { o.sk = {}; CM.SKILL_KEYS.forEach(function (k) { o.sk[k] = Math.round(num(p.sk[k], 0, 130)); }); } ['k', 'd', 'a', 'adr', 'kast', 'hs', 'fk', 'fd', 'cl', 'mk', 'pl', 'df'].forEach(function (k) { o[k] = Math.round(num(p[k], 0, 999)); }); return o; }) }; }),
         hist: D.hist.slice(0, 60).map(function (x) { return { r: num(x.r, 1, 99), w: x.w === 1 ? 1 : 0, side: x.side === 'T' ? 'T' : 'CT', why: REASON[x.why] ? x.why : 'elim', t: x.t === 1 ? 1 : 0, pT: String(x.pT || '').slice(0, 40), pC: String(x.pC || '').slice(0, 40), site: x.site === 'A' || x.site === 'B' ? x.site : '', bT: BUY[x.bT] ? x.bT : 'full', bC: BUY[x.bC] ? x.bC : 'full' }; })
       };
     } catch (e) { return null; }
