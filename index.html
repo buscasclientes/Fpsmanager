@@ -165,6 +165,11 @@ label.inline select{width:auto;max-width:60%}
 .prog{height:10px;background:var(--ink);border-radius:6px;overflow:hidden;border:1px solid var(--line)}.prog u{display:block;height:100%;background:var(--sand)}
 .spon{border-top:1px solid var(--line);padding:10px 0}.spon>b{font-size:16px}.mis{font-size:14px;margin-top:5px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}.mis.done{opacity:.6}
 .offer,.staff{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.offer{flex-direction:column;align-items:stretch}
+.shead{display:flex;align-items:center;gap:10px}.shead>div{display:flex;flex-direction:column;min-width:0}.shead small{font-size:12.5px;color:var(--mut)}.shead .slogo{flex:none;border-radius:10px}
+.sdesc,.terms{font-size:13px;color:var(--mut);margin:6px 0 0;line-height:1.4}.terms b{color:var(--tx)}
+.kv.ctr{margin:8px 0 4px;font-size:13.5px}.spon .warn{font-size:13px;color:var(--bad);margin:4px 0}.spon>.mini,.offer>.mini{margin-top:8px;align-self:flex-start}
+
 .staff>div{display:flex;flex-direction:column}.staff>div>b{font-size:15.5px}.staff small{font-size:12.5px;line-height:1.35}.staff>span{display:flex;gap:6px;flex:none}
 .plan{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.plan.off{opacity:.5}
 .plan canvas{width:84px;height:84px;border-radius:10px;flex:none;background:#000;border:1px solid var(--line)}
@@ -792,7 +797,10 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     { k: 'streams', n: 'Haz {x} días de stream', min: 2, max: 6, r: 0.6 },
     { k: 'kills', n: 'Consigue {x} bajas en partidos oficiales', min: 25, max: 70, r: 0.9 }
   ];
-  CM.SPONSOR_NAMES = ['NitroByte', 'Clutch Energy', 'PixelForge', 'HyperDesk', 'Kaiju Gear', 'Zentro Bank', 'Orbit Telecom', 'FrostCola', 'Vektor PCs', 'Lumen Chairs', 'Aurum Café', 'Rayo Fibra', 'Cumbre Seguros', 'Kinetic Mice', 'Delta Snacks', 'Atlas Motors', 'NovaRAM', 'Quanta Headsets'];
+  // Marcas 100% ficticias (ver CM.SPONSOR_INFO en brand.js para sector, eslogan y descripción)
+  CM.SPONSOR_NAMES = ['Voltaje Zero', 'Brisko Energy', 'Pixelforja', 'Mesaplex', 'Kaijuro Wear', 'Zentia Pay', 'Lunaris Móvil', 'Kryo Fizz', 'Torrix PCs', 'Ergonia Sillas', 'Tostadero Brasa', 'Fibrazul', 'Escudo Norte Seguros', 'Cursorix', 'Burgata', 'Motores Kestrel', 'Memorix', 'Sonexa Audio'];
+  // nombres antiguos (partidas guardadas) → marca ficticia equivalente
+  CM.SPONSOR_LEGACY = { 'NitroByte': 'Voltaje Zero', 'Clutch Energy': 'Brisko Energy', 'PixelForge': 'Pixelforja', 'HyperDesk': 'Mesaplex', 'Kaiju Gear': 'Kaijuro Wear', 'Zentro Bank': 'Zentia Pay', 'Orbit Telecom': 'Lunaris Móvil', 'FrostCola': 'Kryo Fizz', 'Vektor PCs': 'Torrix PCs', 'Lumen Chairs': 'Ergonia Sillas', 'Aurum Café': 'Tostadero Brasa', 'Rayo Fibra': 'Fibrazul', 'Cumbre Seguros': 'Escudo Norte Seguros', 'Kinetic Mice': 'Cursorix', 'Delta Snacks': 'Burgata', 'Atlas Motors': 'Motores Kestrel', 'NovaRAM': 'Memorix', 'Quanta Headsets': 'Sonexa Audio' };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -1220,6 +1228,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     if (h) mult += h.b;
     if (ctx && ctx.mapId && p.favMap === ctx.mapId) mult += 0.03;
     if (ctx && ctx.leadLvl) mult += ctx.leadLvl * 0.002;
+    if (CM.condMult) mult += CM.condMult(p); // energía y forma (club.js)
     var o = {};
     CM.SKILL_KEYS.forEach(function (k) { o[k] = p.sk[k] * mult; });
     var sp = p.specials || [];
@@ -1251,11 +1260,11 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
 
   // ------------------------------------------------------------------ disparo
   function baseMiss(aim) {
-    var m = aim >= 90 ? 0.22 - (aim - 90) * 0.006 : 0.22 + (90 - aim) * 0.0036;
+    var m = aim >= 90 ? 0.22 - (aim - 90) * 0.006 : 0.22 + (90 - aim) * 0.0034;
     if (aim < 60) m += Math.pow((60 - aim) / 10, 1.25) * 0.02;
     return m;
   }
-  function handRed(h) { return h >= 90 ? 0.10 + (h - 90) * 0.025 : Math.max(0, h) * 0.0011; }
+  function handRed(h) { return h >= 90 ? 0.10 + (h - 90) * 0.025 : Math.max(0, h) * 0.0045; }
   function tal(a, k) { return (a.p.talents && a.p.talents[k]) || 0; }
 
   // ------------------------------------------------------------------ instrucciones del coach (durante el partido)
@@ -1607,12 +1616,14 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
       var hr = handRed(sk.hand), hawk = tal(a, 'hawk') * CM.TALENTS.hawk.v;
       miss += (1 - w.rng) * (d / 18) * (1 - Math.min(0.3, sk.hand * 0.003)) * (1 - hawk);
       if (w.rps >= 3) miss += Math.min(0.25, a.spray * 0.028 * (1 - hr));
-      if (t - a.lastMoveT < 0.55) miss += 0.14 - Math.min(0.06, a.sk.mov * 0.0006); // disparar recién parado (counter-strafe imperfecto)
-      if (a.still > 1.2 && a.spray < 2) miss -= a.preaim ? 0.06 : 0.03;
+      miss -= (sk.hand - 60) * 0.0022; // control: primer disparo más limpio
+      if (a.still > 0.6) miss -= (sk.gs - 60) * 0.0018; // lectura: mira bien colocada al aguantar
+      if (t - a.lastMoveT < 0.55) miss += 0.11 - CM.clamp((a.sk.mov - 30) * 0.0016, 0, 0.1); // disparar recién parado (counter-strafe imperfecto)
+      if (a.still > 1.2 && a.spray < 2) miss -= a.preaim ? 0.045 : 0.02;
       if (a.spray === 0) { miss -= sk.quick >= 100 ? (sk.quick - 95) * 0.004 : 0; if (a.p.favW === a.w) miss -= 0.02; }
-      miss += bs.mov * 0.0006 * (bs.mov >= 100 ? 1.6 : 1) * (b.moved ? 1.2 : 1);
+      miss += (0.02 + Math.max(0, bs.mov - 30) * 0.0026) * (bs.mov >= 100 ? 1.4 : 1) * (b.moved ? 1.2 : 1);
       if (b.moved) miss += tal(b, 'runner') * CM.TALENTS.runner.v;
-      if (a.hp < 60) { var res = sk.det <= 60 ? 0 : sk.det >= 100 ? 0.45 + (sk.det - 100) * 0.04 : (sk.det - 60) * 0.004; res += tal(a, 'resilient') * CM.TALENTS.resilient.v; miss += (60 - a.hp) / 60 * 0.12 * (1 - Math.min(0.9, res)); }
+      if (a.hp < 60) { var res = sk.det <= 40 ? 0 : sk.det >= 100 ? 0.45 + (sk.det - 100) * 0.04 : (sk.det - 40) * 0.0075; res += tal(a, 'resilient') * CM.TALENTS.resilient.v; miss += (60 - a.hp) / 60 * 0.12 * (1 - Math.min(0.9, res)); }
       if (a.still > 0.5) miss -= tal(a, 'calm') * CM.TALENTS.calm.v;
       if (a.opened) miss -= tal(a, 'opening') * CM.TALENTS.opening.v;
       var wc = w.c;
@@ -1620,8 +1631,10 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
       // fuego cruzado / apilamiento
       var mates = 0, focus = 0;
       ag.forEach(function (o) { if (o !== a && o.alive && o.ti === a.ti) { if (Math.hypot(o.x - a.x, o.y - a.y) < 2.2) mates++; if (o.tgt === b.id && o.phase === 'fire') focus++; } });
-      miss += mates * 0.03 * (1 - Math.min(0.3, sk.tp * 0.0028));
-      if (focus) miss -= tal(a, 'focus') * CM.TALENTS.focus.v;
+      miss += mates * 0.04 * (1 - Math.min(0.9, sk.tp * 0.011));
+      if (focus) { miss -= tal(a, 'focus') * CM.TALENTS.focus.v; miss -= (sk.tp - 40) * 0.0026; } // equipo: tradeos y fuego cruzado
+      var mineA = ag.filter(function (o) { return o.alive && o.ti === a.ti; }).length, theirA = ag.filter(function (o) { return o.alive && o.ti !== a.ti; }).length;
+      if (theirA > mineA || a.hp < 60) miss += (75 - sk.det) * 0.0022; // determinación: no se viene abajo en inferioridad
       var solo = ag.filter(function (o) { return o.alive && o.ti === a.ti; }).length === 1;
       if (solo && (a.p.specials || []).indexOf('choker') >= 0) miss += 0.02;
       if (a.tm) { if (solo && a.tm.solo) miss += a.tm.solo; if (a.w === 'awp' && a.tm.awp) miss += a.tm.awp; if (a.tm.rifle && wc === 'rifle') miss += a.tm.rifle; }
@@ -1708,7 +1721,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
       if (a.phase === 'turn') {
         if (diff > FOV && !a.noticed) {
           var shotAtMe = b2.tgt === a.id && b2.phase === 'fire';
-          var pNotice = shotAtMe ? 0.6 : (0.06 + a.sk.awa * 0.004) * (a.still > 0.5 ? 1 : 0.7);
+          var pNotice = shotAtMe ? 0.6 : (0.04 + a.sk.awa * 0.008) * (a.still > 0.5 ? 1 : 0.7);
           if (CM.rnd() < pNotice) a.noticed = true; else { a.eng = false; return; }
         }
         a.eng = true;
@@ -1717,9 +1730,11 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
         if (Math.abs(dd) <= step + 0.05) {
           a.ang = th; a.phase = 'lock';
           var back = Math.abs(CM.angDiff(b2.ang, Math.atan2(a.y - b2.y, a.x - b2.x))) > FOV;
-          a.engT = (back ? 0.10 : 0.15) + Math.max(0, (100 - a.sk.det) * 0.0008) + CM.rf(0, RNG.react) - (a.still > 1.2 ? 0.08 : a.still > 0.6 ? 0.03 : 0);
+          a.engT = (back ? 0.10 : 0.15) + Math.max(0, (100 - a.sk.det) * 0.0008) + (65 - a.sk.quick) * 0.0065 + CM.rf(0, RNG.react) - (a.still > 1.2 ? 0.05 : a.still > 0.6 ? 0.02 : 0);
           // mira colocada: el rival aparece donde ya apuntaba (o donde lo oyó)
           if (a.preaim) a.engT = Math.min(a.engT, 0.04 + Math.max(0, (100 - a.sk.det) * 0.0004));
+          // ventaja del que asoma: al que aguanta quieto le cuesta reaccionar a un rival que entra en movimiento
+          if (b2.moved && a.still > 0.6 && !(a.heard && a.heard.id === b2.id && t - a.heard.t < 2)) a.engT += 0.07;
           // quien se asoma sin saber dónde está el rival tarda en encontrarlo
           else if (a.moved && !(a.heard && a.heard.id === b2.id && t - a.heard.t < 3)) a.engT += 0.08 * (1.2 - a.ps.alert);
         } else a.ang += Math.sign(dd) * step;
@@ -1895,6 +1910,21 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
       Cs.forEach(function (o) { if (o.alive && !o.saving) { o.wps = [{ p: [bomb.x | 0, bomb.y | 0], k: 'hold' }]; o.wi = 0; o.rotating = true; } });
     }
 
+    // IA: se oye el desactivado. Los T vivos que no estén cegados ni salvando van a por quien desactiva;
+    // el que esté a tiro de granada tira molotov o HE a la bomba para cortar el defuse.
+    function denyDefuse() {
+      var dfz = ag[bomb.defuser]; if (!dfz || !dfz.alive) return;
+      Ts.forEach(function (o) {
+        if (!o.alive || o.saving || o.goDef) return;
+        if (o.blindUntil > t) return; // cegado: no puede ir todavía (lo reintentará en el siguiente tick)
+        var d = CM.pathDist(m, o.x, o.y, bomb.x, bomb.y);
+        o.goDef = true; o.saving = false;
+        if (d < 18) { if (o.nades.molo > 0) throwNade(o, { k: 'molo', p: [bomb.x | 0, bomb.y | 0] }); else if (o.nades.he > 0) throwNade(o, { k: 'he', p: [bomb.x | 0, bomb.y | 0] }); }
+        if (o.eng) return; // ya está peleando: sigue con su duelo
+        o.wps = [{ p: [bomb.x | 0, bomb.y | 0], k: 'hold', look: [bomb.x | 0, bomb.y | 0] }]; o.wi = 0; o.atSync = false; o.waitUntil = -1; o.walking = false;
+        push({ k: 'call', a: o.id, c: 'go' });
+      });
+    }
     function bombLogic() {
       if (bomb.st === 'dropped') {
         // si nadie va a por la bomba (murió quien iba), asignar a otro T
@@ -1936,8 +1966,9 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
           });
         } else {
           var dfz = ag[bomb.defuser];
-          if (!dfz.alive) { bomb.defuser = -1; }
+          if (!dfz.alive) { bomb.defuser = -1; Ts.forEach(function (o) { o.goDef = false; }); }
           else {
+            denyDefuse();
             // si aparece un T y quedan muchos segundos, aborta el defuse para pelear
             var threat = Ts.some(function (o) { return o.alive && los(m, dfz.x, dfz.y, o.x, o.y, smokes) && Math.hypot(o.x - dfz.x, o.y - dfz.y) < 25; });
             if (threat && dfz.defLeft > 2.5 && bomb.left > dfz.defLeft + 3) { dfz.act = ''; bomb.defuser = -1; }
@@ -2137,7 +2168,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     var v = p.sk[k], skAp = v < 30 ? 2 : v <= 60 ? 1 : v < 90 ? 0.5 : 0;
     var coach = p.academy ? 0 : (S.staff.coach || 0) * 0.5, hw = p.academy ? 1 : (S.rooms.hardware || 1);
     var base = (coach + ageAp + skAp + hw) * 12, boost = 0;
-    if (!p.academy && S.analysis && S.analysis.pid === p.id && S.day <= S.analysis.until) boost = ((S.staff.analyst || 0) * 2 + [0, 0, 5, 10][S.rooms.screen || 1]) * 12;
+    if (!p.academy && S.analysis && S.analysis.pid === p.id && S.day <= S.analysis.until) boost = ((S.staff.analyst || 0) * 2 + [0, 0, 5, 10][S.rooms.screen || 1]) * 12 * (CM.staffSpec && CM.staffSpec(S, 'analyst') === 'session' ? 1.25 : 1);
     var tot = base + boost;
     if (p.specials.indexOf('prodigy') >= 0) tot *= 1.25;
     if (p.academy) tot *= 0.85;
@@ -2153,6 +2184,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     }
     return gained;
   }
+  CM._addSP = addSP;
   function nextFocus(p) { // el asistente cambia el foco si la skill está al límite
     if (p.sk[p.focus] < p.lim[p.focus]) return;
     var pri = ['aim', 'quick', 'hand', 'det', 'awa', 'gs', 'mov', 'tp'];
@@ -2210,7 +2242,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     var S = {
       v: 2, season: 1, day: 1, money: 60000, used: {}, players: {}, teams: {}, userId: null, league: null,
       staff: { coach: 0, analyst: 0, pr: 1, scout: 1 }, rooms: { hardware: 1, chairs: 1, screen: 1, academy: 1, interview: 1 },
-      mp: 0, inbox: [], fin: [], wkFin: { inc: {}, exp: {} }, sponsors: [], offers: [], wk: {}, trans: [], tryouts: [], interviews: [],
+      mp: 0, inbox: [], fin: [], wkFin: { inc: {}, exp: {} }, sponsors: [], offers: [], sponsorCd: {}, offersTaken: [], loseStreak: 0, wk: {}, trans: [], tryouts: [], interviews: [],
       analysis: null, analysisUsed: {}, tac: {}, scrimDay: 0, trophies: [], history: [], lastMatch: null, created: Date.now()
     };
     var div = 7, L = CM.DIVS[div].lvl;
@@ -2221,7 +2253,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     u.lineup = u.players.slice().sort(function (a, b) { return CM.totalSkill(S.players[b]) - CM.totalSkill(S.players[a]); }).slice(0, 5);
     var ids = [u.id]; for (var i = 0; i < 7; i++) ids.push(genTeam(S, div, freshName(S)).id);
     makeLeague(S, div, ids);
-    refreshTransfers(S, true); refreshTryouts(S); refreshOffers(S); newMissionsWeek(S);
+    refreshTransfers(S, true); refreshTryouts(S); refreshOffers(S, 0); newMissionsWeek(S);
     msg(S, '¡Bienvenido, mánager!', 'Has fundado ' + u.name + ' en la división ' + CM.DIVS[div].n + '. Entrena a tus jugadores, ficha talento y asciende hasta la Master. Los partidos de liga se juegan los días pares.');
     return S;
   };
@@ -2275,6 +2307,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
       S.wk.kills = (S.wk.kills || 0) + kills; S.wk.winRounds = (S.wk.winRounds || 0) + M.score[ut];
       if (won) { S.wk.winMatches = (S.wk.winMatches || 0) + 1; S.mp += 3; income(S, 'Premios de liga', CM.DIVS[S.league.div].win); }
       else S.mp += 0.5;
+      S.loseStreak = won ? 0 : (S.loseStreak || 0) + 1;
       // eventos
       CM.EVENTS.forEach(function (e) {
         var p = CM.pick(M.teams[ut].players);
@@ -2285,9 +2318,10 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
       // análisis de rendimiento (analista)
       if (S.staff.analyst > 0) {
         var cand = M.teams[ut].players.filter(function (p) { return K().some(function (k) { return p.sk[k] < p.lim[k]; }); });
-        if (cand.length) { var q = CM.pick(cand), ks = K().filter(function (k) { return q.sk[k] < q.lim[k]; }), kk = CM.pick(ks); var g = addSP(q, kk, S.staff.analyst * 20); if (g) msg(S, 'Revisión del analista', q.nick + ' mejora ' + CM.SKILLS.filter(function (s) { return s.k === kk; })[0].n + ' tras revisar el partido.'); }
+        if (cand.length) { var q = CM.pick(cand), ks = K().filter(function (k) { return q.sk[k] < q.lim[k]; }), kk = CM.pick(ks); var g = addSP(q, kk, S.staff.analyst * 20 * (CM.staffSpec && CM.staffSpec(S, 'analyst') === 'demo' ? 1.25 : 1)); if (g) msg(S, 'Revisión del analista', q.nick + ' mejora ' + CM.SKILLS.filter(function (s) { return s.k === kk; })[0].n + ' tras revisar el partido.'); }
       }
     }
+    if (CM.clubAfterMatch) CM.clubAfterMatch(S, M, kind);
     checkMissions(S);
     return { won: won, mvp: mvp, best: best };
   };
@@ -2295,6 +2329,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     p.xp += xp;
     while (p.xp >= CM.xpNeeded(p.lvl)) { p.xp -= CM.xpNeeded(p.lvl); p.lvl++; p.tpts++; if (S.players[p.id] && S.teams[p.teamId] && S.teams[p.teamId].user) msg(S, 'Subida de nivel', p.nick + ' alcanza el nivel ' + p.lvl + ' y gana un punto de talento.'); else autoTalents(p, p.tpts), p.tpts = 0; }
   }
+  CM._gainXP = gainXP;
   CM.buyTalent = function (S, p, k) {
     var T = CM.TALENTS[k]; if (!T || p.tpts < 1 || p.lvl < T.req || (p.talents[k] || 0) >= T.max) return false;
     p.talents[k] = (p.talents[k] || 0) + 1; p.tpts--; return true;
@@ -2333,8 +2368,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     var md = CM.matchdayOfDay(S.day);
     if (md >= 0) simOtherMatches(S, md);
     var report = { gained: [] };
-    var u = S.teams[S.userId], slots = 4 + (S.rooms.chairs || 1);
-    var trainees = 0;
+    var u = S.teams[S.userId];
     // entrenamiento / stream del equipo del usuario
     u.players.forEach(function (id) {
       var p = S.players[id]; if (!p) return;
@@ -2343,18 +2377,16 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
       }
       if (p.act === 'stream') {
         var viewers = Math.round(((p.fame || 0) * 30 + 40) * (p.specials.indexOf('entertaining') >= 0 ? 1.2 : 1) * (1 + CM.mediaLevel(S) * 0.05));
-        var money = Math.round(viewers * 0.6); income(S, 'Streaming', money);
-        p.fame = Math.round(((p.fame || 0) + 0.15) * 100) / 100; S.wk.streams = (S.wk.streams || 0) + 1;
+        var money = Math.round(viewers * 0.6 * (CM.staffSpec && CM.staffSpec(S, 'pr') === 'social' ? 1.15 : 1)); income(S, 'Streaming', money);
+        p.fame = Math.round(((p.fame || 0) + 0.15) * 100) / 100; if (S.wk.sd !== S.day) { S.wk.sd = S.day; S.wk.streams = (S.wk.streams || 0) + 1; }
         if (CM.rnd() < 0.04) { var e = CM.EVENTS[CM.rnd() < 0.5 ? 0 : 1]; if (e.money) income(S, 'Eventos', e.money); S.mp += e.mp; msg(S, e.t, e.txt.replace('{n}', p.nick)); }
         return;
       }
-      if (p.act === 'rest') return;
-      if (trainees >= slots) return;
-      trainees++;
-      var pts2 = CM.trainPoints(S, p, p.focus), g2 = addSP(p, p.focus, pts2);
-      if (g2) { report.gained.push([p.nick, p.focus, g2]); S.wk.gainSP = (S.wk.gainSP || 0) + g2; }
-      nextFocus(p);
+      // entrenamiento en las salas del club (energía, intensidad, sobrecargas: club.js)
+      var f0 = p.focus, g2 = CM.clubTrainDay(S, p, report);
+      if (g2) { report.gained.push([p.nick, f0, g2]); S.wk.gainSP = (S.wk.gainSP || 0) + g2; }
     });
+    CM.clubRecoverDay(S);
     // IA: progreso aproximado
     for (var id in S.players) {
       var q = S.players[id], team = S.teams[q.teamId];
@@ -2393,6 +2425,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     // análisis
     if (S.analysis && S.day >= S.analysis.until) { msg(S, 'Análisis terminado', 'La sesión de análisis de ' + (S.players[S.analysis.pid] || { nick: '?' }).nick + ' ha terminado.'); S.analysis = null; }
     // fin de semana
+    checkMissions(S);
     if (S.day % 7 === 0) weekly(S);
     checkMissions(S);
     S.day++;
@@ -2424,47 +2457,116 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     expense(S, 'Salarios', sal);
     var st = 0; for (var k in S.staff) st += CM.STAFF[k].wage[S.staff[k] || 0]; if (st) expense(S, 'Staff', st);
     var up = 0; for (k in S.rooms) up += (CM.ROOMS[k].upkeep[S.rooms[k]] || 0); if (up) expense(S, 'Mantenimiento', up);
-    S.sponsors.forEach(function (sp) { income(S, 'Patrocinio', sp.fee); });
+    var cu = CM.clubUpkeep ? CM.clubUpkeep(S) : 0; if (cu) expense(S, 'Salas de entrenamiento', cu);
+    if (CM.refreshStaffCandidates) CM.refreshStaffCandidates(S);
+    sponsorWeekly(S);
     // puntos de medios por fama
     var fame = 0; CM.lineupPlayers(S, S.userId).forEach(function (p) { fame += p.fame || 0; }); S.mp += fame / 25;
     S.fin.push({ s: S.season, w: Math.ceil(S.day / 7), inc: S.wkFin.inc, exp: S.wkFin.exp, bal: S.money });
     if (S.fin.length > 30) S.fin.shift();
     S.wkFin = { inc: {}, exp: {} };
     if (S.money < 0) msg(S, 'Números rojos', 'Tu saldo es negativo (' + CM.money(S.money) + '). Vende jugadores, haz streams o consigue patrocinadores.');
-    refreshTransfers(S); refreshTryouts(S); refreshOffers(S); newMissionsWeek(S);
+    refreshTransfers(S); refreshTryouts(S); refreshOffers(S, Math.floor(S.day / 7)); newMissionsWeek(S);
   }
 
   // ------------------------------------------------------------------ patrocinadores y misiones
-  function refreshOffers(S) {
-    S.offers = [];
-    var pr = S.staff.pr || 0; if (!pr) return;
-    var lvl = CM.mediaLevel(S), used = {}; S.sponsors.forEach(function (s) { used[s.name] = 1; });
-    for (var i = 0; i < pr + 1; i++) {
-      var n = CM.pick(CM.SPONSOR_NAMES.filter(function (x) { return !used[x]; })); if (!n) break; used[n] = 1;
-      var fee = Math.round(CM.MEDIA[lvl].fee * CM.rf(0.75, 1.25) * (1 + pr * 0.08) * CM.DIVS[S.league.div].sponsor / 50) * 50;
-      S.offers.push({ id: CM.uid('s'), name: n, fee: fee });
+  var MAX_SPONSORS = 3, PAYDAYS = Math.floor(SEASON_DAYS / 7), FAIL_LIMIT = 3, LOSE_LIMIT = 4, COOLDOWN_CANCEL = 21, COOLDOWN_DROP = 28;
+  function absDay(S) { return (S.season - 1) * SEASON_DAYS + S.day; }
+  function seedRng(str) {
+    var h = 2166136261; str = String(str); for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    var a = h >>> 0;
+    return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function paydaysLeft(S) { return Math.max(0, PAYDAYS - Math.floor((S.day - 1) / 7)); }
+  function maxFee(S, lvl, div) { return Math.round(CM.MEDIA[lvl].fee * 1.25 * (1 + 5 * 0.08) * CM.DIVS[div].sponsor / 50) * 50 + 50; }
+  // Las ofertas son DETERMINISTAS por (partida, temporada, semana): subir/bajar el nivel de RR. PP. no permite "re-tirar" el sorteo.
+  // Cada hueco (0..5) tiene su marca y condiciones fijas; el nivel de RR. PP. solo decide cuántos huecos ves y mejora la cuota.
+  function refreshOffers(S, wk) {
+    if (wk != null) { S.offerWk = wk; S.offersTaken = []; }
+    var w = S.offerWk == null ? Math.floor((S.day - 1) / 7) : S.offerWk; S.offers = [];
+    var pr = S.staff.pr || 0; if (!pr || w < 0 || w >= PAYDAYS) return;
+    var lvl = CM.mediaLevel(S), D = CM.DIVS[S.league.div], rem = PAYDAYS - w;
+    var rng = seedRng('off|' + S.created + '|' + S.season + '|' + w);
+    var names = CM.SPONSOR_NAMES.slice(), i, j, t;
+    for (i = names.length - 1; i > 0; i--) { j = Math.floor(rng() * (i + 1)); t = names[i]; names[i] = names[j]; names[j] = t; }
+    var slots = [];
+    for (i = 0; i < 6; i++) slots.push({ f: 0.75 + rng() * 0.5, wk: Math.min(2, rem) + Math.floor(rng() * (rem - Math.min(2, rem) + 1)) });
+    var used = {}, cd = S.sponsorCd || {}, now = absDay(S), taken = S.offersTaken || [];
+    S.sponsors.forEach(function (s) { used[s.name] = 1; });
+    for (i = 0; i < pr + 1 && i < 6; i++) {
+      var id = 'o' + S.season + '-' + w + '-' + i, n = names[i];
+      if (used[n] || taken.indexOf(id) >= 0 || (cd[n] || 0) > now) continue;
+      S.offers.push({ id: id, name: n, fee: Math.round(CM.MEDIA[lvl].fee * slots[i].f * (1 + pr * 0.08) * D.sponsor / 50) * 50, weeks: slots[i].wk, s: S.season, exp: (w + 1) * 7 });
     }
   }
-  CM.signSponsor = function (S, oid) {
-    if (S.sponsors.length >= 3) return 'Máximo 3 patrocinadores a la vez.';
-    var o = S.offers.filter(function (x) { return x.id === oid; })[0]; if (!o) return 'Oferta no disponible.';
-    S.offers = S.offers.filter(function (x) { return x !== o; }); o.missions = genMissions(S, o); S.sponsors.push(o);
-    msg(S, 'Nuevo patrocinador', o.name + ' paga ' + CM.money(o.fee) + '/semana hasta final de temporada.'); return null;
+  CM.refreshOffers = refreshOffers;
+  // penalización por rescindir: 2× (queda 1 semana), 2,5× (2) o 3× (3 o más) la cuota semanal
+  CM.sponsorPenalty = function (sp) {
+    var l = CM.clamp(Math.round(+sp.left || 1), 1, 12), m = l >= 3 ? 3 : l === 2 ? 2.5 : 2;
+    return Math.round(sp.fee * m / 50) * 50;
   };
+  CM.sponsorCooldown = function (S, name) { var c = ((S.sponsorCd || {})[name] || 0) - absDay(S); return c > 0 ? c : 0; };
+  CM.signSponsor = function (S, oid) {
+    if (!S.staff.pr) return 'Necesitas un responsable de relaciones públicas.';
+    if (S.sponsors.length >= MAX_SPONSORS) return 'Máximo 3 patrocinadores a la vez.';
+    var o = S.offers.filter(function (x) { return x.id === oid; })[0]; if (!o) return 'Oferta no disponible.';
+    if (o.s !== S.season || S.day > o.exp) { refreshOffers(S); return 'La oferta ha caducado.'; }
+    if ((S.loseStreak || 0) >= LOSE_LIMIT) return 'Nadie quiere firmar con un club en plena racha de derrotas.';
+    if (S.sponsors.some(function (x) { return x.name === o.name; })) return 'Ya tienes contrato con ' + o.name + '.';
+    var cdn = CM.sponsorCooldown(S, o.name); if (cdn) return o.name + ' no volverá a negociar contigo durante ' + cdn + ' días.';
+    var left = Math.min(Math.max(1, Math.round(o.weeks) || 1), paydaysLeft(S)); if (left < 1) return 'La oferta ha caducado.';
+    var sp = { id: o.id, name: o.name, fee: o.fee, weeks: left, left: left, s: S.season, d: S.day, paid: 0, fails: 0 };
+    sp.missions = genMissions(S, sp);
+    S.offers = S.offers.filter(function (x) { return x !== o; }); (S.offersTaken = S.offersTaken || []).push(o.id); S.sponsors.push(sp);
+    msg(S, 'Nuevo patrocinador', o.name + ' paga ' + CM.money(o.fee) + '/semana durante ' + left + (left === 1 ? ' semana' : ' semanas') + '. Rescindir antes de tiempo cuesta ' + CM.money(CM.sponsorPenalty(sp)) + '.'); return null;
+  };
+  function setCooldown(S, name, days) { S.sponsorCd = S.sponsorCd || {}; S.sponsorCd[name] = absDay(S) + days; }
+  CM.cancelSponsor = function (S, id) {
+    var sp = S.sponsors.filter(function (x) { return x.id === id; })[0]; if (!sp) return 'Contrato no encontrado.';
+    var pen = CM.sponsorPenalty(sp);
+    if (!(S.money >= pen)) return 'Necesitas ' + CM.money(pen) + ' en caja para pagar la penalización.';
+    expense(S, 'Penalización de patrocinio', pen);
+    S.sponsors = S.sponsors.filter(function (x) { return x !== sp; }); setCooldown(S, sp.name, COOLDOWN_CANCEL);
+    refreshOffers(S);
+    msg(S, 'Contrato rescindido', 'Has roto el contrato con ' + sp.name + ' y pagas ' + CM.money(pen) + ' de penalización. No volverán a negociar contigo en ' + COOLDOWN_CANCEL + ' días.'); return null;
+  };
+  // cobro semanal: paga, descuenta semanas, cierra contratos acabados y gestiona las bajas por mal rendimiento
+  function sponsorWeekly(S) {
+    var keep = [], now = absDay(S);
+    S.sponsors.forEach(function (sp) {
+      var any = (sp.missions || []).some(function (m) { return m.done; });
+      sp.fails = any ? 0 : (sp.fails || 0) + 1;
+      if ((sp.paid || 0) >= 1 && (sp.fails >= FAIL_LIMIT || (S.loseStreak || 0) >= LOSE_LIMIT)) {
+        setCooldown(S, sp.name, COOLDOWN_DROP);
+        msg(S, 'Patrocinador se marcha', sp.name + ' rompe el contrato: ' + (sp.fails >= FAIL_LIMIT ? 'no cumples sus misiones desde hace ' + sp.fails + ' semanas.' : 'no soportan tu racha de derrotas.') + ' No cobras esta semana y no volverán a negociar contigo en ' + COOLDOWN_DROP + ' días.');
+        return;
+      }
+      income(S, 'Patrocinio', sp.fee); sp.paid = (sp.paid || 0) + 1; sp.left = (sp.left || 1) - 1;
+      if (sp.left <= 0) { msg(S, 'Contrato terminado', 'Termina el contrato con ' + sp.name + ' tras ' + sp.paid + (sp.paid === 1 ? ' semana' : ' semanas') + '. Puedes buscar nuevos patrocinadores.'); return; }
+      if (sp.fails === FAIL_LIMIT - 1) msg(S, 'Aviso de patrocinador', sp.name + ' está molesto: lleva ' + sp.fails + ' semanas sin que cumplas ninguna misión. Una más y rompe el contrato.');
+      keep.push(sp);
+    });
+    S.sponsors = keep;
+    Object.keys(S.sponsorCd || {}).forEach(function (k) { if (S.sponsorCd[k] <= now) delete S.sponsorCd[k]; });
+  }
   function genMissions(S, sp) {
     return CM.shuffle(CM.MISSIONS.slice()).slice(0, 3).map(function (m) {
-      var x = CM.ri(m.min, m.max); return { k: m.k, x: x, n: m.n.replace('{x}', x), reward: Math.round(sp.fee * m.r * CM.rf(0.35, 0.6) / 50) * 50 * (1 + Math.floor(S.mp / 100) * 0.1), done: false };
+      var x = CM.ri(m.min, m.max);
+      // base: lo ya acumulado esta semana no cuenta para una misión recién creada (si no, firmar a media semana regalaría misiones)
+      return { k: m.k, x: x, n: m.n.replace('{x}', x), base: S.wk[m.k] || 0, reward: Math.round(sp.fee * m.r * CM.rf(0.35, 0.6) / 50) * 50 * (1 + Math.floor(S.mp / 100) * 0.1), done: false };
     });
   }
   function newMissionsWeek(S) { S.wk = {}; S.sponsors.forEach(function (sp) { sp.missions = genMissions(S, sp); }); }
+  CM.missionProgress = function (S, m) { return Math.max(0, (S.wk[m.k] || 0) - (m.base || 0)); };
   function checkMissions(S) {
     S.sponsors.forEach(function (sp) {
       (sp.missions || []).forEach(function (m) {
-        if (!m.done && (S.wk[m.k] || 0) >= m.x) { m.done = true; income(S, 'Misiones', m.reward); S.mp += 1; msg(S, 'Misión completada', sp.name + ': ' + m.n + ' (+' + CM.money(m.reward) + ')'); }
+        if (!m.done && CM.missionProgress(S, m) >= m.x) { m.done = true; income(S, 'Misiones', m.reward); S.mp += 1; msg(S, 'Misión completada', sp.name + ': ' + m.n + ' (+' + CM.money(m.reward) + ')'); }
       });
     });
   }
   CM.checkMissions = checkMissions;
+
 
   // ------------------------------------------------------------------ fichajes (subastas)
   function refreshTransfers(S, first) {
@@ -2573,7 +2675,9 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
   CM.assignLimit = function (S, pid, k) { var p = S.players[pid]; if (!p || !(p.limPts > 0) || p.lim[k] >= 100) return; p.lim[k]++; p.limPts--; };
 
   // ------------------------------------------------------------------ staff, salas, análisis
-  CM.setStaff = function (S, k, lvl) { S.staff[k] = CM.clamp(lvl, 0, 5); if (k === 'pr') refreshOffers(S); };
+  CM.setStaff = function (S, k, lvl) { S.staff[k] = CM.clamp(lvl, 0, 5); if (k === 'pr') CM.onPrChanged(S); };
+  // llamar tras cualquier cambio del nivel de RR. PP. (contratar/despedir): las ofertas son deterministas por semana, así que no se pueden re-tirar
+  CM.onPrChanged = function (S) { refreshOffers(S); };
   CM.upgradeRoom = function (S, k) {
     var R = CM.ROOMS[k], cur = S.rooms[k] || 1; if (cur >= R.max) return 'Nivel máximo.';
     var c = R.cost[cur + 1]; if (S.money < c) return 'Necesitas ' + CM.money(c) + '.';
@@ -2591,8 +2695,8 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
   };
 
   // ------------------------------------------------------------------ scrims
-  CM.scrimOpponent = function (S) {
-    var ids = S.league.teams.filter(function (id) { return id !== S.userId; }); return CM.pick(ids);
+  CM.scrimOpponent = function (S, tid) {
+    var ids = S.league.teams.filter(function (id) { return id !== S.userId; }); if (tid && ids.indexOf(tid) >= 0) return tid; return CM.pick(ids);
   };
 
   // ------------------------------------------------------------------ fin de temporada
@@ -2615,7 +2719,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     while (ids.length < 8) ids.push(genTeam(S, newDiv, freshName(S)).id);
     ids.forEach(function (tid) { S.teams[tid].div = newDiv; });
     S.season++; S.day = 1; S.sponsors = []; S.analysisUsed = {};
-    makeLeague(S, newDiv, ids); refreshOffers(S); newMissionsWeek(S);
+    makeLeague(S, newDiv, ids); refreshOffers(S, 0); newMissionsWeek(S);
     msg(S, 'Temporada ' + S.season, 'Comienza la temporada en ' + CM.DIVS[newDiv].n + '. Los contratos de patrocinio han terminado: firma nuevos.');
   }
   CM.endSeason = endSeason;
@@ -2658,8 +2762,41 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
       var tal = {}; Object.keys(p.talents || {}).forEach(function (k) { if (CM.TALENTS[k]) tal[k] = CM.clamp(Math.round(+p.talents[k] || 0), 0, CM.TALENTS[k].max); }); p.talents = tal;
     });
     d.money = +d.money || 0;
+    sanitizeSponsors(d);
     return d;
   };
+  // valida contratos, ofertas y contadores de patrocinio de una partida cargada/importada (acota cuotas, semanas, misiones y recompensas)
+  function sanitizeSponsors(d) {
+    var div = CM.DIVS[d.league.div] ? d.league.div : 7; d.league.div = div;
+    d.season = Math.max(1, Math.round(+d.season) || 1); d.day = CM.clamp(Math.round(+d.day) || 1, 1, SEASON_DAYS);
+    d.mp = Math.max(0, +d.mp || 0); d.created = +d.created || 0;
+    if (!d.staff || typeof d.staff !== 'object') d.staff = {};
+    Object.keys(CM.STAFF).forEach(function (k) { d.staff[k] = CM.clamp(Math.round(+d.staff[k] || 0), 0, 5); });
+    var wk = {}; Object.keys(d.wk && typeof d.wk === 'object' ? d.wk : {}).forEach(function (k) { if (typeof d.wk[k] === 'number') wk[k] = CM.clamp(d.wk[k], 0, 100000); }); d.wk = wk;
+    d.loseStreak = CM.clamp(Math.round(+d.loseStreak) || 0, 0, 999);
+    var cd = {}, now = absDay(d); if (!d.sponsorCd || typeof d.sponsorCd !== 'object') d.sponsorCd = {};
+    Object.keys(d.sponsorCd).forEach(function (k) { var n = CM.SPONSOR_LEGACY[k] || k; if (CM.SPONSOR_NAMES.indexOf(n) >= 0) cd[n] = CM.clamp(Math.round(+d.sponsorCd[k]) || 0, 0, now + COOLDOWN_DROP); });
+    d.sponsorCd = cd;
+    var lvl = CM.mediaLevel(d), cap = maxFee(d, lvl, div), seen = {}, rem = paydaysLeft(d), out = [];
+    (Array.isArray(d.sponsors) ? d.sponsors : []).forEach(function (sp) {
+      if (!sp || typeof sp !== 'object' || out.length >= MAX_SPONSORS) return;
+      var name = CM.SPONSOR_LEGACY[sp.name] || sp.name; if (CM.SPONSOR_NAMES.indexOf(name) < 0 || seen[name]) return; seen[name] = 1;
+      var fee = CM.clamp(Math.round((+sp.fee || 0) / 50) * 50, 50, cap), left = CM.clamp(Math.round(+sp.left) || rem, 1, Math.max(1, rem));
+      var weeks = CM.clamp(Math.round(+sp.weeks) || left, left, 12), maxR = Math.round(fee * 0.6 * (1 + Math.floor(d.mp / 100) * 0.1)) + 50;
+      var ms = (Array.isArray(sp.missions) ? sp.missions : []).slice(0, 3).map(function (m) {
+        var t = m && CM.MISSIONS.filter(function (x) { return x.k === m.k; })[0]; if (!t) return null;
+        var x = CM.clamp(Math.round(+m.x) || t.min, t.min, t.max);
+        return { k: t.k, x: x, n: t.n.replace('{x}', x), base: CM.clamp(Math.round(+m.base) || 0, 0, 100000), reward: CM.clamp(Math.round(+m.reward) || 0, 0, maxR), done: m.done === true };
+      }).filter(Boolean);
+      out.push({ id: String(sp.id || 'o' + d.season + '-x-' + out.length).slice(0, 40), name: name, fee: fee, weeks: weeks, left: left, s: Math.round(+sp.s) || d.season, d: Math.round(+sp.d) || 1, paid: CM.clamp(Math.round(+sp.paid) || 0, 0, 12), fails: CM.clamp(Math.round(+sp.fails) || 0, 0, FAIL_LIMIT - 1), missions: ms });
+    });
+    d.sponsors = out;
+    d.offerWk = Math.floor((d.day - 1) / 7);   // siempre coherente con el día (no se puede forzar otra semana)
+    d.offersTaken = (Array.isArray(d.offersTaken) ? d.offersTaken : []).filter(function (x) { return typeof x === 'string' && /^o\d+-\d+-\d$/.test(x); }).slice(0, 12);
+    d.sponsors.forEach(function (sp) { if (d.offersTaken.indexOf(sp.id) < 0 && /^o\d+-\d+-\d$/.test(sp.id)) d.offersTaken.push(sp.id); });
+    refreshOffers(d);   // las ofertas nunca se leen del archivo: se regeneran a partir del estado
+  }
+  CM.sanitizeSponsors = sanitizeSponsors;
 
   var KEY = 'clanmanager_save_v2';
   CM.save = function (S) { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
@@ -2733,6 +2870,397 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     // cascos de gamer
     if (f.hs) h += '<path d="M17 30c0-13 7-20 15-20s15 7 15 20" fill="none" stroke="#1a1f28" stroke-width="3"/><rect x="14" y="27" width="6" height="10" rx="3" fill="#232a36"/><rect x="44" y="27" width="6" height="10" rx="3" fill="#232a36"/><path d="M17 36c0 5 4 7 9 7" stroke="#232a36" stroke-width="1.6" fill="none"/><circle cx="27" cy="43" r="1.6" fill="' + team + '"/>';
     return h + '</svg>';
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Club: salas de entrenamiento por estadística, energía y forma, personal con rostro (contratar/despedir),
+   estrellas de valoración, ligas internas 1vs1 / 2vs2 / 3vs3 y scrims contra cualquier equipo de la liga. */
+(function (G) {
+  var CM = G.CM;
+  var K = function () { return CM.SKILL_KEYS; };
+
+  // ------------------------------------------------------------------ salas
+  // lvl 0 = sin construir. cap = plazas, mult = multiplicador de entrenamiento de la sala.
+  var CAP = [0, 3, 4, 5, 6], MULT = [0, 1, 1.18, 1.36, 1.55];
+  CM.TROOMS = {
+    aimlab: { n: 'Sala de puntería', ic: 'scope', sk: ['aim', 'hand'], d: 'Aim trainers, rutinas de spray y deathmatch. Sube Puntería y Control.', cost: [0, 0, 9000, 22000, 48000], upkeep: [0, 120, 300, 650, 1200], start: 1 },
+    reflex: { n: 'Sala de reflejos', ic: 'bolt', sk: ['quick', 'mov'], d: 'Ejercicios de reacción, peeks y strafes. Sube Rapidez y Movimiento.', cost: [0, 7000, 12000, 26000, 52000], upkeep: [0, 150, 330, 700, 1250], start: 0 },
+    tactic: { n: 'Sala táctica', ic: 'bulb', sk: ['gs', 'awa'], d: 'Pizarra, demos y análisis de rivales. Sube Lectura y Percepción.', cost: [0, 0, 10000, 24000, 50000], upkeep: [0, 120, 320, 680, 1200], start: 1 },
+    mental: { n: 'Sala de mentalidad', ic: 'flame', sk: ['det'], d: 'Clutches 1vsX, presión simulada y respiración. Sube Determinación.', cost: [0, 6000, 11000, 24000, 46000], upkeep: [0, 130, 300, 620, 1100], start: 0 },
+    teamroom: { n: 'Sala de equipo', ic: 'team', sk: ['tp'], d: 'Ejecuciones en grupo, comunicación y retakes. Sube Equipo.', cost: [0, 6000, 11000, 24000, 46000], upkeep: [0, 130, 300, 620, 1100], start: 0 },
+    gym: { n: 'Gimnasio', ic: 'run', sk: [], support: 1, d: 'Mejor forma física: entrenar gasta menos energía (−8% por nivel).', cost: [0, 5000, 10000, 20000, 40000], upkeep: [0, 100, 250, 500, 900], start: 0 },
+    lounge: { n: 'Zona de descanso', ic: 'rest', sk: [], support: 1, d: 'Sofás, cocina y siestas: todos recuperan más energía cada día (+4 por nivel).', cost: [0, 4000, 9000, 18000, 36000], upkeep: [0, 80, 200, 420, 800], start: 0 }
+  };
+  CM.TROOM_KEYS = Object.keys(CM.TROOMS);
+  CM.roomCap = function (S, k) { return CAP[CM.roomLvl(S, k)] || 0; };
+  CM.roomMult = function (S, k) { return MULT[CM.roomLvl(S, k)] || 0; };
+  CM.roomLvl = function (S, k) { return (S.club && S.club.rooms[k]) || 0; };
+  CM.ROOM_MAX = 4;
+  // sala que entrena cada skill
+  CM.roomOfSkill = function (sk) { for (var k in CM.TROOMS) if (CM.TROOMS[k].sk.indexOf(sk) >= 0) return k; return null; };
+
+  CM.INTENSITY = {
+    light: { n: 'Suave', en: 5, mult: 0.6, d: 'Progreso bajo, apenas cansa.' },
+    normal: { n: 'Normal', en: 10, mult: 1, d: 'Equilibrado.' },
+    hard: { n: 'Intensa', en: 17, mult: 1.45, d: 'Mucho progreso pero agota; riesgo de sobrecarga si la energía está baja.' }
+  };
+
+  // ------------------------------------------------------------------ estrellas (valoración general)
+  // media 28 → ½ estrella, media 90+ → 5 estrellas
+  function starsOf(avg) { return CM.clamp(Math.round((0.5 + (avg - 28) / 62 * 4.5) * 2) / 2, 0.5, 5); }
+  CM.stars = function (p) { return starsOf(CM.avgSkill(p)); };
+  CM.potStars = function (p) { var s = 0; K().forEach(function (k) { s += Math.max(p.sk[k], p.lim[k]); }); return starsOf(s / 8); };
+  CM.starsHtml = function (n, pot) {
+    var h = '<span class="stars" aria-label="' + n + ' estrellas">';
+    for (var i = 1; i <= 5; i++) {
+      var cls = n >= i ? 'f' : n >= i - 0.5 ? 'h' : pot && pot >= i - 0.5 ? 'p' : 'e';
+      h += '<i class="' + cls + '"></i>';
+    }
+    return h + '</span>';
+  };
+
+  // ------------------------------------------------------------------ energía y forma
+  CM.enOf = function (p) { return p.en == null ? 100 : p.en; };
+  CM.fmOf = function (p) { return p.fm == null ? 50 : p.fm; };
+  CM.formLabel = function (fm) { return fm >= 75 ? 'En racha' : fm >= 60 ? 'Bien' : fm >= 40 ? 'Normal' : fm >= 25 ? 'Bajo' : 'Hundido'; };
+  CM.enLabel = function (en) { return en >= 75 ? 'Fresco' : en >= 50 ? 'Bien' : en >= 30 ? 'Cansado' : en >= 15 ? 'Agotado' : 'Al límite'; };
+  // multiplicador sobre las skills en partido (lo usa CM.effSkills): energía baja resta hasta −12%, la forma ±6%
+  CM.condMult = function (p) {
+    var m = 0;
+    if (p.en != null && p.en < 50) m -= (50 - p.en) / 50 * 0.12;
+    if (p.fm != null) m += (p.fm - 50) / 50 * 0.06;
+    return m;
+  };
+  // eficacia del entrenamiento según la energía
+  function enFactor(en) { return en >= 50 ? 1 : 0.35 + 0.65 * en / 50; }
+
+  // ------------------------------------------------------------------ personal
+  var FIRST = ['Álvaro', 'Lucía', 'Marcos', 'Sara', 'Iván', 'Elena', 'Pablo', 'Nerea', 'Hugo', 'Irene', 'Adrián', 'Paula', 'Jonas', 'Mia', 'Lukas', 'Emma', 'Mateo', 'Valeria', 'Kevin', 'Noa', 'Viktor', 'Anya', 'Rafael', 'Clara', 'Tomás', 'Ainhoa', 'Leo', 'Julia', 'Nico', 'Olga'];
+  var LAST = ['García', 'Martín', 'Ruiz', 'Navarro', 'Ortega', 'Castro', 'Romero', 'Vidal', 'Molina', 'Herrera', 'Ibáñez', 'Suárez', 'Lindqvist', 'Novak', 'Kowalski', 'Petrov', 'Dubois', 'Rossi', 'Silva', 'Becker', 'Andersen', 'Moreau', 'Costa', 'Varga'];
+  CM.STAFF_SPECS = {
+    coach: CM.TROOM_KEYS.filter(function (k) { return CM.TROOMS[k].sk.length; }).map(function (k) { return { k: k, n: 'Especialista en ' + CM.TROOMS[k].n.replace(/^Sala (de )?/, '').toLowerCase(), d: '+20% de progreso en la ' + CM.TROOMS[k].n.toLowerCase() + '.' }; }),
+    analyst: [{ k: 'demo', n: 'Analista de demos', d: 'Las revisiones tras los partidos dan un 25% más.' }, { k: 'session', n: 'Analista de sesiones', d: 'Las sesiones de análisis de 7 días rinden un 25% más.' }],
+    pr: [{ k: 'brand', n: 'Gestor de marca', d: '+10% en las cuotas de patrocinio que te ofrecen.' }, { k: 'social', n: 'Community manager', d: '+15% de ingresos por streaming.' }],
+    scout: [{ k: 'young', n: 'Ojeador de cantera', d: 'Prospectos más jóvenes y con más potencial.' }, { k: 'market', n: 'Ojeador de mercado', d: 'Ve el límite de los fichajes antes.' }],
+    physio: [{ k: 'recovery', n: 'Recuperación', d: '+3 de energía diaria extra.' }, { k: 'prevent', n: 'Prevención', d: 'Mitad de riesgo de sobrecarga.' }],
+    psych: [{ k: 'stable', n: 'Estabilidad', d: 'Las derrotas bajan menos la forma.' }, { k: 'confidence', n: 'Confianza', d: 'Las victorias suben la forma un 50% más.' }]
+  };
+  CM.STAFF.physio = CM.STAFF.physio || { n: 'Fisioterapeuta', d: 'Más energía recuperada cada día y menos sobrecargas.', wage: [0, 300, 600, 1000, 1500, 2200] };
+  CM.STAFF.psych = CM.STAFF.psych || { n: 'Psicólogo deportivo', d: 'La forma es más estable: menos bajones tras perder.', wage: [0, 320, 650, 1050, 1550, 2300] };
+  CM.STAFF_ROLES = ['coach', 'analyst', 'physio', 'psych', 'pr', 'scout'];
+
+  function genStaffPerson(k, lvl) {
+    var specs = CM.STAFF_SPECS[k] || [], age = CM.ri(26, 58), sp = specs.length ? CM.pick(specs) : null;
+    var o = { id: CM.uid('st'), name: CM.pick(FIRST) + ' ' + CM.pick(LAST), age: age, lvl: lvl, spec: sp ? sp.k : null, country: CM.pickCountry ? CM.pickCountry() : 'ES' };
+    o.face = CM.genFace({ age: age }); o.face.hs = 0; o.face.cap = 0;
+    // la cuota de fichaje varía ±25% según el candidato
+    o.fee = Math.round(CM.STAFF[k].wage[lvl] * 2 * CM.rf(0.8, 1.25) / 50) * 50;
+    return o;
+  }
+  CM.genStaffPerson = genStaffPerson;
+  CM.staffSpec = function (S, k) { var p = S.staffP && S.staffP[k]; return p && S.staff[k] ? p.spec : null; };
+  function refreshCandidates(S) {
+    S.staffCand = {};
+    CM.STAFF_ROLES.forEach(function (k) {
+      var cur = S.staff[k] || 0, lvls = {}, out = [];
+      [Math.max(1, cur), Math.min(5, cur + 1), Math.min(5, cur + CM.ri(1, 2)), CM.ri(1, 3)].forEach(function (l) { if (l !== cur && !lvls[l] && out.length < 3) { lvls[l] = 1; out.push(genStaffPerson(k, l)); } });
+      if (!out.length) out.push(genStaffPerson(k, Math.max(1, cur - 1)));
+      S.staffCand[k] = out;
+    });
+  }
+  CM.refreshStaffCandidates = refreshCandidates;
+  // despedir cuesta 2 semanas de sueldo; fichar cuesta su cuota (≈2 semanas). Así cambiar de nivel no sale gratis.
+  CM.severance = function (S, k) { return (CM.STAFF[k].wage[S.staff[k] || 0] || 0) * 2; };
+  CM.hireStaff = function (S, k, cid) {
+    var c = (S.staffCand[k] || []).filter(function (x) { return x.id === cid; })[0]; if (!c) return 'Ese candidato ya no está disponible.';
+    var sev = S.staff[k] ? CM.severance(S, k) : 0, tot = c.fee + sev;
+    if (S.money < tot) return 'Necesitas ' + CM.money(tot) + (sev ? ' (incluye ' + CM.money(sev) + ' de despido del actual)' : '') + '.';
+    if (sev) CM.expense(S, 'Despidos', sev);
+    CM.expense(S, 'Fichajes de staff', c.fee);
+    var prev = S.staffP[k];
+    S.staffP[k] = { id: c.id, name: c.name, age: c.age, lvl: c.lvl, spec: c.spec, face: c.face, country: c.country, since: S.season * 100 + S.day };
+    S.staff[k] = c.lvl; if (k === 'pr' && CM.onPrChanged) CM.onPrChanged(S);
+    S.staffCand[k] = S.staffCand[k].filter(function (x) { return x !== c; });
+    CM.msg(S, 'Nuevo ' + CM.STAFF[k].n.toLowerCase(), c.name + ' (nivel ' + c.lvl + ') se une al club' + (prev ? ' en lugar de ' + prev.name : '') + '.');
+    return null;
+  };
+  CM.fireStaff = function (S, k) {
+    if (!S.staff[k]) return 'No hay nadie en ese puesto.';
+    var sev = CM.severance(S, k); if (S.money < sev) return 'El despido cuesta ' + CM.money(sev) + '.';
+    CM.expense(S, 'Despidos', sev);
+    var p = S.staffP[k]; S.staffP[k] = null;
+    S.staff[k] = 0; if (k === 'pr' && CM.onPrChanged) CM.onPrChanged(S);
+    CM.msg(S, 'Despido', (p ? p.name : 'El ' + CM.STAFF[k].n.toLowerCase()) + ' deja el club (' + CM.money(sev) + ' de indemnización).');
+    return null;
+  };
+
+  // ------------------------------------------------------------------ salas: construir / mejorar
+  CM.upgradeTRoom = function (S, k) {
+    var R = CM.TROOMS[k], cur = CM.roomLvl(S, k); if (!R) return 'Sala desconocida.';
+    if (cur >= CM.ROOM_MAX) return 'Nivel máximo.';
+    var c = R.cost[cur + 1]; if (S.money < c) return 'Necesitas ' + CM.money(c) + '.';
+    CM.expense(S, 'Instalaciones', c); S.club.rooms[k] = cur + 1;
+    CM.msg(S, cur ? 'Sala mejorada' : 'Sala construida', R.n + (cur ? ' sube a nivel ' + (cur + 1) : ' ya está lista') + '. Plazas: ' + CAP[cur + 1] + '.');
+    return null;
+  };
+  // asignar un jugador a una sala (y la skill concreta que trabaja allí)
+  CM.assignRoom = function (S, pid, k, focus) {
+    var p = S.players[pid]; if (!p) return 'Jugador no encontrado.';
+    if (!k) { p.room = null; p.act = p.act === 'train' ? 'rest' : p.act; return null; }
+    var R = CM.TROOMS[k]; if (!R || !R.sk.length) return 'En esa sala no se entrena.';
+    if (!CM.roomLvl(S, k)) return 'Primero construye la ' + R.n.toLowerCase() + '.';
+    var inRoom = CM.roomUsers(S, k).filter(function (q) { return q.id !== pid; });
+    if (inRoom.length >= CM.roomCap(S, k)) return 'La ' + R.n.toLowerCase() + ' está llena (' + CM.roomCap(S, k) + ' plazas). Mejórala para más plazas.';
+    p.room = k; p.act = 'train'; p.focus = R.sk.indexOf(focus) >= 0 ? focus : (R.sk.indexOf(p.focus) >= 0 ? p.focus : R.sk[0]);
+    return null;
+  };
+  CM.roomUsers = function (S, k) {
+    var u = S.teams[S.userId]; if (!u) return [];
+    return u.players.map(function (id) { return S.players[id]; }).filter(function (p) { return p && !p.academy && p.act === 'train' && p.room === k; });
+  };
+
+  // ------------------------------------------------------------------ día de entrenamiento (lo llama advanceDay para cada jugador del primer equipo)
+  // devuelve el nº de puntos de skill ganados
+  CM.clubTrainDay = function (S, p, report) {
+    fixPlayer(p);
+    var gym = CM.roomLvl(S, 'gym'), physio = S.staff.physio || 0, gained = 0;
+    if (p.inj > 0) { p.inj--; p.act = p.inj ? 'rest' : (p.room ? 'train' : 'rest'); return 0; }
+    if (p.act === 'train') {
+      var k = p.room, R = CM.TROOMS[k];
+      // el foco elegido manda: si su sala está construida y tiene hueco, el jugador se cambia a ella
+      if (p.focus && (!R || R.sk.indexOf(p.focus) < 0)) {
+        var want = CM.roomOfSkill(p.focus);
+        if (want && CM.roomLvl(S, want) && CM.roomUsers(S, want).filter(function (q) { return q.id !== p.id; }).length < CM.roomCap(S, want)) {
+          var fk = p.focus; CM.assignRoom(S, p.id, want, fk); p.focus = fk; k = want; R = CM.TROOMS[k];
+        }
+      }
+      if (!R || !R.sk.length || !CM.roomLvl(S, k)) { p.act = 'rest'; p.room = null; return 0; }
+      if (R.sk.indexOf(p.focus) < 0) p.focus = R.sk[0];
+      // si la skill está al tope, pasa a la otra de la sala; si la sala ya no le aporta nada, el asistente le busca otra
+      if (p.sk[p.focus] >= p.lim[p.focus]) {
+        var alt = R.sk.filter(function (s) { return p.sk[s] < p.lim[s]; })[0];
+        if (alt) p.focus = alt;
+        else {
+          var moved = CM.TROOM_KEYS.filter(function (q) { var Q = CM.TROOMS[q]; return q !== k && Q.sk.length && CM.roomLvl(S, q) && CM.roomUsers(S, q).length < CM.roomCap(S, q) && Q.sk.some(function (s) { return p.sk[s] < p.lim[s]; }); })[0];
+          if (moved) { var from = R.n; CM.assignRoom(S, p.id, moved, CM.TROOMS[moved].sk.filter(function (s) { return p.sk[s] < p.lim[s]; })[0]); CM.msg(S, 'Cambio de sala', p.nick + ' ya no mejora en la ' + from.toLowerCase() + ' y pasa a la ' + CM.TROOMS[moved].n.toLowerCase() + '.'); k = moved; R = CM.TROOMS[k]; }
+          else { p.act = 'rest'; p.room = null; CM.msg(S, 'Sin margen', p.nick + ' ha llegado a su límite en las salas disponibles. Construye otras salas o súbele el límite.'); return 0; }
+        }
+      }
+      var I = CM.INTENSITY[p.int] || CM.INTENSITY.normal;
+      var spec = CM.staffSpec(S, 'coach') === k ? 1.2 : 1;
+      var pts = CM.trainPoints(S, p, p.focus) * CM.roomMult(S, k) * I.mult * enFactor(p.en) * spec * (1 + (p.fm - 50) / 50 * 0.1);
+      gained = CM._addSP(p, p.focus, pts);
+      p.en = Math.max(0, p.en - I.en * (1 - 0.08 * gym));
+      // sobrecarga: entrenar fuerte sin energía
+      if (p.int === 'hard' && p.en < 20) {
+        var risk = (20 - p.en) / 20 * 0.35 * (CM.staffSpec(S, 'physio') === 'prevent' ? 0.5 : 1) * (1 - physio * 0.08);
+        if (CM.rnd() < risk) {
+          p.inj = CM.ri(2, 3); p.act = 'rest'; p.fm = Math.max(0, p.fm - 8);
+          CM.msg(S, 'Sobrecarga', p.nick + ' se ha sobrecargado por entrenar al límite: ' + p.inj + ' días de descanso obligatorio.');
+          if (report) (report.injuries = report.injuries || []).push(p.nick);
+        }
+      }
+    }
+    return gained;
+  };
+  // recuperación diaria de todo el primer equipo (después de entrenar)
+  CM.clubRecoverDay = function (S) {
+    var u = S.teams[S.userId], lounge = CM.roomLvl(S, 'lounge'), physio = S.staff.physio || 0, psych = S.staff.psych || 0;
+    u.players.forEach(function (id) {
+      var p = S.players[id]; if (!p || p.academy) return; fixPlayer(p);
+      var rec = 12 + lounge * 4 + physio * 2 + (CM.staffSpec(S, 'physio') === 'recovery' ? 3 : 0);
+      if (p.act === 'rest' || p.inj) rec += 22;
+      else if (p.act === 'stream') rec -= 3;
+      p.en = CM.clamp(p.en + rec, 0, 100);
+      // la forma vuelve poco a poco a la normalidad (el psicólogo acelera la vuelta cuando está baja)
+      var back = p.fm < 50 ? 0.08 + psych * 0.03 : 0.06;
+      p.fm = Math.round((p.fm + (50 - p.fm) * back) * 10) / 10;
+    });
+  };
+
+  // efectos de un partido en energía y forma (solo el club del usuario)
+  CM.clubAfterMatch = function (S, M, kind) {
+    var ut = M.teams[0].user ? 0 : 1, official = kind === 'league', psych = S.staff.psych || 0, stable = CM.staffSpec(S, 'psych') === 'stable';
+    var won = M.winner === ut;
+    M.teams[ut].players.forEach(function (pp) {
+      var p = S.players[pp.id]; if (!p) return; fixPlayer(p);
+      p.en = CM.clamp(p.en - (official ? 10 : 6), 0, 100);
+      var r = M.rating(p.id), d = CM.clamp((r - 1) * 22, -9, 9) + (won ? 2 : -2);
+      if (d < 0) d *= (1 - psych * 0.1) * (stable ? 0.6 : 1);
+      else if (CM.staffSpec(S, 'psych') === 'confidence') d *= 1.5;
+      if (!official) d *= 0.5;
+      p.fm = CM.clamp(Math.round((p.fm + d) * 10) / 10, 0, 100);
+    });
+  };
+
+  // ------------------------------------------------------------------ ligas internas 1vs1 / 2vs2 / 3vs3
+  // Duelo rápido entre jugadores del propio club. Una vez al día. Gasta energía, da experiencia y un poco de skill.
+  CM.ILEAGUE = {
+    1: { n: '1 contra 1', sk: ['aim', 'quick'], w: { aim: 0.3, quick: 0.2, hand: 0.14, mov: 0.13, det: 0.11, awa: 0.06, gs: 0.06, tp: 0 } },
+    2: { n: '2 contra 2', sk: ['hand', 'awa'], w: { aim: 0.24, quick: 0.15, hand: 0.13, mov: 0.1, det: 0.08, awa: 0.1, gs: 0.1, tp: 0.1 } },
+    3: { n: '3 contra 3', sk: ['tp', 'gs'], w: { aim: 0.2, quick: 0.12, hand: 0.12, mov: 0.08, det: 0.08, awa: 0.12, gs: 0.13, tp: 0.15 } }
+  };
+  function duelRating(p, w) { var e = CM.effSkills(p, {}), m = 1 + CM.condMult(p), s = 0; for (var k in w) s += (e[k] || 0) * w[k]; return s * m; }
+  CM.ileagueAvailable = function (S) { return S.il && S.il.day === S.season * 100 + S.day ? 'Ya habéis jugado la liga interna hoy.' : null; };
+  CM.playInternal = function (S, mode) {
+    mode = +mode; var L = CM.ILEAGUE[mode]; if (!L) return { err: 'Modo no válido.' };
+    var why = CM.ileagueAvailable(S); if (why) return { err: why };
+    var pool = CM.teamPlayers(S, S.userId).filter(function (p) { return !p.academy && !p.inj && CM.enOf(p) >= 15; });
+    if (pool.length < mode * 2) return { err: 'Necesitas al menos ' + mode * 2 + ' jugadores con energía (15+) y sin sobrecarga.' };
+    pool = CM.shuffle(pool.slice()); var nT = Math.floor(pool.length / mode), teams = [];
+    for (var i = 0; i < nT; i++) teams.push(pool.slice(i * mode, i * mode + mode));
+    var tbl = teams.map(function () { return { w: 0, l: 0, rf: 0, ra: 0 }; }), games = [];
+    // todos contra todos al mejor de 9 rondas (gana quien llega a 5)
+    for (var a = 0; a < teams.length; a++) for (var b = a + 1; b < teams.length; b++) {
+      var ra = 0, rb = 0;
+      teams[a].forEach(function (p) { ra += duelRating(p, L.w); }); teams[b].forEach(function (p) { rb += duelRating(p, L.w); });
+      ra /= mode; rb /= mode;
+      var pr = 1 / (1 + Math.exp(-(ra - rb) / 5)), sa = 0, sb = 0;
+      while (sa < 5 && sb < 5) { if (CM.rnd() < pr) sa++; else sb++; }
+      tbl[a].rf += sa; tbl[a].ra += sb; tbl[b].rf += sb; tbl[b].ra += sa;
+      if (sa > sb) { tbl[a].w++; tbl[b].l++; } else { tbl[b].w++; tbl[a].l++; }
+      games.push({ a: a, b: b, sa: sa, sb: sb });
+    }
+    var order = teams.map(function (t, i) { return i; }).sort(function (x, y) { return tbl[y].w - tbl[x].w || (tbl[y].rf - tbl[y].ra) - (tbl[x].rf - tbl[x].ra); });
+    // efectos y clasificación de la temporada
+    S.il = S.il || {}; S.il.day = S.season * 100 + S.day; if (S.il.season !== S.season) { S.il.season = S.season; S.il.rank = { 1: {}, 2: {}, 3: {} }; }
+    var R = S.il.rank[mode] = S.il.rank[mode] || {};
+    teams.forEach(function (t, i) {
+      var pos = order.indexOf(i);
+      t.forEach(function (p) {
+        fixPlayer(p);
+        var r = R[p.id] = R[p.id] || { w: 0, l: 0, pts: 0, t: 0 };
+        r.w += tbl[i].w; r.l += tbl[i].l; r.pts += Math.max(0, teams.length - pos) * 2 + tbl[i].w; r.t++; if (pos === 0) r.t1 = (r.t1 || 0) + 1;
+        p.en = CM.clamp(p.en - 6, 0, 100);
+        p.fm = CM.clamp(p.fm + (pos === 0 ? 3 : pos === teams.length - 1 ? -1.5 : 0.5), 0, 100);
+        CM._gainXP && CM._gainXP(S, p, 8);
+        var sk = CM.pick(L.sk); if (p.sk[sk] < p.lim[sk]) CM._addSP(p, sk, 35 + (pos === 0 ? 20 : 0));
+      });
+    });
+    var res = { mode: mode, teams: teams.map(function (t) { return t.map(function (p) { return p.id; }); }), tbl: tbl, games: games, order: order };
+    S.il.last = res;
+    var champ = teams[order[0]].map(function (p) { return p.nick; }).join(' y ');
+    CM.msg(S, 'Liga interna ' + L.n, 'Gana ' + champ + ' (' + tbl[order[0]].w + ' victorias). Todos ganan experiencia; cuesta algo de energía.');
+    return res;
+  };
+
+  // ------------------------------------------------------------------ estado del club (alta y saneado)
+  function fixPlayer(p) {
+    p.en = CM.clamp(isFinite(+p.en) && p.en !== null ? +p.en : 100, 0, 100);
+    p.fm = CM.clamp(isFinite(+p.fm) && p.fm !== null ? +p.fm : 50, 0, 100);
+    p.inj = CM.clamp(Math.round(+p.inj || 0), 0, 7);
+    if (!Object.prototype.hasOwnProperty.call(CM.INTENSITY, p.int)) p.int = 'normal';
+    if (p.room != null && !(Object.prototype.hasOwnProperty.call(CM.TROOMS, p.room) && CM.TROOMS[p.room].sk.length)) p.room = null;
+  }
+  CM.clubFixPlayer = fixPlayer;
+  CM.clubFix = function (S) {
+    S.club = S.club && typeof S.club === 'object' ? S.club : {};
+    var r = S.club.rooms && typeof S.club.rooms === 'object' ? S.club.rooms : null, fresh = !r;
+    S.club.rooms = {};
+    CM.TROOM_KEYS.forEach(function (k) { S.club.rooms[k] = CM.clamp(Math.round(+(r && r[k]) || (fresh ? CM.TROOMS[k].start : 0)), 0, CM.ROOM_MAX); });
+    S.staff = S.staff || {};
+    CM.STAFF_ROLES.forEach(function (k) { S.staff[k] = CM.clamp(Math.round(+S.staff[k] || 0), 0, 5); });
+    var sp = S.staffP && typeof S.staffP === 'object' ? S.staffP : {}; S.staffP = {};
+    CM.STAFF_ROLES.forEach(function (k) {
+      var q = sp[k];
+      if (S.staff[k] && (!q || typeof q !== 'object')) q = genStaffPerson(k, S.staff[k]);
+      if (q && S.staff[k]) {
+        var specs = (CM.STAFF_SPECS[k] || []).map(function (s) { return s.k; });
+        S.staffP[k] = { id: String(q.id || CM.uid('st')).slice(0, 30), name: String(q.name || 'Sin nombre').slice(0, 40), age: CM.clamp(Math.round(+q.age || 35), 18, 80), lvl: S.staff[k], spec: specs.indexOf(q.spec) >= 0 ? q.spec : (specs[0] || null), face: CM.cleanFace(q.face, { age: q.age }), country: /^[A-Z]{2}$/.test(q.country) ? q.country : 'ES', since: +q.since || 0 };
+      } else S.staffP[k] = null;
+    });
+    if (!S.staffCand || typeof S.staffCand !== 'object') refreshCandidates(S);
+    else CM.STAFF_ROLES.forEach(function (k) {
+      S.staffCand[k] = (Array.isArray(S.staffCand[k]) ? S.staffCand[k] : []).slice(0, 4).filter(function (c) { return c && typeof c === 'object'; }).map(function (c) {
+        var lvl = CM.clamp(Math.round(+c.lvl || 1), 1, 5), base = CM.STAFF[k].wage[lvl] * 2;
+        return { id: String(c.id || CM.uid('st')).slice(0, 30), name: String(c.name || 'Candidato').slice(0, 40), age: CM.clamp(Math.round(+c.age || 35), 18, 80), lvl: lvl, spec: c.spec || null, face: CM.cleanFace(c.face, { age: c.age }), country: /^[A-Z]{2}$/.test(c.country) ? c.country : 'ES', fee: CM.clamp(Math.round(+c.fee || base), Math.round(base * 0.8), Math.round(base * 1.25)) };
+      });
+    });
+    // jugadores del usuario: energía, forma, sala
+    var u = S.teams[S.userId];
+    if (u) u.players.forEach(function (id) {
+      var p = S.players[id]; if (!p) return; fixPlayer(p);
+      if (p.academy) return;
+      if (p.act === 'train' && !p.room) { var k = CM.roomOfSkill(p.focus); if (!k || !CM.roomLvl(S, k) || CM.roomUsers(S, k).length >= CM.roomCap(S, k)) k = CM.TROOM_KEYS.filter(function (q) { return CM.TROOMS[q].sk.length && CM.roomLvl(S, q) && CM.roomUsers(S, q).length < CM.roomCap(S, q); })[0]; if (k) { p.room = k; if (CM.TROOMS[k].sk.indexOf(p.focus) < 0) p.focus = CM.TROOMS[k].sk[0]; } else p.act = 'rest'; }
+    });
+    if (S.il && typeof S.il === 'object') { S.il.day = +S.il.day || 0; S.il.season = +S.il.season || 0; if (!S.il.rank || typeof S.il.rank !== 'object') S.il.rank = { 1: {}, 2: {}, 3: {} }; }
+    return S;
+  };
+
+  // mantenimiento semanal de las salas del club
+  CM.clubUpkeep = function (S) { var t = 0; CM.TROOM_KEYS.forEach(function (k) { t += CM.TROOMS[k].upkeep[CM.roomLvl(S, k)] || 0; }); return t; };
+
+  // engancharse a la partida nueva, la carga y el guardado
+  var ng = CM.newGame;
+  CM.newGame = function () { var S = ng.apply(this, arguments); CM.clubFix(S); return S; };
+  var san = CM.sanitizeSave;
+  CM.sanitizeSave = function (d) { d = san(d); return CM.clubFix(d); };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Marcas de patrocinio (todas ficticias): ficha comercial y logotipo SVG generado de forma determinista a partir del nombre. */
+(function (G) {
+  var CM = G.CM = G.CM || {};
+
+  // sector, eslogan y descripción de cada marca (sin apuestas)
+  CM.SPONSOR_INFO = {
+    'Voltaje Zero': { sector: 'Bebida energética', slogan: 'Cero pausas, todo voltaje.', desc: 'Lata energética nacida en los cibercafés de Valencia. Patrocina a cualquier clan que aguante una maratón de scrims sin pestañear.' },
+    'Brisko Energy': { sector: 'Bebida energética', slogan: 'Ataca la ronda con sabor.', desc: 'Bebida con sabor a cítricos y mucho ruido de marketing. Busca caras jóvenes para sus campañas en directos.' },
+    'Pixelforja': { sector: 'Hardware', slogan: 'Forjamos tus fotogramas.', desc: 'Fabricante de tarjetas gráficas y monitores de alta frecuencia. Valora los clubes que enseñan su equipo en cada stream.' },
+    'Mesaplex': { sector: 'Mobiliario gaming', slogan: 'Tu escritorio, tu campo de batalla.', desc: 'Escritorios elevables y soportes de monitor para jugadores. Quiere ver sus mesas en todas las fotos de equipo.' },
+    'Kaijuro Wear': { sector: 'Ropa urbana', slogan: 'Viste como un monstruo.', desc: 'Marca de sudaderas y camisetas con estética de criaturas gigantes. Diseña las equipaciones oficiales de los clanes con los que firma.' },
+    'Zentia Pay': { sector: 'Fintech', slogan: 'Paga rápido, juega más.', desc: 'Aplicación de pagos y tarjeta prepago para jóvenes. Le interesa la comunidad de jugadores y su fidelidad.' },
+    'Lunaris Móvil': { sector: 'Telecomunicaciones', slogan: 'Conexión que no hace lag.', desc: 'Operador de móvil con tarifas de datos pensadas para jugar y ver streams. Paga bien a cambio de visibilidad.' },
+    'Kryo Fizz': { sector: 'Refrescos', slogan: 'Frío como la última ronda.', desc: 'Refresco con gas de sabores helados. Apuesta por patrocinios largos en clubes con afición fiel.' },
+    'Torrix PCs': { sector: 'Ordenadores', slogan: 'Potencia sin excusas.', desc: 'Montadores de PCs a medida para jugadores exigentes. Ofrece buenas cuotas a los clanes que ganan.' },
+    'Ergonia Sillas': { sector: 'Sillas ergonómicas', slogan: 'Sentado hasta la final.', desc: 'Sillas con soporte lumbar para jornadas larguísimas. Valora la imagen de seriedad y trabajo del club.' },
+    'Tostadero Brasa': { sector: 'Café', slogan: 'Despierta antes que tu rival.', desc: 'Tostadores artesanales de café de especialidad. Le gusta aparecer en los vídeos de entrenamiento matutino.' },
+    'Fibrazul': { sector: 'Fibra óptica', slogan: 'Ping bajo, nervios de acero.', desc: 'Proveedor de internet por fibra simétrica. Exige resultados, pero paga puntual.' },
+    'Escudo Norte Seguros': { sector: 'Seguros', slogan: 'Cubrimos tu próxima jugada.', desc: 'Aseguradora tradicional que quiere rejuvenecer su imagen. Prefiere contratos estables y clubes sin escándalos.' },
+    'Cursorix': { sector: 'Periféricos', slogan: 'Precisión a un clic.', desc: 'Ratones y alfombrillas de competición. Busca clubes con buena puntería para sus anuncios.' },
+    'Burgata': { sector: 'Comida rápida', slogan: 'Una burger por cada victoria.', desc: 'Cadena de hamburgueserías con presencia en centros comerciales. Regala menús a los fans en cada partido.' },
+    'Motores Kestrel': { sector: 'Automoción', slogan: 'Llega primero a la final.', desc: 'Concesionario de coches deportivos compactos. Patrocina a equipos que aspiran a ascender de división.' },
+    'Memorix': { sector: 'Memoria y almacenamiento', slogan: 'Nunca olvides una jugada.', desc: 'Módulos de memoria y discos SSD de gama alta. Valora la presencia en medios más que los resultados puros.' },
+    'Sonexa Audio': { sector: 'Auriculares', slogan: 'Escucha los pasos primero.', desc: 'Auriculares con sonido posicional para shooters. Quiere que tus jugadores los lleven puestos en cámara.' }
+  };
+  CM.sponsorInfo = function (name) {
+    return CM.SPONSOR_INFO[name] || { sector: 'Empresa', slogan: '', desc: '' };
+  };
+
+  function hash(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
+  function initials(name) {
+    var w = String(name).replace(/[^A-Za-zÀ-ÿ0-9 ]/g, '').split(/\s+/).filter(Boolean);
+    var t = w.length > 1 ? w[0].charAt(0) + w[1].charAt(0) : (w[0] || '?').slice(0, 2);
+    return t.charAt(0).toUpperCase() + t.slice(1, 2).toLowerCase();
+  }
+  // emblemas dentro de un lienzo 100x100 (centrados)
+  var SHAPES = [
+    function (f) { return '<path d="M50 12 L82 24 V50 C82 70 68 82 50 90 C32 82 18 70 18 50 V24 Z" fill="' + f + '"/>'; },                           // escudo
+    function (f) { return '<path d="M50 10 L84 30 V70 L50 90 L16 70 V30 Z" fill="' + f + '"/>'; },                                                   // hexágono
+    function (f) { return '<circle cx="50" cy="50" r="38" fill="' + f + '"/>'; },                                                                      // círculo
+    function (f) { return '<path d="M56 8 L24 54 H46 L40 92 L76 42 H54 Z" fill="' + f + '"/>'; },                                                     // rayo
+    function (f) { return '<path d="M10 30 Q30 10 50 30 T90 30 V74 Q70 94 50 74 T10 74 Z" fill="' + f + '"/>'; },                                    // ola
+    function (f) { return '<path d="M50 8 L90 50 L50 92 L10 50 Z" fill="' + f + '"/>'; },                                                             // rombo
+    function (f) { return '<path d="M50 12 L92 84 H8 Z" fill="' + f + '" stroke-linejoin="round"/>'; }                                                // triángulo
+  ];
+  // logo SVG (cadena HTML segura): nombre → paleta, emblema e iniciales, siempre iguales para la misma marca
+  CM.sponsorLogo = function (name, size) {
+    size = CM.clamp(Math.round(+size || 40), 12, 400);
+    var h = hash(name), hue = h % 360, hue2 = (hue + 30 + (h >>> 9) % 70) % 360, shape = (h >>> 3) % SHAPES.length, bg = (h >>> 12) % 3;
+    var id = 'lg' + h.toString(36), c1 = 'hsl(' + hue + ',72%,56%)', c2 = 'hsl(' + hue2 + ',78%,42%)', dark = 'hsl(' + hue + ',35%,12%)';
+    var ini = CM.esc(initials(name));
+    var bgFill = bg === 0 ? dark : bg === 1 ? 'hsl(' + hue + ',30%,18%)' : 'hsl(' + hue2 + ',32%,14%)';
+    var txt = shape === 3 || shape === 6 ? 'hsl(' + hue + ',40%,12%)' : '#fff';
+    var ty = shape === 6 ? 74 : 62, fs = shape === 6 ? 26 : 34;
+    return '<svg class="slogo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="' + size + '" height="' + size + '" role="img" aria-label="' + CM.esc(name) + '">' +
+      '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + c1 + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient></defs>' +
+      '<rect width="100" height="100" rx="22" fill="' + bgFill + '"/>' +
+      '<rect x="1.5" y="1.5" width="97" height="97" rx="21" fill="none" stroke="' + c1 + '" stroke-opacity=".35" stroke-width="3"/>' +
+      '<g>' + SHAPES[shape]('url(#' + id + ')') + '</g>' +
+      '<text x="50" y="' + ty + '" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="' + fs + '" fill="' + txt + '" letter-spacing="1">' + ini + '</text></svg>';
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -3858,7 +4386,8 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
       h += '<section class="hero day"><canvas class="hero-map" width="400" height="400"></canvas><div class="hero-in"><p class="hero-k">Día ' + S.day + ' de ' + CM.SEASON_DAYS + '</p><p class="hero-t">' + (S.day === CM.SEASON_DAYS && !pend ? 'Al avanzar termina la temporada: ascensos, premios y nueva liga.' : next + '.') + '</p>' +
         '<button class="primary big" data-act="advance">' + (S.day >= CM.SEASON_DAYS ? 'Terminar la temporada' : 'Avanzar al día ' + (S.day + 1)) + CM.ic('chevR') + '</button></div></section>';
     }
-    if (S.scrimDay !== S.season * 100 + S.day) h += '<section class="card"><div class="ch"><b>Scrim del día</b><small>Experiencia para los jugadores y misiones de patrocinador</small></div><div class="row2"><button data-act="scrim" data-mode="live">' + CM.ic('play') + 'En directo</button><button data-act="scrim" data-mode="quick">' + CM.ic('bolt') + 'Rápido</button></div></section>';
+    if (CM.clubUI) h += CM.clubUI.lineupWarn(S);
+    if (S.scrimDay !== S.season * 100 + S.day) h += '<section class="card"><div class="ch"><b>Scrim del día</b><small>Experiencia para los jugadores y misiones de patrocinador</small></div>' + (CM.clubUI ? CM.clubUI.scrimPicker(S) : '') + '<div class="row2"><button data-act="scrim" data-mode="live">' + CM.ic('play') + 'En directo</button><button data-act="scrim" data-mode="quick">' + CM.ic('bolt') + 'Rápido</button></div></section>';
     if (S.lastMatch) { var L = S.lastMatch; h += '<section class="card"><div class="ch"><b>Último partido</b></div><p class="big-res ' + (L.us > L.them ? 'win' : 'loss') + '">' + L.us + ' – ' + L.them + ' <small>vs ' + E(L.opp) + ' · ' + L.map + '</small></p></section>'; }
     var pos2 = CM.sortedTable(S).indexOf(S.userId) + 1, T = S.league.table[S.userId];
     h += '<section class="mini-stats"><div><b>' + pos2 + 'º</b><small>en ' + divName() + '</small></div><div><b>' + T.w + '–' + T.l + '</b><small>victorias y derrotas</small></div><div><b>' + CM.MEDIA[CM.mediaLevel(S)].n + '</b><small>en los medios</small></div></section>';
@@ -3871,7 +4400,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     var u = S.teams[S.userId], lu = CM.lineupPlayers(S, S.userId).map(function (p) { return p.id; });
     var all = CM.teamPlayers(S, S.userId), first = all.filter(function (p) { return !p.academy; }), acad = all.filter(function (p) { return p.academy; });
     var bench = first.filter(function (p) { return lu.indexOf(p.id) < 0; });
-    var slots = 4 + (S.rooms.chairs || 1), sal = 0; first.forEach(function (p) { sal += CM.salaryOf(S, p); });
+    var slots = 0, sal = 0; CM.TROOM_KEYS.forEach(function (q) { if (CM.TROOMS[q].sk.length) slots += CM.roomCap(S, q); }); first.forEach(function (p) { sal += CM.salaryOf(S, p); });
     var h = '<section class="card"><div class="ch"><b>Alineación</b><small>La posición 1 es el líder (gana liderazgo). Plazas de entreno: ' + slots + ' · Salarios: ' + CM.money(sal) + '/sem</small></div>';
     h += lu.map(function (id, i) { return prow(S.players[id], i + 1); }).join('');
     h += '</section>';
@@ -3887,9 +4416,9 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     var actTxt = p.academy ? 'academia, ' + sk(p.focus).n.toLowerCase() : p.act === 'stream' ? CM.ic('stream', 'sm') + 'stream' : p.act === 'rest' ? CM.ic('rest', 'sm') + 'descansa' : CM.ic('train', 'sm') + sk(p.focus).n.toLowerCase();
     var heart = CM.heartOf(p.pp), an = S.analysis && S.analysis.pid === p.id ? ' <span class="tag">análisis</span>' : '';
     return '<div class="prow" data-act="player" data-id="' + p.id + '">' + (pos ? '<span class="pos ' + (pos === 1 ? 'lead' : '') + '" title="' + (pos === 1 ? 'Líder' : 'Posición ' + pos) + '">' + (pos === 1 ? CM.ic('star', 'sm') : pos) + '</span>' : '<span class="pos dim"></span>') + av(p, 44) +
-      '<div class="pinfo"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (heart ? ' <span class="heart" title="' + heart.n + '">' + CM.ic('heart', 'sm') + '</span>' : '') + an + (p.listed ? ' <span class="tag">en venta</span>' : '') + (p.tpts ? ' <span class="tag gold">+' + p.tpts + ' talento</span>' : '') + (p.limPts ? ' <span class="tag gold">+' + p.limPts + ' límite</span>' : '') + '</b>' +
-      '<small class="act">' + (p.traits && CM.TRAITS[p.traits[0]] ? '<b class="role">' + CM.TRAITS[p.traits[0]].n + '</b> · ' : '') + p.age + ' años · nv ' + p.lvl + ' · ' + actTxt + '</small>' + skBars(p) + '</div>' +
-      '<div class="ts" style="--sc:' + skColor(avg(p)) + '"><b>' + avg(p) + '</b><small>total ' + CM.totalSkill(p) + '</small></div></div>';
+      '<div class="pinfo"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (heart ? ' <span class="heart" title="' + heart.n + '">' + CM.ic('heart', 'sm') + '</span>' : '') + an + (p.listed ? ' <span class="tag">en venta</span>' : '') + (CM.clubUI ? CM.clubUI.injTag(p) : '') + (p.tpts ? ' <span class="tag gold">+' + p.tpts + ' talento</span>' : '') + (p.limPts ? ' <span class="tag gold">+' + p.limPts + ' límite</span>' : '') + '</b>' +
+      '<small class="act">' + (p.traits && CM.TRAITS[p.traits[0]] ? '<b class="role">' + CM.TRAITS[p.traits[0]].n + '</b> · ' : '') + p.age + ' años · nv ' + p.lvl + ' · ' + actTxt + '</small>' + skBars(p) + (CM.clubUI ? CM.clubUI.condRow(p) : '') + '</div>' +
+      '<div class="ts" style="--sc:' + skColor(avg(p)) + '"><b>' + avg(p) + '</b>' + (CM.clubUI ? CM.clubUI.starsFor(p) : '') + '<small>total ' + CM.totalSkill(p) + '</small></div></div>';
   }
   function skBars(p) {
     var best = CM.SKILL_KEYS.slice().sort(function (a, b) { return p.sk[b] - p.sk[a]; }).slice(0, 2);
@@ -3904,6 +4433,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     var mine = p.teamId === S.userId, heart = CM.heartOf(p.pp), u = S.teams[S.userId];
     var inLu = (u.lineup || []).indexOf(id), t = S.teams[p.teamId];
     var h = '<div class="pm-head">' + av(p, 68) + '<div class="pm-id"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + '</b><small>' + p.age + ' años · Nivel ' + p.lvl + ' · Fama ' + (p.fame || 0).toFixed(1) + (t && !mine ? ' · ' + E(t.name) : '') + '</small></div><div class="ts big" style="--sc:' + skColor(avg(p)) + '"><b>' + avg(p) + '</b><small>total ' + CM.totalSkill(p) + '</small></div></div>';
+    if (CM.clubUI) h += CM.clubUI.playerSummary(S, p);
     h += '<div class="chips">' + traitChips(p) +
       '<span class="chip">' + CM.ic('scope', 'sm') + CM.WEAPONS[p.favW].n + '</span><span class="chip">' + CM.ic('map', 'sm') + (CM.MAPS[p.favMap] ? CM.MAPS[p.favMap].name : p.favMap) + '</span>' + (heart ? '<span class="chip heart">' + CM.ic('heart', 'sm') + heart.n + ' (+' + heart.b * 100 + '%)</span>' : '') + (p.leadLvl ? '<span class="chip">' + CM.ic('star', 'sm') + 'Liderazgo ' + p.leadLvl + '</span>' : '') + (p.monster ? '<span class="chip gold">' + CM.ic('gem', 'sm') + 'Joya</span>' : '') + '</div>';
     h += '<div class="traits"><small>Rasgos en partido</small>' + (p.traits || []).map(function (k) { var T = CM.TRAITS[k]; if (!T) return ''; return '<div class="trow ' + (T.role ? 'role' : T.good ? 'good' : 'bad') + '"><i>' + CM.ic(T.ic) + '</i><div><b>' + T.n + (T.role ? ' <span class="tag">rol</span>' : '') + '</b><small>' + E(T.d) + '</small></div></div>'; }).join('') +
@@ -3915,16 +4445,14 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
       '<small>Carrera</small><div class="stats">' + st('games', p.car.m, 'partidos') + st('scope', p.car.k, 'bajas') + st('skull', p.car.d || 0, 'muertes') + st('flame', p.car.k && p.car.d ? (p.car.k / p.car.d).toFixed(2) : '–', 'K/D') + st('trophy', p.car.titles || 0, 'títulos') + st('clock', p.car.seasons || 0, 'temp.') + '</div></div>';
     h += '<div class="skills">' + CM.SKILLS.map(function (s) {
       var v = p.sk[s.k], rev = p.revealed && p.revealed[s.k], l = p.lim[s.k], pr = p.prog[s.k] || 0, isF = p.focus === s.k;
-      return '<div class="skr ' + (isF ? 'focus' : '') + '"' + (mine ? ' data-act="focus" data-id="' + id + '" data-k="' + s.k + '"' : '') + '><span class="sn">' + CM.ic(s.ic, 'skic') + s.n + (isF ? CM.ic('target', 'sm foc') : '') + '</span><span class="bar"><u style="width:' + Math.min(100, v) + '%;background:' + skColor(v) + '"></u>' + (rev ? '<s style="left:' + l + '%"></s>' : '') + '<em style="width:' + Math.max(0, pr) + '%;left:' + Math.min(100, v) + '%"></em></span><span class="sv">' + v.toFixed(0) + '<small>/' + (rev ? l : '?') + '</small></span>' +
+      return '<div class="skr ' + (isF ? 'focus' : '') + '"' + (mine ? ' data-act="' + (p.academy || !CM.clubUI ? 'focus' : 'skroom') + '" data-id="' + id + '" data-k="' + s.k + '"' : '') + '><span class="sn">' + CM.ic(s.ic, 'skic') + s.n + (isF ? CM.ic('target', 'sm foc') : '') + '</span><span class="bar"><u style="width:' + Math.min(100, v) + '%;background:' + skColor(v) + '"></u>' + (rev ? '<s style="left:' + l + '%"></s>' : '') + '<em style="width:' + Math.max(0, pr) + '%;left:' + Math.min(100, v) + '%"></em></span><span class="sv">' + v.toFixed(0) + '<small>/' + (rev ? l : '?') + '</small></span>' +
         (mine && p.limPts > 0 && l < 100 ? '<button class="mini" data-act="limit" data-id="' + id + '" data-k="' + s.k + '">+1</button>' : '') + '</div>';
-    }).join('') + '<p class="tiny muted">' + (mine ? 'Toca una skill para fijar el foco de entrenamiento. ' : '') + 'La marca blanca es el límite natural del jugador.' + (p.limPts ? ' Tienes ' + p.limPts + ' puntos de límite por asignar (cumpleaños de canterano).' : '') + '</p></div>';
+    }).join('') + '<p class="tiny muted">' + (mine ? (p.academy ? 'Toca una skill para fijar el foco de entrenamiento. ' : 'Toca una skill para entrenarla: pasa a la sala que la trabaja si está construida y tiene plaza. ') : '') + 'La marca blanca es el límite natural del jugador.' + (p.limPts ? ' Tienes ' + p.limPts + ' puntos de límite por asignar (cumpleaños de canterano).' : '') + '</p></div>';
     if (mine) {
       if (!p.academy) {
-        h += '<div class="seg">' + [['train', 'train', 'Entrenar'], ['stream', 'stream', 'Stream'], ['rest', 'rest', 'Descansar']].map(function (a) { return '<button data-act="pact" data-id="' + id + '" data-v="' + a[0] + '" class="' + (p.act === a[0] ? 'on' : '') + '">' + CM.ic(a[1]) + a[2] + '</button>'; }).join('') + '</div>';
-        h += '<div class="row2">' + (inLu >= 0 ? '<button data-act="lu-out" data-id="' + id + '">Quitar de la alineación</button>' + (inLu > 0 ? '<button data-act="lu-lead" data-id="' + id + '">' + CM.ic('star') + 'Hacer líder</button>' : '') : '<button data-act="lu-in" data-id="' + id + '">Meter en la alineación</button>') + '</div>';
-        h += '<div class="row2"><button data-act="analysis" data-id="' + id + '">' + CM.ic('flask') + 'Análisis 7 días</button><button data-act="sell" data-id="' + id + '">' + CM.ic('sell') + 'Poner en venta</button></div>';
+        h += CM.clubUI.activityHtml(S, p) + CM.clubUI.actionsHtml(S, p, inLu, true);
       } else h += '<div class="row2"><button class="primary" data-act="promote" data-id="' + id + '">' + CM.ic('up') + 'Subir al primer equipo</button><button data-act="sell" data-id="' + id + '">' + CM.ic('sell') + 'Vender</button></div>';
-      h += '<button class="danger" data-act="release" data-id="' + id + '">Despedir</button>';
+      if (p.academy) h += '<button class="danger" data-act="release" data-id="' + id + '">Despedir</button><p class="hint">Sin coste: es un canterano. Se va del club para siempre.</p>';
       // talentos
       h += '<div class="ch"><b>Talentos</b><small>' + p.tpts + ' punto(s) disponibles · se ganan al subir de nivel</small></div><div class="talents">' + Object.keys(CM.TALENTS).map(function (k) {
         var T = CM.TALENTS[k], lv = p.talents[k] || 0, can = p.tpts > 0 && p.lvl >= T.req && lv < T.max;
@@ -3995,7 +4523,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
         var pot = 0; CM.SKILL_KEYS.forEach(function (k) { pot += p.lim[k]; });
         var mine = a.seller === 'user', lead = a.bidder === 'user', left = a.end - S.day;
         return '<div class="prow">' + av(p, 44) + '<div class="pinfo" data-act="player" data-id="' + p.id + '"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (mine ? ' <span class="tag">TUYO</span>' : '') + '</b><small>' + p.age + ' años · Potencial ' + Math.round(pot / 8) + ' · ' + CM.money(CM.salaryOf(S, p)) + '/sem</small>' + skBars(p) + '</div>' +
-          '<div class="bid"><b class="ts" style="color:' + skColor(avg(p)) + '">' + avg(p) + '</b><small>' + (a.bid ? CM.money(a.bid) + (lead ? ' · tú' : mine ? '' : ' · IA') : 'Salida ' + CM.money(a.start)) + '</small><small>' + (left <= 0 ? 'Hoy' : left + ' d') + '</small>' +
+          '<div class="bid"><b class="ts" style="color:' + skColor(avg(p)) + '">' + avg(p) + '</b>' + (CM.clubUI ? CM.clubUI.starsFor(p) : '') + '<small>' + (a.bid ? CM.money(a.bid) + (lead ? ' · tú' : mine ? '' : ' · IA') : 'Salida ' + CM.money(a.start)) + '</small><small>' + (left <= 0 ? 'Hoy' : left + ' d') + '</small>' +
           (mine ? '' : '<button class="mini ' + (lead ? '' : 'primary') + '" data-act="bid" data-id="' + a.id + '">' + (lead ? 'Ganando' : 'Pujar ' + CM.money(CM.minBid(a))) + '</button>') + '</div></div>';
       }).join('') + '</section>';
     } else {
@@ -4005,7 +4533,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
         var p = S.players[x.pid]; if (!p) return '';
         var iv = S.interviews.some(function (i) { return i.pid === p.id; });
         return '<div class="prow">' + av(p, 44) + '<div class="pinfo" data-act="player" data-id="' + p.id + '"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (p.monster ? ' <span class="tag gold">' + CM.ic('gem', 'sm') + 'joya</span>' : '') + '</b><small>' + p.age + ' años · se va en ' + (x.until - S.day + 1) + ' d · límites conocidos: ' + Object.keys(p.revealed).length + '/8</small>' + skBars(p) + '</div>' +
-          '<div class="bid"><b class="ts">' + avg(p) + '</b>' + (iv ? '<small>Entrevistando…</small>' : '<button class="mini" data-act="interview" data-id="' + p.id + '">Entrevistar</button>') + '<button class="mini primary" data-act="tryout" data-id="' + p.id + '">Fichar</button></div></div>';
+          '<div class="bid"><b class="ts">' + avg(p) + '</b>' + (CM.clubUI ? CM.clubUI.starsFor(p) : '') + '' + (iv ? '<small>Entrevistando…</small>' : '<button class="mini" data-act="interview" data-id="' + p.id + '">Entrevistar</button>') + '<button class="mini primary" data-act="tryout" data-id="' + p.id + '">Fichar</button></div></div>';
       }).join('') + '</section>';
     }
     return h;
@@ -4036,10 +4564,10 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
   // ------------------------------------------------------------------ CLUB
   function club() {
     var ml = CM.mediaLevel(S), next = CM.MEDIA[ml + 1];
-    var h = '<section class="card"><div class="ch"><b>Finanzas</b><small>Balance semanal (salarios y patrocinios se cobran cada 7 días)</small></div><div class="kv"><span>Saldo</span><b class="' + (S.money < 0 ? 'neg' : '') + '">' + CM.money(S.money) + '</b>';
+    var h = (CM.clubUI ? CM.clubUI.top(S) : '') + '<section class="card"><div class="ch"><b>Finanzas</b><small>Balance semanal (salarios y patrocinios se cobran cada 7 días)</small></div><div class="kv"><span>Saldo</span><b class="' + (S.money < 0 ? 'neg' : '') + '">' + CM.money(S.money) + '</b>';
     var sal = 0; CM.teamPlayers(S, S.userId).forEach(function (p) { if (!p.academy) sal += CM.salaryOf(S, p); });
     var stf = 0; for (var k in S.staff) stf += CM.STAFF[k].wage[S.staff[k] || 0];
-    var up = 0; for (k in S.rooms) up += CM.ROOMS[k].upkeep[S.rooms[k]] || 0;
+    var up = CM.clubUpkeep ? CM.clubUpkeep(S) : 0; for (k in S.rooms) up += CM.ROOMS[k].upkeep[S.rooms[k]] || 0;
     var spn = 0; S.sponsors.forEach(function (s) { spn += s.fee; });
     var sg = function (v, neg) { return v ? '<b class="' + (neg ? 'neg">−' : 'pos">+') + CM.money(v) + '</b>' : '<b class="muted">0 €</b>'; };
     h += '<span>Salarios</span>' + sg(sal, 1) + '<span>Staff</span>' + sg(stf, 1) + '<span>Instalaciones</span>' + sg(up, 1) + '<span>Patrocinios</span>' + sg(spn, 0) + '<span>Neto semanal fijo</span><b>' + CM.money(spn - sal - stf - up) + '</b></div>';
@@ -4047,18 +4575,28 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     if (hist.length) h += '<div class="finhist">' + hist.map(function (f) { var i = 0, e = 0, k2; for (k2 in f.inc) i += f.inc[k2]; for (k2 in f.exp) e += f.exp[k2]; return '<div><small>T' + f.s + ' S' + f.w + '</small><b class="pos">+' + CM.fmt(i) + '</b><b class="neg">−' + CM.fmt(e) + '</b></div>'; }).join('') + '</div>';
     h += '</section>';
     h += '<section class="card"><div class="ch"><b>Medios: ' + CM.MEDIA[ml].n + '</b><small>' + Math.round(S.mp) + ' puntos' + (next ? ' · siguiente nivel (' + next.n + ') a ' + next.mp : '') + '. Suben con victorias, fama de tus jugadores y misiones.</small></div>' + (next ? '<div class="prog"><u style="width:' + Math.min(100, (S.mp - CM.MEDIA[ml].mp) / (next.mp - CM.MEDIA[ml].mp) * 100) + '%"></u></div>' : '') + '</section>';
-    h += '<section class="card"><div class="ch"><b>Patrocinadores (' + S.sponsors.length + '/3)</b><small>Cada uno paga una cuota semanal y propone 3 misiones por semana.</small></div>';
-    h += S.sponsors.map(function (sp) { return '<div class="spon"><b>' + E(sp.name) + ' <small>' + CM.money(sp.fee) + '/sem</small></b>' + (sp.missions || []).map(function (m) { var cur = Math.min(S.wk[m.k] || 0, m.x); return '<div class="mis ' + (m.done ? 'done' : '') + '">' + (m.done ? CM.ic('check', 'sm ok') : CM.ic('box', 'sm')) + ' ' + E(m.n) + ' <small>' + cur + '/' + m.x + ' · ' + CM.money(m.reward) + '</small></div>'; }).join('') + '</div>'; }).join('');
+    h += '<section class="card"><div class="ch"><b>Patrocinadores (' + S.sponsors.length + '/3)</b><small>Cada contrato tiene cuota semanal, duración y cláusula de rescisión. Proponen 3 misiones por semana.</small></div>';
+    h += S.sponsors.map(function (sp) {
+      var inf = CM.sponsorInfo(sp.name), pen = CM.sponsorPenalty(sp), cd = (sp.fails || 0) >= 2;
+      return '<div class="spon"><div class="shead">' + CM.sponsorLogo(sp.name, 40) + '<div><b>' + E(sp.name) + '</b><small>' + E(inf.sector) + ' · «' + E(inf.slogan) + '»</small></div></div>' +
+        '<div class="kv ctr"><span>Cuota</span><b>' + CM.money(sp.fee) + '/sem</b><span>Duración</span><b>' + sp.left + ' de ' + sp.weeks + ' semanas restantes</b><span>Rescisión anticipada</span><b>' + CM.money(pen) + '</b></div>' +
+        (cd ? '<p class="warn">Aviso: llevas ' + sp.fails + ' semanas sin cumplir ninguna misión. Si sigue así, romperán el contrato.</p>' : '') +
+        (sp.missions || []).map(function (m) { var cur = Math.min(CM.missionProgress(S, m), m.x); return '<div class="mis ' + (m.done ? 'done' : '') + '">' + (m.done ? CM.ic('check', 'sm ok') : CM.ic('box', 'sm')) + ' ' + E(m.n) + ' <small>' + cur + '/' + m.x + ' · ' + CM.money(m.reward) + '</small></div>'; }).join('') +
+        '<button class="mini" data-act="sponsor-end" data-id="' + E(sp.id) + '">Rescindir contrato</button></div>';
+    }).join('');
     if (!S.staff.pr) h += '<p class="muted">Contrata a un responsable de relaciones públicas para recibir ofertas.</p>';
-    h += S.offers.map(function (o) { return '<div class="offer"><span><b>' + E(o.name) + '</b> ofrece ' + CM.money(o.fee) + '/sem</span><button class="mini primary" data-act="sponsor" data-id="' + o.id + '">Firmar</button></div>'; }).join('') + '</section>';
-    h += '<section class="card"><div class="ch"><b>Staff</b></div>' + Object.keys(CM.STAFF).map(function (k) {
-      var s = CM.STAFF[k], l = S.staff[k] || 0;
-      return '<div class="staff"><div><b>' + s.n + ' <small>Nivel ' + l + '</small></b><small>' + s.d + ' Coste: ' + CM.money(s.wage[l]) + '/sem</small></div><span><button class="mini" data-act="staff" data-k="' + k + '" data-d="-1">−</button><button class="mini" data-act="staff" data-k="' + k + '" data-d="1">＋</button></span></div>';
-    }).join('') + '</section>';
-    h += '<section class="card"><div class="ch"><b>Instalaciones</b></div>' + Object.keys(CM.ROOMS).map(function (k) {
-      var r = CM.ROOMS[k], l = S.rooms[k] || 1, nx = r.cost[l + 1];
-      return '<div class="staff"><div><b>' + r.n + ' <small>Nivel ' + l + '/' + r.max + '</small></b><small>' + r.d + ' Mantenimiento: ' + CM.money(r.upkeep[l] || 0) + '/sem</small></div><span>' + (l > 1 ? '<button class="mini" data-act="room-" data-k="' + k + '">−</button>' : '') + (nx != null ? '<button class="mini primary" data-act="room+" data-k="' + k + '">Mejorar ' + CM.money(nx) + '</button>' : '') + '</span></div>';
-    }).join('') + '</section>';
+    else if (!S.offers.length && S.sponsors.length < 3) h += '<p class="muted">No hay más ofertas esta semana. Llegarán nuevas el próximo cierre semanal (un nivel de RR. PP. mayor trae más ofertas).</p>';
+    var cds = Object.keys(S.sponsorCd || {}).filter(function (n) { return CM.sponsorCooldown(S, n) > 0; });
+    h += S.offers.map(function (o) {
+      var inf = CM.sponsorInfo(o.name), pen = CM.sponsorPenalty({ fee: o.fee, left: o.weeks });
+      return '<div class="offer"><div class="shead">' + CM.sponsorLogo(o.name, 40) + '<div><b>' + E(o.name) + '</b><small>' + E(inf.sector) + ' · «' + E(inf.slogan) + '»</small></div></div>' +
+        '<p class="sdesc">' + E(inf.desc) + '</p>' +
+        '<p class="terms">Pagan <b>' + CM.money(o.fee) + '/sem</b> durante <b>' + o.weeks + (o.weeks === 1 ? ' semana' : ' semanas') + '</b> (total ' + CM.money(o.fee * o.weeks) + '). Si rescindes antes de tiempo pagas <b>' + CM.money(pen) + '</b> y no volverán a negociar contigo durante 21 días. Oferta válida hasta el día ' + o.exp + '.</p>' +
+        '<button class="mini primary" data-act="sponsor" data-id="' + E(o.id) + '">Firmar contrato</button></div>';
+    }).join('');
+    if (cds.length) h += '<p class="muted">Sin negociar contigo: ' + cds.map(function (n) { return E(n) + ' (' + CM.sponsorCooldown(S, n) + ' d)'; }).join(', ') + '.</p>';
+    h += '</section>';
+    h += CM.clubUI ? CM.clubUI.staffCard(S) + CM.clubUI.ileagueCard(S) : '';
     h += '<section class="card"><div class="ch"><b>Partida</b></div><div class="row2"><button data-act="export">Exportar partida</button><button data-act="import">Importar</button></div><button class="danger" data-act="reset">Borrar partida y empezar de cero</button><p class="tiny muted">FPSManager · prototipo v0.3 · Guardado automático en este dispositivo.</p></section>';
     return h;
   }
@@ -4072,6 +4610,8 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     modal('<div class="ch"><b>¿Seguro?</b><small>' + E(text) + '</small></div><div class="row2"><button data-act="close">Cancelar</button><button class="primary" data-act="ask-yes">Sí</button></div>');
   }
   function closeModal() { $('#modal').className = ''; $('#modal').innerHTML = ''; }
+  // API para módulos de interfaz en otros archivos (clubui.js, wiki…): acceso al estado y a los helpers
+  UI.x = { S: function () { return S; }, save: function () { save(); }, render: function () { render(); }, modal: function (h, c) { modal(h, c); }, closeModal: function () { closeModal(); }, ask: function (t, y) { ask(t, y); }, av: function (p, n) { return av(p, n); }, prow: function (p, pos) { return prow(p, pos); }, playerModal: function (id) { playerModal(id); }, tab: function (t) { if (t) { tab = t; } return tab; }, sub: sub };
   UI.modal = modal; UI.closeModal = closeModal;
 
   // instrucciones del coach durante el partido (no gastan tiempo muerto)
@@ -4114,7 +4654,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
   function startMatch(kind, mode) {
     var oppId, fx = null;
     if (kind === 'league') { fx = CM.userFixture(S); oppId = fx.h === S.userId ? fx.a : fx.h; }
-    else oppId = CM.scrimOpponent(S);
+    else oppId = CM.scrimOpponent(S, CM.clubUI ? CM.clubUI.scrimPick : null);
     var home = fx ? fx.h : S.userId, away = fx ? fx.a : oppId;
     var M = CM.createMatch(S, home, away, 'dust2');
     function done(M2) {
@@ -4158,6 +4698,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
     var el = e.target.closest('[data-act]'); if (!el) return;
     var a = el.dataset.act, id = el.dataset.id, err;
     function keep() { var v = $('#view'); if (v) v._keep = v.scrollTop; }
+    if (CM.UIX && Object.prototype.hasOwnProperty.call(CM.UIX, a)) { keep(); CM.UIX[a](el, id, e); return; } // acciones de módulos externos
     switch (a) {
       case 'ngcolor': document.querySelectorAll('.colors button').forEach(function (b) { b.classList.remove('on'); }); el.classList.add('on'); break;
       case 'newgame': {
@@ -4195,6 +4736,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
       case 'md': { var cur = sub.md != null ? sub.md : Math.max(0, Math.floor((S.day - 1) / 2)); sub.md = CM.clamp(cur + (+el.dataset.d), 0, S.league.fixtures.length - 1); keep(); render(); break; }
       case 'sponsor': err = CM.signSponsor(S, id); if (err) CM.toast(err); else { save(); keep(); render(); } break;
       case 'staff': CM.setStaff(S, el.dataset.k, (S.staff[el.dataset.k] || 0) + (+el.dataset.d)); save(); keep(); render(); break;
+      case 'sponsor-end': { var sps = S.sponsors.filter(function (x) { return x.id === id; })[0]; if (!sps) break; ask('Rescindir el contrato con ' + sps.name + ' te costará ' + CM.money(CM.sponsorPenalty(sps)) + ' de penalización y no volverán a negociar contigo durante 21 días. Quedan ' + sps.left + ' semanas de cuota (' + CM.money(sps.fee * sps.left) + ').', function () { err = CM.cancelSponsor(S, id); if (err) CM.toast(err); else { save(); keep(); render(); CM.toast('Contrato rescindido'); } }); break; }
       case 'room+': err = CM.upgradeRoom(S, el.dataset.k); if (err) CM.toast(err); else { save(); keep(); render(); } break;
       case 'room-': err = CM.downgradeRoom(S, el.dataset.k); if (err) CM.toast(err); else { save(); keep(); render(); } break;
       case 'pw': { var p = S.tac.dust2[el.dataset.side][+el.dataset.i]; p.w = CM.clamp(Math.round(((p.w == null ? 1 : p.w) + 0.2 * (+el.dataset.d)) * 10) / 10, 0.2, 5); save(); keep(); render(); break; }
@@ -4219,10 +4761,500 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
 
 </script>
 <script>
+/* Interfaz del club: plano interactivo de instalaciones, salas de entrenamiento, personal con rostro,
+   liga interna, rival de scrim elegible, estrellas y avisos de cansancio. La lógica vive en club.js. */
+(function (G) {
+  var CM = G.CM, E = CM.esc, CU = CM.clubUI = {};
+  CM.UIX = CM.UIX || {};
+  var UIX = CM.UIX;
+  function X() { return CM.UI.x; }
+  function S() { return X().S(); }
+  function skill(k) { return CM.SKILLS.filter(function (s) { return s.k === k; })[0]; }
+  function enCol(v) { return v >= 60 ? '#47d18c' : v >= 30 ? '#e8c35a' : '#ff5d5d'; }
+  function fmCol(v) { return v >= 60 ? '#47d18c' : v >= 35 ? '#e8c35a' : '#ff5d5d'; }
+  function bar(v, col) { return '<span class="cbar"><u style="width:' + CM.clamp(v, 0, 100) + '%;background:' + col + '"></u></span>'; }
+  function pips(lvl, max) { var h = '<span class="pips" aria-label="Nivel ' + lvl + ' de ' + max + '">'; for (var i = 0; i < max; i++) h += '<i class="' + (i < lvl ? 'on' : '') + '"></i>'; return h + '</span>'; }
+  function firstTeam(s) { return CM.teamPlayers(s, s.userId).filter(function (p) { return !p.academy; }); }
+  function intN(p) { return (CM.INTENSITY[p.int] || CM.INTENSITY.normal); }
+
+  // ------------------------------------------------------------------ estrellas
+  function showPot(s, p) { return p.teamId === s.userId && CM.SKILL_KEYS.every(function (k) { return p.revealed && p.revealed[k]; }); }
+  CU.starsFor = function (p) { var s = S(); return CM.starsHtml(CM.stars(p), showPot(s, p) ? CM.potStars(p) : 0); };
+  // barras compactas de energía y forma para filas de jugadores del primer equipo
+  CU.condRow = function (p) {
+    if (p.academy || p.teamId !== S().userId) return '';
+    var en = Math.round(CM.enOf(p)), fm = Math.round(CM.fmOf(p));
+    return '<div class="cond"><label title="Energía: ' + CM.enLabel(en) + '"><small>Energía <b style="color:' + enCol(en) + '">' + en + '</b></small>' + bar(en, enCol(en)) + '</label><label title="Forma: ' + CM.formLabel(fm) + '"><small>Forma <b style="color:' + fmCol(fm) + '">' + fm + '</b></small>' + bar(fm, fmCol(fm)) + '</label></div>';
+  };
+  CU.injTag = function (p) { return p.inj > 0 && p.teamId === S().userId ? ' <span class="tag bad">Sobrecarga ' + p.inj + ' d</span>' : ''; };
+
+  // ------------------------------------------------------------------ plano del club (SVG)
+  var LAY = {
+    aimlab: { x: 16, y: 16, w: 196, h: 132 }, reflex: { x: 212, y: 16, w: 162, h: 132 },
+    tactic: { x: 16, y: 148, w: 196, h: 124 }, mental: { x: 212, y: 148, w: 162, h: 124 },
+    teamroom: { x: 16, y: 272, w: 196, h: 124 }, gym: { x: 212, y: 272, w: 162, h: 124 },
+    lounge: { x: 16, y: 396, w: 196, h: 96 },
+    hardware: { x: 212, y: 396, w: 81, h: 48 }, screen: { x: 293, y: 396, w: 81, h: 48 },
+    academy: { x: 212, y: 444, w: 81, h: 48 }, interview: { x: 293, y: 444, w: 81, h: 48 }
+  };
+  var FLOOR = {
+    aimlab: ['#27374d', 'tile'], reflex: ['#31294a', 'tile'], tactic: ['#243d38', 'dots'], mental: ['#38304a', 'dots'],
+    teamroom: ['#2a3b57', 'dots'], gym: ['#3a2f31', 'tile'], lounge: ['#43362a', 'plank'],
+    hardware: ['#222c3b', 'tile'], screen: ['#233246', 'tile'], academy: ['#2b3a4a', 'dots'], interview: ['#33302c', 'plank']
+  };
+  var SHORT = { hardware: 'Hardware', screen: 'Análisis', academy: 'Academia', interview: 'Entrevistas' };
+  var DOORS = {
+    aimlab: [['r', 52]], tactic: [['r', 52]], teamroom: [['r', 52]], gym: [['b', 110]], lounge: [['r', 40]],
+    hardware: [['r', 14]], screen: [['b', 56]], academy: [['r', 14]], interview: []
+  };
+  var SHORTN = { aimlab: 'Puntería', reflex: 'Reflejos', tactic: 'Táctica', mental: 'Mentalidad', teamroom: 'Equipo', gym: 'Gimnasio', lounge: 'Descanso' };
+  var DESK = '#5a6f8f', CHAIR = '#1d2735', CHAIRS = '#3d506b';
+
+  function desk(x, y, w, glow) {
+    var c = glow || '#6cc4ff';
+    return '<rect x="' + x + '" y="' + (y + 1) + '" width="' + w + '" height="13" rx="2.5" fill="#000" opacity=".25"/>' +
+      '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="13" rx="2.5" fill="' + DESK + '"/>' +
+      '<rect x="' + (x + w / 2 - 9) + '" y="' + (y + 1.5) + '" width="18" height="4" rx="1" fill="' + c + '"/>' +
+      '<rect x="' + (x + w / 2 - 6) + '" y="' + (y + 8) + '" width="12" height="3" rx="1" fill="#2a3547"/>' +
+      '<circle cx="' + (x + w / 2) + '" cy="' + (y + 21) + '" r="5.5" fill="' + CHAIR + '" stroke="' + CHAIRS + '"/>';
+  }
+  function fAim(w, h, lvl, cap) {
+    var o = '', sp = (w - 20) / 3;
+    for (var i = 0; i < cap; i++) o += desk(10 + (i % 3) * sp + (sp - 46) / 2, 30 + Math.floor(i / 3) * 33, 46);
+    if (cap <= 3) o += '<g opacity=".8"><circle cx="' + w / 2 + '" cy="76" r="15" fill="none" stroke="#ff5d5d" stroke-width="2"/><circle cx="' + w / 2 + '" cy="76" r="9" fill="none" stroke="#e8e8e8" stroke-width="2"/><circle cx="' + w / 2 + '" cy="76" r="3.5" fill="#ff5d5d"/></g>';
+    return o;
+  }
+  function fReflex(w, h, lvl, cap) {
+    var cols = ['#ff5d5d', '#ffd93d', '#47d18c', '#5aa9ff'], n = 4 + lvl * 2, o = '<rect x="10" y="28" width="' + (w - 20) + '" height="10" rx="3" fill="#161d2b" stroke="#4a3f6e"/>', sp = (w - 36) / (n - 1);
+    for (var i = 0; i < n; i++) o += '<circle cx="' + (18 + i * sp) + '" cy="33" r="2.6" fill="' + cols[i % 4] + '"/>';
+    var s = (w - 20) / 3;
+    for (i = 0; i < cap; i++) {
+      var cx = 10 + (i % 3) * s + s / 2, cy = 58 + Math.floor(i / 3) * 26, c = cols[i % 4];
+      o += '<circle cx="' + cx + '" cy="' + cy + '" r="10" fill="#221b33" stroke="' + c + '" stroke-width="2"/><circle cx="' + cx + '" cy="' + cy + '" r="4" fill="' + c + '" opacity=".9"/>';
+    }
+    return o;
+  }
+  function fTactic(w, h, lvl) {
+    var bw = Math.min(w - 20, 70 + lvl * 28), o = '<rect x="10" y="26" width="' + bw + '" height="15" rx="2" fill="#dfe8f2" stroke="#8795a8"/>';
+    var scr = lvl >= 3 ? Math.round(bw * 0.38) : 0;
+    o += '<path d="M16 36l8-6 8 4 8-5M' + (18 + Math.round(bw * 0.3)) + ' 30l5 5m0-5l-5 5" stroke="#3a6fc4" stroke-width="1.6" fill="none"/>';
+    if (scr) o += '<rect x="' + (10 + bw - scr) + '" y="26" width="' + scr + '" height="15" rx="2" fill="#0d1a2a" stroke="#5aa9ff"/><path d="M' + (14 + bw - scr) + ' 37l6-5 5 3 7-6" stroke="#47d18c" stroke-width="1.6" fill="none"/>';
+    var n = lvl + 1, tw = 104, tx = w / 2 - tw / 2;
+    o += '<rect x="' + tx + '" y="56" width="' + tw + '" height="24" rx="7" fill="#000" opacity=".25" transform="translate(0 1.5)"/><rect x="' + tx + '" y="56" width="' + tw + '" height="24" rx="7" fill="#7b6648"/><rect x="' + (tx + 4) + '" y="60" width="' + (tw - 8) + '" height="16" rx="4" fill="#8d7857"/>';
+    for (var i = 0; i < n; i++) {
+      var cx = tx + (i + 1) * tw / (n + 1);
+      o += '<circle cx="' + cx + '" cy="51" r="4.8" fill="' + CHAIR + '" stroke="' + CHAIRS + '"/><circle cx="' + cx + '" cy="85" r="4.8" fill="' + CHAIR + '" stroke="' + CHAIRS + '"/>';
+      if (lvl >= 2 && i < n - 1 || lvl >= 2 && n === 1) o += '<rect x="' + (cx + 4) + '" y="64" width="9" height="6" rx="1" fill="#c8d4e4"/>';
+    }
+    return o;
+  }
+  function fMental(w, h, lvl, cap) {
+    var o = '<circle cx="' + w / 2 + '" cy="60" r="34" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="5"/>', sp = (w - 20) / cap, cols = ['#4fb3a5', '#8e7bd6'];
+    for (var i = 0; i < cap; i++) {
+      var x = 10 + i * sp + (sp - 18) / 2;
+      o += '<rect x="' + x + '" y="33" width="18" height="46" rx="6" fill="#000" opacity=".25" transform="translate(0 1.5)"/><rect x="' + x + '" y="33" width="18" height="46" rx="6" fill="' + cols[i % 2] + '"/><rect x="' + (x + 3) + '" y="36" width="12" height="10" rx="5" fill="#fff" opacity=".28"/>';
+    }
+    return o;
+  }
+  function fTeam(w, h, lvl, cap) {
+    var o = '<rect x="20" y="26" width="' + (w - 40) + '" height="8" rx="2" fill="#0d1a2a" stroke="#5aa9ff"/><path d="M30 30h30M70 30h18" stroke="#5aa9ff" stroke-width="1.6"/>', rows = cap > 3 ? 2 : 1, sp = (w - 20) / 3;
+    o += '<rect x="8" y="38" width="' + (w - 16) + '" height="' + (rows * 31 + 4) + '" rx="8" fill="#f0a830" opacity=".1"/>';
+    for (var i = 0; i < cap; i++) o += desk(10 + (i % 3) * sp + (sp - 42) / 2, 42 + Math.floor(i / 3) * 31, 42, '#f0a830');
+    return o;
+  }
+  function fGym(w, h, lvl) {
+    var o = '', n = lvl + 1;
+    for (var i = 0; i < n; i++) {
+      var x = 10 + i * 29;
+      o += '<rect x="' + x + '" y="28" width="23" height="36" rx="4" fill="#20252f"/><rect x="' + (x + 3) + '" y="38" width="17" height="23" rx="2" fill="#3c4453"/><path d="M' + (x + 3) + ' 44h17M' + (x + 3) + ' 50h17M' + (x + 3) + ' 56h17" stroke="#555f72" stroke-width="1"/><rect x="' + (x + 4) + '" y="30" width="15" height="6" rx="1.5" fill="#6cc4ff"/>';
+    }
+    for (i = 0; i < lvl; i++) {
+      var bx = 14 + i * 36;
+      o += '<rect x="' + (bx + 9) + '" y="70" width="12" height="22" rx="3" fill="#4a5568"/><path d="M' + bx + ' 72h30" stroke="#aab4c3" stroke-width="2.5"/><rect x="' + (bx - 2) + '" y="68" width="4" height="8" rx="1" fill="#ff6b6b"/><rect x="' + (bx + 28) + '" y="68" width="4" height="8" rx="1" fill="#ff6b6b"/>';
+    }
+    return o;
+  }
+  function fLounge(w, h, lvl) {
+    var o = '<rect x="14" y="24" width="46" height="5" rx="1.5" fill="#0d1a2a" stroke="#5aa9ff"/>';
+    o += '<ellipse cx="37" cy="38" rx="15" ry="5" fill="#7b6648"/><rect x="12" y="46" width="58" height="17" rx="6" fill="#9a5050"/><rect x="12" y="46" width="58" height="6" rx="3" fill="#b06060"/><path d="M31 49v12M50 49v12" stroke="#7a3d3d"/>';
+    if (lvl >= 2) o += '<rect x="' + (w - 84) + '" y="26" width="74" height="14" rx="2" fill="#6a7689"/><circle cx="' + (w - 70) + '" cy="33" r="3.4" fill="#222a36"/><circle cx="' + (w - 58) + '" cy="33" r="3.4" fill="#222a36"/><rect x="' + (w - 42) + '" y="29" width="18" height="8" rx="2" fill="#aab8c9"/>';
+    if (lvl >= 3) o += '<rect x="' + (w - 30) + '" y="44" width="20" height="22" rx="3" fill="#b4c0d0"/><path d="M' + (w - 30) + ' 53h20" stroke="#8795a8"/><circle cx="84" cy="56" r="8" fill="#4b6a8a"/>';
+    if (lvl >= 4) o += '<rect x="104" y="44" width="52" height="24" rx="3" fill="#7a4f2c"/><rect x="107" y="47" width="46" height="18" rx="2" fill="#2d8a5a"/><circle cx="122" cy="56" r="2.4" fill="#fff"/><circle cx="132" cy="53" r="2.4" fill="#ffd93d"/><circle cx="138" cy="59" r="2.4" fill="#ff5d5d"/>';
+    return o;
+  }
+  function fSmall(k, w, h, lvl) {
+    var o = '', i;
+    if (k === 'hardware') for (i = 0; i < lvl; i++) { var x = 8 + i * 13; o += '<rect x="' + x + '" y="19" width="10" height="22" rx="2" fill="#141b27" stroke="#43546e"/><circle cx="' + (x + 3) + '" cy="24" r="1.4" fill="#47d18c"/><circle cx="' + (x + 3) + '" cy="29" r="1.4" fill="#47d18c"/><circle cx="' + (x + 3) + '" cy="34" r="1.4" fill="#e8c35a"/><path d="M' + (x + 6) + ' 23v14" stroke="#2c3a50"/>'; }
+    if (k === 'screen') { o += '<rect x="8" y="19" width="44" height="21" rx="2" fill="#0d1a2a" stroke="#5aa9ff"/>'; for (i = 0; i < 2 + lvl; i++) o += '<rect x="' + (12 + i * 7) + '" y="' + (36 - (6 + i * 4 + (i % 2) * 3)) + '" width="4" height="' + (6 + i * 4 + (i % 2) * 3) + '" fill="#47d18c"/>'; }
+    if (k === 'academy') for (i = 0; i < [0, 4, 6, 8][lvl]; i++) o += '<rect x="' + (8 + (i % 4) * 11) + '" y="' + (19 + Math.floor(i / 4) * 12) + '" width="8" height="8" rx="1.5" fill="' + DESK + '"/>';
+    if (k === 'interview') { o += '<rect x="9" y="25" width="26" height="12" rx="3" fill="#7b6648"/><circle cx="14" cy="21" r="3.5" fill="' + CHAIRS + '"/><circle cx="30" cy="41" r="3.5" fill="' + CHAIRS + '"/>'; if (lvl >= 2) o += '<rect x="40" y="25" width="14" height="12" rx="3" fill="#7b6648"/>'; }
+    return o;
+  }
+  var PAT = {
+    tile: function (id, c) { return '<pattern id="' + id + '" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="' + c + '"/><path d="M0 .5H14M.5 0V14" stroke="#fff" stroke-opacity=".055"/></pattern>'; },
+    dots: function (id, c) { return '<pattern id="' + id + '" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="' + c + '"/><circle cx="2" cy="2" r=".8" fill="#fff" fill-opacity=".07"/><circle cx="6" cy="6" r=".8" fill="#fff" fill-opacity=".05"/></pattern>'; },
+    plank: function (id, c) { return '<pattern id="' + id + '" width="40" height="10" patternUnits="userSpaceOnUse"><rect width="40" height="10" fill="' + c + '"/><path d="M0 .5H40M14 0V10M30 5v5" stroke="#000" stroke-opacity=".18"/></pattern>'; }
+  };
+  function defs() {
+    var d = '<defs>';
+    for (var k in FLOOR) d += PAT[FLOOR[k][1]]('fl-' + k, FLOOR[k][0]);
+    d += '<pattern id="fl-off" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#18212e"/><path d="M0 0V9" stroke="#3a4f6b" stroke-width="2" stroke-opacity=".55"/></pattern>';
+    d += '<linearGradient id="cp-head" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient>';
+    d += '<filter id="cp-sh" x="-5%" y="-5%" width="110%" height="110%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000" flood-opacity=".5"/></filter></defs>';
+    return d;
+  }
+  function doorSvg(R, side, p) {
+    var len = 16, g = side === 'b' ? '<rect x="' + p + '" y="' + (R.h - 3.5) + '" width="' + len + '" height="7" rx="1.5" fill="#d9b26f"/><path d="M' + (p + 3) + ' ' + (R.h - 1) + 'h' + (len - 6) + '" stroke="#7a5a22" stroke-width="1.2"/>' : '<rect x="' + (R.w - 3.5) + '" y="' + p + '" width="7" height="' + len + '" rx="1.5" fill="#d9b26f"/><path d="M' + (R.w - 1) + ' ' + (p + 3) + 'v' + (len - 6) + '" stroke="#7a5a22" stroke-width="1.2"/>';
+    return '<g transform="translate(' + R.x + ' ' + R.y + ')">' + g + '</g>';
+  }
+  var AVN = 0;
+  function avSvg(p, cx, cy, r, ring) {
+    var id = 'cpa' + (AVN++), a = CM.avatar(p, r * 2, (S().teams[S().userId] || {}).color).replace('<svg class="avatar"', '<svg class="avatar" x="' + (cx - r) + '" y="' + (cy - r) + '"');
+    return '<clipPath id="' + id + '"><circle cx="' + cx + '" cy="' + cy + '" r="' + r + '"/></clipPath><g clip-path="url(#' + id + ')">' + a + '</g><circle cx="' + cx + '" cy="' + cy + '" r="' + (r + 0.8) + '" fill="none" stroke="' + ring + '" stroke-width="2"/>';
+  }
+  function lvlOf(s, k) { return CM.TROOMS[k] ? CM.roomLvl(s, k) : (s.rooms[k] || 1); }
+  function roomName(k) { return CM.TROOMS[k] ? CM.TROOMS[k].n : CM.ROOMS[k].n; }
+  function roomMax(k) { return CM.TROOMS[k] ? CM.ROOM_MAX : CM.ROOMS[k].max; }
+
+  function roomSvg(s, k, doors) {
+    var R = LAY[k], T = CM.TROOMS[k], small = !T, lvl = lvlOf(s, k), built = lvl > 0, w = R.w, h = R.h, o = '';
+    var users = T && T.sk.length ? CM.roomUsers(s, k) : [], cap = T ? CM.roomCap(s, k) : 0;
+    o += '<g class="cr' + (built ? '' : ' off') + '" data-act="croom" data-id="' + k + '" transform="translate(' + R.x + ' ' + R.y + ')" role="button" aria-label="' + E(roomName(k)) + (built ? ', nivel ' + lvl : ', sin construir') + '">';
+    o += '<rect width="' + w + '" height="' + h + '" fill="url(#fl-' + (built ? k : 'off') + ')"/>';
+    if (built) {
+      o += '<g filter="url(#cp-sh)">' + (k === 'aimlab' ? fAim(w, h, lvl, cap) : k === 'reflex' ? fReflex(w, h, lvl, cap) : k === 'tactic' ? fTactic(w, h, lvl) : k === 'mental' ? fMental(w, h, lvl, cap) : k === 'teamroom' ? fTeam(w, h, lvl, cap) : k === 'gym' ? fGym(w, h, lvl) : k === 'lounge' ? fLounge(w, h, lvl) : fSmall(k, w, h, lvl)) + '</g>';
+      o += '<rect width="' + w + '" height="' + (small ? 18 : 22) + '" fill="url(#cp-head)"/>';
+      o += '<text class="rn' + (small ? ' sm' : '') + '" x="' + (small ? 6 : 8) + '" y="' + (small ? 13 : 16) + '">' + E(SHORT[k] || SHORTN[k] || roomName(k)) + '</text>';
+      if (small) o += '<text class="lv" x="' + (w - 6) + '" y="' + (h - 6) + '" text-anchor="end">Nv ' + lvl + '</text>';
+      else for (var i = 0; i < CM.ROOM_MAX; i++) o += '<circle cx="' + (w - 10 - (CM.ROOM_MAX - 1 - i) * 8.5) + '" cy="11" r="3" class="pip' + (i < lvl ? ' on' : '') + '"/>';
+      if (T && T.sk.length) {
+        o += '<rect x="4" y="' + (h - 31) + '" width="' + (w - 8) + '" height="27" rx="8" fill="#000" opacity=".34"/>';
+        var sp = Math.min(26, (w - 40) / Math.max(cap, 1)), r = Math.min(11, sp / 2 - 1.3);
+        o += '<text class="cap" x="9" y="' + (h - 13) + '">' + users.length + '/' + cap + '</text>';
+        for (i = 0; i < cap; i++) {
+          var cx = 38 + r + i * sp, cy = h - 17.5;
+          if (users[i]) o += avSvg(users[i], cx, cy, r, enCol(CM.enOf(users[i])));
+          else o += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#fff" fill-opacity=".05" stroke="#fff" stroke-opacity=".3" stroke-dasharray="3 2.5"/>';
+        }
+      } else if (T) {
+        o += '<rect x="4" y="' + (h - 30) + '" width="' + (w - 8) + '" height="26" rx="8" fill="#000" opacity=".34"/><text class="eff" x="' + (w / 2) + '" y="' + (h - 13) + '" text-anchor="middle">' + (k === 'gym' ? 'Cansancio −' + lvl * 8 + '%' : 'Descanso +' + lvl * 4 + ' al día') + '</text>';
+      }
+    } else {
+      o += '<text class="rn off" x="8" y="17">' + E(SHORTN[k] || roomName(k)) + '</text>';
+      o += '<text class="bt" x="' + w / 2 + '" y="' + (h / 2 - 2) + '" text-anchor="middle">+ Construir</text><text class="bp" x="' + w / 2 + '" y="' + (h / 2 + 15) + '" text-anchor="middle">' + CM.money(T.cost[1]) + '</text>';
+    }
+    o += '<rect width="' + w + '" height="' + h + '" fill="none" stroke="#0a0f18" stroke-width="4"/><rect class="hit" width="' + w + '" height="' + h + '"/></g>';
+    (DOORS[k] || []).forEach(function (d) { doors.push(doorSvg(R, d[0], d[1])); });
+    return o;
+  }
+
+  CU.plan = function (s) {
+    AVN = 0;
+    var doors = [], h = '<svg class="cplan" viewBox="0 0 390 520" role="group" aria-label="Plano del club">' + defs();
+    h += '<rect x="2" y="2" width="386" height="516" rx="18" fill="#0e141e" stroke="#2b3b51" stroke-width="1.5"/><rect x="11" y="11" width="368" height="486" rx="7" fill="#0a0f18"/>';
+    Object.keys(LAY).forEach(function (k) { h += roomSvg(s, k, doors); });
+    h += doors.join('');
+    h += '<rect x="86" y="490" width="44" height="14" rx="2" fill="#586a86"/><rect x="90" y="494" width="36" height="6" rx="2" fill="#d9b26f" opacity=".75"/><text class="ent" x="108" y="515" text-anchor="middle">ENTRADA</text>';
+    return h + '</svg>';
+  };
+
+  CU.top = function (s) {
+    var cap = 0, used = 0, up = CM.clubUpkeep(s);
+    CM.TROOM_KEYS.forEach(function (k) { if (CM.TROOMS[k].sk.length) { cap += CM.roomCap(s, k); used += CM.roomUsers(s, k).length; } });
+    var old = 0; for (var k in s.rooms) old += CM.ROOMS[k].upkeep[s.rooms[k]] || 0;
+    return '<section class="card cpcard"><div class="ch"><b>' + CM.ic('club') + 'Instalaciones del club</b><small>Toca una sala para verla, mejorarla o gestionar a quién entrena allí.</small></div>' + CU.plan(s) +
+      '<div class="cp-sum"><span><b>' + used + '/' + cap + '</b><small>plazas de entreno</small></span><span><b>' + CM.money(up + old) + '</b><small>mantenimiento/sem</small></span></div></section>';
+  };
+
+  // ------------------------------------------------------------------ modal de sala
+  function reopen(fn) {
+    var sh = document.querySelector('#modal .sheet'), top = sh ? sh.scrollTop : 0;
+    fn();
+    var sh2 = document.querySelector('#modal .sheet'); if (sh2) sh2.scrollTop = top;
+  }
+  function refreshAll(fn) { X().save(); reopen(fn); var v = document.getElementById('view'); if (v) v._keep = v.scrollTop; X().render(); }
+  function actName(s, p) {
+    if (p.inj > 0) return 'Sobrecargado';
+    if (p.act === 'train' && p.room && CM.TROOMS[p.room]) return CM.TROOMS[p.room].n;
+    return p.act === 'stream' ? 'Stream' : p.act === 'rest' ? 'Descansa' : 'Sin sala';
+  }
+  function skChips(sks) { return sks.map(function (k) { var d = skill(k); return '<span class="chip">' + CM.ic(d.ic, 'sm') + d.n + '</span>'; }).join(''); }
+  function intSeg(p) {
+    return '<div class="seg seg3 sm">' + Object.keys(CM.INTENSITY).map(function (i) { return '<button data-act="cint" data-id="' + p.id + '" data-v="' + i + '" class="' + ((p.int || 'normal') === i ? 'on' : '') + '">' + CM.INTENSITY[i].n + '</button>'; }).join('') + '</div><p class="tiny muted intd">' + E(intN(p).d) + '</p>';
+  }
+  function roomPlayerRow(s, p, k) {
+    var T = CM.TROOMS[k], en = Math.round(CM.enOf(p)), h = '<div class="rm-pl"><div class="rm-top">' + X().av(p, 42) + '<div class="rm-info"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + CU.injTag(p) + '</b><span class="rm-sub">' + CU.starsFor(p) + '<small>' + CM.enLabel(en) + ' · ' + en + '</small></span>' + bar(en, enCol(en)) + '</div><button class="mini" data-act="crm-out" data-id="' + p.id + '" data-k="' + k + '" aria-label="Sacar de la sala">' + CM.ic('close') + '</button></div>';
+    if (T.sk.length > 1) h += '<div class="seg seg2 sm">' + T.sk.map(function (sk2) { var d = skill(sk2); return '<button data-act="crm-foc" data-id="' + p.id + '" data-k="' + k + '" data-s="' + sk2 + '" class="' + (p.focus === sk2 ? 'on' : '') + '">' + CM.ic(d.ic, 'sm') + d.n + ' <small>' + Math.round(p.sk[sk2]) + '</small></button>'; }).join('') + '</div>';
+    else h += '<p class="tiny muted">Trabaja: ' + skill(T.sk[0]).n + ' (' + Math.round(p.sk[T.sk[0]]) + '/' + p.lim[T.sk[0]] + ')</p>';
+    return h + intSeg(p) + '</div>';
+  }
+  function upgradeBlock(s, k, T) {
+    var lvl = CM.roomLvl(s, k), max = CM.ROOM_MAX;
+    if (lvl >= max) return '<button class="primary big" disabled>Nivel máximo</button>';
+    var c = T.cost[lvl + 1], can = s.money >= c, info = '';
+    if (T.sk.length) info = ' Plazas: ' + CM.roomCap(s, k) + ' → ' + [0, 3, 4, 5, 6][lvl + 1] + ' · entrenamiento ×' + [0, 1, 1.18, 1.36, 1.55][lvl + 1] + '.';
+    else info = k === 'gym' ? ' Entrenar gastará un ' + (lvl + 1) * 8 + '% menos de energía.' : ' Recuperación diaria +' + (lvl + 1) * 4 + ' de energía.';
+    return '<button class="primary big' + (can ? '' : ' nofund') + '" data-act="cr-up" data-id="' + k + '">' + (lvl ? 'Mejorar a nivel ' + (lvl + 1) : 'Construir') + ' · ' + CM.money(c) + '</button><p class="tiny muted">' + (can ? '' : 'Te faltan ' + CM.money(c - s.money) + '. ') + info.trim() + ' Mantenimiento: ' + CM.money(T.upkeep[lvl + 1]) + '/sem.</p>';
+  }
+  function roomModal(k) {
+    var s = S(), T = CM.TROOMS[k], O = CM.ROOMS[k];
+    if (!T && !O) return;
+    var lvl = lvlOf(s, k), max = roomMax(k), d = T || O, h = '<div class="rm-head"><i class="rm-ic">' + CM.ic(T ? T.ic : { hardware: 'gear', screen: 'eye', academy: 'team', interview: 'mega' }[k] || 'gear') + '</i><div><b>' + E(d.n) + '</b><small>' + (lvl ? 'Nivel ' + lvl + ' de ' + max : 'Sin construir') + '</small></div>' + (lvl ? pips(lvl, max) : '') + '</div><p class="muted rm-d">' + E(d.d) + '</p>';
+    if (T) {
+      if (T.sk.length) h += '<div class="chips tight"><small class="lbl">Entrena</small>' + skChips(T.sk) + '</div>';
+      h += '<div class="kv"><span>Nivel</span><b>' + lvl + '/' + max + '</b>';
+      if (T.sk.length) h += '<span>Plazas</span><b>' + CM.roomUsers(s, k).length + '/' + CM.roomCap(s, k) + '</b><span>Multiplicador</span><b>×' + (CM.roomMult(s, k) || 0).toFixed(2) + '</b>';
+      else h += '<span>Efecto</span><b>' + (k === 'gym' ? '−' + lvl * 8 + '% de cansancio' : '+' + lvl * 4 + ' de energía/día') + '</b>';
+      h += '<span>Mantenimiento</span><b>' + CM.money(T.upkeep[lvl] || 0) + '/sem</b></div>' + upgradeBlock(s, k, T);
+      if (lvl && T.sk.length) {
+        var users = CM.roomUsers(s, k);
+        h += '<div class="ch rm-sec"><b>Dentro de la sala</b><small>' + (users.length ? 'Elige la intensidad y la skill que trabaja cada uno.' : 'Nadie entrena aquí todavía.') + '</small></div>' + users.map(function (p) { return roomPlayerRow(s, p, k); }).join('');
+        var cands = firstTeam(s).filter(function (p) { return !(p.act === 'train' && p.room === k); }), full = users.length >= CM.roomCap(s, k);
+        if (cands.length) {
+          h += '<div class="ch rm-sec"><b>Añadir jugador</b><small>' + (full ? 'La sala está llena: mejórala para tener más plazas.' : 'Quedan ' + (CM.roomCap(s, k) - users.length) + ' plazas libres.') + '</small></div>';
+          h += cands.map(function (p) {
+            var en = Math.round(CM.enOf(p));
+            return '<div class="rm-add"><button class="rowbtn" data-act="crm-add" data-id="' + p.id + '" data-k="' + k + '"' + (full ? ' disabled' : '') + '>' + X().av(p, 38) + '<span class="ra-i"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + CU.injTag(p) + '</b><span class="rm-sub">' + CU.starsFor(p) + '<small style="color:' + enCol(en) + '">' + CM.enLabel(en) + ' ' + en + '</small></span><small class="muted">Ahora: ' + E(actName(s, p)) + '</small></span><span class="ra-b">' + CM.ic('plus') + '</span></button></div>';
+          }).join('');
+        }
+      }
+    } else {
+      var nx = O.cost[lvl + 1], upk = O.upkeep[lvl] || 0;
+      h += '<div class="kv"><span>Nivel</span><b>' + lvl + '/' + max + '</b><span>Mantenimiento</span><b>' + CM.money(upk) + '/sem</b></div>';
+      if (nx != null) h += '<button class="primary big' + (s.money >= nx ? '' : ' nofund') + '" data-act="cr-oup" data-id="' + k + '">Mejorar a nivel ' + (lvl + 1) + ' · ' + CM.money(nx) + '</button><p class="tiny muted">Mantenimiento tras mejorar: ' + CM.money(O.upkeep[lvl + 1] || 0) + '/sem.</p>';
+      else h += '<button class="primary big" disabled>Nivel máximo</button>';
+      if (lvl > 1) h += '<button class="ghost" data-act="cr-odown" data-id="' + k + '">Bajar a nivel ' + (lvl - 1) + ' · te devuelven ' + CM.money(Math.round(O.cost[lvl] / 2)) + '</button>';
+    }
+    X().modal(h, 'room');
+  }
+  CU.roomModal = roomModal;
+
+  UIX.croom = function (el, id) { roomModal(id); };
+  UIX['cr-up'] = function (el, id) { var s = S(), e = CM.upgradeTRoom(s, id); if (e) { CM.toast(e); return; } CM.toast(CM.TROOMS[id].n + ': nivel ' + CM.roomLvl(s, id)); refreshAll(function () { roomModal(id); }); };
+  UIX['cr-oup'] = function (el, id) { var e = CM.upgradeRoom(S(), id); if (e) { CM.toast(e); return; } refreshAll(function () { roomModal(id); }); };
+  UIX['cr-odown'] = function (el, id) { var e = CM.downgradeRoom(S(), id); if (e) { CM.toast(e); return; } refreshAll(function () { roomModal(id); }); };
+  UIX['crm-add'] = function (el, id) {
+    var s = S(), k = el.dataset.k, p = s.players[id]; if (!p) return;
+    var e = CM.assignRoom(s, id, k, p.focus); if (e) { CM.toast(e); return; }
+    if (p.inj > 0) CM.toast(p.nick + ' está sobrecargado: entrenará cuando se recupere.');
+    refreshAll(function () { roomModal(k); });
+  };
+  UIX['crm-out'] = function (el, id) { var s = S(); CM.assignRoom(s, id, null); var p = s.players[id]; if (p) p.act = 'rest'; refreshAll(function () { roomModal(el.dataset.k); }); };
+  UIX['crm-foc'] = function (el, id) { var s = S(), k = el.dataset.k, e = CM.assignRoom(s, id, k, el.dataset.s); if (e) { CM.toast(e); return; } refreshAll(function () { roomModal(k); }); };
+  UIX.cint = function (el, id) {
+    var s = S(), p = s.players[id]; if (!p || !CM.INTENSITY[el.dataset.v]) return; p.int = el.dataset.v;
+    var rm = document.querySelector('#modal .rm-head'), pm = document.querySelector('#modal .pm-head');
+    refreshAll(function () { if (rm && p.room && !pm) roomModal(p.room); else if (pm) X().playerModal(id); });
+  };
+
+  // ------------------------------------------------------------------ ficha del jugador: estrellas, energía, forma y entrenamiento
+  CU.playerSummary = function (s, p) {
+    var mine = p.teamId === s.userId, h = '<div class="pm-stars">' + CU.starsFor(p) + '<small>' + CM.stars(p) + ' de 5' + (showPot(s, p) ? ' · potencial ' + CM.potStars(p) : '') + '</small></div>';
+    if (mine && !p.academy) {
+      var en = Math.round(CM.enOf(p)), fm = Math.round(CM.fmOf(p));
+      h += '<div class="pm-cond"><div><span><b>Energía</b><em style="color:' + enCol(en) + '">' + en + ' · ' + CM.enLabel(en) + '</em></span>' + bar(en, enCol(en)) + '</div><div><span><b>Forma</b><em style="color:' + fmCol(fm) + '">' + fm + ' · ' + CM.formLabel(fm) + '</em></span>' + bar(fm, fmCol(fm)) + '</div></div>';
+      h += '<p class="tiny muted">Con menos de 50 de energía rindes peor en los partidos y entrenas menos; descansar la recupera. La forma sube con buenas actuaciones y baja con malas.</p>';
+      if (p.inj > 0) h += '<p class="warn">Sobrecarga: ' + p.inj + ' d de descanso obligatorio. No entrena hasta recuperarse.</p>';
+    }
+    return h;
+  };
+  function recBase(s) { return 12 + CM.roomLvl(s, 'lounge') * 4 + (s.staff.physio || 0) * 2 + (CM.staffSpec(s, 'physio') === 'recovery' ? 3 : 0); }
+  function trainEst(s, p) {
+    var T = CM.TROOMS[p.room]; if (!T) return null;
+    var I = intN(p), en = CM.enOf(p), ef = en >= 50 ? 1 : 0.35 + 0.65 * en / 50;
+    var pts = CM.trainPoints(s, p, p.focus) * CM.roomMult(s, p.room) * I.mult * ef * (CM.staffSpec(s, 'coach') === p.room ? 1.2 : 1) * (1 + (CM.fmOf(p) - 50) / 50 * 0.1);
+    var cost = Math.round(I.en * (1 - 0.08 * CM.roomLvl(s, 'gym')));
+    return { gain: pts / 100, cost: cost, net: recBase(s) - cost };
+  }
+  function streamEst(s, p) {
+    var v = Math.round(((p.fame || 0) * 30 + 40) * (p.specials.indexOf('entertaining') >= 0 ? 1.2 : 1) * (1 + CM.mediaLevel(s) * 0.05));
+    return Math.round(v * 0.6 * (CM.staffSpec(s, 'pr') === 'social' ? 1.15 : 1));
+  }
+  function hint(t) { return '<p class="hint">' + t + '</p>'; }
+  CU.activityHtml = function (s, p) {
+    var h = '<div class="seg">' + [['train', 'train', 'Entrenar'], ['stream', 'stream', 'Stream'], ['rest', 'rest', 'Descansar']].map(function (a) { return '<button data-act="cpact" data-id="' + p.id + '" data-v="' + a[0] + '" class="' + (p.act === a[0] ? 'on' : '') + '">' + CM.ic(a[1]) + a[2] + '</button>'; }).join('') + '</div>';
+    var rb = recBase(s);
+    if (p.inj > 0) h += '<p class="warn">Sobrecarga: ' + p.inj + ' d de descanso obligatorio. No entrena ni hace stream hasta recuperarse.</p>';
+    if (p.act === 'stream') return h + hint('<b>Stream:</b> gana ≈ ' + CM.money(streamEst(s, p)) + ' al día y +0,15 de fama (más seguidores). No entrena, y recuperas 3 menos de energía al día (+' + (rb - 3) + ' en vez de +' + rb + ').');
+    if (p.act === 'rest') return h + hint('<b>Descansar:</b> recupera +' + (rb + 22) + ' de energía al día (+22 más que entrenando o haciendo stream). No entrena ni cobra stream.');
+    var rooms = CM.TROOM_KEYS.filter(function (k) { return CM.TROOMS[k].sk.length && CM.roomLvl(s, k); }), est = trainEst(s, p);
+    h += hint('<b>Entrenar:</b> ' + (est ? 'sube ' + skill(p.focus).n + ' ≈ +' + est.gain.toFixed(2).replace('.', ',') + ' al día en la ' + CM.TROOMS[p.room].n.toLowerCase() + '. Gasta ' + est.cost + ' de energía al día y recuperas ' + rb + ' (neto ' + (est.net >= 0 ? '+' : '−') + Math.abs(est.net) + '). Con menos de 50 de energía progresa menos.' : 'elige una sala para empezar a progresar.'));
+    h += '<div class="ch rm-sec"><b>Sala de entrenamiento</b><small>' + (rooms.length ? 'Elige dónde entrena y qué skill trabaja.' : 'Aún no tienes ninguna sala construida.') + '</small></div><div class="roomsel">';
+    h += rooms.map(function (k) {
+      var T = CM.TROOMS[k], users = CM.roomUsers(s, k), here = p.room === k, full = !here && users.length >= CM.roomCap(s, k);
+      return '<button data-act="cpsel" data-id="' + p.id + '" data-k="' + k + '" class="' + (here ? 'on' : '') + (full ? ' full' : '') + '"><span class="rs-n">' + CM.ic(T.ic, 'sm') + (SHORTN[k] || T.n) + '</span><small>' + T.sk.map(function (q) { return skill(q).s; }).join(' · ') + '</small><small>' + users.length + '/' + CM.roomCap(s, k) + (full ? ' · llena' : '') + '</small></button>';
+    }).join('') + '</div>';
+    if (p.room && CM.TROOMS[p.room]) {
+      var T2 = CM.TROOMS[p.room];
+      if (T2.sk.length > 1) h += '<div class="seg seg2 sm">' + T2.sk.map(function (q) { var d = skill(q); return '<button data-act="crm-foc" data-id="' + p.id + '" data-k="' + p.room + '" data-s="' + q + '" class="' + (p.focus === q ? 'on' : '') + '">' + CM.ic(d.ic, 'sm') + d.n + '</button>'; }).join('') + '</div>';
+      h += intSeg(p);
+      if (est) h += '<p class="tiny muted">Intensidad ' + intN(p).n.toLowerCase() + ': progreso ×' + intN(p).mult + ', energía −' + intN(p).en + ' al día. Entrenar fuerte con la energía por los suelos puede causar sobrecarga.</p>';
+    } else if (rooms.length) h += '<p class="warn">Sin sala asignada: elige una para que entrene.</p>';
+    return h;
+  };
+  // botones de gestión con su explicación
+  function item(btn, txt) { return '<div class="aitem">' + btn + '<p class="hint">' + txt + '</p></div>'; }
+  CU.actionsHtml = function (s, p, inLu, canLead) {
+    var id = p.id, sal = CM.salaryOf(s, p), an = s.analysis && s.analysis.pid === id, used = s.analysisUsed[s.season + ':' + id] || 0;
+    var h = '';
+    h += item(inLu >= 0 ? '<button data-act="lu-out" data-id="' + id + '">Quitar de la alineación</button>' : '<button data-act="lu-in" data-id="' + id + '">Meter en la alineación</button>',
+      inLu >= 0 ? 'Dejará de jugar los partidos oficiales y de scrim; entra el siguiente jugador del banquillo. Sigue entrenando y cobrando.' : 'Jugará los partidos oficiales y scrims. Sale el último de la alineación (son 5 titulares).');
+    if (canLead && inLu > 0) h += item('<button data-act="lu-lead" data-id="' + id + '">' + CM.ic('star') + 'Hacer líder</button>', 'La posición 1 es el líder: gana experiencia de liderazgo y sus rasgos de mando afectan al equipo.');
+    var ae = s.staff.analyst ? (s.staff.analyst * 2 + [0, 0, 5, 10][s.rooms.screen || 1]) * 12 / 100 : 0;
+    h += item('<button data-act="analysis" data-id="' + id + '">' + CM.ic('flask') + 'Análisis 7 días' + (an ? ' (en curso)' : '') + '</button>',
+      !s.staff.analyst ? 'Necesitas contratar un analista. Durante 7 días entrenaría más rápido (sin coste de dinero).' : 'Gratis. Durante 7 días entrena ≈ +' + ae.toFixed(2).replace('.', ',') + ' de skill extra al día. Solo uno a la vez y máx. 2 por jugador y temporada (llevas ' + used + ').');
+    h += item('<button data-act="sell" data-id="' + id + '">' + CM.ic('sell') + (p.listed ? 'En venta' : 'Poner en venta') + '</button>',
+      p.listed ? 'Ya aparece en Fichajes. Se resuelve en unos días.' : 'Aparece 3 días en Fichajes → Subastas, salida ' + CM.money(Math.round(CM.valueOf(p) * 0.6 / 100) * 100) + ' (valor ' + CM.money(CM.valueOf(p)) + '). Si nadie puja, se queda. Hacen falta 5 jugadores en el primer equipo.');
+    h += item('<button class="danger" data-act="release" data-id="' + id + '">Despedir</button>', 'Cuesta una indemnización de ' + CM.money(sal * 2) + ' (2 semanas de salario, ' + CM.money(sal) + '/sem). Se va del club para siempre y ahorras su salario.');
+    return h;
+  };
+  function freeRoomFor(s, p) {
+    var pref = CM.roomOfSkill(p.focus), list = (pref ? [pref] : []).concat(CM.TROOM_KEYS.filter(function (k) { return k !== pref; }));
+    return list.filter(function (k) { var T = CM.TROOMS[k]; return T.sk.length && CM.roomLvl(s, k) && CM.roomUsers(s, k).filter(function (q) { return q.id !== p.id; }).length < CM.roomCap(s, k); })[0] || null;
+  }
+  function pmReopen(id) { reopen(function () { X().playerModal(id); }); var v = document.getElementById('view'); if (v) v._keep = v.scrollTop; X().render(); }
+  UIX.cpact = function (el, id) {
+    var s = S(), p = s.players[id], v = el.dataset.v; if (!p) return;
+    if (v === 'train') {
+      var k = freeRoomFor(s, p);
+      if (!k) { CM.toast(CM.TROOM_KEYS.some(function (q) { return CM.TROOMS[q].sk.length && CM.roomLvl(s, q); }) ? 'No quedan plazas libres en tus salas de entrenamiento. Mejora una sala o libera una plaza.' : 'Construye una sala de entrenamiento en el Club.'); return; }
+      var e = CM.assignRoom(s, id, k, p.focus); if (e) { CM.toast(e); return; }
+    } else { p.act = v; p.room = null; }
+    X().save(); pmReopen(id);
+  };
+  UIX.cpsel = function (el, id) { var s = S(), e = CM.assignRoom(s, id, el.dataset.k, s.players[id].focus); if (e) { CM.toast(e); return; } X().save(); pmReopen(id); };
+  // tocar una skill en la ficha: pasa a la sala que la entrena
+  UIX.skroom = function (el, id) {
+    var s = S(), p = s.players[id], k = el.dataset.k, room = CM.roomOfSkill(k), d = skill(k); if (!p) return;
+    if (!room) { CM.toast('Ninguna sala entrena ' + d.n + '.'); return; }
+    if (!CM.roomLvl(s, room)) { CM.toast('Construye la ' + CM.TROOMS[room].n.toLowerCase() + ' en el Club para entrenar ' + d.n + '.'); return; }
+    var e = CM.assignRoom(s, id, room, k); if (e) { CM.toast(e); return; }
+    CM.toast(p.nick + ' entrena ' + d.n + ' en la ' + CM.TROOMS[room].n.toLowerCase() + '.'); X().save(); pmReopen(id);
+  };
+
+  // ------------------------------------------------------------------ personal del club
+  function specOf(k, key) { return (CM.STAFF_SPECS[k] || []).filter(function (q) { return q.k === key; })[0]; }
+  function personHead(c, k, size) {
+    return X().av(c, size) + '';
+  }
+  CU.staffCard = function (s) {
+    var h = '<section class="card"><div class="ch"><b>' + CM.ic('team') + 'Personal del club</b><small>Cada puesto tiene una persona con nivel y especialidad. Los candidatos cambian cada semana.</small></div>';
+    h += CM.STAFF_ROLES.map(function (k) {
+      var D = CM.STAFF[k], p = s.staff[k] ? s.staffP[k] : null, sp = p && specOf(k, p.spec);
+      var r = '<div class="stf"><div class="stf-role">' + E(D.n) + '</div>';
+      if (p) {
+        r += '<div class="stf-main">' + CM.avatar(p, 46, (s.teams[s.userId] || {}).color) + '<div class="stf-i"><b>' + CM.flag(p.country) + ' ' + E(p.name) + '</b><span class="rm-sub">' + CM.starsHtml(p.lvl) + '<small>nivel ' + p.lvl + ' · ' + p.age + ' años</small></span><small class="spc">' + (sp ? '<b>' + E(sp.n) + '</b> · ' + E(sp.d) : E(D.d)) + '</small></div><div class="stf-w"><b>' + CM.money(D.wage[p.lvl]) + '</b><small>/sem</small></div></div>' +
+          '<div class="row2"><button class="mini" data-act="cstaff" data-k="' + k + '">Ver candidatos</button><button class="mini dng" data-act="cfire" data-k="' + k + '">Despedir</button></div>';
+      } else {
+        r += '<div class="stf-main vac"><span class="vac-ic">' + CM.ic('head') + '</span><div class="stf-i"><b>Puesto vacante</b><small class="spc">' + E(D.d) + '</small></div></div><div class="row2"><button class="mini primary" data-act="cstaff" data-k="' + k + '">Ver candidatos</button></div>';
+      }
+      return r + '</div>';
+    }).join('');
+    return h + '</section>';
+  };
+  function candModal(k) {
+    var s = S(), D = CM.STAFF[k], cur = s.staff[k] ? s.staffP[k] : null, sev = cur ? CM.severance(s, k) : 0;
+    var h = '<div class="ch"><b>Candidatos: ' + E(D.n) + '</b><small>' + (cur ? 'Fichar a uno despide a ' + E(cur.name) + ' (indemnización de ' + CM.money(sev) + ', 2 semanas de sueldo). ' : 'Puesto vacante. ') + 'Saldo: ' + CM.money(s.money) + '. Se renuevan cada semana.</small></div>';
+    var list = s.staffCand[k] || [];
+    if (!list.length) h += '<p class="muted">No hay candidatos ahora mismo. Vuelve la semana que viene.</p>';
+    h += list.map(function (c) {
+      var sp = specOf(k, c.spec), tot = c.fee + sev, can = s.money >= tot;
+      return '<div class="cand"><div class="stf-main">' + CM.avatar(c, 52, (s.teams[s.userId] || {}).color) + '<div class="stf-i"><b>' + CM.flag(c.country) + ' ' + E(c.name) + '</b><span class="rm-sub">' + CM.starsHtml(c.lvl) + '<small>nivel ' + c.lvl + ' · ' + c.age + ' años</small></span></div></div>' +
+        (sp ? '<p class="spc"><b>' + E(sp.n) + '</b><br><small>' + E(sp.d) + '</small></p>' : '') +
+        '<div class="kv"><span>Sueldo</span><b>' + CM.money(D.wage[c.lvl]) + '/sem</b><span>Fichaje</span><b>' + CM.money(c.fee) + '</b>' + (sev ? '<span>Indemnización actual</span><b>' + CM.money(sev) + '</b><span>Total</span><b>' + CM.money(tot) + '</b>' : '') + '</div>' +
+        '<button class="primary ' + (can ? '' : 'nofund') + '" data-act="chire" data-k="' + k + '" data-id="' + c.id + '">Contratar · ' + CM.money(tot) + '</button></div>';
+    }).join('');
+    X().modal(h, 'cands');
+  }
+  UIX.cstaff = function (el) { candModal(el.dataset.k); };
+  UIX.chire = function (el, id) {
+    var s = S(), k = el.dataset.k, c = (s.staffCand[k] || []).filter(function (x) { return x.id === id; })[0]; if (!c) return;
+    var cur = s.staff[k] ? s.staffP[k] : null;
+    function go() { var e = CM.hireStaff(s, k, id); if (e) { CM.toast(e); return; } CM.toast(c.name + ' se une al club'); X().closeModal(); X().save(); X().render(); }
+    if (cur) X().ask('Contratar a ' + c.name + ' (nivel ' + c.lvl + ') despide a ' + cur.name + '. Pagarás ' + CM.money(CM.severance(s, k)) + ' de indemnización y ' + CM.money(c.fee) + ' de fichaje.', go);
+    else go();
+  };
+  UIX.cfire = function (el) {
+    var s = S(), k = el.dataset.k, p = s.staffP[k]; if (!s.staff[k]) return;
+    X().ask('Despedir a ' + (p ? p.name : 'esta persona') + ' cuesta ' + CM.money(CM.severance(s, k)) + ' de indemnización (2 semanas de sueldo). El puesto quedará vacante.', function () { var e = CM.fireStaff(s, k); if (e) CM.toast(e); else { CM.toast('Despedido'); X().save(); X().render(); } });
+  };
+
+  // ------------------------------------------------------------------ liga interna
+  var ilMode = 1, ilAll = false;
+  function pNick(s, id) { var p = s.players[id]; return p ? p.nick : '?'; }
+  function teamAvs(s, ids, size) { return '<span class="il-avs">' + ids.map(function (id) { var p = s.players[id]; return p ? X().av(p, size) : ''; }).join('') + '</span>'; }
+  CU.ileagueCard = function (s) {
+    var why = CM.ileagueAvailable(s), h = '<section class="card"><div class="ch"><b>' + CM.ic('games') + 'Liga interna</b><small>Duelos entre tus propios jugadores. Una vez al día; cada uno gasta 6 de energía y gana experiencia y un poco de skill.</small></div>';
+    h += '<div class="row3">' + [1, 2, 3].map(function (m) { return '<button data-act="cil" data-m="' + m + '"' + (why ? ' disabled' : '') + '>' + CM.ILEAGUE[m].n + '</button>'; }).join('') + '</div>';
+    if (why) h += '<p class="tiny muted">' + E(why) + ' Avanza al día siguiente para volver a jugar.</p>';
+    var L = s.il && s.il.last;
+    if (L && L.teams) {
+      var champ = L.order[0];
+      h += '<div class="ch il-h"><b>Último resultado · ' + CM.ILEAGUE[L.mode].n + '</b></div><div class="il-tbl">';
+      L.order.forEach(function (ti, pos) {
+        var t = L.tbl[ti];
+        h += '<div class="il-row' + (pos === 0 ? ' win' : '') + '"><span class="il-pos">' + (pos === 0 ? CM.ic('trophy', 'sm') : pos + 1) + '</span>' + teamAvs(s, L.teams[ti], 28) + '<span class="il-n">' + L.teams[ti].map(function (id) { return E(pNick(s, id)); }).join(' + ') + '</span><span class="il-r"><b>' + t.w + '–' + t.l + '</b><small>' + t.rf + ':' + t.ra + '</small></span></div>';
+      });
+      h += '</div>';
+      var games = L.games.filter(function (g) { return ilAll || g.a === champ || g.b === champ; });
+      h += '<div class="ch il-h"><b>' + (ilAll ? 'Todos los partidos' : 'Partidos del ganador') + '</b><span><button class="mini" data-act="cilall">' + (ilAll ? 'Solo del ganador' : 'Ver todos (' + L.games.length + ')') + '</button></span></div>';
+      h += games.map(function (g) {
+        var A = L.teams[g.a].map(function (id) { return E(pNick(s, id)); }).join('+'), B = L.teams[g.b].map(function (id) { return E(pNick(s, id)); }).join('+');
+        return '<div class="il-g"><span class="' + (g.sa > g.sb ? 'w' : '') + '">' + A + '</span><b>' + g.sa + ' – ' + g.sb + '</b><span class="' + (g.sb > g.sa ? 'w' : '') + '">' + B + '</span></div>';
+      }).join('');
+    }
+    h += '<div class="seg seg3 sm" style="margin-top:14px">' + [1, 2, 3].map(function (m) { return '<button data-act="cilm" data-m="' + m + '" class="' + (ilMode === m ? 'on' : '') + '">Ranking ' + m + 'v' + m + '</button>'; }).join('') + '</div>';
+    var R = (s.il && s.il.rank && s.il.rank[ilMode]) || {}, ids = Object.keys(R).filter(function (id) { return s.players[id]; }).sort(function (a, b) { return R[b].pts - R[a].pts || R[b].w - R[a].w; });
+    if (!ids.length) h += '<p class="muted">Aún no hay clasificación esta temporada. Juega un ' + CM.ILEAGUE[ilMode].n.toLowerCase() + '.</p>';
+    else h += '<table class="tbl il-t"><tr><th>#</th><th>Jugador</th><th>V</th><th>D</th><th>Títulos</th><th>Pts</th></tr>' + ids.map(function (id, i) { var r = R[id]; return '<tr data-act="player" data-id="' + id + '"><td>' + (i + 1) + '</td><td><span class="il-pn">' + X().av(s.players[id], 22) + E(s.players[id].nick) + '</span></td><td>' + r.w + '</td><td>' + r.l + '</td><td>' + (r.t1 || 0) + '</td><td><b>' + r.pts + '</b></td></tr>'; }).join('') + '</table>';
+    return h + '</section>';
+  };
+  UIX.cil = function (el) {
+    var s = S(), m = +el.dataset.m, res = CM.playInternal(s, m);
+    if (res.err) { CM.toast(res.err); return; }
+    ilMode = m; ilAll = false; X().save(); X().render();
+    CM.toast('Liga interna ' + CM.ILEAGUE[m].n + ': gana ' + res.teams[res.order[0]].map(function (id) { return pNick(s, id); }).join(' y '));
+  };
+  UIX.cilm = function (el) { ilMode = +el.dataset.m; X().render(); };
+  UIX.cilall = function () { ilAll = !ilAll; X().render(); };
+
+  // ------------------------------------------------------------------ scrim: rival elegible
+  var scrimPick = null, scrimOpen = false;
+  function teamAvg(s, tid) { var pl = CM.lineupPlayers(s, tid), t = 0; pl.forEach(function (p) { t += CM.avgSkill(p); }); return Math.round(t / Math.max(1, pl.length)); }
+  CU.scrimTarget = function (s) {
+    var ids = s.league.teams.filter(function (id) { return id !== s.userId; });
+    if (ids.indexOf(scrimPick) < 0) { var order = CM.sortedTable(s), me = order.indexOf(s.userId), best = null; ids.forEach(function (id) { var d = Math.abs(order.indexOf(id) - me); if (best == null || d < best[0]) best = [d, id]; }); scrimPick = best ? best[1] : ids[0]; }
+    return scrimPick;
+  };
+  Object.defineProperty(CU, 'scrimPick', { get: function () { return S() ? CU.scrimTarget(S()) : null; } });
+  function oppRow(s, id, order, sel, btn) {
+    var t = s.teams[id], pos = order.indexOf(id) + 1;
+    return '<' + (btn ? 'button data-act="cscrim" data-id="' + id + '" class="rowbtn' + (sel ? ' on' : '') + '"' : 'div class="rowbtn static"') + '>' + CM.UI.crest(t, '') + '<span class="ra-i"><b>' + E(t.name) + '</b><small class="muted">' + pos + 'º · nivel medio ' + teamAvg(s, id) + '</small></span>' + (btn ? '<span class="ra-b">' + (sel ? CM.ic('check') : '') + '</span>' : '<button class="mini" data-act="cscrimopen">' + (scrimOpen ? 'Cerrar' : 'Cambiar') + '</button>') + '</' + (btn ? 'button' : 'div') + '>';
+  }
+  CU.scrimPicker = function (s) {
+    var sel = CU.scrimTarget(s), order = CM.sortedTable(s), h = '<div class="scrim-pick"><small class="lbl">Rival del scrim</small>' + oppRow(s, sel, order, true, false);
+    if (scrimOpen) h += '<div class="opp-list">' + s.league.teams.filter(function (id) { return id !== s.userId; }).sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); }).map(function (id) { return oppRow(s, id, order, id === sel, true); }).join('') + '</div>';
+    return h + '</div>';
+  };
+  UIX.cscrim = function (el, id) { scrimPick = id; scrimOpen = false; X().render(); };
+  UIX.cscrimopen = function () { scrimOpen = !scrimOpen; X().render(); };
+
+  // ------------------------------------------------------------------ aviso de cansancio en inicio
+  CU.lineupWarn = function (s) {
+    var tired = CM.lineupPlayers(s, s.userId).filter(function (p) { return CM.enOf(p) < 30; });
+    if (!tired.length) return '';
+    return '<section class="card warnc">' + tired.slice(0, 3).map(function (p) {
+      return '<div class="wrow" data-act="player" data-id="' + p.id + '">' + CM.ic('bolt', 'sm') + '<span><b>' + E(p.nick) + '</b> está ' + (CM.enOf(p) < 15 ? 'al límite' : 'agotado') + ' (' + Math.round(CM.enOf(p)) + '): descánsalo antes del partido.</span></div>';
+    }).join('') + (tired.length > 3 ? '<small class="muted">Y ' + (tired.length - 3) + ' más.</small>' : '') + '</section>';
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = '72d48a8509';
+  CM.BUILD = 'a3754ef045';
   function boot() { CM.UI.start(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
