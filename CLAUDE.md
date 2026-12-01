@@ -26,7 +26,7 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - Textos de usuario en `innerHTML`: siempre con `E()`/`CM.esc` o `textContent`.
 
 ## Estado (2026-12-01)
-`main` = `97298c6`. La rama `claude/revision-v02` (`1307e36`) añade, encima de `main`:
+`main` = `97298c6`. La rama `claude/revision-v02` añade, encima de `main`:
 - `dist/` reconstruido.
 - `ui_test.py` arreglado (cierra modales, despliega el zoom, navegador localizado).
 - Aviso (una sola vez) si el navegador no deja guardar: «expórtala desde Club». `CM.toast(t, ms, urgent)`.
@@ -34,10 +34,11 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - `test_engine`: el reparto T/CT se mide solo en partidos igualados (60v60).
 - Estadísticas por táctica (rondas, % ganadas y plantes por plan), visibles en Tácticas; `tools/test_tactics.js`.
 - Umbrales de eco: política «Personalizada» (cuántos deben poder comprar, dinero para forzar, forzar en rondas decisivas).
+- IA por roles (entry, soporte, AWPer, lurker, ancla, Cerebro) en las tácticas predefinidas (`bcc666b`).
+- Post-plant y retakes elegibles por táctica (cerca de la bomba, reagrupar y entrar juntos, salvar); llamadas «Roto» y «¡Entramos!» en el visor; `test_tactics` con 29 pruebas.
 
 ## En curso / pendiente (v0.2, ver `docs/ROADMAP.md`)
-- [en curso, sesión «FPSManager — desarrollo»] Perfiles por rol (AWPer, entry, soporte, lurker, IGL) que ajusten la IA.
-- [en curso, misma sesión] Posiciones post-plant y retakes definidas en la táctica.
+- [ ] **`test_tactics` falla al azar (~7 de cada 25 ejecuciones, 28/29)**: «El lurker llega al site después del primero que entra» (p. ej. 3/5) y «Retake “Reagrupar”: nadie llega antes a la bomba» (1 llega antes). Hacer la prueba determinista (semilla fija) o con margen, o corregir la IA.
 - [ ] Repetición de rondas de partidos pasados.
 - [ ] Afinar el trazado de Dust II (escala, coberturas, pit, B window).
 - [ ] Revisar o cerrar las PR de Dependabot.
