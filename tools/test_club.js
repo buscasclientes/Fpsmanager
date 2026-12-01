@@ -1,0 +1,154 @@
+// Pruebas del club: salas, intensidad, energía, forma, sobrecargas, estrellas, personal y ligas internas.
+const fs = require('fs'), vm = require('vm'), path = require('path');
+const ctx = { console, Math, Date, JSON, Object, Array, Uint8Array, Int32Array }; ctx.globalThis = ctx; vm.createContext(ctx);
+['util', 'data', 'maps', 'engine', 'game', 'club'].forEach(f => vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/js/' + f + '.js'), 'utf8'), ctx, { filename: f }));
+const CM = ctx.CM;
+let ok = 0, bad = 0;
+function t(name, cond, extra) { if (cond) { ok++; console.log('OK  ' + name + (extra ? ' — ' + extra : '')); } else { bad++; console.log('MAL ' + name + (extra ? ' — ' + extra : '')); } }
+function fresh() { const S = CM.newGame('Test', 'TST', '#f0a830'); S.money = 1e6; return S; }
+function mine(S) { return CM.teamPlayers(S, S.userId).filter(p => !p.academy); }
+function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p.prog[k] = 0; }); }
+
+// 1. estado inicial
+{
+  const S = fresh();
+  t('Partida nueva: sala de puntería y táctica construidas', CM.roomLvl(S, 'aimlab') === 1 && CM.roomLvl(S, 'tactic') === 1 && CM.roomLvl(S, 'reflex') === 0);
+  t('Partida nueva: todos los jugadores con energía 100 y forma 50', mine(S).every(p => p.en === 100 && p.fm === 50));
+  const inRooms = mine(S).filter(p => p.act === 'train' && p.room).length;
+  t('Partida nueva: jugadores repartidos en salas sin pasar el aforo', CM.roomUsers(S, 'aimlab').length <= CM.roomCap(S, 'aimlab') && CM.roomUsers(S, 'tactic').length <= CM.roomCap(S, 'tactic'), inRooms + ' entrenando');
+}
+// 2. cada sala solo sube sus skills
+{
+  const S = fresh(), P = mine(S); P.forEach(p => { p.act = 'rest'; p.room = null; });
+  const p = P[0]; flat(p, 40); p.age = 20; CM.assignRoom(S, p.id, 'aimlab', 'aim');
+  const before = JSON.stringify(p.sk);
+  for (let d = 0; d < 6; d++) { CM.clubTrainDay(S, p); CM.clubRecoverDay(S); }
+  const up = CM.SKILL_KEYS.filter(k => p.sk[k] > 40);
+  t('Sala de puntería solo sube Puntería/Control', up.length > 0 && up.every(k => k === 'aim' || k === 'hand'), 'suben: ' + up.join(',') + ' (antes ' + before.length + ' chars)');
+  const e = CM.assignRoom(S, P[1].id, 'reflex');
+  t('No se puede entrenar en una sala sin construir', !!e, e);
+  CM.upgradeTRoom(S, 'reflex');
+  t('Construir la sala de reflejos la activa', CM.roomLvl(S, 'reflex') === 1 && !CM.assignRoom(S, P[1].id, 'reflex'));
+}
+// 3. aforo
+{
+  const S = fresh(), P = mine(S); P.forEach(p => { p.act = 'rest'; p.room = null; });
+  const cap = CM.roomCap(S, 'aimlab'); let err = null;
+  for (let i = 0; i < P.length; i++) { err = CM.assignRoom(S, P[i].id, 'aimlab'); if (err) break; }
+  t('Aforo: no entran más jugadores que plazas', CM.roomUsers(S, 'aimlab').length === cap && !!err, cap + ' plazas · ' + err);
+}
+// 4. intensidad: más progreso y más cansancio
+{
+  function run(int, days) {
+    const S = fresh(), P = mine(S); P.forEach(p => { p.act = 'rest'; p.room = null; });
+    const p = P[0]; flat(p, 40); p.age = 20; p.int = int; CM.assignRoom(S, p.id, 'aimlab', 'aim');
+    let minEn = 100; for (let d = 0; d < days; d++) { CM.clubTrainDay(S, p); minEn = Math.min(minEn, p.en); CM.clubRecoverDay(S); }
+    return { gain: p.sk.aim + p.sk.hand - 80, en: p.en, minEn };
+  }
+  const L = run('light', 7), N = run('normal', 7), H = run('hard', 7);
+  t('Intensa progresa más que normal y normal más que suave (1 semana)', H.gain > N.gain && N.gain > L.gain, 'suave ' + L.gain.toFixed(1) + ' · normal ' + N.gain.toFixed(1) + ' · intensa ' + H.gain.toFixed(1));
+  t('Intensa cansa más que normal', H.en < N.en, 'energía final: normal ' + N.en.toFixed(0) + ' · intensa ' + H.en.toFixed(0));
+  const H4 = run('hard', 28), N4 = run('normal', 28);
+  t('A largo plazo, intensa sin descanso pierde eficacia (energía baja)', H4.minEn < 40, 'energía mínima ' + H4.minEn.toFixed(0) + ' · progreso 4 semanas intensa ' + H4.gain.toFixed(1) + ' vs normal ' + N4.gain.toFixed(1));
+}
+// 5. descanso recupera; sobrecarga solo entrenando fuerte agotado
+{
+  const S = fresh(), p = mine(S)[0]; p.en = 20; p.act = 'rest';
+  CM.clubRecoverDay(S);
+  t('Descansar recupera mucha energía', p.en >= 50, '20 → ' + p.en);
+  let inj = 0, injLow = 0;
+  for (let i = 0; i < 400; i++) {
+    const S2 = fresh(), q = mine(S2)[0]; q.int = 'hard'; CM.assignRoom(S2, q.id, 'aimlab'); q.en = 80; CM.clubTrainDay(S2, q); if (q.inj) inj++;
+    const S3 = fresh(), r = mine(S3)[0]; r.int = 'hard'; CM.assignRoom(S3, r.id, 'aimlab'); r.en = 12; CM.clubTrainDay(S3, r); if (r.inj) injLow++;
+  }
+  t('Sin sobrecargas con energía alta', inj === 0, inj + '/400');
+  t('Con energía muy baja y entrenamiento intenso hay sobrecargas', injLow > 20 && injLow < 200, injLow + '/400');
+  const S4 = fresh(), q4 = mine(S4)[0]; q4.inj = 2; q4.act = 'rest'; const sk0 = JSON.stringify(q4.sk);
+  CM.clubTrainDay(S4, q4); CM.clubTrainDay(S4, q4);
+  t('Un jugador sobrecargado no entrena hasta recuperarse', JSON.stringify(q4.sk) === sk0 && q4.inj === 0);
+}
+// 6. energía y forma afectan al partido
+{
+  const p = { sk: {}, lim: {}, specials: [], pp: 0 }; CM.SKILL_KEYS.forEach(k => { p.sk[k] = 60; });
+  const base = CM.effSkills(p, {}).aim;
+  p.en = 10; const tired = CM.effSkills(p, {}).aim; p.en = 100;
+  p.fm = 90; const hot = CM.effSkills(p, {}).aim; p.fm = 10; const cold = CM.effSkills(p, {}).aim;
+  t('Energía baja resta rendimiento', tired < base, base.toFixed(1) + ' → ' + tired.toFixed(1));
+  t('Buena forma suma y mala forma resta', hot > base && cold < base, cold.toFixed(1) + ' / ' + base.toFixed(1) + ' / ' + hot.toFixed(1));
+  // efecto real en partidas: equipo cansado y en baja forma contra equipo fresco
+  function pl(i, en, fm) { const sk = {}; CM.SKILL_KEYS.forEach(k => sk[k] = 60); return { id: 'x' + i + Math.random(), nick: 'n' + i, sk, favW: 'ak47', specials: [], talents: {}, pp: 0, en, fm }; }
+  let w = 0, R = 0, rw = 0;
+  for (let i = 0; i < 30; i++) {
+    const M = new CM.Match({ map: CM.MAPS.dust2, teams: [{ id: 'A', name: 'A', tag: 'A', players: [0, 1, 2, 3, 4].map(j => pl(j, 100, 75)), tac: {} }, { id: 'B', name: 'B', tag: 'B', players: [0, 1, 2, 3, 4].map(j => pl(j, 15, 25)), tac: {} }] });
+    while (!M.over) { const r = M.playRound(false); R++; if (r.winTeam === 0) rw++; } if (M.winner === 0) w++;
+  }
+  t('Equipo fresco y en forma gana más a uno agotado (mismas skills)', rw / R > 0.55, 'rondas ' + (rw / R * 100).toFixed(0) + '% · partidos ' + w + '/30');
+}
+// 7. estrellas
+{
+  const p = { sk: {}, lim: {} };
+  const st = v => { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = v; }); return CM.stars(p); };
+  t('Estrellas: media 25 = ½, media 60 ≈ 3, media 95 = 5', st(25) === 0.5 && st(60) >= 2.5 && st(60) <= 3 && st(95) === 5, '25→' + st(25) + ' 45→' + st(45) + ' 60→' + st(60) + ' 75→' + st(75) + ' 95→' + st(95));
+  let mono = true, prev = 0; for (let v = 20; v <= 100; v += 2) { const s = st(v); if (s < prev) mono = false; prev = s; }
+  t('Estrellas nunca bajan al subir la media', mono);
+  t('HTML de estrellas con 5 iconos', (CM.starsHtml(3.5).match(/<i /g) || []).length === 5);
+}
+// 8. personal: fichar y despedir cuesta dinero (sin bucles de dinero gratis)
+{
+  const S = fresh(); S.money = 100000;
+  const c = S.staffCand.coach[0], m0 = S.money;
+  t('Contratar entrenador cobra su cuota', !CM.hireStaff(S, 'coach', c.id) && S.money === m0 - c.fee && S.staff.coach === c.lvl && S.staffP.coach.name === c.name, c.name + ' nivel ' + c.lvl + ' por ' + c.fee);
+  t('El candidato contratado desaparece de la lista', !S.staffCand.coach.some(x => x.id === c.id));
+  t('No se puede contratar dos veces al mismo', !!CM.hireStaff(S, 'coach', c.id));
+  const m1 = S.money, sev = CM.severance(S, 'coach');
+  t('Despedir cobra indemnización', !CM.fireStaff(S, 'coach') && S.money === m1 - sev && S.staff.coach === 0 && sev > 0, CM.money(sev));
+  const S2 = fresh(); S2.money = 10;
+  t('Sin dinero no se puede contratar', !!CM.hireStaff(S2, 'coach', S2.staffCand.coach[0].id));
+  t('El personal tiene cara generada', !!S.staffCand.analyst[0].face && typeof CM.genFace === 'function');
+}
+// 9. liga interna
+{
+  const S = fresh(); mine(S).forEach(p => { p.en = 100; });
+  const r1 = CM.playInternal(S, 1);
+  t('Liga interna 1vs1 se juega y da clasificación', !r1.err && r1.teams.length >= 2 && r1.games.length >= 1, r1.err || (r1.teams.length + ' jugadores, ' + r1.games.length + ' duelos'));
+  const r2 = CM.playInternal(S, 2);
+  t('Solo una liga interna al día', !!r2.err, r2.err);
+  t('La liga interna gasta energía', mine(S).every(p => p.en <= 94));
+  S.day++; const r3 = CM.playInternal(S, 3);
+  t('Al día siguiente se puede jugar 3vs3', !r3.err && r3.teams.every(x => x.length === 3), r3.err || r3.teams.length + ' equipos');
+  // el mejor jugador debería ganar más 1vs1
+  let topWins = 0;
+  for (let i = 0; i < 60; i++) {
+    const S5 = fresh(), P = mine(S5); P.forEach((p, j) => { flat(p, j === 0 ? 85 : 55); p.en = 100; });
+    const r = CM.playInternal(S5, 1); if (r.teams[r.order[0]][0] === P[0].id) topWins++;
+  }
+  t('En 1vs1 el más hábil gana la mayoría de ligas', topWins > 35, topWins + '/60');
+}
+// 10. guardado manipulado
+{
+  const S = fresh(); const P = mine(S);
+  P[0].en = 9999; P[0].fm = -50; P[0].room = '__proto__'; P[0].int = 'turbo'; S.club.rooms.aimlab = 99; S.staff.coach = 50; S.staffCand.coach[0].fee = 1;
+  const d = CM.sanitizeSave(JSON.parse(JSON.stringify(S)));
+  const q = d.players[P[0].id];
+  t('Guardado: energía y forma acotadas', q.en === 100 && q.fm === 0);
+  t('Guardado: sala e intensidad inválidas se limpian', q.room !== '__proto__' && q.int === 'normal');
+  t('Guardado: nivel de sala y staff acotados', d.club.rooms.aimlab === CM.ROOM_MAX && d.staff.coach === 5);
+  t('Guardado: cuota de candidato no se puede abaratar', d.staffCand.coach[0].fee >= CM.STAFF.coach.wage[d.staffCand.coach[0].lvl] * 2 * 0.8 - 1, 'cuota ' + d.staffCand.coach[0].fee);
+}
+// 11. temporada completa: el club no se arruina con gestión pasiva y los jóvenes progresan
+{
+  const S = CM.newGame('Liga', 'LIG', '#47d18c'), P = mine(S), young = P.filter(p => p.age <= 21), ts0 = young.map(p => CM.totalSkill(p));
+  let guard = 0;
+  while (S.season === 1 && guard++ < 60) {
+    if (CM.matchPending(S)) { const f = CM.userFixture(S), M = CM.createMatch(S, f.h, f.a); M.simulateRest(); CM.applyMatch(S, M, 'league'); CM.recordLeagueMatch(S, f, M); }
+    // gestión mínima: descansar a quien está muy cansado
+    mine(S).forEach(p => { if (p.en < 30 && p.act === 'train') { p._r = p.room; p.act = 'rest'; } else if (p.en > 80 && p.act === 'rest' && p._r && !p.inj) { CM.assignRoom(S, p.id, p._r); } });
+    CM.advanceDay(S);
+  }
+  const ts1 = young.map(p => CM.totalSkill(p));
+  t('Temporada completa sin errores', S.season === 2);
+  t('Los jóvenes progresan en una temporada', ts1.every((v, i) => v > ts0[i]), ts0.join(',') + ' → ' + ts1.join(','));
+  t('Energías dentro de rango tras la temporada', mine(S).every(p => p.en >= 0 && p.en <= 100 && p.fm >= 0 && p.fm <= 100));
+}
+console.log('\n' + ok + ' bien, ' + bad + ' mal');
+process.exit(bad ? 1 : 0);

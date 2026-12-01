@@ -208,5 +208,8 @@
     { k: 'streams', n: 'Haz {x} días de stream', min: 2, max: 6, r: 0.6 },
     { k: 'kills', n: 'Consigue {x} bajas en partidos oficiales', min: 25, max: 70, r: 0.9 }
   ];
-  CM.SPONSOR_NAMES = ['NitroByte', 'Clutch Energy', 'PixelForge', 'HyperDesk', 'Kaiju Gear', 'Zentro Bank', 'Orbit Telecom', 'FrostCola', 'Vektor PCs', 'Lumen Chairs', 'Aurum Café', 'Rayo Fibra', 'Cumbre Seguros', 'Kinetic Mice', 'Delta Snacks', 'Atlas Motors', 'NovaRAM', 'Quanta Headsets'];
+  // Marcas 100% ficticias (ver CM.SPONSOR_INFO en brand.js para sector, eslogan y descripción)
+  CM.SPONSOR_NAMES = ['Voltaje Zero', 'Brisko Energy', 'Pixelforja', 'Mesaplex', 'Kaijuro Wear', 'Zentia Pay', 'Lunaris Móvil', 'Kryo Fizz', 'Torrix PCs', 'Ergonia Sillas', 'Tostadero Brasa', 'Fibrazul', 'Escudo Norte Seguros', 'Cursorix', 'Burgata', 'Motores Kestrel', 'Memorix', 'Sonexa Audio'];
+  // nombres antiguos (partidas guardadas) → marca ficticia equivalente
+  CM.SPONSOR_LEGACY = { 'NitroByte': 'Voltaje Zero', 'Clutch Energy': 'Brisko Energy', 'PixelForge': 'Pixelforja', 'HyperDesk': 'Mesaplex', 'Kaiju Gear': 'Kaijuro Wear', 'Zentro Bank': 'Zentia Pay', 'Orbit Telecom': 'Lunaris Móvil', 'FrostCola': 'Kryo Fizz', 'Vektor PCs': 'Torrix PCs', 'Lumen Chairs': 'Ergonia Sillas', 'Aurum Café': 'Tostadero Brasa', 'Rayo Fibra': 'Fibrazul', 'Cumbre Seguros': 'Escudo Norte Seguros', 'Kinetic Mice': 'Cursorix', 'Delta Snacks': 'Burgata', 'Atlas Motors': 'Motores Kestrel', 'NovaRAM': 'Memorix', 'Quanta Headsets': 'Sonexa Audio' };
 })(typeof window !== 'undefined' ? window : globalThis);

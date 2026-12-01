@@ -69,7 +69,8 @@
       h += '<section class="hero day"><canvas class="hero-map" width="400" height="400"></canvas><div class="hero-in"><p class="hero-k">Día ' + S.day + ' de ' + CM.SEASON_DAYS + '</p><p class="hero-t">' + (S.day === CM.SEASON_DAYS && !pend ? 'Al avanzar termina la temporada: ascensos, premios y nueva liga.' : next + '.') + '</p>' +
         '<button class="primary big" data-act="advance">' + (S.day >= CM.SEASON_DAYS ? 'Terminar la temporada' : 'Avanzar al día ' + (S.day + 1)) + CM.ic('chevR') + '</button></div></section>';
     }
-    if (S.scrimDay !== S.season * 100 + S.day) h += '<section class="card"><div class="ch"><b>Scrim del día</b><small>Experiencia para los jugadores y misiones de patrocinador</small></div><div class="row2"><button data-act="scrim" data-mode="live">' + CM.ic('play') + 'En directo</button><button data-act="scrim" data-mode="quick">' + CM.ic('bolt') + 'Rápido</button></div></section>';
+    if (CM.clubUI) h += CM.clubUI.lineupWarn(S);
+    if (S.scrimDay !== S.season * 100 + S.day) h += '<section class="card"><div class="ch"><b>Scrim del día</b><small>Experiencia para los jugadores y misiones de patrocinador</small></div>' + (CM.clubUI ? CM.clubUI.scrimPicker(S) : '') + '<div class="row2"><button data-act="scrim" data-mode="live">' + CM.ic('play') + 'En directo</button><button data-act="scrim" data-mode="quick">' + CM.ic('bolt') + 'Rápido</button></div></section>';
     if (S.lastMatch) { var L = S.lastMatch; h += '<section class="card"><div class="ch"><b>Último partido</b></div><p class="big-res ' + (L.us > L.them ? 'win' : 'loss') + '">' + L.us + ' – ' + L.them + ' <small>vs ' + E(L.opp) + ' · ' + L.map + '</small></p></section>'; }
     var pos2 = CM.sortedTable(S).indexOf(S.userId) + 1, T = S.league.table[S.userId];
     h += '<section class="mini-stats"><div><b>' + pos2 + 'º</b><small>en ' + divName() + '</small></div><div><b>' + T.w + '–' + T.l + '</b><small>victorias y derrotas</small></div><div><b>' + CM.MEDIA[CM.mediaLevel(S)].n + '</b><small>en los medios</small></div></section>';
@@ -82,7 +83,7 @@
     var u = S.teams[S.userId], lu = CM.lineupPlayers(S, S.userId).map(function (p) { return p.id; });
     var all = CM.teamPlayers(S, S.userId), first = all.filter(function (p) { return !p.academy; }), acad = all.filter(function (p) { return p.academy; });
     var bench = first.filter(function (p) { return lu.indexOf(p.id) < 0; });
-    var slots = 4 + (S.rooms.chairs || 1), sal = 0; first.forEach(function (p) { sal += CM.salaryOf(S, p); });
+    var slots = 0, sal = 0; CM.TROOM_KEYS.forEach(function (q) { if (CM.TROOMS[q].sk.length) slots += CM.roomCap(S, q); }); first.forEach(function (p) { sal += CM.salaryOf(S, p); });
     var h = '<section class="card"><div class="ch"><b>Alineación</b><small>La posición 1 es el líder (gana liderazgo). Plazas de entreno: ' + slots + ' · Salarios: ' + CM.money(sal) + '/sem</small></div>';
     h += lu.map(function (id, i) { return prow(S.players[id], i + 1); }).join('');
     h += '</section>';
@@ -98,9 +99,9 @@
     var actTxt = p.academy ? 'academia, ' + sk(p.focus).n.toLowerCase() : p.act === 'stream' ? CM.ic('stream', 'sm') + 'stream' : p.act === 'rest' ? CM.ic('rest', 'sm') + 'descansa' : CM.ic('train', 'sm') + sk(p.focus).n.toLowerCase();
     var heart = CM.heartOf(p.pp), an = S.analysis && S.analysis.pid === p.id ? ' <span class="tag">análisis</span>' : '';
     return '<div class="prow" data-act="player" data-id="' + p.id + '">' + (pos ? '<span class="pos ' + (pos === 1 ? 'lead' : '') + '" title="' + (pos === 1 ? 'Líder' : 'Posición ' + pos) + '">' + (pos === 1 ? CM.ic('star', 'sm') : pos) + '</span>' : '<span class="pos dim"></span>') + av(p, 44) +
-      '<div class="pinfo"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (heart ? ' <span class="heart" title="' + heart.n + '">' + CM.ic('heart', 'sm') + '</span>' : '') + an + (p.listed ? ' <span class="tag">en venta</span>' : '') + (p.tpts ? ' <span class="tag gold">+' + p.tpts + ' talento</span>' : '') + (p.limPts ? ' <span class="tag gold">+' + p.limPts + ' límite</span>' : '') + '</b>' +
-      '<small class="act">' + (p.traits && CM.TRAITS[p.traits[0]] ? '<b class="role">' + CM.TRAITS[p.traits[0]].n + '</b> · ' : '') + p.age + ' años · nv ' + p.lvl + ' · ' + actTxt + '</small>' + skBars(p) + '</div>' +
-      '<div class="ts" style="--sc:' + skColor(avg(p)) + '"><b>' + avg(p) + '</b><small>total ' + CM.totalSkill(p) + '</small></div></div>';
+      '<div class="pinfo"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (heart ? ' <span class="heart" title="' + heart.n + '">' + CM.ic('heart', 'sm') + '</span>' : '') + an + (p.listed ? ' <span class="tag">en venta</span>' : '') + (CM.clubUI ? CM.clubUI.injTag(p) : '') + (p.tpts ? ' <span class="tag gold">+' + p.tpts + ' talento</span>' : '') + (p.limPts ? ' <span class="tag gold">+' + p.limPts + ' límite</span>' : '') + '</b>' +
+      '<small class="act">' + (p.traits && CM.TRAITS[p.traits[0]] ? '<b class="role">' + CM.TRAITS[p.traits[0]].n + '</b> · ' : '') + p.age + ' años · nv ' + p.lvl + ' · ' + actTxt + '</small>' + skBars(p) + (CM.clubUI ? CM.clubUI.condRow(p) : '') + '</div>' +
+      '<div class="ts" style="--sc:' + skColor(avg(p)) + '"><b>' + avg(p) + '</b>' + (CM.clubUI ? CM.clubUI.starsFor(p) : '') + '<small>total ' + CM.totalSkill(p) + '</small></div></div>';
   }
   function skBars(p) {
     var best = CM.SKILL_KEYS.slice().sort(function (a, b) { return p.sk[b] - p.sk[a]; }).slice(0, 2);
@@ -115,6 +116,7 @@
     var mine = p.teamId === S.userId, heart = CM.heartOf(p.pp), u = S.teams[S.userId];
     var inLu = (u.lineup || []).indexOf(id), t = S.teams[p.teamId];
     var h = '<div class="pm-head">' + av(p, 68) + '<div class="pm-id"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + '</b><small>' + p.age + ' años · Nivel ' + p.lvl + ' · Fama ' + (p.fame || 0).toFixed(1) + (t && !mine ? ' · ' + E(t.name) : '') + '</small></div><div class="ts big" style="--sc:' + skColor(avg(p)) + '"><b>' + avg(p) + '</b><small>total ' + CM.totalSkill(p) + '</small></div></div>';
+    if (CM.clubUI) h += CM.clubUI.playerSummary(S, p);
     h += '<div class="chips">' + traitChips(p) +
       '<span class="chip">' + CM.ic('scope', 'sm') + CM.WEAPONS[p.favW].n + '</span><span class="chip">' + CM.ic('map', 'sm') + (CM.MAPS[p.favMap] ? CM.MAPS[p.favMap].name : p.favMap) + '</span>' + (heart ? '<span class="chip heart">' + CM.ic('heart', 'sm') + heart.n + ' (+' + heart.b * 100 + '%)</span>' : '') + (p.leadLvl ? '<span class="chip">' + CM.ic('star', 'sm') + 'Liderazgo ' + p.leadLvl + '</span>' : '') + (p.monster ? '<span class="chip gold">' + CM.ic('gem', 'sm') + 'Joya</span>' : '') + '</div>';
     h += '<div class="traits"><small>Rasgos en partido</small>' + (p.traits || []).map(function (k) { var T = CM.TRAITS[k]; if (!T) return ''; return '<div class="trow ' + (T.role ? 'role' : T.good ? 'good' : 'bad') + '"><i>' + CM.ic(T.ic) + '</i><div><b>' + T.n + (T.role ? ' <span class="tag">rol</span>' : '') + '</b><small>' + E(T.d) + '</small></div></div>'; }).join('') +
@@ -126,16 +128,14 @@
       '<small>Carrera</small><div class="stats">' + st('games', p.car.m, 'partidos') + st('scope', p.car.k, 'bajas') + st('skull', p.car.d || 0, 'muertes') + st('flame', p.car.k && p.car.d ? (p.car.k / p.car.d).toFixed(2) : '–', 'K/D') + st('trophy', p.car.titles || 0, 'títulos') + st('clock', p.car.seasons || 0, 'temp.') + '</div></div>';
     h += '<div class="skills">' + CM.SKILLS.map(function (s) {
       var v = p.sk[s.k], rev = p.revealed && p.revealed[s.k], l = p.lim[s.k], pr = p.prog[s.k] || 0, isF = p.focus === s.k;
-      return '<div class="skr ' + (isF ? 'focus' : '') + '"' + (mine ? ' data-act="focus" data-id="' + id + '" data-k="' + s.k + '"' : '') + '><span class="sn">' + CM.ic(s.ic, 'skic') + s.n + (isF ? CM.ic('target', 'sm foc') : '') + '</span><span class="bar"><u style="width:' + Math.min(100, v) + '%;background:' + skColor(v) + '"></u>' + (rev ? '<s style="left:' + l + '%"></s>' : '') + '<em style="width:' + Math.max(0, pr) + '%;left:' + Math.min(100, v) + '%"></em></span><span class="sv">' + v.toFixed(0) + '<small>/' + (rev ? l : '?') + '</small></span>' +
+      return '<div class="skr ' + (isF ? 'focus' : '') + '"' + (mine ? ' data-act="' + (p.academy || !CM.clubUI ? 'focus' : 'skroom') + '" data-id="' + id + '" data-k="' + s.k + '"' : '') + '><span class="sn">' + CM.ic(s.ic, 'skic') + s.n + (isF ? CM.ic('target', 'sm foc') : '') + '</span><span class="bar"><u style="width:' + Math.min(100, v) + '%;background:' + skColor(v) + '"></u>' + (rev ? '<s style="left:' + l + '%"></s>' : '') + '<em style="width:' + Math.max(0, pr) + '%;left:' + Math.min(100, v) + '%"></em></span><span class="sv">' + v.toFixed(0) + '<small>/' + (rev ? l : '?') + '</small></span>' +
         (mine && p.limPts > 0 && l < 100 ? '<button class="mini" data-act="limit" data-id="' + id + '" data-k="' + s.k + '">+1</button>' : '') + '</div>';
-    }).join('') + '<p class="tiny muted">' + (mine ? 'Toca una skill para fijar el foco de entrenamiento. ' : '') + 'La marca blanca es el límite natural del jugador.' + (p.limPts ? ' Tienes ' + p.limPts + ' puntos de límite por asignar (cumpleaños de canterano).' : '') + '</p></div>';
+    }).join('') + '<p class="tiny muted">' + (mine ? (p.academy ? 'Toca una skill para fijar el foco de entrenamiento. ' : 'Toca una skill para entrenarla: pasa a la sala que la trabaja si está construida y tiene plaza. ') : '') + 'La marca blanca es el límite natural del jugador.' + (p.limPts ? ' Tienes ' + p.limPts + ' puntos de límite por asignar (cumpleaños de canterano).' : '') + '</p></div>';
     if (mine) {
       if (!p.academy) {
-        h += '<div class="seg">' + [['train', 'train', 'Entrenar'], ['stream', 'stream', 'Stream'], ['rest', 'rest', 'Descansar']].map(function (a) { return '<button data-act="pact" data-id="' + id + '" data-v="' + a[0] + '" class="' + (p.act === a[0] ? 'on' : '') + '">' + CM.ic(a[1]) + a[2] + '</button>'; }).join('') + '</div>';
-        h += '<div class="row2">' + (inLu >= 0 ? '<button data-act="lu-out" data-id="' + id + '">Quitar de la alineación</button>' + (inLu > 0 ? '<button data-act="lu-lead" data-id="' + id + '">' + CM.ic('star') + 'Hacer líder</button>' : '') : '<button data-act="lu-in" data-id="' + id + '">Meter en la alineación</button>') + '</div>';
-        h += '<div class="row2"><button data-act="analysis" data-id="' + id + '">' + CM.ic('flask') + 'Análisis 7 días</button><button data-act="sell" data-id="' + id + '">' + CM.ic('sell') + 'Poner en venta</button></div>';
+        h += CM.clubUI.activityHtml(S, p) + CM.clubUI.actionsHtml(S, p, inLu, true);
       } else h += '<div class="row2"><button class="primary" data-act="promote" data-id="' + id + '">' + CM.ic('up') + 'Subir al primer equipo</button><button data-act="sell" data-id="' + id + '">' + CM.ic('sell') + 'Vender</button></div>';
-      h += '<button class="danger" data-act="release" data-id="' + id + '">Despedir</button>';
+      if (p.academy) h += '<button class="danger" data-act="release" data-id="' + id + '">Despedir</button><p class="hint">Sin coste: es un canterano. Se va del club para siempre.</p>';
       // talentos
       h += '<div class="ch"><b>Talentos</b><small>' + p.tpts + ' punto(s) disponibles · se ganan al subir de nivel</small></div><div class="talents">' + Object.keys(CM.TALENTS).map(function (k) {
         var T = CM.TALENTS[k], lv = p.talents[k] || 0, can = p.tpts > 0 && p.lvl >= T.req && lv < T.max;
@@ -206,7 +206,7 @@
         var pot = 0; CM.SKILL_KEYS.forEach(function (k) { pot += p.lim[k]; });
         var mine = a.seller === 'user', lead = a.bidder === 'user', left = a.end - S.day;
         return '<div class="prow">' + av(p, 44) + '<div class="pinfo" data-act="player" data-id="' + p.id + '"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (mine ? ' <span class="tag">TUYO</span>' : '') + '</b><small>' + p.age + ' años · Potencial ' + Math.round(pot / 8) + ' · ' + CM.money(CM.salaryOf(S, p)) + '/sem</small>' + skBars(p) + '</div>' +
-          '<div class="bid"><b class="ts" style="color:' + skColor(avg(p)) + '">' + avg(p) + '</b><small>' + (a.bid ? CM.money(a.bid) + (lead ? ' · tú' : mine ? '' : ' · IA') : 'Salida ' + CM.money(a.start)) + '</small><small>' + (left <= 0 ? 'Hoy' : left + ' d') + '</small>' +
+          '<div class="bid"><b class="ts" style="color:' + skColor(avg(p)) + '">' + avg(p) + '</b>' + (CM.clubUI ? CM.clubUI.starsFor(p) : '') + '<small>' + (a.bid ? CM.money(a.bid) + (lead ? ' · tú' : mine ? '' : ' · IA') : 'Salida ' + CM.money(a.start)) + '</small><small>' + (left <= 0 ? 'Hoy' : left + ' d') + '</small>' +
           (mine ? '' : '<button class="mini ' + (lead ? '' : 'primary') + '" data-act="bid" data-id="' + a.id + '">' + (lead ? 'Ganando' : 'Pujar ' + CM.money(CM.minBid(a))) + '</button>') + '</div></div>';
       }).join('') + '</section>';
     } else {
@@ -216,7 +216,7 @@
         var p = S.players[x.pid]; if (!p) return '';
         var iv = S.interviews.some(function (i) { return i.pid === p.id; });
         return '<div class="prow">' + av(p, 44) + '<div class="pinfo" data-act="player" data-id="' + p.id + '"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (p.monster ? ' <span class="tag gold">' + CM.ic('gem', 'sm') + 'joya</span>' : '') + '</b><small>' + p.age + ' años · se va en ' + (x.until - S.day + 1) + ' d · límites conocidos: ' + Object.keys(p.revealed).length + '/8</small>' + skBars(p) + '</div>' +
-          '<div class="bid"><b class="ts">' + avg(p) + '</b>' + (iv ? '<small>Entrevistando…</small>' : '<button class="mini" data-act="interview" data-id="' + p.id + '">Entrevistar</button>') + '<button class="mini primary" data-act="tryout" data-id="' + p.id + '">Fichar</button></div></div>';
+          '<div class="bid"><b class="ts">' + avg(p) + '</b>' + (CM.clubUI ? CM.clubUI.starsFor(p) : '') + '' + (iv ? '<small>Entrevistando…</small>' : '<button class="mini" data-act="interview" data-id="' + p.id + '">Entrevistar</button>') + '<button class="mini primary" data-act="tryout" data-id="' + p.id + '">Fichar</button></div></div>';
       }).join('') + '</section>';
     }
     return h;
@@ -247,10 +247,10 @@
   // ------------------------------------------------------------------ CLUB
   function club() {
     var ml = CM.mediaLevel(S), next = CM.MEDIA[ml + 1];
-    var h = '<section class="card"><div class="ch"><b>Finanzas</b><small>Balance semanal (salarios y patrocinios se cobran cada 7 días)</small></div><div class="kv"><span>Saldo</span><b class="' + (S.money < 0 ? 'neg' : '') + '">' + CM.money(S.money) + '</b>';
+    var h = (CM.clubUI ? CM.clubUI.top(S) : '') + '<section class="card"><div class="ch"><b>Finanzas</b><small>Balance semanal (salarios y patrocinios se cobran cada 7 días)</small></div><div class="kv"><span>Saldo</span><b class="' + (S.money < 0 ? 'neg' : '') + '">' + CM.money(S.money) + '</b>';
     var sal = 0; CM.teamPlayers(S, S.userId).forEach(function (p) { if (!p.academy) sal += CM.salaryOf(S, p); });
     var stf = 0; for (var k in S.staff) stf += CM.STAFF[k].wage[S.staff[k] || 0];
-    var up = 0; for (k in S.rooms) up += CM.ROOMS[k].upkeep[S.rooms[k]] || 0;
+    var up = CM.clubUpkeep ? CM.clubUpkeep(S) : 0; for (k in S.rooms) up += CM.ROOMS[k].upkeep[S.rooms[k]] || 0;
     var spn = 0; S.sponsors.forEach(function (s) { spn += s.fee; });
     var sg = function (v, neg) { return v ? '<b class="' + (neg ? 'neg">−' : 'pos">+') + CM.money(v) + '</b>' : '<b class="muted">0 €</b>'; };
     h += '<span>Salarios</span>' + sg(sal, 1) + '<span>Staff</span>' + sg(stf, 1) + '<span>Instalaciones</span>' + sg(up, 1) + '<span>Patrocinios</span>' + sg(spn, 0) + '<span>Neto semanal fijo</span><b>' + CM.money(spn - sal - stf - up) + '</b></div>';
@@ -258,18 +258,28 @@
     if (hist.length) h += '<div class="finhist">' + hist.map(function (f) { var i = 0, e = 0, k2; for (k2 in f.inc) i += f.inc[k2]; for (k2 in f.exp) e += f.exp[k2]; return '<div><small>T' + f.s + ' S' + f.w + '</small><b class="pos">+' + CM.fmt(i) + '</b><b class="neg">−' + CM.fmt(e) + '</b></div>'; }).join('') + '</div>';
     h += '</section>';
     h += '<section class="card"><div class="ch"><b>Medios: ' + CM.MEDIA[ml].n + '</b><small>' + Math.round(S.mp) + ' puntos' + (next ? ' · siguiente nivel (' + next.n + ') a ' + next.mp : '') + '. Suben con victorias, fama de tus jugadores y misiones.</small></div>' + (next ? '<div class="prog"><u style="width:' + Math.min(100, (S.mp - CM.MEDIA[ml].mp) / (next.mp - CM.MEDIA[ml].mp) * 100) + '%"></u></div>' : '') + '</section>';
-    h += '<section class="card"><div class="ch"><b>Patrocinadores (' + S.sponsors.length + '/3)</b><small>Cada uno paga una cuota semanal y propone 3 misiones por semana.</small></div>';
-    h += S.sponsors.map(function (sp) { return '<div class="spon"><b>' + E(sp.name) + ' <small>' + CM.money(sp.fee) + '/sem</small></b>' + (sp.missions || []).map(function (m) { var cur = Math.min(S.wk[m.k] || 0, m.x); return '<div class="mis ' + (m.done ? 'done' : '') + '">' + (m.done ? CM.ic('check', 'sm ok') : CM.ic('box', 'sm')) + ' ' + E(m.n) + ' <small>' + cur + '/' + m.x + ' · ' + CM.money(m.reward) + '</small></div>'; }).join('') + '</div>'; }).join('');
+    h += '<section class="card"><div class="ch"><b>Patrocinadores (' + S.sponsors.length + '/3)</b><small>Cada contrato tiene cuota semanal, duración y cláusula de rescisión. Proponen 3 misiones por semana.</small></div>';
+    h += S.sponsors.map(function (sp) {
+      var inf = CM.sponsorInfo(sp.name), pen = CM.sponsorPenalty(sp), cd = (sp.fails || 0) >= 2;
+      return '<div class="spon"><div class="shead">' + CM.sponsorLogo(sp.name, 40) + '<div><b>' + E(sp.name) + '</b><small>' + E(inf.sector) + ' · «' + E(inf.slogan) + '»</small></div></div>' +
+        '<div class="kv ctr"><span>Cuota</span><b>' + CM.money(sp.fee) + '/sem</b><span>Duración</span><b>' + sp.left + ' de ' + sp.weeks + ' semanas restantes</b><span>Rescisión anticipada</span><b>' + CM.money(pen) + '</b></div>' +
+        (cd ? '<p class="warn">Aviso: llevas ' + sp.fails + ' semanas sin cumplir ninguna misión. Si sigue así, romperán el contrato.</p>' : '') +
+        (sp.missions || []).map(function (m) { var cur = Math.min(CM.missionProgress(S, m), m.x); return '<div class="mis ' + (m.done ? 'done' : '') + '">' + (m.done ? CM.ic('check', 'sm ok') : CM.ic('box', 'sm')) + ' ' + E(m.n) + ' <small>' + cur + '/' + m.x + ' · ' + CM.money(m.reward) + '</small></div>'; }).join('') +
+        '<button class="mini" data-act="sponsor-end" data-id="' + E(sp.id) + '">Rescindir contrato</button></div>';
+    }).join('');
     if (!S.staff.pr) h += '<p class="muted">Contrata a un responsable de relaciones públicas para recibir ofertas.</p>';
-    h += S.offers.map(function (o) { return '<div class="offer"><span><b>' + E(o.name) + '</b> ofrece ' + CM.money(o.fee) + '/sem</span><button class="mini primary" data-act="sponsor" data-id="' + o.id + '">Firmar</button></div>'; }).join('') + '</section>';
-    h += '<section class="card"><div class="ch"><b>Staff</b></div>' + Object.keys(CM.STAFF).map(function (k) {
-      var s = CM.STAFF[k], l = S.staff[k] || 0;
-      return '<div class="staff"><div><b>' + s.n + ' <small>Nivel ' + l + '</small></b><small>' + s.d + ' Coste: ' + CM.money(s.wage[l]) + '/sem</small></div><span><button class="mini" data-act="staff" data-k="' + k + '" data-d="-1">−</button><button class="mini" data-act="staff" data-k="' + k + '" data-d="1">＋</button></span></div>';
-    }).join('') + '</section>';
-    h += '<section class="card"><div class="ch"><b>Instalaciones</b></div>' + Object.keys(CM.ROOMS).map(function (k) {
-      var r = CM.ROOMS[k], l = S.rooms[k] || 1, nx = r.cost[l + 1];
-      return '<div class="staff"><div><b>' + r.n + ' <small>Nivel ' + l + '/' + r.max + '</small></b><small>' + r.d + ' Mantenimiento: ' + CM.money(r.upkeep[l] || 0) + '/sem</small></div><span>' + (l > 1 ? '<button class="mini" data-act="room-" data-k="' + k + '">−</button>' : '') + (nx != null ? '<button class="mini primary" data-act="room+" data-k="' + k + '">Mejorar ' + CM.money(nx) + '</button>' : '') + '</span></div>';
-    }).join('') + '</section>';
+    else if (!S.offers.length && S.sponsors.length < 3) h += '<p class="muted">No hay más ofertas esta semana. Llegarán nuevas el próximo cierre semanal (un nivel de RR. PP. mayor trae más ofertas).</p>';
+    var cds = Object.keys(S.sponsorCd || {}).filter(function (n) { return CM.sponsorCooldown(S, n) > 0; });
+    h += S.offers.map(function (o) {
+      var inf = CM.sponsorInfo(o.name), pen = CM.sponsorPenalty({ fee: o.fee, left: o.weeks });
+      return '<div class="offer"><div class="shead">' + CM.sponsorLogo(o.name, 40) + '<div><b>' + E(o.name) + '</b><small>' + E(inf.sector) + ' · «' + E(inf.slogan) + '»</small></div></div>' +
+        '<p class="sdesc">' + E(inf.desc) + '</p>' +
+        '<p class="terms">Pagan <b>' + CM.money(o.fee) + '/sem</b> durante <b>' + o.weeks + (o.weeks === 1 ? ' semana' : ' semanas') + '</b> (total ' + CM.money(o.fee * o.weeks) + '). Si rescindes antes de tiempo pagas <b>' + CM.money(pen) + '</b> y no volverán a negociar contigo durante 21 días. Oferta válida hasta el día ' + o.exp + '.</p>' +
+        '<button class="mini primary" data-act="sponsor" data-id="' + E(o.id) + '">Firmar contrato</button></div>';
+    }).join('');
+    if (cds.length) h += '<p class="muted">Sin negociar contigo: ' + cds.map(function (n) { return E(n) + ' (' + CM.sponsorCooldown(S, n) + ' d)'; }).join(', ') + '.</p>';
+    h += '</section>';
+    h += CM.clubUI ? CM.clubUI.staffCard(S) + CM.clubUI.ileagueCard(S) : '';
     h += '<section class="card"><div class="ch"><b>Partida</b></div><div class="row2"><button data-act="export">Exportar partida</button><button data-act="import">Importar</button></div><button class="danger" data-act="reset">Borrar partida y empezar de cero</button><p class="tiny muted">FPSManager · prototipo v0.3 · Guardado automático en este dispositivo.</p></section>';
     return h;
   }
@@ -283,6 +293,8 @@
     modal('<div class="ch"><b>¿Seguro?</b><small>' + E(text) + '</small></div><div class="row2"><button data-act="close">Cancelar</button><button class="primary" data-act="ask-yes">Sí</button></div>');
   }
   function closeModal() { $('#modal').className = ''; $('#modal').innerHTML = ''; }
+  // API para módulos de interfaz en otros archivos (clubui.js, wiki…): acceso al estado y a los helpers
+  UI.x = { S: function () { return S; }, save: function () { save(); }, render: function () { render(); }, modal: function (h, c) { modal(h, c); }, closeModal: function () { closeModal(); }, ask: function (t, y) { ask(t, y); }, av: function (p, n) { return av(p, n); }, prow: function (p, pos) { return prow(p, pos); }, playerModal: function (id) { playerModal(id); }, tab: function (t) { if (t) { tab = t; } return tab; }, sub: sub };
   UI.modal = modal; UI.closeModal = closeModal;
 
   // instrucciones del coach durante el partido (no gastan tiempo muerto)
@@ -325,7 +337,7 @@
   function startMatch(kind, mode) {
     var oppId, fx = null;
     if (kind === 'league') { fx = CM.userFixture(S); oppId = fx.h === S.userId ? fx.a : fx.h; }
-    else oppId = CM.scrimOpponent(S);
+    else oppId = CM.scrimOpponent(S, CM.clubUI ? CM.clubUI.scrimPick : null);
     var home = fx ? fx.h : S.userId, away = fx ? fx.a : oppId;
     var M = CM.createMatch(S, home, away, 'dust2');
     function done(M2) {
@@ -369,6 +381,7 @@
     var el = e.target.closest('[data-act]'); if (!el) return;
     var a = el.dataset.act, id = el.dataset.id, err;
     function keep() { var v = $('#view'); if (v) v._keep = v.scrollTop; }
+    if (CM.UIX && Object.prototype.hasOwnProperty.call(CM.UIX, a)) { keep(); CM.UIX[a](el, id, e); return; } // acciones de módulos externos
     switch (a) {
       case 'ngcolor': document.querySelectorAll('.colors button').forEach(function (b) { b.classList.remove('on'); }); el.classList.add('on'); break;
       case 'newgame': {
@@ -406,6 +419,7 @@
       case 'md': { var cur = sub.md != null ? sub.md : Math.max(0, Math.floor((S.day - 1) / 2)); sub.md = CM.clamp(cur + (+el.dataset.d), 0, S.league.fixtures.length - 1); keep(); render(); break; }
       case 'sponsor': err = CM.signSponsor(S, id); if (err) CM.toast(err); else { save(); keep(); render(); } break;
       case 'staff': CM.setStaff(S, el.dataset.k, (S.staff[el.dataset.k] || 0) + (+el.dataset.d)); save(); keep(); render(); break;
+      case 'sponsor-end': { var sps = S.sponsors.filter(function (x) { return x.id === id; })[0]; if (!sps) break; ask('Rescindir el contrato con ' + sps.name + ' te costará ' + CM.money(CM.sponsorPenalty(sps)) + ' de penalización y no volverán a negociar contigo durante 21 días. Quedan ' + sps.left + ' semanas de cuota (' + CM.money(sps.fee * sps.left) + ').', function () { err = CM.cancelSponsor(S, id); if (err) CM.toast(err); else { save(); keep(); render(); CM.toast('Contrato rescindido'); } }); break; }
       case 'room+': err = CM.upgradeRoom(S, el.dataset.k); if (err) CM.toast(err); else { save(); keep(); render(); } break;
       case 'room-': err = CM.downgradeRoom(S, el.dataset.k); if (err) CM.toast(err); else { save(); keep(); render(); } break;
       case 'pw': { var p = S.tac.dust2[el.dataset.side][+el.dataset.i]; p.w = CM.clamp(Math.round(((p.w == null ? 1 : p.w) + 0.2 * (+el.dataset.d)) * 10) / 10, 0.2, 5); save(); keep(); render(); break; }

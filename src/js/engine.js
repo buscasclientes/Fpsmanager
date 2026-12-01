@@ -246,6 +246,7 @@
     if (h) mult += h.b;
     if (ctx && ctx.mapId && p.favMap === ctx.mapId) mult += 0.03;
     if (ctx && ctx.leadLvl) mult += ctx.leadLvl * 0.002;
+    if (CM.condMult) mult += CM.condMult(p); // energía y forma (club.js)
     var o = {};
     CM.SKILL_KEYS.forEach(function (k) { o[k] = p.sk[k] * mult; });
     var sp = p.specials || [];
@@ -277,11 +278,11 @@
 
   // ------------------------------------------------------------------ disparo
   function baseMiss(aim) {
-    var m = aim >= 90 ? 0.22 - (aim - 90) * 0.006 : 0.22 + (90 - aim) * 0.0036;
+    var m = aim >= 90 ? 0.22 - (aim - 90) * 0.006 : 0.22 + (90 - aim) * 0.0034;
     if (aim < 60) m += Math.pow((60 - aim) / 10, 1.25) * 0.02;
     return m;
   }
-  function handRed(h) { return h >= 90 ? 0.10 + (h - 90) * 0.025 : Math.max(0, h) * 0.0011; }
+  function handRed(h) { return h >= 90 ? 0.10 + (h - 90) * 0.025 : Math.max(0, h) * 0.0045; }
   function tal(a, k) { return (a.p.talents && a.p.talents[k]) || 0; }
 
   // ------------------------------------------------------------------ instrucciones del coach (durante el partido)
@@ -633,12 +634,14 @@
       var hr = handRed(sk.hand), hawk = tal(a, 'hawk') * CM.TALENTS.hawk.v;
       miss += (1 - w.rng) * (d / 18) * (1 - Math.min(0.3, sk.hand * 0.003)) * (1 - hawk);
       if (w.rps >= 3) miss += Math.min(0.25, a.spray * 0.028 * (1 - hr));
-      if (t - a.lastMoveT < 0.55) miss += 0.14 - Math.min(0.06, a.sk.mov * 0.0006); // disparar recién parado (counter-strafe imperfecto)
-      if (a.still > 1.2 && a.spray < 2) miss -= a.preaim ? 0.06 : 0.03;
+      miss -= (sk.hand - 60) * 0.0022; // control: primer disparo más limpio
+      if (a.still > 0.6) miss -= (sk.gs - 60) * 0.0018; // lectura: mira bien colocada al aguantar
+      if (t - a.lastMoveT < 0.55) miss += 0.11 - CM.clamp((a.sk.mov - 30) * 0.0016, 0, 0.1); // disparar recién parado (counter-strafe imperfecto)
+      if (a.still > 1.2 && a.spray < 2) miss -= a.preaim ? 0.045 : 0.02;
       if (a.spray === 0) { miss -= sk.quick >= 100 ? (sk.quick - 95) * 0.004 : 0; if (a.p.favW === a.w) miss -= 0.02; }
-      miss += bs.mov * 0.0006 * (bs.mov >= 100 ? 1.6 : 1) * (b.moved ? 1.2 : 1);
+      miss += (0.02 + Math.max(0, bs.mov - 30) * 0.0026) * (bs.mov >= 100 ? 1.4 : 1) * (b.moved ? 1.2 : 1);
       if (b.moved) miss += tal(b, 'runner') * CM.TALENTS.runner.v;
-      if (a.hp < 60) { var res = sk.det <= 60 ? 0 : sk.det >= 100 ? 0.45 + (sk.det - 100) * 0.04 : (sk.det - 60) * 0.004; res += tal(a, 'resilient') * CM.TALENTS.resilient.v; miss += (60 - a.hp) / 60 * 0.12 * (1 - Math.min(0.9, res)); }
+      if (a.hp < 60) { var res = sk.det <= 40 ? 0 : sk.det >= 100 ? 0.45 + (sk.det - 100) * 0.04 : (sk.det - 40) * 0.0075; res += tal(a, 'resilient') * CM.TALENTS.resilient.v; miss += (60 - a.hp) / 60 * 0.12 * (1 - Math.min(0.9, res)); }
       if (a.still > 0.5) miss -= tal(a, 'calm') * CM.TALENTS.calm.v;
       if (a.opened) miss -= tal(a, 'opening') * CM.TALENTS.opening.v;
       var wc = w.c;
@@ -646,8 +649,10 @@
       // fuego cruzado / apilamiento
       var mates = 0, focus = 0;
       ag.forEach(function (o) { if (o !== a && o.alive && o.ti === a.ti) { if (Math.hypot(o.x - a.x, o.y - a.y) < 2.2) mates++; if (o.tgt === b.id && o.phase === 'fire') focus++; } });
-      miss += mates * 0.03 * (1 - Math.min(0.3, sk.tp * 0.0028));
-      if (focus) miss -= tal(a, 'focus') * CM.TALENTS.focus.v;
+      miss += mates * 0.04 * (1 - Math.min(0.9, sk.tp * 0.011));
+      if (focus) { miss -= tal(a, 'focus') * CM.TALENTS.focus.v; miss -= (sk.tp - 40) * 0.0026; } // equipo: tradeos y fuego cruzado
+      var mineA = ag.filter(function (o) { return o.alive && o.ti === a.ti; }).length, theirA = ag.filter(function (o) { return o.alive && o.ti !== a.ti; }).length;
+      if (theirA > mineA || a.hp < 60) miss += (75 - sk.det) * 0.0022; // determinación: no se viene abajo en inferioridad
       var solo = ag.filter(function (o) { return o.alive && o.ti === a.ti; }).length === 1;
       if (solo && (a.p.specials || []).indexOf('choker') >= 0) miss += 0.02;
       if (a.tm) { if (solo && a.tm.solo) miss += a.tm.solo; if (a.w === 'awp' && a.tm.awp) miss += a.tm.awp; if (a.tm.rifle && wc === 'rifle') miss += a.tm.rifle; }
@@ -734,7 +739,7 @@
       if (a.phase === 'turn') {
         if (diff > FOV && !a.noticed) {
           var shotAtMe = b2.tgt === a.id && b2.phase === 'fire';
-          var pNotice = shotAtMe ? 0.6 : (0.06 + a.sk.awa * 0.004) * (a.still > 0.5 ? 1 : 0.7);
+          var pNotice = shotAtMe ? 0.6 : (0.04 + a.sk.awa * 0.008) * (a.still > 0.5 ? 1 : 0.7);
           if (CM.rnd() < pNotice) a.noticed = true; else { a.eng = false; return; }
         }
         a.eng = true;
@@ -743,9 +748,11 @@
         if (Math.abs(dd) <= step + 0.05) {
           a.ang = th; a.phase = 'lock';
           var back = Math.abs(CM.angDiff(b2.ang, Math.atan2(a.y - b2.y, a.x - b2.x))) > FOV;
-          a.engT = (back ? 0.10 : 0.15) + Math.max(0, (100 - a.sk.det) * 0.0008) + CM.rf(0, RNG.react) - (a.still > 1.2 ? 0.08 : a.still > 0.6 ? 0.03 : 0);
+          a.engT = (back ? 0.10 : 0.15) + Math.max(0, (100 - a.sk.det) * 0.0008) + (65 - a.sk.quick) * 0.0065 + CM.rf(0, RNG.react) - (a.still > 1.2 ? 0.05 : a.still > 0.6 ? 0.02 : 0);
           // mira colocada: el rival aparece donde ya apuntaba (o donde lo oyó)
           if (a.preaim) a.engT = Math.min(a.engT, 0.04 + Math.max(0, (100 - a.sk.det) * 0.0004));
+          // ventaja del que asoma: al que aguanta quieto le cuesta reaccionar a un rival que entra en movimiento
+          if (b2.moved && a.still > 0.6 && !(a.heard && a.heard.id === b2.id && t - a.heard.t < 2)) a.engT += 0.07;
           // quien se asoma sin saber dónde está el rival tarda en encontrarlo
           else if (a.moved && !(a.heard && a.heard.id === b2.id && t - a.heard.t < 3)) a.engT += 0.08 * (1.2 - a.ps.alert);
         } else a.ang += Math.sign(dd) * step;
@@ -921,6 +928,21 @@
       Cs.forEach(function (o) { if (o.alive && !o.saving) { o.wps = [{ p: [bomb.x | 0, bomb.y | 0], k: 'hold' }]; o.wi = 0; o.rotating = true; } });
     }
 
+    // IA: se oye el desactivado. Los T vivos que no estén cegados ni salvando van a por quien desactiva;
+    // el que esté a tiro de granada tira molotov o HE a la bomba para cortar el defuse.
+    function denyDefuse() {
+      var dfz = ag[bomb.defuser]; if (!dfz || !dfz.alive) return;
+      Ts.forEach(function (o) {
+        if (!o.alive || o.saving || o.goDef) return;
+        if (o.blindUntil > t) return; // cegado: no puede ir todavía (lo reintentará en el siguiente tick)
+        var d = CM.pathDist(m, o.x, o.y, bomb.x, bomb.y);
+        o.goDef = true; o.saving = false;
+        if (d < 18) { if (o.nades.molo > 0) throwNade(o, { k: 'molo', p: [bomb.x | 0, bomb.y | 0] }); else if (o.nades.he > 0) throwNade(o, { k: 'he', p: [bomb.x | 0, bomb.y | 0] }); }
+        if (o.eng) return; // ya está peleando: sigue con su duelo
+        o.wps = [{ p: [bomb.x | 0, bomb.y | 0], k: 'hold', look: [bomb.x | 0, bomb.y | 0] }]; o.wi = 0; o.atSync = false; o.waitUntil = -1; o.walking = false;
+        push({ k: 'call', a: o.id, c: 'go' });
+      });
+    }
     function bombLogic() {
       if (bomb.st === 'dropped') {
         // si nadie va a por la bomba (murió quien iba), asignar a otro T
@@ -962,8 +984,9 @@
           });
         } else {
           var dfz = ag[bomb.defuser];
-          if (!dfz.alive) { bomb.defuser = -1; }
+          if (!dfz.alive) { bomb.defuser = -1; Ts.forEach(function (o) { o.goDef = false; }); }
           else {
+            denyDefuse();
             // si aparece un T y quedan muchos segundos, aborta el defuse para pelear
             var threat = Ts.some(function (o) { return o.alive && los(m, dfz.x, dfz.y, o.x, o.y, smokes) && Math.hypot(o.x - dfz.x, o.y - dfz.y) < 25; });
             if (threat && dfz.defLeft > 2.5 && bomb.left > dfz.defLeft + 3) { dfz.act = ''; bomb.defuser = -1; }

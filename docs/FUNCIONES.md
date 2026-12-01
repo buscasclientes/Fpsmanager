@@ -1,6 +1,6 @@
 # Funciones de FPSManager y comprobación
 
-Comprobación automática del 01/12/2026: **67 de 67 correctas**. Se ejecuta con `python3 tools/feature_check.py` (Chrome sin pantalla, móvil de 390×844).
+Comprobación automática del 01/12/2026: **70 de 70 correctas**. Se ejecuta con `python3 tools/feature_check.py` (Chrome sin pantalla, móvil de 390×844).
 
 
 ## Partida y guardado
@@ -9,7 +9,7 @@ Comprobación automática del 01/12/2026: **67 de 67 correctas**. Se ejecuta con
 |---|---|---|
 | Crear clan con nombre, tag y color | ✅ | {"n": "Check Clan", "t": "CHK", "c": "#2ecc71", "p": 6} |
 | Guardado automático (recargar conserva la partida) | ✅ |  |
-| Exportar partida (texto copiable) | ✅ | 66 KB |
+| Exportar partida (texto copiable) | ✅ | 69 KB |
 | Importar partida | ✅ |  |
 | Borrar partida pide confirmación (diálogo propio) | ✅ |  |
 
@@ -33,7 +33,7 @@ Comprobación automática del 01/12/2026: **67 de 67 correctas**. Se ejecuta con
 | Sonido on/off (se recuerda) | ✅ |  |
 | Tiempo muerto (forzar plan y economía) | ✅ | quedan 3 |
 | Pantalla girada: mapa a la izquierda y panel a la derecha | ✅ |  |
-| Resultado final con estadísticas, MVP y rondas | ✅ | {"rows": 12, "mvp": true, "rounds": 18} |
+| Resultado final con estadísticas, MVP y rondas | ✅ | {"rows": 12, "mvp": true, "rounds": 17} |
 | El resultado cuenta en la clasificación | ✅ |  |
 | Scrim diario (uno por día) | ✅ |  |
 | Resultado rápido | ✅ |  |
@@ -42,11 +42,11 @@ Comprobación automática del 01/12/2026: **67 de 67 correctas**. Se ejecuta con
 
 | Función | Estado | Detalle |
 |---|---|---|
-| Economía y compras: pistolas, eco, forzada y completa | ✅ | pistol, eco, force, full |
-| Bomba: plantar, detonar, desactivar | ✅ | plantas 36 · desactivadas 9 · detonadas 0 |
-| Bomba caída y recogida por otro T | ✅ | caídas 185 · recogidas 108 |
-| Granadas: humo, flash, HE y molotov | ✅ | humos 49 · flashes 31 · HE 107 · molotov 37 |
-| Personalidad: trade, retroceder, asomarse, herido, salvar | ✅ | trade, fallback, retreat, peek |
+| Economía y compras: pistolas, eco, forzada y completa | ✅ | pistol, force, eco, full |
+| Bomba: plantar, detonar, desactivar | ✅ | plantas 45 · desactivadas 15 · detonadas 0 |
+| Bomba caída y recogida por otro T | ✅ | caídas 209 · recogidas 129 |
+| Granadas: humo, flash, HE y molotov | ✅ | humos 52 · flashes 16 · HE 141 · molotov 54 |
+| Personalidad: trade, retroceder, asomarse, herido, salvar | ✅ | fallback, trade, retreat, go, peek |
 | Ronda de 1:55 y bomba de 40 s | ✅ |  |
 | Azar: un equipo peor puede ganar | ✅ | el equipo de 52 ganó 1/3 contra uno de 60 en esta muestra (~6-19% esperado) |
 
@@ -58,10 +58,10 @@ Comprobación automática del 01/12/2026: **67 de 67 correctas**. Se ejecuta con
 | Ajustar el peso de cada táctica y ver su % de uso | ✅ |  |
 | Activar/desactivar tácticas | ✅ |  |
 | Política económica | ✅ |  |
-| Probar una táctica (20 rondas) | ✅ | Mi táctica T: 1/20 rondas ganadas · plantó 2 veces |
+| Probar una táctica (20 rondas) | ✅ | Mi táctica T: 1/20 rondas ganadas · plantó 1 veces |
 | Editor: crear táctica con Ir/Sigilo, Esperar, Sincro, Posición, Mirar y las 4 granadas | ✅ | "m~ w s+smoke h+L" |
 | Solo mis tácticas | ✅ |  |
-| Los jugadores ejecutan la táctica creada | ✅ | usada en 6/6 rondas · puntos alcanzados por los supervivientes 0/0 |
+| Los jugadores ejecutan la táctica creada | ✅ | usada en 6/6 rondas · puntos alcanzados por los supervivientes 24/24 |
 | Borrar táctica propia | ✅ |  |
 
 ## Jugadores
@@ -69,14 +69,16 @@ Comprobación automática del 01/12/2026: **67 de 67 correctas**. Se ejecuta con
 | Función | Estado | Detalle |
 |---|---|---|
 | 8 skills con límite y progreso | ✅ |  |
-| Elegir foco de entrenamiento | ✅ |  |
+| Tocar una skill sin su sala construida no cambia el foco | ✅ |  |
+| Elegir foco de entrenamiento (pasa a la sala de reflejos) | ✅ |  |
+| Ficha: estrellas, energía y forma visibles | ✅ |  |
 | Entrenar / Stream / Descansar | ✅ |  |
-| Estilo de juego visible en la ficha | ✅ | Individualista |
+| Estilo de juego visible en la ficha | ✅ | Agresivo |
 | Rasgos, arma y mapa favoritos | ✅ |  |
-| El entrenamiento diario sube las skills | ✅ | puntería 37→37 · 42 puntos/día (100 = +1) |
-| Cumpleaños y edad | ✅ | 23→24 |
-| Declive por edad (veteranos) | ✅ | jugador de 33 años: total 489→479 en 10 días |
-| Experiencia, niveles y talentos | ✅ | talento pistols → nivel 1 |
+| El entrenamiento diario sube las skills | ✅ | puntería 43→44 · 42 puntos/día (100 = +1) |
+| Cumpleaños y edad | ✅ | 28→29 |
+| Declive por edad (veteranos) | ✅ | jugador de 33 años: total 469→459 en 10 días |
+| Experiencia, niveles y talentos | ✅ | talento pistols → nivel 2 |
 | Liderazgo del jugador en posición 1 | ✅ | {"lead": 3, "lvl": 2, "pp": 90, "heart": "Corazón pequeño"} |
 | Corazones por partidos jugados | ✅ | 90 puntos · Corazón pequeño |
 | Alineación: meter, quitar y elegir líder | ✅ |  |
@@ -88,10 +90,10 @@ Comprobación automática del 01/12/2026: **67 de 67 correctas**. Se ejecuta con
 |---|---|---|
 | Pujar en subasta (la IA puede contrapujar) | ✅ | respuesta: puja aceptada · pujador actual user |
 | Ganar una subasta incorpora al jugador | ✅ |  |
-| Vender jugador en subasta | ✅ | ingresos del día 13300 € |
+| Vender jugador en subasta | ✅ | ingresos del día 15200 € |
 | Entrevistar prospecto | ✅ |  |
 | Fichar prospecto para la academia | ✅ |  |
-| Asignar puntos de límite (cumpleaños de canterano) | ✅ | 45→46 |
+| Asignar puntos de límite (cumpleaños de canterano) | ✅ | 56→57 |
 | Subir canterano al primer equipo | ✅ |  |
 | Despedir jugador | ✅ |  |
 
@@ -99,18 +101,19 @@ Comprobación automática del 01/12/2026: **67 de 67 correctas**. Se ejecuta con
 
 | Función | Estado | Detalle |
 |---|---|---|
-| Contratar y subir de nivel al staff | ✅ |  |
+| Contratar a un candidato del staff | ✅ |  |
+| Despedir al staff | ✅ |  |
 | Mejorar instalaciones | ✅ |  |
 | Firmar patrocinador con 3 misiones | ✅ | {"n": 1, "m": 3} |
-| Cierre semanal: salarios, staff, mantenimiento y patrocinio | ✅ | {"ingresos": {"Premios de liga": 900, "Traspasos": 13300, "Patrocinio": 950}, "gastos": {"Fichajes": 10400, "Indemnizaciones": 290, "Instalaciones": 15000, "Salarios": 1856, "Staff": 1050, "Mantenimiento": 400}} |
-| Valoración de medios | ✅ | 21 puntos · Emergente |
+| Cierre semanal: salarios, staff, mantenimiento y patrocinio | ✅ | {"ingresos": {"Premios de liga": 2700, "Eventos": 500, "Traspasos": 15200, "Patrocinio": 950}, "gastos": {"Fichajes": 12000, "Indemnizaciones": 254, "Fichajes de staff": 750, "Despidos": 800, "Instalaciones": 15000, "Salarios": 2535, "Staff": 650, "Mantenimiento": 400, "Salas de entrenamiento": 390}} |
+| Valoración de medios | ✅ | 35 puntos · Emergente |
 | Noticias y eventos en la bandeja | ✅ |  |
 
 ## Temporada
 
 | Función | Estado | Detalle |
 |---|---|---|
-| Fin de temporada: premios, ascenso/descenso y nueva liga | ✅ | Has terminado 3º en Hierro. Premio: 3.000 €. Sigues en Hierro. |
+| Fin de temporada: premios, ascenso/descenso y nueva liga | ✅ | Has terminado 1º en Hierro. Premio: 6.000 €. ¡ASCENSO a Bronce! |
 
 ## Interfaz móvil
 

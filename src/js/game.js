@@ -68,7 +68,7 @@
     var v = p.sk[k], skAp = v < 30 ? 2 : v <= 60 ? 1 : v < 90 ? 0.5 : 0;
     var coach = p.academy ? 0 : (S.staff.coach || 0) * 0.5, hw = p.academy ? 1 : (S.rooms.hardware || 1);
     var base = (coach + ageAp + skAp + hw) * 12, boost = 0;
-    if (!p.academy && S.analysis && S.analysis.pid === p.id && S.day <= S.analysis.until) boost = ((S.staff.analyst || 0) * 2 + [0, 0, 5, 10][S.rooms.screen || 1]) * 12;
+    if (!p.academy && S.analysis && S.analysis.pid === p.id && S.day <= S.analysis.until) boost = ((S.staff.analyst || 0) * 2 + [0, 0, 5, 10][S.rooms.screen || 1]) * 12 * (CM.staffSpec && CM.staffSpec(S, 'analyst') === 'session' ? 1.25 : 1);
     var tot = base + boost;
     if (p.specials.indexOf('prodigy') >= 0) tot *= 1.25;
     if (p.academy) tot *= 0.85;
@@ -84,6 +84,7 @@
     }
     return gained;
   }
+  CM._addSP = addSP;
   function nextFocus(p) { // el asistente cambia el foco si la skill está al límite
     if (p.sk[p.focus] < p.lim[p.focus]) return;
     var pri = ['aim', 'quick', 'hand', 'det', 'awa', 'gs', 'mov', 'tp'];
@@ -141,7 +142,7 @@
     var S = {
       v: 2, season: 1, day: 1, money: 60000, used: {}, players: {}, teams: {}, userId: null, league: null,
       staff: { coach: 0, analyst: 0, pr: 1, scout: 1 }, rooms: { hardware: 1, chairs: 1, screen: 1, academy: 1, interview: 1 },
-      mp: 0, inbox: [], fin: [], wkFin: { inc: {}, exp: {} }, sponsors: [], offers: [], wk: {}, trans: [], tryouts: [], interviews: [],
+      mp: 0, inbox: [], fin: [], wkFin: { inc: {}, exp: {} }, sponsors: [], offers: [], sponsorCd: {}, offersTaken: [], loseStreak: 0, wk: {}, trans: [], tryouts: [], interviews: [],
       analysis: null, analysisUsed: {}, tac: {}, scrimDay: 0, trophies: [], history: [], lastMatch: null, created: Date.now()
     };
     var div = 7, L = CM.DIVS[div].lvl;
@@ -152,7 +153,7 @@
     u.lineup = u.players.slice().sort(function (a, b) { return CM.totalSkill(S.players[b]) - CM.totalSkill(S.players[a]); }).slice(0, 5);
     var ids = [u.id]; for (var i = 0; i < 7; i++) ids.push(genTeam(S, div, freshName(S)).id);
     makeLeague(S, div, ids);
-    refreshTransfers(S, true); refreshTryouts(S); refreshOffers(S); newMissionsWeek(S);
+    refreshTransfers(S, true); refreshTryouts(S); refreshOffers(S, 0); newMissionsWeek(S);
     msg(S, '¡Bienvenido, mánager!', 'Has fundado ' + u.name + ' en la división ' + CM.DIVS[div].n + '. Entrena a tus jugadores, ficha talento y asciende hasta la Master. Los partidos de liga se juegan los días pares.');
     return S;
   };
@@ -206,6 +207,7 @@
       S.wk.kills = (S.wk.kills || 0) + kills; S.wk.winRounds = (S.wk.winRounds || 0) + M.score[ut];
       if (won) { S.wk.winMatches = (S.wk.winMatches || 0) + 1; S.mp += 3; income(S, 'Premios de liga', CM.DIVS[S.league.div].win); }
       else S.mp += 0.5;
+      S.loseStreak = won ? 0 : (S.loseStreak || 0) + 1;
       // eventos
       CM.EVENTS.forEach(function (e) {
         var p = CM.pick(M.teams[ut].players);
@@ -216,9 +218,10 @@
       // análisis de rendimiento (analista)
       if (S.staff.analyst > 0) {
         var cand = M.teams[ut].players.filter(function (p) { return K().some(function (k) { return p.sk[k] < p.lim[k]; }); });
-        if (cand.length) { var q = CM.pick(cand), ks = K().filter(function (k) { return q.sk[k] < q.lim[k]; }), kk = CM.pick(ks); var g = addSP(q, kk, S.staff.analyst * 20); if (g) msg(S, 'Revisión del analista', q.nick + ' mejora ' + CM.SKILLS.filter(function (s) { return s.k === kk; })[0].n + ' tras revisar el partido.'); }
+        if (cand.length) { var q = CM.pick(cand), ks = K().filter(function (k) { return q.sk[k] < q.lim[k]; }), kk = CM.pick(ks); var g = addSP(q, kk, S.staff.analyst * 20 * (CM.staffSpec && CM.staffSpec(S, 'analyst') === 'demo' ? 1.25 : 1)); if (g) msg(S, 'Revisión del analista', q.nick + ' mejora ' + CM.SKILLS.filter(function (s) { return s.k === kk; })[0].n + ' tras revisar el partido.'); }
       }
     }
+    if (CM.clubAfterMatch) CM.clubAfterMatch(S, M, kind);
     checkMissions(S);
     return { won: won, mvp: mvp, best: best };
   };
@@ -226,6 +229,7 @@
     p.xp += xp;
     while (p.xp >= CM.xpNeeded(p.lvl)) { p.xp -= CM.xpNeeded(p.lvl); p.lvl++; p.tpts++; if (S.players[p.id] && S.teams[p.teamId] && S.teams[p.teamId].user) msg(S, 'Subida de nivel', p.nick + ' alcanza el nivel ' + p.lvl + ' y gana un punto de talento.'); else autoTalents(p, p.tpts), p.tpts = 0; }
   }
+  CM._gainXP = gainXP;
   CM.buyTalent = function (S, p, k) {
     var T = CM.TALENTS[k]; if (!T || p.tpts < 1 || p.lvl < T.req || (p.talents[k] || 0) >= T.max) return false;
     p.talents[k] = (p.talents[k] || 0) + 1; p.tpts--; return true;
@@ -264,8 +268,7 @@
     var md = CM.matchdayOfDay(S.day);
     if (md >= 0) simOtherMatches(S, md);
     var report = { gained: [] };
-    var u = S.teams[S.userId], slots = 4 + (S.rooms.chairs || 1);
-    var trainees = 0;
+    var u = S.teams[S.userId];
     // entrenamiento / stream del equipo del usuario
     u.players.forEach(function (id) {
       var p = S.players[id]; if (!p) return;
@@ -274,18 +277,16 @@
       }
       if (p.act === 'stream') {
         var viewers = Math.round(((p.fame || 0) * 30 + 40) * (p.specials.indexOf('entertaining') >= 0 ? 1.2 : 1) * (1 + CM.mediaLevel(S) * 0.05));
-        var money = Math.round(viewers * 0.6); income(S, 'Streaming', money);
-        p.fame = Math.round(((p.fame || 0) + 0.15) * 100) / 100; S.wk.streams = (S.wk.streams || 0) + 1;
+        var money = Math.round(viewers * 0.6 * (CM.staffSpec && CM.staffSpec(S, 'pr') === 'social' ? 1.15 : 1)); income(S, 'Streaming', money);
+        p.fame = Math.round(((p.fame || 0) + 0.15) * 100) / 100; if (S.wk.sd !== S.day) { S.wk.sd = S.day; S.wk.streams = (S.wk.streams || 0) + 1; }
         if (CM.rnd() < 0.04) { var e = CM.EVENTS[CM.rnd() < 0.5 ? 0 : 1]; if (e.money) income(S, 'Eventos', e.money); S.mp += e.mp; msg(S, e.t, e.txt.replace('{n}', p.nick)); }
         return;
       }
-      if (p.act === 'rest') return;
-      if (trainees >= slots) return;
-      trainees++;
-      var pts2 = CM.trainPoints(S, p, p.focus), g2 = addSP(p, p.focus, pts2);
-      if (g2) { report.gained.push([p.nick, p.focus, g2]); S.wk.gainSP = (S.wk.gainSP || 0) + g2; }
-      nextFocus(p);
+      // entrenamiento en las salas del club (energía, intensidad, sobrecargas: club.js)
+      var f0 = p.focus, g2 = CM.clubTrainDay(S, p, report);
+      if (g2) { report.gained.push([p.nick, f0, g2]); S.wk.gainSP = (S.wk.gainSP || 0) + g2; }
     });
+    CM.clubRecoverDay(S);
     // IA: progreso aproximado
     for (var id in S.players) {
       var q = S.players[id], team = S.teams[q.teamId];
@@ -324,6 +325,7 @@
     // análisis
     if (S.analysis && S.day >= S.analysis.until) { msg(S, 'Análisis terminado', 'La sesión de análisis de ' + (S.players[S.analysis.pid] || { nick: '?' }).nick + ' ha terminado.'); S.analysis = null; }
     // fin de semana
+    checkMissions(S);
     if (S.day % 7 === 0) weekly(S);
     checkMissions(S);
     S.day++;
@@ -355,47 +357,116 @@
     expense(S, 'Salarios', sal);
     var st = 0; for (var k in S.staff) st += CM.STAFF[k].wage[S.staff[k] || 0]; if (st) expense(S, 'Staff', st);
     var up = 0; for (k in S.rooms) up += (CM.ROOMS[k].upkeep[S.rooms[k]] || 0); if (up) expense(S, 'Mantenimiento', up);
-    S.sponsors.forEach(function (sp) { income(S, 'Patrocinio', sp.fee); });
+    var cu = CM.clubUpkeep ? CM.clubUpkeep(S) : 0; if (cu) expense(S, 'Salas de entrenamiento', cu);
+    if (CM.refreshStaffCandidates) CM.refreshStaffCandidates(S);
+    sponsorWeekly(S);
     // puntos de medios por fama
     var fame = 0; CM.lineupPlayers(S, S.userId).forEach(function (p) { fame += p.fame || 0; }); S.mp += fame / 25;
     S.fin.push({ s: S.season, w: Math.ceil(S.day / 7), inc: S.wkFin.inc, exp: S.wkFin.exp, bal: S.money });
     if (S.fin.length > 30) S.fin.shift();
     S.wkFin = { inc: {}, exp: {} };
     if (S.money < 0) msg(S, 'Números rojos', 'Tu saldo es negativo (' + CM.money(S.money) + '). Vende jugadores, haz streams o consigue patrocinadores.');
-    refreshTransfers(S); refreshTryouts(S); refreshOffers(S); newMissionsWeek(S);
+    refreshTransfers(S); refreshTryouts(S); refreshOffers(S, Math.floor(S.day / 7)); newMissionsWeek(S);
   }
 
   // ------------------------------------------------------------------ patrocinadores y misiones
-  function refreshOffers(S) {
-    S.offers = [];
-    var pr = S.staff.pr || 0; if (!pr) return;
-    var lvl = CM.mediaLevel(S), used = {}; S.sponsors.forEach(function (s) { used[s.name] = 1; });
-    for (var i = 0; i < pr + 1; i++) {
-      var n = CM.pick(CM.SPONSOR_NAMES.filter(function (x) { return !used[x]; })); if (!n) break; used[n] = 1;
-      var fee = Math.round(CM.MEDIA[lvl].fee * CM.rf(0.75, 1.25) * (1 + pr * 0.08) * CM.DIVS[S.league.div].sponsor / 50) * 50;
-      S.offers.push({ id: CM.uid('s'), name: n, fee: fee });
+  var MAX_SPONSORS = 3, PAYDAYS = Math.floor(SEASON_DAYS / 7), FAIL_LIMIT = 3, LOSE_LIMIT = 4, COOLDOWN_CANCEL = 21, COOLDOWN_DROP = 28;
+  function absDay(S) { return (S.season - 1) * SEASON_DAYS + S.day; }
+  function seedRng(str) {
+    var h = 2166136261; str = String(str); for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    var a = h >>> 0;
+    return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function paydaysLeft(S) { return Math.max(0, PAYDAYS - Math.floor((S.day - 1) / 7)); }
+  function maxFee(S, lvl, div) { return Math.round(CM.MEDIA[lvl].fee * 1.25 * (1 + 5 * 0.08) * CM.DIVS[div].sponsor / 50) * 50 + 50; }
+  // Las ofertas son DETERMINISTAS por (partida, temporada, semana): subir/bajar el nivel de RR. PP. no permite "re-tirar" el sorteo.
+  // Cada hueco (0..5) tiene su marca y condiciones fijas; el nivel de RR. PP. solo decide cuántos huecos ves y mejora la cuota.
+  function refreshOffers(S, wk) {
+    if (wk != null) { S.offerWk = wk; S.offersTaken = []; }
+    var w = S.offerWk == null ? Math.floor((S.day - 1) / 7) : S.offerWk; S.offers = [];
+    var pr = S.staff.pr || 0; if (!pr || w < 0 || w >= PAYDAYS) return;
+    var lvl = CM.mediaLevel(S), D = CM.DIVS[S.league.div], rem = PAYDAYS - w;
+    var rng = seedRng('off|' + S.created + '|' + S.season + '|' + w);
+    var names = CM.SPONSOR_NAMES.slice(), i, j, t;
+    for (i = names.length - 1; i > 0; i--) { j = Math.floor(rng() * (i + 1)); t = names[i]; names[i] = names[j]; names[j] = t; }
+    var slots = [];
+    for (i = 0; i < 6; i++) slots.push({ f: 0.75 + rng() * 0.5, wk: Math.min(2, rem) + Math.floor(rng() * (rem - Math.min(2, rem) + 1)) });
+    var used = {}, cd = S.sponsorCd || {}, now = absDay(S), taken = S.offersTaken || [];
+    S.sponsors.forEach(function (s) { used[s.name] = 1; });
+    for (i = 0; i < pr + 1 && i < 6; i++) {
+      var id = 'o' + S.season + '-' + w + '-' + i, n = names[i];
+      if (used[n] || taken.indexOf(id) >= 0 || (cd[n] || 0) > now) continue;
+      S.offers.push({ id: id, name: n, fee: Math.round(CM.MEDIA[lvl].fee * slots[i].f * (1 + pr * 0.08) * D.sponsor / 50) * 50, weeks: slots[i].wk, s: S.season, exp: (w + 1) * 7 });
     }
   }
-  CM.signSponsor = function (S, oid) {
-    if (S.sponsors.length >= 3) return 'Máximo 3 patrocinadores a la vez.';
-    var o = S.offers.filter(function (x) { return x.id === oid; })[0]; if (!o) return 'Oferta no disponible.';
-    S.offers = S.offers.filter(function (x) { return x !== o; }); o.missions = genMissions(S, o); S.sponsors.push(o);
-    msg(S, 'Nuevo patrocinador', o.name + ' paga ' + CM.money(o.fee) + '/semana hasta final de temporada.'); return null;
+  CM.refreshOffers = refreshOffers;
+  // penalización por rescindir: 2× (queda 1 semana), 2,5× (2) o 3× (3 o más) la cuota semanal
+  CM.sponsorPenalty = function (sp) {
+    var l = CM.clamp(Math.round(+sp.left || 1), 1, 12), m = l >= 3 ? 3 : l === 2 ? 2.5 : 2;
+    return Math.round(sp.fee * m / 50) * 50;
   };
+  CM.sponsorCooldown = function (S, name) { var c = ((S.sponsorCd || {})[name] || 0) - absDay(S); return c > 0 ? c : 0; };
+  CM.signSponsor = function (S, oid) {
+    if (!S.staff.pr) return 'Necesitas un responsable de relaciones públicas.';
+    if (S.sponsors.length >= MAX_SPONSORS) return 'Máximo 3 patrocinadores a la vez.';
+    var o = S.offers.filter(function (x) { return x.id === oid; })[0]; if (!o) return 'Oferta no disponible.';
+    if (o.s !== S.season || S.day > o.exp) { refreshOffers(S); return 'La oferta ha caducado.'; }
+    if ((S.loseStreak || 0) >= LOSE_LIMIT) return 'Nadie quiere firmar con un club en plena racha de derrotas.';
+    if (S.sponsors.some(function (x) { return x.name === o.name; })) return 'Ya tienes contrato con ' + o.name + '.';
+    var cdn = CM.sponsorCooldown(S, o.name); if (cdn) return o.name + ' no volverá a negociar contigo durante ' + cdn + ' días.';
+    var left = Math.min(Math.max(1, Math.round(o.weeks) || 1), paydaysLeft(S)); if (left < 1) return 'La oferta ha caducado.';
+    var sp = { id: o.id, name: o.name, fee: o.fee, weeks: left, left: left, s: S.season, d: S.day, paid: 0, fails: 0 };
+    sp.missions = genMissions(S, sp);
+    S.offers = S.offers.filter(function (x) { return x !== o; }); (S.offersTaken = S.offersTaken || []).push(o.id); S.sponsors.push(sp);
+    msg(S, 'Nuevo patrocinador', o.name + ' paga ' + CM.money(o.fee) + '/semana durante ' + left + (left === 1 ? ' semana' : ' semanas') + '. Rescindir antes de tiempo cuesta ' + CM.money(CM.sponsorPenalty(sp)) + '.'); return null;
+  };
+  function setCooldown(S, name, days) { S.sponsorCd = S.sponsorCd || {}; S.sponsorCd[name] = absDay(S) + days; }
+  CM.cancelSponsor = function (S, id) {
+    var sp = S.sponsors.filter(function (x) { return x.id === id; })[0]; if (!sp) return 'Contrato no encontrado.';
+    var pen = CM.sponsorPenalty(sp);
+    if (!(S.money >= pen)) return 'Necesitas ' + CM.money(pen) + ' en caja para pagar la penalización.';
+    expense(S, 'Penalización de patrocinio', pen);
+    S.sponsors = S.sponsors.filter(function (x) { return x !== sp; }); setCooldown(S, sp.name, COOLDOWN_CANCEL);
+    refreshOffers(S);
+    msg(S, 'Contrato rescindido', 'Has roto el contrato con ' + sp.name + ' y pagas ' + CM.money(pen) + ' de penalización. No volverán a negociar contigo en ' + COOLDOWN_CANCEL + ' días.'); return null;
+  };
+  // cobro semanal: paga, descuenta semanas, cierra contratos acabados y gestiona las bajas por mal rendimiento
+  function sponsorWeekly(S) {
+    var keep = [], now = absDay(S);
+    S.sponsors.forEach(function (sp) {
+      var any = (sp.missions || []).some(function (m) { return m.done; });
+      sp.fails = any ? 0 : (sp.fails || 0) + 1;
+      if ((sp.paid || 0) >= 1 && (sp.fails >= FAIL_LIMIT || (S.loseStreak || 0) >= LOSE_LIMIT)) {
+        setCooldown(S, sp.name, COOLDOWN_DROP);
+        msg(S, 'Patrocinador se marcha', sp.name + ' rompe el contrato: ' + (sp.fails >= FAIL_LIMIT ? 'no cumples sus misiones desde hace ' + sp.fails + ' semanas.' : 'no soportan tu racha de derrotas.') + ' No cobras esta semana y no volverán a negociar contigo en ' + COOLDOWN_DROP + ' días.');
+        return;
+      }
+      income(S, 'Patrocinio', sp.fee); sp.paid = (sp.paid || 0) + 1; sp.left = (sp.left || 1) - 1;
+      if (sp.left <= 0) { msg(S, 'Contrato terminado', 'Termina el contrato con ' + sp.name + ' tras ' + sp.paid + (sp.paid === 1 ? ' semana' : ' semanas') + '. Puedes buscar nuevos patrocinadores.'); return; }
+      if (sp.fails === FAIL_LIMIT - 1) msg(S, 'Aviso de patrocinador', sp.name + ' está molesto: lleva ' + sp.fails + ' semanas sin que cumplas ninguna misión. Una más y rompe el contrato.');
+      keep.push(sp);
+    });
+    S.sponsors = keep;
+    Object.keys(S.sponsorCd || {}).forEach(function (k) { if (S.sponsorCd[k] <= now) delete S.sponsorCd[k]; });
+  }
   function genMissions(S, sp) {
     return CM.shuffle(CM.MISSIONS.slice()).slice(0, 3).map(function (m) {
-      var x = CM.ri(m.min, m.max); return { k: m.k, x: x, n: m.n.replace('{x}', x), reward: Math.round(sp.fee * m.r * CM.rf(0.35, 0.6) / 50) * 50 * (1 + Math.floor(S.mp / 100) * 0.1), done: false };
+      var x = CM.ri(m.min, m.max);
+      // base: lo ya acumulado esta semana no cuenta para una misión recién creada (si no, firmar a media semana regalaría misiones)
+      return { k: m.k, x: x, n: m.n.replace('{x}', x), base: S.wk[m.k] || 0, reward: Math.round(sp.fee * m.r * CM.rf(0.35, 0.6) / 50) * 50 * (1 + Math.floor(S.mp / 100) * 0.1), done: false };
     });
   }
   function newMissionsWeek(S) { S.wk = {}; S.sponsors.forEach(function (sp) { sp.missions = genMissions(S, sp); }); }
+  CM.missionProgress = function (S, m) { return Math.max(0, (S.wk[m.k] || 0) - (m.base || 0)); };
   function checkMissions(S) {
     S.sponsors.forEach(function (sp) {
       (sp.missions || []).forEach(function (m) {
-        if (!m.done && (S.wk[m.k] || 0) >= m.x) { m.done = true; income(S, 'Misiones', m.reward); S.mp += 1; msg(S, 'Misión completada', sp.name + ': ' + m.n + ' (+' + CM.money(m.reward) + ')'); }
+        if (!m.done && CM.missionProgress(S, m) >= m.x) { m.done = true; income(S, 'Misiones', m.reward); S.mp += 1; msg(S, 'Misión completada', sp.name + ': ' + m.n + ' (+' + CM.money(m.reward) + ')'); }
       });
     });
   }
   CM.checkMissions = checkMissions;
+
 
   // ------------------------------------------------------------------ fichajes (subastas)
   function refreshTransfers(S, first) {
@@ -504,7 +575,9 @@
   CM.assignLimit = function (S, pid, k) { var p = S.players[pid]; if (!p || !(p.limPts > 0) || p.lim[k] >= 100) return; p.lim[k]++; p.limPts--; };
 
   // ------------------------------------------------------------------ staff, salas, análisis
-  CM.setStaff = function (S, k, lvl) { S.staff[k] = CM.clamp(lvl, 0, 5); if (k === 'pr') refreshOffers(S); };
+  CM.setStaff = function (S, k, lvl) { S.staff[k] = CM.clamp(lvl, 0, 5); if (k === 'pr') CM.onPrChanged(S); };
+  // llamar tras cualquier cambio del nivel de RR. PP. (contratar/despedir): las ofertas son deterministas por semana, así que no se pueden re-tirar
+  CM.onPrChanged = function (S) { refreshOffers(S); };
   CM.upgradeRoom = function (S, k) {
     var R = CM.ROOMS[k], cur = S.rooms[k] || 1; if (cur >= R.max) return 'Nivel máximo.';
     var c = R.cost[cur + 1]; if (S.money < c) return 'Necesitas ' + CM.money(c) + '.';
@@ -522,8 +595,8 @@
   };
 
   // ------------------------------------------------------------------ scrims
-  CM.scrimOpponent = function (S) {
-    var ids = S.league.teams.filter(function (id) { return id !== S.userId; }); return CM.pick(ids);
+  CM.scrimOpponent = function (S, tid) {
+    var ids = S.league.teams.filter(function (id) { return id !== S.userId; }); if (tid && ids.indexOf(tid) >= 0) return tid; return CM.pick(ids);
   };
 
   // ------------------------------------------------------------------ fin de temporada
@@ -546,7 +619,7 @@
     while (ids.length < 8) ids.push(genTeam(S, newDiv, freshName(S)).id);
     ids.forEach(function (tid) { S.teams[tid].div = newDiv; });
     S.season++; S.day = 1; S.sponsors = []; S.analysisUsed = {};
-    makeLeague(S, newDiv, ids); refreshOffers(S); newMissionsWeek(S);
+    makeLeague(S, newDiv, ids); refreshOffers(S, 0); newMissionsWeek(S);
     msg(S, 'Temporada ' + S.season, 'Comienza la temporada en ' + CM.DIVS[newDiv].n + '. Los contratos de patrocinio han terminado: firma nuevos.');
   }
   CM.endSeason = endSeason;
@@ -589,8 +662,41 @@
       var tal = {}; Object.keys(p.talents || {}).forEach(function (k) { if (CM.TALENTS[k]) tal[k] = CM.clamp(Math.round(+p.talents[k] || 0), 0, CM.TALENTS[k].max); }); p.talents = tal;
     });
     d.money = +d.money || 0;
+    sanitizeSponsors(d);
     return d;
   };
+  // valida contratos, ofertas y contadores de patrocinio de una partida cargada/importada (acota cuotas, semanas, misiones y recompensas)
+  function sanitizeSponsors(d) {
+    var div = CM.DIVS[d.league.div] ? d.league.div : 7; d.league.div = div;
+    d.season = Math.max(1, Math.round(+d.season) || 1); d.day = CM.clamp(Math.round(+d.day) || 1, 1, SEASON_DAYS);
+    d.mp = Math.max(0, +d.mp || 0); d.created = +d.created || 0;
+    if (!d.staff || typeof d.staff !== 'object') d.staff = {};
+    Object.keys(CM.STAFF).forEach(function (k) { d.staff[k] = CM.clamp(Math.round(+d.staff[k] || 0), 0, 5); });
+    var wk = {}; Object.keys(d.wk && typeof d.wk === 'object' ? d.wk : {}).forEach(function (k) { if (typeof d.wk[k] === 'number') wk[k] = CM.clamp(d.wk[k], 0, 100000); }); d.wk = wk;
+    d.loseStreak = CM.clamp(Math.round(+d.loseStreak) || 0, 0, 999);
+    var cd = {}, now = absDay(d); if (!d.sponsorCd || typeof d.sponsorCd !== 'object') d.sponsorCd = {};
+    Object.keys(d.sponsorCd).forEach(function (k) { var n = CM.SPONSOR_LEGACY[k] || k; if (CM.SPONSOR_NAMES.indexOf(n) >= 0) cd[n] = CM.clamp(Math.round(+d.sponsorCd[k]) || 0, 0, now + COOLDOWN_DROP); });
+    d.sponsorCd = cd;
+    var lvl = CM.mediaLevel(d), cap = maxFee(d, lvl, div), seen = {}, rem = paydaysLeft(d), out = [];
+    (Array.isArray(d.sponsors) ? d.sponsors : []).forEach(function (sp) {
+      if (!sp || typeof sp !== 'object' || out.length >= MAX_SPONSORS) return;
+      var name = CM.SPONSOR_LEGACY[sp.name] || sp.name; if (CM.SPONSOR_NAMES.indexOf(name) < 0 || seen[name]) return; seen[name] = 1;
+      var fee = CM.clamp(Math.round((+sp.fee || 0) / 50) * 50, 50, cap), left = CM.clamp(Math.round(+sp.left) || rem, 1, Math.max(1, rem));
+      var weeks = CM.clamp(Math.round(+sp.weeks) || left, left, 12), maxR = Math.round(fee * 0.6 * (1 + Math.floor(d.mp / 100) * 0.1)) + 50;
+      var ms = (Array.isArray(sp.missions) ? sp.missions : []).slice(0, 3).map(function (m) {
+        var t = m && CM.MISSIONS.filter(function (x) { return x.k === m.k; })[0]; if (!t) return null;
+        var x = CM.clamp(Math.round(+m.x) || t.min, t.min, t.max);
+        return { k: t.k, x: x, n: t.n.replace('{x}', x), base: CM.clamp(Math.round(+m.base) || 0, 0, 100000), reward: CM.clamp(Math.round(+m.reward) || 0, 0, maxR), done: m.done === true };
+      }).filter(Boolean);
+      out.push({ id: String(sp.id || 'o' + d.season + '-x-' + out.length).slice(0, 40), name: name, fee: fee, weeks: weeks, left: left, s: Math.round(+sp.s) || d.season, d: Math.round(+sp.d) || 1, paid: CM.clamp(Math.round(+sp.paid) || 0, 0, 12), fails: CM.clamp(Math.round(+sp.fails) || 0, 0, FAIL_LIMIT - 1), missions: ms });
+    });
+    d.sponsors = out;
+    d.offerWk = Math.floor((d.day - 1) / 7);   // siempre coherente con el día (no se puede forzar otra semana)
+    d.offersTaken = (Array.isArray(d.offersTaken) ? d.offersTaken : []).filter(function (x) { return typeof x === 'string' && /^o\d+-\d+-\d$/.test(x); }).slice(0, 12);
+    d.sponsors.forEach(function (sp) { if (d.offersTaken.indexOf(sp.id) < 0 && /^o\d+-\d+-\d$/.test(sp.id)) d.offersTaken.push(sp.id); });
+    refreshOffers(d);   // las ofertas nunca se leen del archivo: se regeneran a partir del estado
+  }
+  CM.sanitizeSponsors = sanitizeSponsors;
 
   var KEY = 'clanmanager_save_v2';
   CM.save = function (S) { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };

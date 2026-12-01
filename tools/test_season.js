@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm'),path=require('path');
 const ctx={console,Math,Date,JSON,Object,Array,Uint8Array,Int32Array};ctx.globalThis=ctx;vm.createContext(ctx);
-['util','data','maps','engine','game'].forEach(f=>vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/js/'+f+'.js'),'utf8'),ctx,{filename:f}));
+['util','data','maps','engine','game','club'].forEach(f=>vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/js/'+f+'.js'),'utf8'),ctx,{filename:f}));
 const CM=ctx.CM;const S=CM.newGame('Test Clan','TST');
 CM.setStaff(S,'coach',1);
 const seasons=+process.argv[2]||3;const t0=Date.now();
