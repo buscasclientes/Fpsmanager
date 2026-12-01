@@ -11,8 +11,8 @@
   function hash(x, y, k) { var h = (x * 374761393 + y * 668265263 + (k || 0) * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
   function shade(hex, f) { var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; function c(v) { return Math.max(0, Math.min(255, Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f)))); } return 'rgb(' + c(r) + ',' + c(g) + ',' + c(b) + ')'; }
   // Estilo "vista aérea": tejados oscuros, suelo de arena con sombras proyectadas, palmeras, sitios en rojo y bases en verde.
-  CM.mapImage = function (def, px) {
-    var key = def.id + ':' + px; if (imgCache[key]) return imgCache[key];
+  CM.mapImage = function (def, px, noLbl) {
+    var key = def.id + ':' + px + (noLbl ? ':n' : ''); if (imgCache[key]) return imgCache[key];
     var m = CM.compileMap(def), W = def.w, H = def.h, c = document.createElement('canvas'); c.width = W * px; c.height = H * px;
     var g = c.getContext('2d'), F = function (x, y) { return CM.isFloor(m, x, y); }, X, Y, x, y, k;
     var mat = {}; (def.materials || []).forEach(function (z) { for (var yy = z.r[1]; yy < z.r[1] + z.r[3]; yy++) for (var xx = z.r[0]; xx < z.r[0] + z.r[2]; xx++) mat[xx + ',' + yy] = z.m; });
@@ -160,7 +160,7 @@
       g.font = (big ? '800 ' + px * 1.5 : '700 ' + Math.max(9, px * 0.95)) + 'px "Barlow Condensed","Barlow",system-ui,sans-serif';
       g.lineWidth = px * (big ? 0.4 : 0.3); g.strokeStyle = 'rgba(25,20,12,.85)'; g.strokeText(t, x0, y0); g.fillStyle = '#fff'; g.fillText(t, x0, y0);
     }
-    (def.labels || []).forEach(function (l) { if (l[3]) return; label(l[0].toUpperCase(), (l[1] + 0.5) * px, (l[2] + 0.5) * px, /spawn|base/i.test(l[0])); });
+    if (!noLbl) (def.labels || []).forEach(function (l) { if (l[3]) return; label(l[0].toUpperCase(), (l[1] + 0.5) * px, (l[2] + 0.5) * px, /spawn|base/i.test(l[0])); });
     imgCache[key] = c; return c;
   };
   // si la fuente carga después, regenerar los mapas cacheados con ella
@@ -384,6 +384,7 @@
     this.rd = null; this.t = 0; this.fi = -1; this.fx = []; this.smokes = []; this.feed = []; this.phase = 'play'; this.betweenLeft = 0;
     this.kd = {}; this.pendingTimeout = false; this.ut = M.teams[0].user ? 0 : M.teams[1].user ? 1 : -1;
     this.labels = true;
+    this.zones = true; try { this.zones = localStorage.getItem('cm_zones') !== '0'; } catch (e) { /* sin almacenamiento: por defecto se ven */ }
     this.build();
     var self = this;
     this.cam = new CM.Camera(this.cv, M.def, function () { self.dirty = true; });
@@ -414,7 +415,7 @@
       '<div class="vw-team r"><b>' + CM.esc(M.teams[1].tag) + '</b><i style="background:' + M.teams[1].color + '"></i></div>' +
       '</div>' +
       '<div class="vw-main"><div class="vw-stage"><canvas></canvas><div class="vw-clock"></div><button class="vw-follow" data-c="unfollow" hidden></button><div class="vw-feed"></div><div class="vw-banner"></div>' +
-      '<div class="vw-zoom"><button aria-label="Acercar" data-z="in">' + CM.ic('plus') + '</button><button aria-label="Alejar" data-z="out">' + CM.ic('minus') + '</button><button aria-label="Ver todo el mapa" data-z="reset">' + CM.ic('fit') + '</button><button aria-label="Nombres" data-z="lbl">' + CM.ic('text') + '</button><button aria-label="Sonido" data-z="snd">' + CM.ic(CM.SFX && CM.SFX.isOn() ? 'sound' : 'mute') + '</button><button aria-label="Pantalla completa" data-z="fs">' + CM.ic('full') + '</button></div></div>' +
+      '<div class="vw-zoom"><button aria-label="Acercar" data-z="in">' + CM.ic('plus') + '</button><button aria-label="Alejar" data-z="out">' + CM.ic('minus') + '</button><button aria-label="Ver todo el mapa" data-z="reset">' + CM.ic('fit') + '</button><button aria-label="Nombres de jugadores" data-z="lbl">' + CM.ic('text') + '</button><button aria-label="Nombres de zonas" data-z="zones" class="' + (this.zones ? 'on' : '') + '">' + CM.ic('map') + '</button><button aria-label="Sonido" data-z="snd">' + CM.ic(CM.SFX && CM.SFX.isOn() ? 'sound' : 'mute') + '</button><button aria-label="Pantalla completa" data-z="fs">' + CM.ic('full') + '</button></div></div>' +
       '<div class="vw-side"><div class="vw-plan"></div><div class="vw-teams"><div class="vw-tl t0"></div><div class="vw-tl t1"></div></div>' +
       '<div class="vw-ctrl"><button aria-label="Pausa" data-c="pause">' + CM.ic('pause') + '</button><button data-c="speed">2x</button><button data-c="skip" aria-label="Saltar ronda">' + CM.ic('next') + '<span class="tx">Ronda</span></button>' +
       (this.ut >= 0 ? '<button data-c="coach" aria-label="Instrucciones del coach">' + CM.ic('mega') + '<span class="tx">Coach</span></button>' : '') +
@@ -423,7 +424,8 @@
     this.el = { follow: h.querySelector('.vw-follow'), s0: h.querySelector('.s0'), s1: h.querySelector('.s1'), rnd: h.querySelector('.vw-rnd'), clock: h.querySelector('.vw-clock'), feed: h.querySelector('.vw-feed'), banner: h.querySelector('.vw-banner'), t0: h.querySelector('.t0'), t1: h.querySelector('.t1'), plan: h.querySelector('.vw-plan') };
     h.querySelector('.vw-zoom').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return; var z = b.dataset.z, c = self.cam, w = self.cv.clientWidth / 2, hh = self.cv.clientHeight / 2;
-      if (z === 'in') c.zoomAt(w, hh, 1.4); else if (z === 'out') c.zoomAt(w, hh, 1 / 1.4); else if (z === 'reset') c.reset(); else if (z === 'lbl') self.labels = !self.labels;
+      if (z === 'in') c.zoomAt(w, hh, 1.4); else if (z === 'out') c.zoomAt(w, hh, 1 / 1.4); else if (z === 'reset') c.reset(); else if (z === 'lbl') { self.labels = !self.labels; b.classList.toggle('off', !self.labels); }
+      else if (z === 'zones') { self.zones = !self.zones; b.classList.toggle('off', !self.zones); try { localStorage.setItem('cm_zones', self.zones ? '1' : '0'); } catch (e) { /* sin almacenamiento */ } CM.toast(self.zones ? 'Nombres de zonas visibles' : 'Nombres de zonas ocultos'); }
       else if (z === 'fs') CM.toggleFullscreen(self.host);
       else if (z === 'snd' && CM.SFX) { b.innerHTML = CM.ic(CM.SFX.toggle() ? 'sound' : 'mute'); }
       c.clamp(); self.dirty = true;
@@ -590,7 +592,7 @@
     var now = performance.now(), fdt = Math.min(0.1, (now - (this._fl || now)) / 1000); this._fl = now;
     if (this.followPid) this.followCam(this.frameAt(), fdt || 0.016);
     var s = cam.scale(); c.setTransform(dpr * s, 0, 0, dpr * s, dpr * cam.ox, dpr * cam.oy);
-    var img = CM.mapImage(def, 24); c.imageSmoothingEnabled = true; c.drawImage(img, 0, 0, def.w, def.h);
+    var img = CM.mapImage(def, 24, true); c.imageSmoothingEnabled = true; c.drawImage(img, 0, 0, def.w, def.h);
     if (this.opts.test && this.opts.test.paths) { // ruta planificada de tu táctica, en tenue
       var TP = this.opts.test.paths, TC = ['#ff6b6b', '#ffd93d', '#6bcB77', '#4d96ff', '#c77dff'];
       c.globalAlpha = 0.45; c.lineWidth = 0.22; c.setLineDash([0.6, 0.45]); c.lineJoin = 'round';
@@ -663,6 +665,14 @@
       else { c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.75)'; c.strokeText(t, sx, sy - 3); c.fillStyle = '#fff'; c.fillText(t, sx, sy - 3); }
       c.restore();
     }
+    if (this.zones) { // nombres de zonas: texto fino en pantalla (se pueden ocultar con el botón del mapa)
+      c.save(); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+      var zpx = Math.round(CM.clamp(7 + cam.z * 1.6, 8, 13));
+      c.font = '700 ' + zpx + 'px "Barlow Condensed",system-ui,sans-serif';
+      (def.labels || []).forEach(function (l) { if (l[3]) return; var zx = (l[1] + 0.5) * s + cam.ox, zy = (l[2] + 0.5) * s + cam.oy; var t = l[0].toUpperCase();
+        c.globalAlpha = 0.85; c.lineWidth = 3; c.strokeStyle = 'rgba(20,16,10,.7)'; c.strokeText(t, zx, zy); c.fillStyle = 'rgba(255,255,255,.88)'; c.fillText(t, zx, zy); });
+      c.globalAlpha = 1; c.restore();
+    }
     if (cam.z > 2.2) this.drops.forEach(function (d) { if (CM.WEAPONS[d.w]) screenText(CM.WEAPONS[d.w].n, d.x, d.y - 0.35, 10, false); });
     for (i = 0; i < n; i++) {
       p = P[i]; if (!(p.fl & 1)) continue;
@@ -677,20 +687,21 @@
       c.lineWidth = 0.14 * u; c.strokeStyle = user ? '#ffffff' : 'rgba(0,0,0,.6)'; c.stroke();
       if (A2.pid === this.followPid) { c.strokeStyle = '#ffd23a'; c.lineWidth = 0.12; c.setLineDash([0.35, 0.22]); c.beginPath(); c.arc(p.x, p.y, 1.15 * u, fa.t * 1.5, fa.t * 1.5 + 6.2832); c.stroke(); c.setLineDash([]); }
       CM.drawGun(c, p.w, p.x, p.y, p.ang, u);
-      // vida
-      c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(p.x - 0.7 * u, p.y + 0.8 * u, 1.4 * u, 0.22 * u);
-      c.fillStyle = p.hp > 50 ? '#4cd964' : p.hp > 20 ? '#ffcc00' : '#ff3b30'; c.fillRect(p.x - 0.7 * u, p.y + 0.8 * u, 1.4 * u * p.hp / 100, 0.22 * u);
-      if (p.fl & 16) { c.fillStyle = '#ff3b30'; c.fillRect(p.x + 0.45 * u, p.y - 0.95 * u, 0.42 * u, 0.3 * u); }
+      if (p.fl & 16) { c.fillStyle = '#ff3b30'; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 0.06; c.fillRect(p.x - 0.95 * u, p.y - 0.15 * u, 0.36 * u, 0.3 * u); c.strokeRect(p.x - 0.95 * u, p.y - 0.15 * u, 0.36 * u, 0.3 * u); }
       if (p.fl & 8) { c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.arc(p.x, p.y, 0.9 * u, 0, 7); c.fill(); }
       if (p.fl & 6) { c.strokeStyle = '#ff3b30'; c.lineWidth = 0.12 * u; c.beginPath(); c.arc(p.x, p.y, 1.1 * u, -Math.PI / 2, -Math.PI / 2 + (fa.t % 1) * 6.28); c.stroke(); }
       var call = this.calls[i];
       if (call && this.t - call.t < 1.8) {
-        var txt = { trade: '¡Voy!', fallback: '¡Atrás!', peek: 'Asomo', retreat: 'Herido', save: 'Salvo' }[call.c] || '';
+        var txt = { trade: '¡Voy!', fallback: '¡Atrás!', peek: 'Asomo', retreat: 'Herido', save: 'Salvo', go: '¡Que desactiva!' }[call.c] || '';
         screenText(txt, p.x, p.y - 1.45 * u, 11, true);
       }
-      if (this.labels) {
-        screenText(A2.nick, p.x, p.y - 0.85 * u, 11, false);
-      }
+      // nombre y, justo debajo, la barra de vida (en píxeles de pantalla, por encima del jugador para no tapar el arma)
+      var hx = p.x * s + cam.ox, hy = (p.y - 0.78 * u) * s + cam.oy;
+      if (this.labels) screenText(A2.nick, p.x, p.y - 0.78 * u - 7 / s, 11, false);
+      c.save(); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.fillStyle = 'rgba(0,0,0,.65)'; c.fillRect(hx - 14, hy - 5, 28, 4);
+      c.fillStyle = p.hp > 50 ? '#4cd964' : p.hp > 20 ? '#ffcc00' : '#ff3b30'; c.fillRect(hx - 13.5, hy - 4.5, 27 * p.hp / 100, 3);
+      c.restore();
     }
     c.globalAlpha = 1;
     // reloj
