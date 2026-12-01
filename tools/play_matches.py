@@ -7,7 +7,7 @@ async def main():
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
     pg=await (await b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,is_mobile=True,has_touch=True)).new_page(); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)+' | '+(e.stack or '')[:600]))
-    await pg.goto('file://'+os.path.abspath('dist/index.html')); await pg.fill('#ng-name','Underdogs'); await pg.fill('#ng-tag','UDG'); await pg.click('[data-act=newgame]'); await pg.wait_for_timeout(200)
+    await pg.goto(os.environ.get('GAME_URL') or 'file://'+os.path.abspath('dist/index.html')); await pg.fill('#ng-name','Underdogs'); await pg.fill('#ng-tag','UDG'); await pg.click('[data-act=newgame]'); await pg.wait_for_timeout(200)
     # capturar cada partido: engancho applyMatch
     await pg.evaluate("""()=>{window.__log=[];const orig=CM.applyMatch;CM.applyMatch=function(S,M,kind){const r=orig.apply(this,arguments);
       const ut=M.teams[0].user?0:1;const rows=[];M.teams.forEach((tm,ti)=>tm.players.forEach(p=>{const s=M.stats[p.id];rows.push({t:ti===ut?'yo':'rival',nick:p.nick,lvl:Math.round(CM.avgSkill(p)),k:s.k,d:s.d,rt:+M.rating(p.id).toFixed(2)})}));

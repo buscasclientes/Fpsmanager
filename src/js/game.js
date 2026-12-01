@@ -195,7 +195,7 @@
           p.fame = Math.round(((p.fame || 0) + 0.25 + (p === mvp ? 1 : 0)) * 100) / 100;
           var ppg = 10; if (p.specials.indexOf('loyal') >= 0) ppg *= 1.25; if (p.specials.indexOf('antisocial') >= 0) ppg *= 0.8;
           var before = CM.heartOf(p.pp); p.pp += ppg; var after = CM.heartOf(p.pp);
-          if (tm.user && after && after !== before) msg(S, '❤ ' + after.n, p.nick + ' siente los colores: +' + (after.b * 100) + '% a sus skills.');
+          if (tm.user && after && after !== before) msg(S, after.n, p.nick + ' siente los colores: +' + (after.b * 100) + '% a sus skills.');
         }
       });
     });
@@ -308,7 +308,7 @@
         p3.age++;
         if (p3.academy || p3.age <= 20) { p3.limPts = (p3.limPts || 0) + 1; }
         var ut = S.teams[p3.teamId];
-        if (ut && ut.user) msg(S, '🎂 Cumpleaños', p3.nick + ' cumple ' + p3.age + ' años.' + (p3.age <= 20 ? ' Tiene un punto de límite para asignar.' : ''));
+        if (ut && ut.user) msg(S, 'Cumpleaños', p3.nick + ' cumple ' + p3.age + ' años.' + (p3.age <= 20 ? ' Tiene un punto de límite para asignar.' : ''));
         if (p3.age >= CM.retireAge(p3)) retire(S, p3);
         else if (p3.academy && p3.age >= 20) { p3.gradDeadline = S.day + 14 + (S.day + 14 > SEASON_DAYS ? -SEASON_DAYS : 0); if (ut && ut.user) msg(S, 'Graduación', p3.nick + ' cumple 20: súbelo al primer equipo en 14 días o saldrá a la lista de transferibles.'); }
       }
@@ -360,7 +360,7 @@
     S.fin.push({ s: S.season, w: Math.ceil(S.day / 7), inc: S.wkFin.inc, exp: S.wkFin.exp, bal: S.money });
     if (S.fin.length > 30) S.fin.shift();
     S.wkFin = { inc: {}, exp: {} };
-    if (S.money < 0) msg(S, '⚠ Números rojos', 'Tu saldo es negativo (' + CM.money(S.money) + '). Vende jugadores, haz streams o consigue patrocinadores.');
+    if (S.money < 0) msg(S, 'Números rojos', 'Tu saldo es negativo (' + CM.money(S.money) + '). Vende jugadores, haz streams o consigue patrocinadores.');
     refreshTransfers(S); refreshTryouts(S); refreshOffers(S); newMissionsWeek(S);
   }
 
@@ -437,7 +437,7 @@
       if (a.bidder === 'user') {
         if (S.money < a.bid) { msg(S, 'Fichaje fallido', 'No tenías ' + CM.money(a.bid) + ' para pagar a ' + p.nick + '.'); delete S.players[p.id]; return; }
         expense(S, 'Fichajes', a.bid); p.teamId = S.userId; p.pp = 0; S.teams[S.userId].players.push(p.id);
-        msg(S, '✅ Fichaje', p.nick + ' se une al equipo por ' + CM.money(a.bid) + '. Salario: ' + CM.money(CM.salaryOf(S, p)) + '/semana.');
+        msg(S, 'Fichaje cerrado', p.nick + ' se une al equipo por ' + CM.money(a.bid) + '. Salario: ' + CM.money(CM.salaryOf(S, p)) + '/semana.');
       } else delete S.players[p.id];
     });
   }

@@ -1,7 +1,7 @@
 # Prueba de juego completa como usuario (Chrome headless, móvil). python3 tools/playtest.py
 import asyncio, os, json
 from playwright.async_api import async_playwright
-URL='file://'+os.path.abspath('dist/index.html'); OUT='/tmp/pt'; os.makedirs(OUT,exist_ok=True)
+URL=os.environ.get('GAME_URL') or 'file://'+os.path.abspath('dist/index.html'); OUT='/tmp/pt'; os.makedirs(OUT,exist_ok=True)
 LOG=[]
 def log(*a): s=' '.join(str(x) for x in a); LOG.append(s); print(s, flush=True)
 
