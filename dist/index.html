@@ -1129,27 +1129,35 @@ body.ss-dragging{cursor:grabbing}
       [54, 9, 1, 1],   // A: caja del fondo del site
       [45, 6, 2, 1],   // A: caja blanca
       [44, 12, 2, 1],  // A: cajas bajo el borde (salto / elevador)
-      [60, 15, 2, 3],  // coche de fondo, al pie de la rampa del site
+      [60, 15, 2, 3, 'car'],  // coche de fondo, al pie de la rampa del site
       [42, 17, 1, 1],  // corto: caja arriba de la escalera
       [42, 25, 1, 1],  // corto: caja al pie de la baranda
       [47, 28, 2, 2],  // caja azul
       [46, 35, 1, 2],  // casita: caja
-      [45, 45, 1, 3],  // previa de fondo: coche
+      [45, 46, 1, 3, 'car'],  // previa de fondo: coche (radar: filas 46–48)
       [38, 45, 1, 3],  // previa de fondo: pila de cajas
       [30, 25, 2, 1],  // medio: xbox
       [26, 35, 1, 1],  // medio: caja bajo el coquero inverso
       [23, 26, 1, 1], [17, 24, 3, 1], [15, 27, 2, 1], [2, 26, 2, 2], // oscuro: cajas
-      [9, 48, 3, 1], [9, 49, 1, 1], [14, 44, 2, 1], [13, 45, 1, 2], [20, 51, 1, 3], // terraza / previa de oscuro / pilar base T
+      [9, 48, 3, 1], [9, 49, 1, 1], [14, 44, 2, 1], [13, 45, 1, 2], [20, 51, 1, 3, 'car'], // terraza / previa de oscuro / coche de la base T (pegado al edificio, justo encima de la zona de salida)
       [11, 6, 1, 1], [10, 9, 1, 1], [14, 7, 1, 2], [13, 8, 1, 1], // B: cajas del site y pila de la ventana
       [8, 11, 1, 2],   // B: caja gorda
-      [10, 19, 2, 1], [11, 18, 2, 1], [7, 19, 1, 1], [11, 21, 1, 1], // B: coche y caja de oscuro
+      [10, 19, 2, 1, 'car'], [11, 18, 2, 1, 'car'], [7, 19, 1, 1], [11, 21, 1, 1], // B: coche en diagonal y caja de oscuro
       [18, 15, 2, 1],  // puerta B: cajas
-      [21, 9, 2, 2],   // coche de medio
+      [21, 9, 2, 2, 'car'],   // coche de medio
       [6, 1, 1, 1],    // piscina: caja del fondo
       // Puerta medio y puerta B: abiertas como en el radar (el paso de medio ya mide 3 celdas en el trazado fiel; las hojas medio cerradas ya no hacen falta).
       [33, 13, 2, 3, 'wall'],  // base CT: muro/cajas que cierran la base hacia medio CT (queda un paso por abajo). Se mantiene por equilibrio: sin él el T baja ~3 pp.
       [32, 37, 1, 2],  // top mid: caja junto al coquero (tapa el cruce desde puerta medio)
       [27, 44, 3, 9, 'wall']   // suicida: el salto desde la base T solo es de bajada (no se sube), aquí cuenta como muro
+    ],
+    // coches (solo dibujo; el bloqueo lo dan los blocks 'car' de arriba): centro en celdas, largo, ancho, ángulo en grados (0 = horizontal) y color
+    cars: [
+      { x: 61, y: 16.5, l: 2.9, w: 1.45, a: 90, c: '#bfb39b' },    // fondo / larga, al pie de la rampa
+      { x: 45.6, y: 47.5, l: 2.7, w: 1.35, a: 82, c: '#c4b9a2' },  // previa de fondo
+      { x: 11.5, y: 19, l: 2.9, w: 1.35, a: -35, c: '#4f5a68' },   // B: coche oscuro en diagonal
+      { x: 22, y: 10, l: 2.3, w: 1.3, a: 0, c: '#b6ab94' },        // coche de medio
+      { x: 20.35, y: 52.4, l: 2.9, w: 1.35, a: 90, c: '#d3cbb8' }    // base T
     ],
     low: [
       { r: [47, 11, 5, 1], k: 'ledge' },   // borde del site A elevado: se sube por el salto, en el hueco que dejan las cajas y el borde (col. 46)
@@ -4256,13 +4264,30 @@ body.ss-dragging{cursor:grabbing}
     }
     // ---- 5. cajas de madera
     (def.blocks || []).forEach(function (r) {
-      if (r[4] === 'wall') return; // tramo de muro: se pinta como tejado
+      if (r[4] === 'wall' || r[4] === 'car') return; // tramo de muro: se pinta como tejado; los coches se pintan aparte
       var X0 = r[0] * px, Y0 = r[1] * px, w = r[2] * px, h = r[3] * px;
       g.fillStyle = 'rgba(40,28,15,.4)'; g.fillRect(X0 + px * 0.4, Y0 + px * 0.5, w, h);
       g.fillStyle = '#9b7a4f'; g.fillRect(X0, Y0, w, h);
       g.strokeStyle = '#6d5232'; g.lineWidth = px * 0.12; g.strokeRect(X0 + px * 0.06, Y0 + px * 0.06, w - px * 0.12, h - px * 0.12);
       g.strokeStyle = 'rgba(80,58,32,.6)'; g.lineWidth = px * 0.06; for (var t = 1; t < r[3] * 2; t++) { g.beginPath(); g.moveTo(X0, Y0 + t * px / 2); g.lineTo(X0 + w, Y0 + t * px / 2); g.stroke(); }
       g.fillStyle = 'rgba(255,240,210,.25)'; g.fillRect(X0, Y0, w, px * 0.1); g.fillRect(X0, Y0, px * 0.1, h);
+    });
+    // ---- 5a. coches vistos desde arriba (capó, parabrisas, techo, luna trasera y ruedas)
+    (def.cars || []).forEach(function (o) {
+      var L = o.l * px, Wd = o.w * px, rr = Wd * 0.28;
+      var box = function (x0, y0, w0, h0, r0) { g.beginPath(); g.moveTo(x0 + r0, y0); g.lineTo(x0 + w0 - r0, y0); g.quadraticCurveTo(x0 + w0, y0, x0 + w0, y0 + r0); g.lineTo(x0 + w0, y0 + h0 - r0); g.quadraticCurveTo(x0 + w0, y0 + h0, x0 + w0 - r0, y0 + h0); g.lineTo(x0 + r0, y0 + h0); g.quadraticCurveTo(x0, y0 + h0, x0, y0 + h0 - r0); g.lineTo(x0, y0 + r0); g.quadraticCurveTo(x0, y0, x0 + r0, y0); g.closePath(); };
+      g.save(); g.translate(o.x * px + px * 0.35, o.y * px + px * 0.45); g.rotate(o.a * Math.PI / 180);
+      g.fillStyle = 'rgba(30,20,10,.38)'; box(-L / 2, -Wd / 2, L, Wd, rr); g.fill(); // sombra
+      g.restore(); g.save(); g.translate(o.x * px, o.y * px); g.rotate(o.a * Math.PI / 180);
+      g.fillStyle = '#1e1e1e'; [-0.3, 0.3].forEach(function (f) { g.fillRect(f * L - L * 0.09, -Wd / 2 - px * 0.06, L * 0.18, Wd + px * 0.12); }); // ruedas
+      g.fillStyle = o.c; box(-L / 2, -Wd / 2, L, Wd, rr); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = px * 0.06; g.stroke();
+      g.fillStyle = 'rgba(30,40,50,.75)'; box(-L * 0.08, -Wd * 0.4, L * 0.14, Wd * 0.8, px * 0.08); g.fill(); // parabrisas
+      box(L * 0.27, -Wd * 0.36, L * 0.1, Wd * 0.72, px * 0.06); g.fill();                           // luna trasera
+      g.fillStyle = 'rgba(255,255,255,.18)'; box(L * 0.06, -Wd * 0.38, L * 0.21, Wd * 0.76, px * 0.1); g.fill(); // techo
+      g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(-L * 0.45, -Wd * 0.05, L * 0.33, Wd * 0.1);       // línea del capó
+      g.fillStyle = 'rgba(255,245,200,.7)'; g.fillRect(-L / 2 + px * 0.03, -Wd * 0.38, px * 0.08, Wd * 0.18); g.fillRect(-L / 2 + px * 0.03, Wd * 0.2, px * 0.08, Wd * 0.18); // faros
+      g.restore();
     });
     // ---- 5b. coberturas bajas: repisa de piedra (borde de un nivel elevado) o barandilla
     (def.low || []).forEach(function (o) {
@@ -4330,6 +4355,7 @@ body.ss-dragging{cursor:grabbing}
     for (y = 2; y < H - 2; y++) for (x = 2; x < W - 2; x++) {
       if (!roof(x, y) || dist[y * W + x] !== 2 || hash(x, y, 91) > 0.05) continue;
       if (placed.some(function (q) { return Math.abs(q[0] - x) + Math.abs(q[1] - y) < 9; })) continue;
+      if ((def.cars || []).some(function (o) { return Math.abs(o.x - x - 0.5) < 2.6 && Math.abs(o.y - y - 0.5) < 2.6; })) continue; // que la copa no tape un coche
       placed.push([x, y]); palm((x + 0.5) * px, (y + 0.5) * px, px * (1.3 + hash(x, y, 5) * 0.6), hash(x, y, 6));
     }
     // ---- 10. nombres: blanco en negrita con contorno, como en los radares
@@ -6832,6 +6858,8 @@ body.ss-dragging{cursor:grabbing}
       if (!list.length) return;
       s += '<div class="wk-card"><div class="wk-ct"><b>' + E(z[0]) + '</b></div><p class="wk-sm">' + E(z[2]) + '</p>' + chips(list) + '</div>';
     });
+    s += h4('Coberturas: cajas y coches') +
+      p('Las <b>cajas</b> y los <b>coches</b> tapan la visión y no se pueden atravesar: sirven para esconderse y para cortar líneas de tiro. Hay 5 coches, en los mismos sitios que en Dust II: en B (junto a la caja, en diagonal), el coche de medio, en larga al pie de la rampa de A, en la previa de fondo y en la base T, pegado al edificio. Las barandillas y los bordes bajos, en cambio, dejan ver y disparar por encima.');
     s += h4('Alturas') +
       p('El mapa tiene <b>alturas</b> (sacadas del radar de alturas de Dust II): la base T y los sitios A y B están altos; medio CT, el oscuro bajo y la fosa de larga, abajo. En el visor lo alto se ve más claro y hay una sombra donde el suelo baja.') +
       ul(['<b>Desde abajo no se ve lo que hay arriba de un borde</b>: la visión se corta si algo más alto queda entre los ojos de los dos jugadores. Esto cambia los duelos en medio, el corto y la rampa de B.', 'Las alturas <b>no cambian por dónde se puede andar</b>, solo lo que se ve.']) +
@@ -7410,7 +7438,7 @@ body.ss-dragging{cursor:grabbing}
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = '240e143f11';
+  CM.BUILD = 'a3ef748623';
   function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;

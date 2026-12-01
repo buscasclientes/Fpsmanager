@@ -107,13 +107,30 @@
     }
     // ---- 5. cajas de madera
     (def.blocks || []).forEach(function (r) {
-      if (r[4] === 'wall') return; // tramo de muro: se pinta como tejado
+      if (r[4] === 'wall' || r[4] === 'car') return; // tramo de muro: se pinta como tejado; los coches se pintan aparte
       var X0 = r[0] * px, Y0 = r[1] * px, w = r[2] * px, h = r[3] * px;
       g.fillStyle = 'rgba(40,28,15,.4)'; g.fillRect(X0 + px * 0.4, Y0 + px * 0.5, w, h);
       g.fillStyle = '#9b7a4f'; g.fillRect(X0, Y0, w, h);
       g.strokeStyle = '#6d5232'; g.lineWidth = px * 0.12; g.strokeRect(X0 + px * 0.06, Y0 + px * 0.06, w - px * 0.12, h - px * 0.12);
       g.strokeStyle = 'rgba(80,58,32,.6)'; g.lineWidth = px * 0.06; for (var t = 1; t < r[3] * 2; t++) { g.beginPath(); g.moveTo(X0, Y0 + t * px / 2); g.lineTo(X0 + w, Y0 + t * px / 2); g.stroke(); }
       g.fillStyle = 'rgba(255,240,210,.25)'; g.fillRect(X0, Y0, w, px * 0.1); g.fillRect(X0, Y0, px * 0.1, h);
+    });
+    // ---- 5a. coches vistos desde arriba (capó, parabrisas, techo, luna trasera y ruedas)
+    (def.cars || []).forEach(function (o) {
+      var L = o.l * px, Wd = o.w * px, rr = Wd * 0.28;
+      var box = function (x0, y0, w0, h0, r0) { g.beginPath(); g.moveTo(x0 + r0, y0); g.lineTo(x0 + w0 - r0, y0); g.quadraticCurveTo(x0 + w0, y0, x0 + w0, y0 + r0); g.lineTo(x0 + w0, y0 + h0 - r0); g.quadraticCurveTo(x0 + w0, y0 + h0, x0 + w0 - r0, y0 + h0); g.lineTo(x0 + r0, y0 + h0); g.quadraticCurveTo(x0, y0 + h0, x0, y0 + h0 - r0); g.lineTo(x0, y0 + r0); g.quadraticCurveTo(x0, y0, x0 + r0, y0); g.closePath(); };
+      g.save(); g.translate(o.x * px + px * 0.35, o.y * px + px * 0.45); g.rotate(o.a * Math.PI / 180);
+      g.fillStyle = 'rgba(30,20,10,.38)'; box(-L / 2, -Wd / 2, L, Wd, rr); g.fill(); // sombra
+      g.restore(); g.save(); g.translate(o.x * px, o.y * px); g.rotate(o.a * Math.PI / 180);
+      g.fillStyle = '#1e1e1e'; [-0.3, 0.3].forEach(function (f) { g.fillRect(f * L - L * 0.09, -Wd / 2 - px * 0.06, L * 0.18, Wd + px * 0.12); }); // ruedas
+      g.fillStyle = o.c; box(-L / 2, -Wd / 2, L, Wd, rr); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = px * 0.06; g.stroke();
+      g.fillStyle = 'rgba(30,40,50,.75)'; box(-L * 0.08, -Wd * 0.4, L * 0.14, Wd * 0.8, px * 0.08); g.fill(); // parabrisas
+      box(L * 0.27, -Wd * 0.36, L * 0.1, Wd * 0.72, px * 0.06); g.fill();                           // luna trasera
+      g.fillStyle = 'rgba(255,255,255,.18)'; box(L * 0.06, -Wd * 0.38, L * 0.21, Wd * 0.76, px * 0.1); g.fill(); // techo
+      g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(-L * 0.45, -Wd * 0.05, L * 0.33, Wd * 0.1);       // línea del capó
+      g.fillStyle = 'rgba(255,245,200,.7)'; g.fillRect(-L / 2 + px * 0.03, -Wd * 0.38, px * 0.08, Wd * 0.18); g.fillRect(-L / 2 + px * 0.03, Wd * 0.2, px * 0.08, Wd * 0.18); // faros
+      g.restore();
     });
     // ---- 5b. coberturas bajas: repisa de piedra (borde de un nivel elevado) o barandilla
     (def.low || []).forEach(function (o) {
@@ -181,6 +198,7 @@
     for (y = 2; y < H - 2; y++) for (x = 2; x < W - 2; x++) {
       if (!roof(x, y) || dist[y * W + x] !== 2 || hash(x, y, 91) > 0.05) continue;
       if (placed.some(function (q) { return Math.abs(q[0] - x) + Math.abs(q[1] - y) < 9; })) continue;
+      if ((def.cars || []).some(function (o) { return Math.abs(o.x - x - 0.5) < 2.6 && Math.abs(o.y - y - 0.5) < 2.6; })) continue; // que la copa no tape un coche
       placed.push([x, y]); palm((x + 0.5) * px, (y + 0.5) * px, px * (1.3 + hash(x, y, 5) * 0.6), hash(x, y, 6));
     }
     // ---- 10. nombres: blanco en negrita con contorno, como en los radares

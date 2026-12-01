@@ -510,6 +510,8 @@
       if (!list.length) return;
       s += '<div class="wk-card"><div class="wk-ct"><b>' + E(z[0]) + '</b></div><p class="wk-sm">' + E(z[2]) + '</p>' + chips(list) + '</div>';
     });
+    s += h4('Coberturas: cajas y coches') +
+      p('Las <b>cajas</b> y los <b>coches</b> tapan la visión y no se pueden atravesar: sirven para esconderse y para cortar líneas de tiro. Hay 5 coches, en los mismos sitios que en Dust II: en B (junto a la caja, en diagonal), el coche de medio, en larga al pie de la rampa de A, en la previa de fondo y en la base T, pegado al edificio. Las barandillas y los bordes bajos, en cambio, dejan ver y disparar por encima.');
     s += h4('Alturas') +
       p('El mapa tiene <b>alturas</b> (sacadas del radar de alturas de Dust II): la base T y los sitios A y B están altos; medio CT, el oscuro bajo y la fosa de larga, abajo. En el visor lo alto se ve más claro y hay una sombra donde el suelo baja.') +
       ul(['<b>Desde abajo no se ve lo que hay arriba de un borde</b>: la visión se corta si algo más alto queda entre los ojos de los dos jugadores. Esto cambia los duelos en medio, el corto y la rampa de B.', 'Las alturas <b>no cambian por dónde se puede andar</b>, solo lo que se ve.']) +

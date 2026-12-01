@@ -152,27 +152,35 @@
       [54, 9, 1, 1],   // A: caja del fondo del site
       [45, 6, 2, 1],   // A: caja blanca
       [44, 12, 2, 1],  // A: cajas bajo el borde (salto / elevador)
-      [60, 15, 2, 3],  // coche de fondo, al pie de la rampa del site
+      [60, 15, 2, 3, 'car'],  // coche de fondo, al pie de la rampa del site
       [42, 17, 1, 1],  // corto: caja arriba de la escalera
       [42, 25, 1, 1],  // corto: caja al pie de la baranda
       [47, 28, 2, 2],  // caja azul
       [46, 35, 1, 2],  // casita: caja
-      [45, 45, 1, 3],  // previa de fondo: coche
+      [45, 46, 1, 3, 'car'],  // previa de fondo: coche (radar: filas 46–48)
       [38, 45, 1, 3],  // previa de fondo: pila de cajas
       [30, 25, 2, 1],  // medio: xbox
       [26, 35, 1, 1],  // medio: caja bajo el coquero inverso
       [23, 26, 1, 1], [17, 24, 3, 1], [15, 27, 2, 1], [2, 26, 2, 2], // oscuro: cajas
-      [9, 48, 3, 1], [9, 49, 1, 1], [14, 44, 2, 1], [13, 45, 1, 2], [20, 51, 1, 3], // terraza / previa de oscuro / pilar base T
+      [9, 48, 3, 1], [9, 49, 1, 1], [14, 44, 2, 1], [13, 45, 1, 2], [20, 51, 1, 3, 'car'], // terraza / previa de oscuro / coche de la base T (pegado al edificio, justo encima de la zona de salida)
       [11, 6, 1, 1], [10, 9, 1, 1], [14, 7, 1, 2], [13, 8, 1, 1], // B: cajas del site y pila de la ventana
       [8, 11, 1, 2],   // B: caja gorda
-      [10, 19, 2, 1], [11, 18, 2, 1], [7, 19, 1, 1], [11, 21, 1, 1], // B: coche y caja de oscuro
+      [10, 19, 2, 1, 'car'], [11, 18, 2, 1, 'car'], [7, 19, 1, 1], [11, 21, 1, 1], // B: coche en diagonal y caja de oscuro
       [18, 15, 2, 1],  // puerta B: cajas
-      [21, 9, 2, 2],   // coche de medio
+      [21, 9, 2, 2, 'car'],   // coche de medio
       [6, 1, 1, 1],    // piscina: caja del fondo
       // Puerta medio y puerta B: abiertas como en el radar (el paso de medio ya mide 3 celdas en el trazado fiel; las hojas medio cerradas ya no hacen falta).
       [33, 13, 2, 3, 'wall'],  // base CT: muro/cajas que cierran la base hacia medio CT (queda un paso por abajo). Se mantiene por equilibrio: sin él el T baja ~3 pp.
       [32, 37, 1, 2],  // top mid: caja junto al coquero (tapa el cruce desde puerta medio)
       [27, 44, 3, 9, 'wall']   // suicida: el salto desde la base T solo es de bajada (no se sube), aquí cuenta como muro
+    ],
+    // coches (solo dibujo; el bloqueo lo dan los blocks 'car' de arriba): centro en celdas, largo, ancho, ángulo en grados (0 = horizontal) y color
+    cars: [
+      { x: 61, y: 16.5, l: 2.9, w: 1.45, a: 90, c: '#bfb39b' },    // fondo / larga, al pie de la rampa
+      { x: 45.6, y: 47.5, l: 2.7, w: 1.35, a: 82, c: '#c4b9a2' },  // previa de fondo
+      { x: 11.5, y: 19, l: 2.9, w: 1.35, a: -35, c: '#4f5a68' },   // B: coche oscuro en diagonal
+      { x: 22, y: 10, l: 2.3, w: 1.3, a: 0, c: '#b6ab94' },        // coche de medio
+      { x: 20.35, y: 52.4, l: 2.9, w: 1.35, a: 90, c: '#d3cbb8' }    // base T
     ],
     low: [
       { r: [47, 11, 5, 1], k: 'ledge' },   // borde del site A elevado: se sube por el salto, en el hueco que dejan las cajas y el borde (col. 46)
