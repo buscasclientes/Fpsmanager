@@ -9,6 +9,9 @@
   var CM = G.CM;
   var DT = 0.1, RT = 115, BT = 40, PLANT = 3.2, DEF = 10, DEFK = 5, CELLU = 70, FOV = Math.PI / 4, VIS = 60;
   var ENG = CM.ENG = { DT: DT, RT: RT, BT: BT, MR: 15, MAXMONEY: 16000 };
+  // Azar: ajustable. playerDay/teamDay = desviación de la forma por partido; round = por ronda;
+  // hot/cold = prob. de ronda inspirada/mala; lucky = prob. de tiro con suerte; compress = cuánto se acercan los niveles al centro.
+  var RNG = CM.RNG = { playerDay: 0.07, teamDay: 0.05, round: 0.07, hot: 0.05, cold: 0.05, lucky: 0.025, react: 0.12, compress: 0.85, center: 55 };
 
   // ------------------------------------------------------------------ mapa
   CM.compileMap = function (def) {
@@ -255,7 +258,7 @@
     this.def = o.map; this.m = CM.compileMap(o.map); this.teams = o.teams;
     this.round = 0; this.score = [0, 0]; this.target = ENG.MR + 1; this.over = false; this.winner = -1;
     this.lossStreak = [0, 0]; this.history = []; this.stats = {}; this.timeouts = [4, 4];
-    this.form = {}; this.eco = [[], []]; this.planStats = [{}, {}]; this.lastTSite = [[], []]; this.streakTox = [0, 0];
+    this.form = {}; this.teamDay = {}; this.eco = [[], []]; this.planStats = [{}, {}]; this.lastTSite = [[], []]; this.streakTox = [0, 0];
     var self = this;
     this.teams.forEach(function (t, ti) {
       t.players.forEach(function (p, i) {
@@ -434,9 +437,12 @@
       var p = M.teams[ti].players[i], e = M.eco[ti][i], eff = M.teams[ti]._eff[i];
       var sk = {}; for (var k in eff) sk[k] = eff[k];
       // forma del día (por partido) y variación por ronda
-      if (M.form[p.id] == null) M.form[p.id] = 1 + CM.gauss() * 0.07;
-      var fm = M.form[p.id] * (1 + CM.gauss() * 0.06);
-      for (k in sk) sk[k] = CM.clamp(sk[k] * fm, 1, 110);
+      // azar (RNG): forma del jugador en el partido, día del equipo, rondas inspiradas o malas
+      if (M.form[p.id] == null) M.form[p.id] = 1 + CM.gauss() * RNG.playerDay;
+      if (M.teamDay[ti] == null) M.teamDay[ti] = 1 + CM.gauss() * RNG.teamDay;
+      var roll = CM.rnd(), hot = roll < RNG.hot ? 1.16 : roll > 1 - RNG.cold ? 0.86 : 1;
+      var fm = M.form[p.id] * M.teamDay[ti] * hot * (1 + CM.gauss() * RNG.round);
+      for (k in sk) sk[k] = CM.clamp((RNG.center + (sk[k] - RNG.center) * RNG.compress) * fm, 1, 110);
       // tóxico/motivador: racha de rondas perdidas
       var streak = M.streakTox[ti], team = M.teams[ti].players, mod = 0;
       team.forEach(function (q) { var sp = q.specials || []; if (sp.indexOf('toxic') >= 0) mod -= 0.005 * streak; if (sp.indexOf('pusher') >= 0) mod += 0.005 * streak; });
@@ -579,7 +585,8 @@
       if (solo && (a.p.specials || []).indexOf('choker') >= 0) miss += 0.02;
       miss = CM.clamp(miss, 0.04, 0.96);
       a.spray++;
-      if (CM.rnd() < miss) { if (frames && CM.rnd() < 0.5) push({ k: 'shot', a: a.id, b: b.id, h: 0 }); return; }
+      var lucky = CM.rnd() < RNG.lucky;
+      if (!lucky && CM.rnd() < miss) { if (frames && CM.rnd() < 0.5) push({ k: 'shot', a: a.id, b: b.id, h: 0 }); return; }
       var hsP = 0.15 + (sk.aim - 50) * 0.0028 + (sk.aim > 90 ? (sk.aim - 90) * 0.003 : 0);
       if (w.rps < 1 && sk.gs >= 100) hsP += (sk.gs - 90) * 0.004;
       ['pistols', 'rifles'].forEach(function (k) { if (CM.TALENTS[k].w === wc) hsP += tal(a, k) * CM.TALENTS[k].v; });
@@ -588,6 +595,7 @@
       hsP -= bs.mov >= 100 ? (bs.mov - 95) * 0.004 : 0;
       if (w.rps >= 3) hsP *= 1 - Math.min(0.8, a.spray * 0.09 * (1 - hr));
       var legP = 0.14 - (sk.aim - 50) * 0.0005;
+      if (lucky) hsP = Math.max(hsP, 0.55);
       var r = CM.rnd(), zone = r < hsP ? 2 : r < hsP + legP ? 0 : 1;
       var dmg = w.d[zone] * Math.pow(w.rng, d * CELLU / 1500);
       if ((zone === 1 && b.arm > 0) || (zone === 2 && b.arm === 2)) dmg *= w.pen;
@@ -666,7 +674,7 @@
         if (Math.abs(dd) <= step + 0.05) {
           a.ang = th; a.phase = 'lock';
           var back = Math.abs(CM.angDiff(b2.ang, Math.atan2(a.y - b2.y, a.x - b2.x))) > FOV;
-          a.engT = (back ? 0.10 : 0.15) + Math.max(0, (100 - a.sk.det) * 0.0008) + CM.rf(0, 0.05) - (a.still > 1.2 ? 0.08 : a.still > 0.6 ? 0.03 : 0);
+          a.engT = (back ? 0.10 : 0.15) + Math.max(0, (100 - a.sk.det) * 0.0008) + CM.rf(0, RNG.react) - (a.still > 1.2 ? 0.08 : a.still > 0.6 ? 0.03 : 0);
           // mira colocada: el rival aparece donde ya apuntaba (o donde lo oyó)
           if (a.preaim) a.engT = Math.min(a.engT, 0.04 + Math.max(0, (100 - a.sk.det) * 0.0004));
           // quien se asoma sin saber dónde está el rival tarda en encontrarlo
@@ -846,6 +854,9 @@
 
     function bombLogic() {
       if (bomb.st === 'dropped') {
+        // si nadie va a por la bomba (murió quien iba), asignar a otro T
+        var going = Ts.some(function (o) { return o.alive && o.wps.slice(o.wi).some(function (w) { return w.pickup; }); });
+        if (!going) assignPickup();
         Ts.forEach(function (o) {
           if (o.alive && bomb.st === 'dropped' && Math.hypot(o.x - bomb.x, o.y - bomb.y) < 0.9) {
             bomb.st = 'carried'; bomb.car = o.id; push({ k: 'pick', a: o.id });

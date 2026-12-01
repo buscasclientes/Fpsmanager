@@ -215,7 +215,7 @@
         this.t += dt * this.speed;
         var fr = this.rd.frames, idx = Math.min(fr.length - 1, Math.floor(this.t / CM.ENG.DT));
         while (this.fi < idx) { this.fi++; this.processEvents(fr[this.fi]); }
-        var bb = fr[this.fi].b; if (bb[0] === 2 && CM.SFX) { var iv = Math.max(0.12, bb[3] / 40 * 1.0); if (this.t - this.lastBeep >= iv) { this.lastBeep = this.t; if (this.speed <= 4) CM.SFX.beep(); } }
+        var cf = fr[Math.max(0, this.fi)], bb = cf && cf.b; if (bb && bb[0] === 2 && CM.SFX) { var iv = Math.max(0.12, bb[3] / 40 * 1.0); if (this.t - this.lastBeep >= iv) { this.lastBeep = this.t; if (this.speed <= 4) CM.SFX.beep(); } }
         if (this.t >= fr[fr.length - 1].t) this.endRound();
       } else if (this.phase === 'between') {
         this.betweenLeft -= dt;

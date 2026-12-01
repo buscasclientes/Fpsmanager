@@ -50,6 +50,23 @@ Los jugadores siguen tu táctica y solo se desvían un momento por estas reaccio
 - Salvar el arma; los T que se esconden hasta el final del tiempo no cobran.
 - AWP a 4750 $ y FAMAS a 2050 $.
 
+## Azar (RNG)
+Como en el CS real, el mejor suele ganar, pero no siempre. Hay cinco fuentes de azar, ajustables en `CM.RNG` (engine.js):
+- **Forma del jugador** en cada partido y **día del equipo** (forma colectiva).
+- **Rondas inspiradas** (5%, +16%) **o malas** (5%, −14%) de cada jugador.
+- **Tiros con suerte** (2,5% de los disparos aciertan siempre, con muchas opciones de headshot).
+- Más variación en el tiempo de reacción.
+- Las diferencias de nivel se comprimen un 15% hacia el centro.
+
+Resultado medido:
+
+| Enfrentamiento | El peor gana |
+|---|---|
+| Equipo 60 vs 70 | ~19% de los partidos (~32% de las rondas) |
+| Equipo 55 vs 70 | ~6% de los partidos |
+| Equipo 65 vs 70 | ~44% de los partidos |
+| Jugador 30 vs 90 en duelo | ~17% de los duelos |
+
 ## Club
 Staff (entrenador, analista, relaciones públicas y ojeador), instalaciones (hardware, sillas, pantalla de análisis, academia y sala de entrevistas), patrocinadores con 3 misiones semanales, 7 niveles de valoración de medios, streaming y eventos aleatorios.
 
