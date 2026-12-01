@@ -33,6 +33,7 @@
     var keys = Object.keys(CM.SPECIALS), n = CM.rnd() < 0.55 ? 1 : CM.rnd() < 0.3 ? 2 : 0;
     for (var i = 0; i < n; i++) { var s = CM.pick(keys); if (p.specials.indexOf(s) < 0 && !(s === 'longlived' && p.specials.indexOf('shortlived') >= 0) && !(s === 'shortlived' && p.specials.indexOf('longlived') >= 0)) p.specials.push(s); }
     if (o.monster) { K().forEach(function (k) { p.lim[k] = Math.min(100, p.lim[k] + CM.ri(8, 18)); }); }
+    p.traits = CM.genTraits(p); p.face = CM.genFace(p);
     S.players[p.id] = p;
     return p;
   };
@@ -582,6 +583,9 @@
       CM.SKILL_KEYS.forEach(function (k) { p.sk[k] = CM.clamp(+p.sk[k] || 1, 1, 110); p.lim[k] = CM.clamp(Math.round(+p.lim[k] || 1), 1, 100); p.prog = p.prog || {}; p.prog[k] = +p.prog[k] || 0; });
       if (!CM.WEAPONS[p.favW]) p.favW = 'ak47';
       p.specials = (p.specials || []).filter(function (s) { return CM.SPECIALS[s]; });
+      p.traits = Array.isArray(p.traits) ? p.traits.filter(function (s) { return CM.TRAITS[s]; }).slice(0, 3) : CM.genTraits(p);
+      if (!p.traits.length) p.traits = CM.genTraits(p);
+      p.face = CM.cleanFace(p.face, p);
       var tal = {}; Object.keys(p.talents || {}).forEach(function (k) { if (CM.TALENTS[k]) tal[k] = CM.clamp(Math.round(+p.talents[k] || 0), 0, CM.TALENTS[k].max); }); p.talents = tal;
     });
     d.money = +d.money || 0;

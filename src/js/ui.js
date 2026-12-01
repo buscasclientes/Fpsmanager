@@ -90,33 +90,43 @@
     h += '<section class="card"><div class="ch"><b>Academia</b><small>' + acad.length + '/' + [0, 4, 6, 8][S.rooms.academy || 1] + ' plazas · se entrenan solos</small></div>' + (acad.length ? acad.map(function (p) { return prow(p, 0); }).join('') : '<p class="muted">Sin canteranos. Búscalos en Fichajes → Academia.</p>') + '</section>';
     return h;
   }
+  function av(p, size) { var t = S.teams[p.teamId]; return CM.avatar(p, size || 44, t ? t.color : p.academy ? (S.teams[S.userId] || {}).color : null); }
+  function traitChips(p, withDesc) {
+    return (p.traits || []).map(function (k) { var T = CM.TRAITS[k]; if (!T) return ''; return '<span class="chip trait ' + (T.role ? 'role' : T.good ? 'good' : 'bad') + '">' + CM.ic(T.ic, 'sm') + T.n + '</span>'; }).join('');
+  }
   function prow(p, pos) {
     var actTxt = p.academy ? 'academia, ' + sk(p.focus).n.toLowerCase() : p.act === 'stream' ? CM.ic('stream', 'sm') + 'stream' : p.act === 'rest' ? CM.ic('rest', 'sm') + 'descansa' : CM.ic('train', 'sm') + sk(p.focus).n.toLowerCase();
     var heart = CM.heartOf(p.pp), an = S.analysis && S.analysis.pid === p.id ? ' <span class="tag">análisis</span>' : '';
-    return '<div class="prow" data-act="player" data-id="' + p.id + '">' + (pos ? '<span class="pos ' + (pos === 1 ? 'lead' : '') + '" title="' + (pos === 1 ? 'Líder' : 'Posición ' + pos) + '">' + (pos === 1 ? CM.ic('star', 'sm') : pos) + '</span>' : '<span class="pos dim"></span>') +
+    return '<div class="prow" data-act="player" data-id="' + p.id + '">' + (pos ? '<span class="pos ' + (pos === 1 ? 'lead' : '') + '" title="' + (pos === 1 ? 'Líder' : 'Posición ' + pos) + '">' + (pos === 1 ? CM.ic('star', 'sm') : pos) + '</span>' : '<span class="pos dim"></span>') + av(p, 44) +
       '<div class="pinfo"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (heart ? ' <span class="heart" title="' + heart.n + '">' + CM.ic('heart', 'sm') + '</span>' : '') + an + (p.listed ? ' <span class="tag">en venta</span>' : '') + (p.tpts ? ' <span class="tag gold">+' + p.tpts + ' talento</span>' : '') + (p.limPts ? ' <span class="tag gold">+' + p.limPts + ' límite</span>' : '') + '</b>' +
-      '<small class="act">' + p.age + ' años · nv ' + p.lvl + ' · ' + actTxt + '</small>' + skBars(p) + '</div>' +
+      '<small class="act">' + (p.traits && CM.TRAITS[p.traits[0]] ? '<b class="role">' + CM.TRAITS[p.traits[0]].n + '</b> · ' : '') + p.age + ' años · nv ' + p.lvl + ' · ' + actTxt + '</small>' + skBars(p) + '</div>' +
       '<div class="ts" style="--sc:' + skColor(avg(p)) + '"><b>' + avg(p) + '</b><small>total ' + CM.totalSkill(p) + '</small></div></div>';
   }
   function skBars(p) {
+    var best = CM.SKILL_KEYS.slice().sort(function (a, b) { return p.sk[b] - p.sk[a]; }).slice(0, 2);
     return '<div class="minibars">' + CM.SKILL_KEYS.map(function (k) {
       var v = p.sk[k], l = p.revealed && p.revealed[k] ? p.lim[k] : null;
       return '<i title="' + sk(k).n + '"><u style="height:' + v + '%;background:' + skColor(v) + '"></u>' + (l != null ? '<s style="bottom:' + l + '%"></s>' : '') + '</i>';
-    }).join('') + '</div>';
+    }).join('') + '</div><div class="miniic">' + CM.SKILL_KEYS.map(function (k) { return '<span class="' + (best.indexOf(k) >= 0 ? 'top' : '') + '">' + CM.ic(sk(k).ic) + '</span>'; }).join('') + '</div>';
   }
 
   function playerModal(id, ro) {
     var p = S.players[id]; if (!p) return;
     var mine = p.teamId === S.userId, heart = CM.heartOf(p.pp), u = S.teams[S.userId];
     var inLu = (u.lineup || []).indexOf(id), t = S.teams[p.teamId];
-    var h = '<div class="pm-head"><div><b>' + CM.flag(p.country) + ' ' + E(p.nick) + '</b><small>' + p.age + ' años · Nivel ' + p.lvl + ' · Fama ' + (p.fame || 0).toFixed(1) + (t && !mine ? ' · ' + E(t.name) : '') + '</small></div><div class="ts big" style="--sc:' + skColor(avg(p)) + '"><b>' + avg(p) + '</b><small>total ' + CM.totalSkill(p) + '</small></div></div>';
-    h += '<div class="chips">' + p.specials.map(function (s) { var d = CM.SPECIALS[s]; return '<span class="chip ' + (d.good === 1 ? 'good' : d.good === 0 ? 'bad' : '') + '" title="' + E(d.d) + '">' + d.n + '</span>'; }).join('') +
+    var h = '<div class="pm-head">' + av(p, 68) + '<div class="pm-id"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + '</b><small>' + p.age + ' años · Nivel ' + p.lvl + ' · Fama ' + (p.fame || 0).toFixed(1) + (t && !mine ? ' · ' + E(t.name) : '') + '</small></div><div class="ts big" style="--sc:' + skColor(avg(p)) + '"><b>' + avg(p) + '</b><small>total ' + CM.totalSkill(p) + '</small></div></div>';
+    h += '<div class="chips">' + traitChips(p) +
       '<span class="chip">' + CM.ic('scope', 'sm') + CM.WEAPONS[p.favW].n + '</span><span class="chip">' + CM.ic('map', 'sm') + (CM.MAPS[p.favMap] ? CM.MAPS[p.favMap].name : p.favMap) + '</span>' + (heart ? '<span class="chip heart">' + CM.ic('heart', 'sm') + heart.n + ' (+' + heart.b * 100 + '%)</span>' : '') + (p.leadLvl ? '<span class="chip">' + CM.ic('star', 'sm') + 'Liderazgo ' + p.leadLvl + '</span>' : '') + (p.monster ? '<span class="chip gold">' + CM.ic('gem', 'sm') + 'Joya</span>' : '') + '</div>';
+    h += '<div class="traits"><small>Rasgos en partido</small>' + (p.traits || []).map(function (k) { var T = CM.TRAITS[k]; if (!T) return ''; return '<div class="trow ' + (T.role ? 'role' : T.good ? 'good' : 'bad') + '"><i>' + CM.ic(T.ic) + '</i><div><b>' + T.n + (T.role ? ' <span class="tag">rol</span>' : '') + '</b><small>' + E(T.d) + '</small></div></div>'; }).join('') +
+      (p.specials.length ? '<small style="margin-top:6px">Carácter fuera del partido</small>' + p.specials.map(function (k) { var d = CM.SPECIALS[k]; return '<div class="trow ' + (d.good === 1 ? 'good' : d.good === 0 ? 'bad' : 'role') + '"><i>' + CM.ic(d.good === 0 ? 'minus' : 'plus') + '</i><div><b>' + d.n + '</b><small>' + E(d.d) + '</small></div></div>'; }).join('') : '') + '</div>';
     h += '<div class="style"><small>Estilo de juego (según sus skills):</small>' + CM.styleTags(p).map(function (s2) { return '<span class="chip" title="' + E(s2[1]) + '">' + s2[0] + '</span>'; }).join('') + '<p class="tiny muted">' + CM.styleTags(p).map(function (s2) { return '<b>' + s2[0] + ':</b> ' + E(s2[1]); }).join(' ') + '</p></div>';
-    h += '<div class="kv"><span>Salario</span><b>' + CM.money(CM.salaryOf(S, p)) + '/sem</b><span>Valor</span><b>' + CM.money(CM.valueOf(p)) + '</b><span>Temporada</span><b>' + p.ss.m + ' p · ' + p.ss.k + '/' + p.ss.d + ' · ' + (p.ss.m ? (p.ss.rt / p.ss.m).toFixed(2) : '–') + '</b><span>Carrera</span><b>' + p.car.m + ' p · ' + p.car.k + ' bajas</b></div>';
+    h += '<div class="kv"><span>Salario</span><b>' + CM.money(CM.salaryOf(S, p)) + '/sem</b><span>Valor</span><b>' + CM.money(CM.valueOf(p)) + '</b></div>';
+    var st = function (ic, v, l) { return '<div class="stat"><i>' + CM.ic(ic) + '</i><b>' + v + '</b><small>' + l + '</small></div>'; };
+    h += '<div class="statg"><small>Temporada</small><div class="stats">' + st('games', p.ss.m, 'partidos') + st('scope', p.ss.k, 'bajas') + st('skull', p.ss.d, 'muertes') + st('assist', p.ss.a || 0, 'asist.') + st('star', p.ss.m ? (p.ss.rt / p.ss.m).toFixed(2) : '–', 'rating') + st('trophy', p.ss.mvp || 0, 'MVP') + '</div>' +
+      '<small>Carrera</small><div class="stats">' + st('games', p.car.m, 'partidos') + st('scope', p.car.k, 'bajas') + st('skull', p.car.d || 0, 'muertes') + st('flame', p.car.k && p.car.d ? (p.car.k / p.car.d).toFixed(2) : '–', 'K/D') + st('trophy', p.car.titles || 0, 'títulos') + st('clock', p.car.seasons || 0, 'temp.') + '</div></div>';
     h += '<div class="skills">' + CM.SKILLS.map(function (s) {
       var v = p.sk[s.k], rev = p.revealed && p.revealed[s.k], l = p.lim[s.k], pr = p.prog[s.k] || 0, isF = p.focus === s.k;
-      return '<div class="skr ' + (isF ? 'focus' : '') + '"' + (mine ? ' data-act="focus" data-id="' + id + '" data-k="' + s.k + '"' : '') + '><span class="sn">' + (isF ? CM.ic('target', 'sm') : '') + s.n + '</span><span class="bar"><u style="width:' + Math.min(100, v) + '%;background:' + skColor(v) + '"></u>' + (rev ? '<s style="left:' + l + '%"></s>' : '') + '<em style="width:' + Math.max(0, pr) + '%;left:' + Math.min(100, v) + '%"></em></span><span class="sv">' + v.toFixed(0) + '<small>/' + (rev ? l : '?') + '</small></span>' +
+      return '<div class="skr ' + (isF ? 'focus' : '') + '"' + (mine ? ' data-act="focus" data-id="' + id + '" data-k="' + s.k + '"' : '') + '><span class="sn">' + CM.ic(s.ic, 'skic') + s.n + (isF ? CM.ic('target', 'sm foc') : '') + '</span><span class="bar"><u style="width:' + Math.min(100, v) + '%;background:' + skColor(v) + '"></u>' + (rev ? '<s style="left:' + l + '%"></s>' : '') + '<em style="width:' + Math.max(0, pr) + '%;left:' + Math.min(100, v) + '%"></em></span><span class="sv">' + v.toFixed(0) + '<small>/' + (rev ? l : '?') + '</small></span>' +
         (mine && p.limPts > 0 && l < 100 ? '<button class="mini" data-act="limit" data-id="' + id + '" data-k="' + s.k + '">+1</button>' : '') + '</div>';
     }).join('') + '<p class="tiny muted">' + (mine ? 'Toca una skill para fijar el foco de entrenamiento. ' : '') + 'La marca blanca es el límite natural del jugador.' + (p.limPts ? ' Tienes ' + p.limPts + ' puntos de límite por asignar (cumpleaños de canterano).' : '') + '</p></div>';
     if (mine) {
@@ -194,7 +204,7 @@
         var p = S.players[a.pid]; if (!p) return '';
         var pot = 0; CM.SKILL_KEYS.forEach(function (k) { pot += p.lim[k]; });
         var mine = a.seller === 'user', lead = a.bidder === 'user', left = a.end - S.day;
-        return '<div class="prow"><div class="pinfo" data-act="player" data-id="' + p.id + '"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (mine ? ' <span class="tag">TUYO</span>' : '') + '</b><small>' + p.age + ' años · Potencial ' + Math.round(pot / 8) + ' · ' + CM.money(CM.salaryOf(S, p)) + '/sem</small>' + skBars(p) + '</div>' +
+        return '<div class="prow">' + av(p, 44) + '<div class="pinfo" data-act="player" data-id="' + p.id + '"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (mine ? ' <span class="tag">TUYO</span>' : '') + '</b><small>' + p.age + ' años · Potencial ' + Math.round(pot / 8) + ' · ' + CM.money(CM.salaryOf(S, p)) + '/sem</small>' + skBars(p) + '</div>' +
           '<div class="bid"><b class="ts" style="color:' + skColor(avg(p)) + '">' + avg(p) + '</b><small>' + (a.bid ? CM.money(a.bid) + (lead ? ' · tú' : mine ? '' : ' · IA') : 'Salida ' + CM.money(a.start)) + '</small><small>' + (left <= 0 ? 'Hoy' : left + ' d') + '</small>' +
           (mine ? '' : '<button class="mini ' + (lead ? '' : 'primary') + '" data-act="bid" data-id="' + a.id + '">' + (lead ? 'Ganando' : 'Pujar ' + CM.money(CM.minBid(a))) + '</button>') + '</div></div>';
       }).join('') + '</section>';
@@ -204,7 +214,7 @@
       h += S.tryouts.map(function (x) {
         var p = S.players[x.pid]; if (!p) return '';
         var iv = S.interviews.some(function (i) { return i.pid === p.id; });
-        return '<div class="prow"><div class="pinfo" data-act="player" data-id="' + p.id + '"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (p.monster ? ' <span class="tag gold">' + CM.ic('gem', 'sm') + 'joya</span>' : '') + '</b><small>' + p.age + ' años · se va en ' + (x.until - S.day + 1) + ' d · límites conocidos: ' + Object.keys(p.revealed).length + '/8</small>' + skBars(p) + '</div>' +
+        return '<div class="prow">' + av(p, 44) + '<div class="pinfo" data-act="player" data-id="' + p.id + '"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (p.monster ? ' <span class="tag gold">' + CM.ic('gem', 'sm') + 'joya</span>' : '') + '</b><small>' + p.age + ' años · se va en ' + (x.until - S.day + 1) + ' d · límites conocidos: ' + Object.keys(p.revealed).length + '/8</small>' + skBars(p) + '</div>' +
           '<div class="bid"><b class="ts">' + avg(p) + '</b>' + (iv ? '<small>Entrevistando…</small>' : '<button class="mini" data-act="interview" data-id="' + p.id + '">Entrevistar</button>') + '<button class="mini primary" data-act="tryout" data-id="' + p.id + '">Fichar</button></div></div>';
       }).join('') + '</section>';
     }
@@ -230,7 +240,7 @@
   }
   function teamModal(id) {
     var t = S.teams[id], pl = CM.teamPlayers(S, id).sort(function (a, b) { return CM.totalSkill(b) - CM.totalSkill(a); });
-    modal('<div class="pm-head"><div><b><i class="dot" style="background:' + t.color + '"></i>' + E(t.name) + '</b><small>' + E(t.tag) + ' · Media de la alineación ' + teamAvg(id) + '</small></div></div>' + pl.map(function (p) { return prow(p, 0); }).join(''));
+    modal('<div class="pm-head"><div class="pm-id"><b><i class="dot" style="background:' + t.color + '"></i>' + E(t.name) + '</b><small>' + E(t.tag) + ' · Media de la alineación ' + teamAvg(id) + '</small></div></div>' + pl.map(function (p) { return prow(p, 0); }).join(''));
   }
 
   // ------------------------------------------------------------------ CLUB

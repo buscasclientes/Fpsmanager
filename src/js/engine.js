@@ -495,6 +495,8 @@
         tradeT: -9, tradeOn: -1, lastMoveT: -9, custom: !!plan.custom,
         ps: CM.playStyle(sk, p.specials), fellBack: false, heard: null, saving: false, retreated: false, peekT: -9, blocked: false, walking: false
       };
+      (p.traits || []).forEach(function (tk) { var T = CM.TRAITS[tk]; if (!T || !T.ps || (T.side && T.side !== side)) return; for (var q in T.ps) a.ps[q] = CM.clamp(a.ps[q] + T.ps[q], 0.05, 0.97); });
+      a.tm = {}; (p.traits || []).forEach(function (tk) { var T = CM.TRAITS[tk]; if (T && T.miss) for (var q in T.miss) a.tm[q] = (a.tm[q] || 0) + T.miss[q]; });
       if (CO.ps) for (var pk in CO.ps) a.ps[pk] = CM.clamp(a.ps[pk] + CO.ps[pk], 0.05, 0.97);
       a.coach = CM.coachOf(M, ti);
       for (var nk in e.nades) a.nades[nk] = e.nades[nk];
@@ -617,6 +619,7 @@
       if (focus) miss -= tal(a, 'focus') * CM.TALENTS.focus.v;
       var solo = ag.filter(function (o) { return o.alive && o.ti === a.ti; }).length === 1;
       if (solo && (a.p.specials || []).indexOf('choker') >= 0) miss += 0.02;
+      if (a.tm) { if (solo && a.tm.solo) miss += a.tm.solo; if (a.w === 'awp' && a.tm.awp) miss += a.tm.awp; if (a.tm.rifle && wc === 'rifle') miss += a.tm.rifle; }
       miss = CM.clamp(miss, 0.04, 0.96);
       a.spray++;
       var lucky = CM.rnd() < RNG.lucky;

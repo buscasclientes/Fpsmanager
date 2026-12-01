@@ -4,14 +4,14 @@
 
   // ---------- Skills del jugador (8, escala 0-100, hasta 110 con bonus) ----------
   CM.SKILLS = [
-    { k: 'aim', n: 'Puntería', s: 'PUN', d: 'Probabilidad de acertar y techo de headshot.' },
-    { k: 'hand', n: 'Control', s: 'CTL', d: 'Control del retroceso en ráfagas y a distancia.' },
-    { k: 'quick', n: 'Rapidez', s: 'RAP', d: 'Velocidad de giro y primer disparo.' },
-    { k: 'det', n: 'Determinación', s: 'DET', d: 'Rinde igual con poca vida y en clutch.' },
-    { k: 'awa', n: 'Percepción', s: 'PER', d: 'Detecta flancos y enemigos fuera de visión.' },
-    { k: 'mov', n: 'Movimiento', s: 'MOV', d: 'Hace fallar al rival y le quita headshots.' },
-    { k: 'gs', n: 'Lectura', s: 'LEC', d: 'Elige el objetivo correcto, más HS con armas lentas.' },
-    { k: 'tp', n: 'Equipo', s: 'EQP', d: 'Juega bien agrupado y en fuego cruzado.' }
+    { k: 'aim', ic: 'scope', n: 'Puntería', s: 'PUN', d: 'Probabilidad de acertar y techo de headshot.' },
+    { k: 'hand', ic: 'mouse', n: 'Control', s: 'CTL', d: 'Control del retroceso en ráfagas y a distancia.' },
+    { k: 'quick', ic: 'bolt', n: 'Rapidez', s: 'RAP', d: 'Velocidad de giro y primer disparo.' },
+    { k: 'det', ic: 'flame', n: 'Determinación', s: 'DET', d: 'Rinde igual con poca vida y en clutch.' },
+    { k: 'awa', ic: 'eye', n: 'Percepción', s: 'PER', d: 'Detecta flancos y enemigos fuera de visión.' },
+    { k: 'mov', ic: 'run', n: 'Movimiento', s: 'MOV', d: 'Hace fallar al rival y le quita headshots.' },
+    { k: 'gs', ic: 'bulb', n: 'Lectura', s: 'LEC', d: 'Elige el objetivo correcto, más HS con armas lentas.' },
+    { k: 'tp', ic: 'team', n: 'Equipo', s: 'EQP', d: 'Juega bien agrupado y en fuego cruzado.' }
   ];
   CM.SKILL_KEYS = CM.SKILLS.map(function (s) { return s.k; });
 
@@ -80,6 +80,52 @@
     choker: { n: 'Se arruga', d: '-2% de rendimiento en 1vsX.', good: 0 },
     fragger: { n: 'Fragger', d: '+2% MOV/RAP/DET, -2% EQP/LEC/PER.', good: 2 },
     tryhard: { n: 'Tryhard', d: '+2% PUN/RAP/DET con su arma favorita; decae un 25% más rápido.', good: 2 }
+  };
+
+  // ---------- Rasgos de juego (rol + personalidad en partido). Afectan un poco a cómo juega en el motor ----------
+  // ps: cambios en la personalidad (agresividad, equipo, alerta, cerebro, nervios). miss: precisión en su situación.
+  CM.TRAITS = {
+    entry: { n: 'Entry', role: 1, ic: 'bolt', d: 'Abre los sites: entra el primero y busca la primera baja.', ps: { aggr: 0.08, nerve: 0.03 } },
+    awper: { n: 'AWPer', role: 1, ic: 'scope', d: 'Especialista en francotirador: con la AWP falla menos.', miss: { awp: -0.03 } },
+    support: { n: 'Soporte', role: 1, ic: 'shield', d: 'Tira la utilidad para el equipo y llega a los tradeos.', ps: { smart: 0.1, team: 0.08 } },
+    lurker: { n: 'Lurker', role: 1, ic: 'target', d: 'Juega solo por el flanco, escucha y castiga rotaciones.', ps: { team: -0.08, alert: 0.1, aggr: -0.04 } },
+    anchor: { n: 'Ancla', role: 1, ic: 'box', d: 'Aguanta su site de CT pase lo que pase.', ps: { nerve: 0.07, aggr: -0.05 }, side: 'CT' },
+    igl: { n: 'Cerebro', role: 1, ic: 'flask', d: 'Lee la partida: mejor criterio con granadas y para salvar.', ps: { smart: 0.1 } },
+    rifler: { n: 'Rifler', role: 1, ic: 'target', d: 'Sólido con rifles: algo más de precisión con AK, M4, Galil y FAMAS.', miss: { rifle: -0.015 } },
+    clutcher: { n: 'Clutcher', role: 0, good: 1, ic: 'star', d: 'Cuando se queda solo, sube su nivel.', miss: { solo: -0.03 } },
+    iceman: { n: 'Témpano', role: 0, good: 1, ic: 'shield', d: 'No le tiemblan las manos: casi nunca se retira por nervios.', ps: { nerve: 0.15 } },
+    talker: { n: 'Comunicativo', role: 0, good: 1, ic: 'mega', d: 'Canta todo lo que ve: el equipo tradea mejor.', ps: { team: 0.12, alert: 0.04 } },
+    hothead: { n: 'Cabeza caliente', role: 0, good: 0, ic: 'bolt', d: 'Se pica y persigue duelos que no debe.', ps: { aggr: 0.14, nerve: -0.08, smart: -0.05 } },
+    distracted: { n: 'Despistado', role: 0, good: 0, ic: 'clock', d: 'Tarda en oír y ver los flancos.', ps: { alert: -0.1 } }
+  };
+  // rol según sus skills (y arma favorita) + a veces un rasgo de personalidad
+  CM.genTraits = function (p) {
+    var s = {}, r = [], m = 0;
+    CM.SKILL_KEYS.forEach(function (k) { m += p.sk[k] / 8; }); CM.SKILL_KEYS.forEach(function (k) { s[k] = p.sk[k] - m; }); // fuerza relativa de cada skill
+    var sc = {
+      entry: (s.mov + s.quick) / 2, awper: p.favW === 'awp' ? 200 : -99, support: (s.tp + s.gs) / 2,
+      lurker: (s.awa + s.det) / 2 - s.tp * 0.5, anchor: (s.det + s.awa) / 2, igl: s.gs, rifler: (s.aim + s.hand) / 2
+    };
+    var nz = {}; Object.keys(sc).forEach(function (k) { nz[k] = sc[k] + CM.rf(-4, 4); });
+    var roles = Object.keys(sc).sort(function (a, b) { return nz[b] - nz[a]; });
+    r.push(p.favW === 'awp' ? 'awper' : roles[0] === 'awper' ? roles[1] : roles[0]);
+    if (CM.rnd() < 0.55) r.push(CM.pick(['clutcher', 'iceman', 'talker', 'clutcher', 'iceman', 'talker', 'hothead', 'distracted']));
+    return r;
+  };
+
+  // ---------- Cara (foto de perfil generada, original) ----------
+  CM.FACE_LIM = { skin: 6, hair: 9, hc: 7, beard: 4, eyes: 3, brow: 3, mouth: 3, nose: 3 };
+  CM.genFace = function (p) {
+    var L = CM.FACE_LIM, r = function (n) { return Math.floor(CM.rnd() * n); };
+    return { skin: r(L.skin), hair: r(L.hair), hc: r(L.hc), beard: (p && p.age < 19) ? (CM.rnd() < 0.8 ? 0 : 1) : r(L.beard), eyes: r(L.eyes), brow: r(L.brow), mouth: r(L.mouth), nose: r(L.nose),
+      hs: CM.rnd() < 0.45 ? 1 : 0, gl: CM.rnd() < 0.18 ? 1 : 0, cap: CM.rnd() < 0.1 ? 1 : 0 };
+  };
+  CM.cleanFace = function (f, p) {
+    if (!f || typeof f !== 'object') return CM.genFace(p);
+    var o = {}, L = CM.FACE_LIM;
+    for (var k in L) o[k] = CM.clamp(Math.floor(+f[k] || 0), 0, L[k] - 1);
+    o.hs = f.hs ? 1 : 0; o.gl = f.gl ? 1 : 0; o.cap = f.cap ? 1 : 0;
+    return o;
   };
 
   // ---------- Corazones (afinidad con el club, por partidos oficiales jugados) ----------
