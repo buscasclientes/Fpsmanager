@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0d12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Clan Manager</title>
+<title>FPSManager</title>
 <style>
 :root{--bg:#0b0d12;--bg2:#12151c;--card:#171b24;--line:#262c39;--tx:#e8ebf1;--mut:#8b93a5;--acc:#f0a830;--acc2:#ffbe4d;--T:#f0a830;--CT:#5aa9ff;--good:#4cd964;--bad:#ff453a;--r:14px;
   --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
@@ -185,6 +185,8 @@ small{color:var(--mut)}
 .colors{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.colors button{width:36px;height:36px;padding:0;border-radius:10px}.colors button.on{outline:3px solid #fff}
 @media (min-width:900px){#view{padding:16px}}
 
+.style{margin:6px 0}.style .chip{margin:3px 4px 0 0;display:inline-block;background:#1d2b44;color:#9cc4ff}
+
 </style>
 </head>
 <body>
@@ -283,20 +285,20 @@ small{color:var(--mut)}
   // d: daño piernas/pecho/cabeza; rng: modificador de alcance; rps: disparos/s (modelo de "taps");
   // pen: penetración de blindaje; spd: velocidad (celdas/s); rew: recompensa por baja
   CM.WEAPONS = {
-    glock: { n: 'Glock-18', c: 'pistol', d: [22, 37, 119], rng: 0.72, rps: 2, pen: 0.475, price: 200, spd: 3.5, rew: 300, side: 'T' },
-    p2000: { n: 'P2000', c: 'pistol', d: [26, 43, 139], rng: 0.75, rps: 2, pen: 0.505, price: 200, spd: 3.5, rew: 300, side: 'CT' },
-    deagle: { n: 'Desert Eagle', c: 'pistol', d: [39, 65, 206], rng: 0.8, rps: 1.67, pen: 0.932, price: 700, spd: 3.4, rew: 300 },
-    mac10: { n: 'MAC-10', c: 'smg', d: [21.75, 35, 116], rng: 0.6, rps: 10, pen: 0.575, price: 1050, spd: 3.45, rew: 600, side: 'T' },
-    mp9: { n: 'MP9', c: 'smg', d: [19, 32, 103], rng: 0.62, rps: 10, pen: 0.6, price: 1250, spd: 3.45, rew: 600, side: 'CT' },
-    galil: { n: 'Galil AR', c: 'rifle', d: [22, 37, 119], rng: 0.82, rps: 3.33, pen: 0.775, price: 1800, spd: 3.2, rew: 300, side: 'T' },
-    famas: { n: 'FAMAS', c: 'rifle', d: [22, 37, 119], rng: 0.82, rps: 3.33, pen: 0.70, price: 1950, spd: 3.2, rew: 300, side: 'CT' },
-    ak47: { n: 'AK-47', c: 'rifle', d: [26, 44, 143], rng: 0.88, rps: 3.33, pen: 0.775, price: 2700, spd: 3.1, rew: 300, side: 'T' },
-    m4a1: { n: 'M4A1-S', c: 'rifle', d: [24, 41, 131], rng: 0.86, rps: 4.55, pen: 0.70, price: 2900, spd: 3.15, rew: 300, side: 'CT' },
-    ssg08: { n: 'SSG 08', c: 'sniper', d: [65, 109, 351], rng: 1, rps: 0.63, pen: 0.85, price: 1700, spd: 3.45, rew: 300 },
-    awp: { n: 'AWP', c: 'sniper', d: [86, 143, 459], rng: 1, rps: 0.5, pen: 0.975, price: 4500, spd: 2.9, rew: 100 }
+    glock: { n: 'Glock-18', c: 'pistol', d: [22, 37, 119], rng: 0.72, rps: 2, pen: 0.475, price: 200, spd: 3.43, rew: 300, side: 'T' },
+    p2000: { n: 'P2000', c: 'pistol', d: [26, 43, 139], rng: 0.75, rps: 2, pen: 0.505, price: 200, spd: 3.43, rew: 300, side: 'CT' },
+    deagle: { n: 'Desert Eagle', c: 'pistol', d: [39, 65, 206], rng: 0.8, rps: 1.67, pen: 0.932, price: 700, spd: 3.29, rew: 300 },
+    mac10: { n: 'MAC-10', c: 'smg', d: [21.75, 35, 116], rng: 0.6, rps: 10, pen: 0.575, price: 1050, spd: 3.43, rew: 600, side: 'T' },
+    mp9: { n: 'MP9', c: 'smg', d: [19, 32, 103], rng: 0.62, rps: 10, pen: 0.6, price: 1250, spd: 3.43, rew: 600, side: 'CT' },
+    galil: { n: 'Galil AR', c: 'rifle', d: [22, 37, 119], rng: 0.82, rps: 3.33, pen: 0.775, price: 1800, spd: 3.07, rew: 300, side: 'T' },
+    famas: { n: 'FAMAS', c: 'rifle', d: [22, 37, 119], rng: 0.82, rps: 3.33, pen: 0.70, price: 2050, spd: 3.14, rew: 300, side: 'CT' },
+    ak47: { n: 'AK-47', c: 'rifle', d: [26, 44, 143], rng: 0.88, rps: 3.33, pen: 0.775, price: 2700, spd: 3.07, rew: 300, side: 'T' },
+    m4a1: { n: 'M4A1-S', c: 'rifle', d: [24, 41, 131], rng: 0.86, rps: 4.55, pen: 0.70, price: 2900, spd: 3.21, rew: 300, side: 'CT' },
+    ssg08: { n: 'SSG 08', c: 'sniper', d: [65, 109, 351], rng: 1, rps: 0.63, pen: 0.85, price: 1700, spd: 3.29, rew: 300 },
+    awp: { n: 'AWP', c: 'sniper', d: [86, 143, 459], rng: 1, rps: 0.5, pen: 0.975, price: 4750, spd: 2.86, rew: 100 }
   };
   CM.FAV_WEAPONS = ['ak47', 'm4a1', 'awp', 'deagle', 'galil', 'famas', 'mp9', 'mac10', 'ssg08'];
-  CM.NADES = { smoke: { n: 'Humo', price: 300 }, flash: { n: 'Flash', price: 200 }, he: { n: 'HE', price: 300 } };
+  CM.NADES = { smoke: { n: 'Humo', price: 300 }, flash: { n: 'Flash', price: 200 }, he: { n: 'HE', price: 300 }, molo: { n: 'Molotov', price: 400 } };
 
   // ---------- Rasgos especiales (inspirados en el clásico) ----------
   CM.SPECIALS = {
@@ -467,6 +469,7 @@ small{color:var(--mut)}
       push: { A: ['pushA', 'longDoors'], B: ['pushB', 'upperTun'], mid: ['pushMid', 'midLow'] }
     },
     smokes: { A: [[38, 8], [44, 15]], B: [[17, 14], [14, 6]] },
+    midSmoke: { at: 'midLow', p: [30, 20] }, // humo de Xbox/Mid doors al cruzar mid
     labels: [
       ['T Spawn', 31, 57], ['CT Spawn', 32, 7], ['A', 48, 8, 1], ['B', 9, 9, 1], ['Long A', 51, 28], ['Long doors', 43, 47],
       ['Pit', 57, 30], ['Catwalk', 37, 23], ['Mid', 31, 42], ['Xbox', 31, 29], ['Mid doors', 31, 18], ['CT Mid', 26, 15],
@@ -562,7 +565,16 @@ small{color:var(--mut)}
   }
   CM.los = los;
 
-  function moveAlong(m, a, tx, ty, dist) {
+  function clearLine(m, x0, y0, x1, y1) {
+    var d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 0.25);
+    for (var i = 1; i <= n; i++) {
+      var x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n;
+      if (!fl(m, x | 0, y | 0) || !fl(m, (x + 0.3) | 0, y | 0) || !fl(m, (x - 0.3) | 0, y | 0) || !fl(m, x | 0, (y + 0.3) | 0) || !fl(m, x | 0, (y - 0.3) | 0)) return false;
+    }
+    return true;
+  }
+  function inFire(fires, x, y) { if (!fires) return false; for (var i = 0; i < fires.length; i++) { var f = fires[i]; if ((x - f.x) * (x - f.x) + (y - f.y) * (y - f.y) < f.r * f.r) return true; } return false; }
+  function moveAlong(m, a, tx, ty, dist, fires) {
     var f = CM.field(m, tx, ty), w = m.w, guard = 0;
     while (dist > 1e-4 && guard++ < 8) {
       var cx = a.x | 0, cy = a.y | 0, cur = f[cy * w + cx], gx, gy;
@@ -576,7 +588,20 @@ small{color:var(--mut)}
           var v = f[ny * w + nx]; if (v < best) { best = v; bx = nx; by = ny; }
         }
         if (bx < 0) return true;
+        if (fires && inFire(fires, bx + 0.5, by + 0.5) && !inFire(fires, a.x, a.y)) { a.blocked = true; return false; }
         gx = bx + 0.5; gy = by + 0.5;
+      }
+      // suavizado: apuntar al punto más lejano del camino con línea recta libre (evita el zigzag de la rejilla)
+      if (cur !== 0) {
+        var lx = gx - 0.5, ly = gy - 0.5;
+        for (var la = 0; la < 4; la++) {
+          var cv = f[ly * w + lx]; if (cv === 0) break;
+          var nbx = -1, nby = -1, nb = cv;
+          for (var k2 = 0; k2 < 8; k2++) { var px = lx + NB[k2][0], py = ly + NB[k2][1]; if (!fl(m, px, py) || (k2 >= 4 && (!fl(m, px, ly) || !fl(m, lx, py)))) continue; if (f[py * w + px] < nb) { nb = f[py * w + px]; nbx = px; nby = py; } }
+          if (nbx < 0 || (fires && inFire(fires, nbx + 0.5, nby + 0.5))) break;
+          if (!clearLine(m, a.x, a.y, nbx + 0.5, nby + 0.5)) break;
+          lx = nbx; ly = nby; gx = lx + 0.5; gy = ly + 0.5;
+        }
       }
       var dx = gx - a.x, dy = gy - a.y, d = Math.sqrt(dx * dx + dy * dy);
       if (d < 1e-6) { if (cur === 0) return true; a.x = gx + 1e-3; continue; }
@@ -627,8 +652,11 @@ small{color:var(--mut)}
         if (i === 0) syn.nade = { k: 'smoke', p: def.smokes[s][0].slice() };
         if (i === 3) syn.nade = { k: 'smoke', p: def.smokes[s][1 % def.smokes[s].length].slice() };
         if (i === 1 || i === 4) syn.nade = { k: 'flash', p: P[s].slice() };
+        if (i === 2) syn.nade = { k: 'molo', p: P[def.ct[s][0][0]].slice() };
         ex.players.push({ wps: w });
       }
+      // al cruzar mid, el primero que pase por el punto tira el humo a mid doors
+      if (def.midSmoke) ex.players.some(function (pl) { var w = pl.wps.filter(function (q) { return q.p[0] === P[def.midSmoke.at][0] && q.p[1] === P[def.midSmoke.at][1] && q.k === 'move'; })[0]; if (w && !w.nade) { w.nade = { k: 'smoke', p: def.midSmoke.p.slice() }; return true; } });
       T.push(ex);
       var rush = { id: 'rush' + s, name: 'Rush ' + s, side: 'T', buy: 'any', site: s, w: 0.6, players: [] };
       for (i = 0; i < 5; i++) { r = rt(i < 4 ? 0 : 1); rush.players.push({ wps: routeWps(r, -1) }); }
@@ -674,6 +702,27 @@ small{color:var(--mut)}
     if (sp.indexOf('fragger') >= 0) { o.mov *= 1.02; o.quick *= 1.02; o.det *= 1.02; o.tp *= 0.98; o.gs *= 0.98; o.awa *= 0.98; }
     CM.SKILL_KEYS.forEach(function (k) { o[k] = CM.clamp(o[k], 1, 110); });
     return o;
+  };
+
+  // ------------------------------------------------------------------ estilo de juego (personalidad según skills)
+  CM.playStyle = function (sk, specials) {
+    specials = specials || [];
+    var aggr = 0.5 + ((sk.mov + sk.quick) / 2 - (sk.gs + sk.det) / 2) / 40;
+    if (specials.indexOf('fragger') >= 0) aggr += 0.15; if (specials.indexOf('tryhard') >= 0) aggr += 0.08;
+    return { aggr: CM.clamp(aggr, 0.05, 0.95), team: CM.clamp(sk.tp / 100, 0.05, 1), alert: CM.clamp(sk.awa / 100, 0.05, 1), smart: CM.clamp(sk.gs / 100, 0.05, 1), nerve: CM.clamp(sk.det / 100, 0.05, 1) };
+  };
+  CM.styleTags = function (p) {
+    var st = CM.playStyle(p.sk, p.specials), out = [];
+    if (st.aggr >= 0.6) out.push(['Agresivo', 'Sale a buscar el duelo cuando oye al rival y persigue tras una baja.']);
+    else if (st.aggr <= 0.4) out.push(['Paciente', 'Aguanta su ángulo y apunta hacia donde oye pasos.']);
+    if (st.team >= 0.6) out.push(['Compañero', 'Acude a vengar (tradear) a los compañeros que caen cerca.']);
+    else if (st.team <= 0.35) out.push(['Individualista', 'Rara vez acude a ayudar; juega su guerra.']);
+    if (st.alert >= 0.6) out.push(['Atento', 'Oye y detecta flancos antes que nadie.']);
+    if (st.smart >= 0.6) out.push(['Cerebral', 'Mejor elección de objetivo y uso de granadas; sabe cuándo salvar el arma.']);
+    if (st.nerve <= 0.35) out.push(['Frágil', 'Herido tiende a retirarse.']);
+    else if (st.nerve >= 0.65) out.push(['Sangre fría', 'No se arruga con poca vida ni en clutch.']);
+    if (!out.length) out.push(['Equilibrado', 'Sin tendencias marcadas.']);
+    return out;
   };
 
   // ------------------------------------------------------------------ disparo
@@ -738,7 +787,7 @@ small{color:var(--mut)}
       var hasGood = e.prim && (W[e.prim].c === 'rifle' || W[e.prim].c === 'sniper');
       if (kind === 'full') {
         if (!hasGood) {
-          if (fav === 'awp' && e.money >= 5300) { spend(e, 4500); e.prim = 'awp'; }
+          if (fav === 'awp' && e.money >= 5550) { spend(e, 4750); e.prim = 'awp'; }
           else if (fav === 'ssg08' && e.money >= 2700 && e.money < 3700) { spend(e, 1700); e.prim = 'ssg08'; }
           else if (e.money >= W[rifle].price) { spend(e, W[rifle].price); e.prim = rifle; }
           else if (e.money >= W[cheapRifle].price) { spend(e, W[cheapRifle].price); e.prim = cheapRifle; }
@@ -747,6 +796,7 @@ small{color:var(--mut)}
         if (e.arm < 2) { if (spend(e, e.arm === 1 ? 350 : 1000)) e.arm = 2; else if (e.arm === 0 && spend(e, 650)) e.arm = 1; }
         if (side === 'CT' && !e.kit && i % 2 === 0) { if (spend(e, 400)) e.kit = true; }
         nade(e, 'smoke'); nade(e, 'flash'); if (e.money > 1200) nade(e, 'he');
+        if (e.money > (side === 'T' ? 900 : 1300) && !(e.nades.molo > 0) && spend(e, side === 'T' ? 400 : 600)) e.nades.molo = 1;
       } else { // force
         if (!e.prim) {
           if (e.money >= W[cheapRifle].price + 650) { spend(e, W[cheapRifle].price); e.prim = cheapRifle; }
@@ -834,7 +884,8 @@ small{color:var(--mut)}
     this.streakTox[w] = 0; this.streakTox[l] = Math.min(5, this.streakTox[l] + 1);
     res.agents.forEach(function (a) {
       var e = self.eco[a.ti][a.pi];
-      e.money += a.ti === w ? winReward : lossReward + (a.ti === res.tI && res.planted ? 800 : 0);
+      var timeSurvivorT = res.reason === 'time' && a.side === 'T' && a.alive; // regla CS:GO: sin dinero si se esconden hasta el final
+      e.money += a.ti === w ? winReward : (timeSurvivorT ? 0 : lossReward + (a.ti === res.tI && res.planted ? 800 : 0));
       e.money += a.earn;
       if (a.alive) { e.prim = a.prim; e.pist = a.pist; e.arm = a.arm; e.kit = a.kit; e.nades = a.nades; }
       else { e.prim = null; e.pist = null; e.arm = 0; e.kit = false; e.nades = {}; }
@@ -887,7 +938,8 @@ small{color:var(--mut)}
         wps: wps, wi: 0, waitUntil: -1, atSync: false, syncSince: 0, tgt: -1, phase: '', engT: 0, shotAcc: 0, spray: 0,
         noticed: false, blindUntil: 0, still: 0, moved: false, eng: false, dmgBy: {}, earn: 0, zone: null,
         kills: 0, assistR: false, tradedR: false, lastKiller: -1, firstEng: false, plantLeft: 0, defLeft: 0, act: '',
-        tradeT: -9, tradeOn: -1, lastMoveT: -9, custom: !!plan.custom
+        tradeT: -9, tradeOn: -1, lastMoveT: -9, custom: !!plan.custom,
+        ps: CM.playStyle(sk, p.specials), fellBack: false, heard: null, saving: false, retreated: false, peekT: -9, blocked: false, walking: false
       };
       for (var nk in e.nades) a.nades[nk] = e.nades[nk];
       a.w = a.prim || a.pist; a.money0 = e.money; a.w0 = a.w; a.arm0 = a.arm;
@@ -906,7 +958,8 @@ small{color:var(--mut)}
       a.wps = (planC.players[j].wps).map(function (w) { var o = {}; for (var k in w) o[k] = w[k]; o.p = (w.k === 'hold' && !planC.custom) ? jitter(m, w.p, 1) : w.p.slice(); if (!fl(m, o.p[0], o.p[1])) o.p = w.p.slice(); return o; });
       var last = a.wps[a.wps.length - 1].p; a.zone = CM.siteOfPoint(def, last[0], last[1]) || zoneOf(last[0], last[1]) || 'mid';
     });
-    var Ts = ag.slice(0, 5), Cs = ag.slice(5);
+    var Ts = ag.slice(0, 5), Cs = ag.slice(5), fires = [];
+    var spawnC = { T: [def.spawnT[0] + (def.spawnT[2] >> 1), def.spawnT[1] + (def.spawnT[3] >> 1)], CT: [def.spawnCT[0] + (def.spawnCT[2] >> 1), def.spawnCT[1] + (def.spawnCT[3] >> 1)] };
 
     // bomba: la lleva un T que vaya al sitio del plan (no el AWPer si se puede)
     var siteGoal = planT.site || null;
@@ -930,7 +983,7 @@ small{color:var(--mut)}
     function throwNade(a, nd) {
       if (!nd || !(a.nades[nd.k] > 0)) return;
       a.nades[nd.k]--;
-      var pop = t + (nd.k === 'smoke' ? 1.2 : nd.k === 'flash' ? 0.9 : 1.3);
+      var pop = t + (nd.k === 'smoke' ? 1.2 : nd.k === 'flash' ? 0.9 : nd.k === 'molo' ? 1.4 : 1.3);
       projs.push({ k: nd.k, x: nd.p[0] + 0.5, y: nd.p[1] + 0.5, pop: pop, by: a.id, fx: a.x, fy: a.y });
       push({ k: 'throw', a: a.id, n: nd.k, x: nd.p[0] + 0.5, y: nd.p[1] + 0.5, fx: a.x, fy: a.y, pop: pop });
     }
@@ -945,7 +998,17 @@ small{color:var(--mut)}
       // tradeo
       deaths.forEach(function (d) { if (d.killer === b.id && t - d.t <= 3) ag[d.victim].tradedR = true; });
       deaths.push({ victim: b.id, killer: a.id, t: t });
-      ag.forEach(function (o) { if (o.alive && o.ti === b.ti && Math.hypot(o.x - b.x, o.y - b.y) < 12) { o.tradeT = t; o.tradeOn = a.id; } });
+      ag.forEach(function (o) {
+        if (!o.alive || o.ti !== b.ti || o === b) return;
+        var dd = Math.hypot(o.x - b.x, o.y - b.y);
+        if (dd < 12) { o.tradeT = t; o.tradeOn = a.id; }
+        // ir a tradear: los jugadores de equipo acuden (no si están plantando/desactivando o salvando)
+        if (dd < 16 && !o.eng && !o.act && !o.saving && !o.atSync && CM.rnd() < o.ps.team * 0.75 && CM.pathDist(m, o.x, o.y, b.x, b.y) < 220) {
+          insertDetour(o, [b.x | 0, b.y | 0], 'trade'); push({ k: 'call', a: o.id, c: 'trade' });
+        }
+      });
+      // tras una baja, el agresivo empuja; el paciente se queda
+      if (a.ps.aggr > 0.62 && !a.custom && CM.rnd() < a.ps.aggr * 0.5 && !a.act) insertDetour(a, stepsToward(a, [b.x | 0, b.y | 0], 4), 'chase');
       if (bomb.st === 'carried' && bomb.car === b.id) { bomb.st = 'dropped'; bomb.x = b.x; bomb.y = b.y; push({ k: 'drop', x: b.x, y: b.y }); assignPickup(); }
       if (bomb.planter === b.id) { bomb.planter = -1; if (bomb.st === 'carried') { bomb.st = 'dropped'; bomb.x = b.x; bomb.y = b.y; assignPickup(); } }
       if (bomb.defuser === b.id) bomb.defuser = -1;
@@ -955,6 +1018,19 @@ small{color:var(--mut)}
         var al = ag.filter(function (o) { return o.alive && o.ti === ti; }), en = ag.filter(function (o) { return o.alive && o.ti !== ti; });
         if (al.length === 1 && en.length >= 1 && !clutchCand[ti]) clutchCand[ti] = { id: al[0].id, vs: en.length };
       });
+    }
+    function stepsToward(a, target, n) {
+      var f = CM.field(m, target[0], target[1]), x = a.x | 0, y = a.y | 0;
+      for (var k = 0; k < n; k++) {
+        var best = f[y * m.w + x], bx = x, by = y;
+        for (var q = 0; q < 8; q++) { var nx = x + NB[q][0], ny = y + NB[q][1]; if (!fl(m, nx, ny) || (q >= 4 && (!fl(m, nx, y) || !fl(m, x, ny)))) continue; if (f[ny * m.w + nx] < best) { best = f[ny * m.w + nx]; bx = nx; by = ny; } }
+        if (bx === x && by === y) break; x = bx; y = by;
+      }
+      return [x, y];
+    }
+    function insertDetour(a, cell, kind, extra) {
+      var o = { p: cell, k: 'move', detour: kind }; if (extra) for (var e in extra) o[e] = extra[e];
+      a.wps.splice(a.wi, 0, o); a.atSync = false; a.waitUntil = -1;
     }
     function assignPickup() {
       var best = null, bd = 1e9;
@@ -968,8 +1044,8 @@ small{color:var(--mut)}
       var hr = handRed(sk.hand), hawk = tal(a, 'hawk') * CM.TALENTS.hawk.v;
       miss += (1 - w.rng) * (d / 18) * (1 - Math.min(0.3, sk.hand * 0.003)) * (1 - hawk);
       if (w.rps >= 3) miss += Math.min(0.25, a.spray * 0.028 * (1 - hr));
-      if (t - a.lastMoveT < 0.4) miss += 0.09;
-      if (a.still > 1.2 && a.spray < 2) miss -= 0.03;
+      if (t - a.lastMoveT < 0.55) miss += 0.14 - Math.min(0.06, a.sk.mov * 0.0006); // disparar recién parado (counter-strafe imperfecto)
+      if (a.still > 1.2 && a.spray < 2) miss -= a.preaim ? 0.06 : 0.03;
       if (a.spray === 0) { miss -= sk.quick >= 100 ? (sk.quick - 95) * 0.004 : 0; if (a.p.favW === a.w) miss -= 0.02; }
       miss += bs.mov * 0.0006 * (bs.mov >= 100 ? 1.6 : 1) * (b.moved ? 1.2 : 1);
       if (b.moved) miss += tal(b, 'runner') * CM.TALENTS.runner.v;
@@ -1003,6 +1079,7 @@ small{color:var(--mut)}
       b.hp -= dmg; b.dmgBy[a.id] = (b.dmgBy[a.id] || 0) + dmg; M.stats[a.p.id].dmg += dmg;
       if (frames) push({ k: 'shot', a: a.id, b: b.id, h: 1, hs: zone === 2 ? 1 : 0 });
       if (b.hp <= 0.5) kill(a, b, zone === 2);
+      else if (b.hp < 45 && !b.retreated && !b.act && CM.rnd() < (1 - b.ps.nerve) * 0.6) { b.retreated = true; b.wantRetreat = true; }
     }
 
     function selectTarget(a, vis) {
@@ -1040,13 +1117,27 @@ small{color:var(--mut)}
       }
       if (!vis.length) { a.tgt = -1; a.phase = ''; a.eng = false; a.spray = 0; return; }
       if (blind) { a.eng = true; a.phase = ''; return; }
+      // en inferioridad y a distancia: cantar la info y retroceder (según Lectura y agresividad)
+      if (!a.fellBack && !a.act && !planted && vis.length >= 2 && a.hp > 0) {
+        var closest = Math.min.apply(null, vis.map(function (q) { return q.d; }));
+        var mates = ag.filter(function (o) { return o !== a && o.alive && o.ti === a.ti && Math.hypot(o.x - a.x, o.y - a.y) < 8; }).length;
+        if (closest > 9 && mates === 0 && a.phase !== 'fire' && CM.rnd() < 0.35 + a.ps.smart * 0.55 - a.ps.aggr * 0.35) {
+          a.fellBack = true; var home = a.side === 'CT' ? (a.zone && P[a.zone] ? P[a.zone] : spawnC.CT) : spawnC.T;
+          var back = stepsToward(a, home, 6); insertDetour(a, back, 'fallback');
+          a.wps.splice(a.wi + 1, 0, { p: back, k: 'wait', t: 4 + CM.rf(0, 4), look: [vis[0].b.x | 0, vis[0].b.y | 0], detour: 'fallback' });
+          a.tgt = -1; a.phase = ''; a.eng = false; push({ k: 'call', a: a.id, c: 'fallback' }); return;
+        }
+      }
       var v = selectTarget(a, vis), b2 = v.b, th = Math.atan2(b2.y - a.y, b2.x - a.x);
       if (a.tgt !== b2.id) {
-        a.tgt = b2.id; a.phase = 'turn'; a.noticed = false; a.spray = 0; a.shotAcc = 0;
+        a.tgt = b2.id; a.phase = 'turn'; a.noticed = false; a.spray = 0; a.shotAcc = 0; a.tgtNew = true;
         // CT usa HE contra grupos lejanos
-        if (a.side === 'CT' && a.nades.he > 0 && v.d > 7 && CM.rnd() < 0.35) throwNade(a, { k: 'he', p: [b2.x | 0, b2.y | 0] });
+        if (a.side === 'CT' && a.nades.he > 0 && v.d > 7 && CM.rnd() < 0.2 + a.ps.smart * 0.3) throwNade(a, { k: 'he', p: [b2.x | 0, b2.y | 0] });
+        else if (a.side === 'CT' && a.nades.molo > 0 && !planted && vis.length >= 2 && v.d > 5 && CM.rnd() < 0.25 + a.ps.smart * 0.45) throwNade(a, { k: 'molo', p: [b2.x | 0, b2.y | 0] });
+        if (a.side === 'T' && planted && b2.act === 'defuse' && a.nades.molo > 0) throwNade(a, { k: 'molo', p: [bomb.x | 0, bomb.y | 0] });
       }
       var diff = Math.abs(CM.angDiff(a.ang, th));
+      if (a.phase === 'turn' && a.tgtNew) { a.tgtNew = false; a.preaim = diff < 0.3 && a.still > 0.8; }
       if (a.phase === 'turn') {
         if (diff > FOV && !a.noticed) {
           var shotAtMe = b2.tgt === a.id && b2.phase === 'fire';
@@ -1060,6 +1151,10 @@ small{color:var(--mut)}
           a.ang = th; a.phase = 'lock';
           var back = Math.abs(CM.angDiff(b2.ang, Math.atan2(a.y - b2.y, a.x - b2.x))) > FOV;
           a.engT = (back ? 0.10 : 0.15) + Math.max(0, (100 - a.sk.det) * 0.0008) + CM.rf(0, 0.05) - (a.still > 1.2 ? 0.08 : a.still > 0.6 ? 0.03 : 0);
+          // mira colocada: el rival aparece donde ya apuntaba (o donde lo oyó)
+          if (a.preaim) a.engT = Math.min(a.engT, 0.04 + Math.max(0, (100 - a.sk.det) * 0.0004));
+          // quien se asoma sin saber dónde está el rival tarda en encontrarlo
+          else if (a.moved && !(a.heard && a.heard.id === b2.id && t - a.heard.t < 3)) a.engT += 0.08 * (1.2 - a.ps.alert);
         } else a.ang += Math.sign(dd) * step;
         return;
       }
@@ -1079,20 +1174,42 @@ small{color:var(--mut)}
     }
 
     function movement(a) {
+      a.walking = false;
       if (!a.alive || a.eng || a.act) { a.moved = false; a.still += DT; return; }
       if (a.blindUntil > t) { a.moved = false; a.still += DT; return; }
+      // dentro del fuego: salir hacia su lado
+      if (inFire(fires, a.x, a.y)) {
+        var esc = stepsToward(a, spawnC[a.side], 3); moveAlong(m, a, esc[0], esc[1], W[a.w].spd * DT, null);
+        a.moved = true; a.still = 0; a.lastMoveT = t; return;
+      }
+      // herido y poco determinado: retroceder unos pasos y esperar
+      if (a.wantRetreat) { a.wantRetreat = false; var back = stepsToward(a, spawnC[a.side], 5); insertDetour(a, back, 'retreat'); a.wps.splice(a.wi + 1, 0, { p: back, k: 'wait', t: 3 + CM.rf(0, 3), detour: 'retreat' }); push({ k: 'call', a: a.id, c: 'retreat' }); }
       var wp = a.wps[a.wi];
       var late = a.side === 'T' && t > RT - 25 && !planted;
       if (!wp) { holdLook(a, null); a.moved = false; a.still += DT; return; }
+      var holding = wp.k === 'hold' || wp.k === 'wait';
+      // lo oído: el paciente apunta hacia allí; el agresivo puede salir a buscarlo
+      if (a.heard && t - a.heard.t < 2.5 && holding && Math.abs(a.x - wp.p[0] - 0.5) < 0.3 && Math.abs(a.y - wp.p[1] - 0.5) < 0.3) {
+        var hd = Math.hypot(a.heard.x - a.x, a.heard.y - a.y);
+        if (hd < 11 && t - a.peekT > 8 && a.hp > 60 && !a.saving && !(planted && a.side === 'T') && CM.rnd() < (a.ps.aggr - 0.45) * 0.25) {
+          a.peekT = t; insertDetour(a, stepsToward(a, [a.heard.x | 0, a.heard.y | 0], Math.min(5, Math.round(hd * 0.6))), 'peek'); push({ k: 'call', a: a.id, c: 'peek' });
+          wp = a.wps[a.wi];
+        } else if (CM.rnd() < 0.3 + a.ps.smart * 0.6) { turnToward(a, Math.atan2(a.heard.y - a.y, a.heard.x - a.x), 4 + a.sk.quick * 0.04); a.moved = false; a.still += DT; return; }
+      }
       var tx = wp.p[0], ty = wp.p[1];
-      var arrived = Math.abs(a.x - (tx + 0.5)) < 0.15 && Math.abs(a.y - (ty + 0.5)) < 0.15;
+      var tol = wp.k === 'move' ? 0.15 : 0.45;
+      var arrived = Math.abs(a.x - (tx + 0.5)) < tol && Math.abs(a.y - (ty + 0.5)) < tol;
       if (!arrived) {
-        var spd = W[a.w].spd * (a.side === 'CT' && a.zone && a.rotating ? 1.05 : 1);
-        arrived = moveAlong(m, a, tx, ty, spd * DT);
+        a.walking = !!wp.walk;
+        var spd = W[a.w].spd * (a.side === 'CT' && a.zone && a.rotating ? 1.05 : 1) * (a.walking ? 0.52 : 1);
+        a.blocked = false;
+        arrived = moveAlong(m, a, tx, ty, spd * DT, late || a.saving ? null : fires);
+        if (a.blocked) { a.moved = false; a.still += DT; return; } // espera a que se apague el fuego
         a.moved = true; a.still = 0; a.lastMoveT = t;
         turnToward(a, a.face, 7);
         if (!arrived) return;
       } else { a.moved = false; a.still += DT; }
+      if (wp.detour && wp.k === 'move') { a.wi++; return; }
       // en el waypoint
       if (wp.pickup) { a.wi++; return; }
       if (wp.k === 'move') { if (wp.nade) throwNade(a, wp.nade); a.wi++; return; }
@@ -1115,6 +1232,39 @@ small{color:var(--mut)}
       if (target != null) turnToward(a, target, 5);
     }
 
+    function saveLogic() {
+      var tA = aliveOf('T'), cA = aliveOf('CT');
+      // T: ronda perdida sin plantar
+      if (!planted && t > RT - 22 && tA.length <= 2 && cA.length >= tA.length + 2) {
+        tA.forEach(function (a) { if (!a.saving && bomb.car !== a.id && CM.rnd() < a.ps.smart) { a.saving = true; a.wps = [{ p: spawnC.T.slice(), k: 'hold' }]; a.wi = 0; a.atSync = false; push({ k: 'call', a: a.id, c: 'save' }); } });
+      }
+      // CT: imposible desactivar a tiempo
+      if (planted && bomb.defuser < 0) {
+        cA.forEach(function (a) {
+          if (a.saving) return;
+          var need = (a.kit ? DEFK : DEF) + CM.pathDist(m, a.x, a.y, bomb.x, bomb.y) / 10 / W[a.w].spd + 0.5;
+          if (bomb.left < need && CM.rnd() < a.ps.smart) { a.saving = true; a.wps = [{ p: spawnC.CT.slice(), k: 'hold' }]; a.wi = 0; push({ k: 'call', a: a.id, c: 'save' }); }
+        });
+      }
+    }
+    // oído: pasos (si no van en sigilo) y disparos
+    function hearing() {
+      ag.forEach(function (s) {
+        if (!s.alive) return;
+        var loud = s.eng && s.phase === 'fire' ? 40 : (s.moved && !s.walking ? 15 : 0);
+        if (!loud) return;
+        ag.forEach(function (o) {
+          if (!o.alive || o.ti === s.ti || o.eng) return;
+          var d = Math.hypot(o.x - s.x, o.y - s.y); if (d > loud) return;
+          if (!los(m, o.x, o.y, s.x, s.y, null)) d *= 1.35; if (d > loud) return;
+          if (CM.rnd() < 0.25 + o.ps.alert * 0.6) {
+            o.heard = { x: s.x, y: s.y, t: t, id: s.id };
+            var z = zoneOf(s.x, s.y); if (z && o.side === 'CT' && CM.rnd() < o.ps.smart) cMem[z][s.id] = 1;
+            if (z && o.side === 'T') tInfo[z] = Math.max(tInfo[z], 1) + 0.02;
+          }
+        });
+      });
+    }
     function syncRelease() {
       var waiting = Ts.filter(function (a) { return a.alive && a.atSync; });
       if (!waiting.length) return;
@@ -1131,13 +1281,14 @@ small{color:var(--mut)}
       decided = true;
       var s = tInfo.A < tInfo.B ? 'A' : tInfo.B < tInfo.A ? 'B' : CM.pick(['A', 'B']);
       chosenSite = s;
-      var smokeLeft = def.smokes[s].slice();
+      var smokeLeft = def.smokes[s].slice(), mUsed = false;
       Ts.forEach(function (a) {
         if (!a.alive) return;
         var best = null, bd = 1e9;
         def.routes[s].forEach(function (r) { var e = P[r[r.length - 2]], d = CM.pathDist(m, a.x, a.y, e[0], e[1]); if (d < bd) { bd = d; best = r; } });
         var entry = P[best[best.length - 2]], sync = { p: entry.slice(), k: 'sync' };
         if (smokeLeft.length && a.nades.smoke > 0) sync.nade = { k: 'smoke', p: smokeLeft.shift() };
+        else if (a.nades.molo > 0 && !mUsed) { mUsed = true; sync.nade = { k: 'molo', p: P[def.ct[s][0][0]].slice() }; }
         else if (a.nades.flash > 0) sync.nade = { k: 'flash', p: P[s].slice() };
         var keepPick = a.wps[a.wi] && a.wps[a.wi].pickup ? [a.wps[a.wi]] : [];
         a.wps = keepPick.concat([sync, { p: jitter(m, P[s], 2), k: 'hold', site: 1 }]); a.wi = 0; a.atSync = false; a.waitUntil = -1;
@@ -1174,7 +1325,7 @@ small{color:var(--mut)}
         o.wps = [{ p: jitter(m, spot, 2), k: 'hold', look: ctLook }]; o.wi = 0; o.atSync = false;
       });
       a.wps = [{ p: jitter(m, [a.x | 0, a.y | 0], 2), k: 'hold', look: ctLook }]; a.wi = 0;
-      Cs.forEach(function (o) { if (o.alive) { o.wps = [{ p: [bomb.x | 0, bomb.y | 0], k: 'hold' }]; o.wi = 0; o.rotating = true; } });
+      Cs.forEach(function (o) { if (o.alive && !o.saving) { o.wps = [{ p: [bomb.x | 0, bomb.y | 0], k: 'hold' }]; o.wi = 0; o.rotating = true; } });
     }
 
     function bombLogic() {
@@ -1210,7 +1361,7 @@ small{color:var(--mut)}
         bomb.left -= DT;
         if (bomb.defuser < 0) {
           Cs.forEach(function (o) {
-            if (bomb.defuser >= 0 || !o.alive || o.eng) return;
+            if (bomb.defuser >= 0 || !o.alive || o.eng || o.saving) return;
             if (Math.hypot(o.x - bomb.x, o.y - bomb.y) < 1.3) { bomb.defuser = o.id; o.act = 'defuse'; o.defLeft = o.kit ? DEFK : DEF; push({ k: 'defstart', a: o.id }); }
           });
         } else {
@@ -1243,6 +1394,8 @@ small{color:var(--mut)}
             if (o.ti === ag[p.by].ti) dur *= 0.25;
             if (dur > 0.25) { o.blindUntil = Math.max(o.blindUntil, t + dur); o.phase = o.phase === 'fire' ? 'lock' : o.phase; o.engT = 0.2; }
           });
+        } else if (p.k === 'molo') {
+          fires.push({ x: p.x, y: p.y, r: 2.4, until: t + 7, by: p.by }); push({ k: 'fire', x: p.x, y: p.y, dur: 7 });
         } else if (p.k === 'he') {
           push({ k: 'he', x: p.x, y: p.y });
           ag.forEach(function (o) {
@@ -1257,13 +1410,24 @@ small{color:var(--mut)}
         }
       }
       for (var s = smokes.length - 1; s >= 0; s--) if (smokes[s].until <= t) smokes.splice(s, 1);
+      // el humo apaga el fuego
+      for (var q = fires.length - 1; q >= 0; q--) {
+        var fz = fires[q], out = fz.until <= t || smokes.some(function (sm) { return Math.hypot(sm.x - fz.x, sm.y - fz.y) < sm.r + 0.5; });
+        if (out) { fires.splice(q, 1); continue; }
+        ag.forEach(function (o) {
+          if (!o.alive || !inFire([fz], o.x, o.y)) return;
+          var by = ag[fz.by], dmg = Math.min(o.hp, (o.ti === by.ti ? 2 : 4));
+          o.hp -= dmg; if (o.ti !== by.ti) { o.dmgBy[fz.by] = (o.dmgBy[fz.by] || 0) + dmg; M.stats[by.p.id].dmg += dmg; }
+          if (o.hp <= 0.5) kill(by.ti !== o.ti ? by : (ag.filter(function (e) { return e.ti !== o.ti; })[0]), o, false);
+        });
+      }
     }
 
     function snapshot() {
       if (!frames) return;
       var f = new Array(ag.length * 6);
       for (var i = 0; i < ag.length; i++) {
-        var a = ag[i], fl2 = (a.alive ? 1 : 0) | (a.act === 'plant' ? 2 : 0) | (a.act === 'defuse' ? 4 : 0) | (a.blindUntil > t ? 8 : 0) | (bomb.st === 'carried' && bomb.car === i ? 16 : 0) | (a.eng && a.phase === 'fire' ? 32 : 0);
+        var a = ag[i], fl2 = (a.alive ? 1 : 0) | (a.act === 'plant' ? 2 : 0) | (a.act === 'defuse' ? 4 : 0) | (a.blindUntil > t ? 8 : 0) | (bomb.st === 'carried' && bomb.car === i ? 16 : 0) | (a.eng && a.phase === 'fire' ? 32 : 0) | (a.walking ? 64 : 0) | (a.saving ? 128 : 0);
         f[i * 6] = Math.round(a.x * 100) / 100; f[i * 6 + 1] = Math.round(a.y * 100) / 100; f[i * 6 + 2] = Math.round(a.ang * 100) / 100;
         f[i * 6 + 3] = Math.max(0, Math.round(a.hp)); f[i * 6 + 4] = fl2; f[i * 6 + 5] = a.w;
       }
@@ -1281,7 +1445,9 @@ small{color:var(--mut)}
       if (!decided && t >= decideAt) decideDefault();
       syncRelease();
       ctRotation();
+      saveLogic();
       for (i = 0; i < ag.length; i++) movement(ag[i]);
+      hearing();
       endReason = bombLogic();
       var tA = aliveOf('T').length, cA = aliveOf('CT').length;
       if (!endReason) {
@@ -1889,6 +2055,54 @@ small{color:var(--mut)}
 
 </script>
 <script>
+/* Sonidos sintetizados con Web Audio (sin archivos): disparos por arma, bomba, granadas. */
+(function (G) {
+  var CM = G.CM, ctx = null, master = null, on = true, budget = 0, lastT = 0;
+  try { on = localStorage.getItem('fps_sound') !== '0'; } catch (e) { }
+  function init() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0.32; master.connect(ctx.destination); } catch (e) { ctx = null; }
+  }
+  function allow() { // limita sonidos simultáneos
+    if (!ctx || !on) return false; var now = ctx.currentTime;
+    if (now - lastT > 0.25) { budget = 0; lastT = now; } if (budget > 6) return false; budget++; return true;
+  }
+  function noise(dur, freq, q, vol, decay, type) {
+    var len = Math.max(1, Math.floor(ctx.sampleRate * dur)), b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay || 3);
+    var s = ctx.createBufferSource(); s.buffer = b; var f = ctx.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+    var g = ctx.createGain(); g.gain.value = vol; s.connect(f); f.connect(g); g.connect(master); s.start();
+  }
+  function tone(freq, dur, vol, type, slide) {
+    var o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime; o.type = type || 'square'; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  }
+  CM.SFX = {
+    init: init, isOn: function () { return on; },
+    toggle: function () { on = !on; try { localStorage.setItem('fps_sound', on ? '1' : '0'); } catch (e) { } if (on) init(); return on; },
+    shot: function (w, vol) {
+      if (!allow()) return; var c = (CM.WEAPONS[w] || {}).c, v = (vol || 1);
+      if (w === 'awp') { noise(0.45, 420, 0.6, 1.1 * v, 2.2, 'lowpass'); tone(90, 0.25, 0.25 * v, 'sine', 40); }
+      else if (c === 'sniper') noise(0.3, 700, 0.7, 0.8 * v, 2.5, 'lowpass');
+      else if (c === 'rifle') noise(0.14, w === 'm4a1' ? 2600 : 1300, 0.9, (w === 'm4a1' ? 0.35 : 0.7) * v, 3);
+      else if (c === 'smg') noise(0.07, 2800, 1, 0.45 * v, 3.5);
+      else noise(0.1, w === 'deagle' ? 900 : 2000, 0.9, (w === 'deagle' ? 0.8 : 0.45) * v, 3);
+    },
+    beep: function () { if (ctx && on) tone(2350, 0.09, 0.12, 'sine'); },
+    plant: function () { if (ctx && on) { tone(880, 0.12, 0.12, 'square'); setTimeout(function () { tone(1320, 0.15, 0.12, 'square'); }, 140); } },
+    defuse: function () { if (ctx && on) { tone(660, 0.1, 0.12, 'triangle'); setTimeout(function () { tone(990, 0.25, 0.12, 'triangle'); }, 120); } },
+    boom: function () { if (ctx && on) { noise(1.6, 180, 0.5, 1.4, 1.4, 'lowpass'); tone(60, 1.2, 0.4, 'sine', 25); } },
+    he: function () { if (allow()) { noise(0.7, 260, 0.6, 1, 1.8, 'lowpass'); } },
+    flash: function () { if (allow()) { noise(0.25, 3500, 0.6, 0.5, 2); tone(3800, 0.4, 0.05, 'sine'); } },
+    smoke: function () { if (allow()) noise(1.2, 900, 0.3, 0.25, 1.2, 'highpass'); },
+    fire: function () { if (allow()) noise(0.9, 500, 0.4, 0.45, 1.5, 'lowpass'); },
+    kill: function () { if (allow()) tone(240, 0.08, 0.05, 'triangle'); }
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 /* Render del mapa + visor de partidos en directo (canvas 2D) con zoom táctil.
    Gestos: 1 dedo arrastra, 2 dedos zoom, doble toque centra, rueda del ratón zoom. */
 (function (G) {
@@ -2052,7 +2266,7 @@ small{color:var(--mut)}
       '<div class="vw-team r"><b>' + CM.esc(M.teams[1].tag) + '</b><i style="background:' + M.teams[1].color + '"></i></div>' +
       '</div>' +
       '<div class="vw-main"><div class="vw-stage"><canvas></canvas><div class="vw-clock"></div><div class="vw-feed"></div><div class="vw-banner"></div>' +
-      '<div class="vw-zoom"><button data-z="in">＋</button><button data-z="out">－</button><button data-z="reset">⤢</button><button data-z="lbl">Aa</button><button data-z="fs">⛶</button></div></div>' +
+      '<div class="vw-zoom"><button data-z="in">＋</button><button data-z="out">－</button><button data-z="reset">⤢</button><button data-z="lbl">Aa</button><button data-z="snd">' + (CM.SFX && CM.SFX.isOn() ? '🔊' : '🔇') + '</button><button data-z="fs">⛶</button></div></div>' +
       '<div class="vw-side"><div class="vw-plan"></div><div class="vw-teams"><div class="vw-tl t0"></div><div class="vw-tl t1"></div></div>' +
       '<div class="vw-ctrl"><button data-c="pause">⏸</button><button data-c="speed">2x</button><button data-c="skip">⏭ Ronda</button>' +
       (this.ut >= 0 ? '<button data-c="timeout">⏱ Tiempo muerto</button>' : '') + '<button data-c="end">⏩ Final</button></div></div></div></div>';
@@ -2062,6 +2276,7 @@ small{color:var(--mut)}
       var b = e.target.closest('button'); if (!b) return; var z = b.dataset.z, c = self.cam, w = self.cv.clientWidth / 2, hh = self.cv.clientHeight / 2;
       if (z === 'in') c.zoomAt(w, hh, 1.4); else if (z === 'out') c.zoomAt(w, hh, 1 / 1.4); else if (z === 'reset') c.reset(); else if (z === 'lbl') self.labels = !self.labels;
       else if (z === 'fs') CM.toggleFullscreen(self.host);
+      else if (z === 'snd' && CM.SFX) { b.textContent = CM.SFX.toggle() ? '🔊' : '🔇'; }
       c.clamp(); self.dirty = true;
     });
     h.querySelector('.vw-ctrl').addEventListener('click', function (e) {
@@ -2080,7 +2295,7 @@ small{color:var(--mut)}
     var self = this;
     M.teams.forEach(function (tm) { tm.players.forEach(function (p) { var s = M.stats[p.id]; self.kd[p.id] = [s.k, s.d]; }); });
     this.score = M.score.slice();
-    this.rd = M.playRound(true); this.t = 0; this.fi = -1; this.fx = []; this.smokes = []; this.phase = 'play'; this.hp = {};
+    this.rd = M.playRound(true); this.t = 0; this.fi = -1; this.fx = []; this.smokes = []; this.fires = []; this.drops = []; this.calls = {}; this.lastBeep = -9; this.phase = 'play'; this.hp = {};
     this.el.banner.className = 'vw-banner';
     var r = this.rd, tT = M.teams[r.tI], tC = M.teams[r.cI];
     this.el.rnd.textContent = 'Ronda ' + r.r;
@@ -2105,6 +2320,7 @@ small{color:var(--mut)}
         this.t += dt * this.speed;
         var fr = this.rd.frames, idx = Math.min(fr.length - 1, Math.floor(this.t / CM.ENG.DT));
         while (this.fi < idx) { this.fi++; this.processEvents(fr[this.fi]); }
+        var bb = fr[this.fi].b; if (bb[0] === 2 && CM.SFX) { var iv = Math.max(0.12, bb[3] / 40 * 1.0); if (this.t - this.lastBeep >= iv) { this.lastBeep = this.t; if (this.speed <= 4) CM.SFX.beep(); } }
         if (this.t >= fr[fr.length - 1].t) this.endRound();
       } else if (this.phase === 'between') {
         this.betweenLeft -= dt;
@@ -2130,18 +2346,27 @@ small{color:var(--mut)}
   VP.processEvents = function (f) {
     var self = this, r = this.rd;
     (f.e || []).forEach(function (e) {
-      if (e.k === 'shot') self.fx.push({ k: 'shot', a: e.a, b: e.b, h: e.h, t: self.t, ttl: 0.12 });
+      var loud = self.speed <= 4;
+      if (e.k === 'shot') {
+        self.fx.push({ k: 'shot', a: e.a, b: e.b, h: e.h, t: self.t, ttl: 0.12 });
+        self.fx.push({ k: 'muzzle', a: e.a, t: self.t, ttl: 0.07 });
+        if (e.h) self.fx.push({ k: 'blood', a: e.b, hs: e.hs, t: self.t, ttl: 0.6, seed: Math.random() * 100 });
+        if (loud && CM.SFX) { var k0 = e.a * 6; CM.SFX.shot(f.a[k0 + 5], 1); }
+      }
+      else if (e.k === 'call') self.calls[e.a] = { c: e.c, t: self.t };
+      else if (e.k === 'fire') { self.fires.push({ x: e.x, y: e.y, from: e.t, until: e.t + e.dur }); loud && CM.SFX && CM.SFX.fire(); }
       else if (e.k === 'kill') {
         var A = r.agents[e.a], B = r.agents[e.b];
         self.kd[A.pid] && self.kd[A.pid][0]++; self.kd[B.pid] && self.kd[B.pid][1]++;
         self.addFeed('<b class="' + A.side + '">' + CM.esc(A.nick) + '</b> <i>' + CM.WEAPONS[e.w].n + (e.hs ? ' ◎' : '') + '</i> <b class="' + B.side + '">' + CM.esc(B.nick) + '</b>');
+        var kb = e.b * 6; self.drops.push({ x: f.a[kb] + 0.6, y: f.a[kb + 1] + 0.3, w: f.a[kb + 5] });
       } else if (e.k === 'throw') self.fx.push({ k: 'throw', x0: e.fx, y0: e.fy, x1: e.x, y1: e.y, n: e.n, t: self.t, ttl: e.pop - e.t });
-      else if (e.k === 'smoke') self.smokes.push({ x: e.x, y: e.y, until: e.t + e.dur, from: e.t });
-      else if (e.k === 'flash') self.fx.push({ k: 'flash', x: e.x, y: e.y, t: self.t, ttl: 0.5 });
-      else if (e.k === 'he') self.fx.push({ k: 'he', x: e.x, y: e.y, t: self.t, ttl: 0.5 });
-      else if (e.k === 'plant') { self.addFeed('<b class="T">' + CM.esc(r.agents[e.a].nick) + '</b> planta la bomba en ' + e.site); self.showBanner('Bomba plantada en ' + e.site, '', 'T'); }
-      else if (e.k === 'defuse') self.addFeed('<b class="CT">' + CM.esc(r.agents[e.a].nick) + '</b> desactiva la bomba');
-      else if (e.k === 'boom') self.fx.push({ k: 'boom', t: self.t, ttl: 1 });
+      else if (e.k === 'smoke') { self.smokes.push({ x: e.x, y: e.y, until: e.t + e.dur, from: e.t }); loud && CM.SFX && CM.SFX.smoke(); }
+      else if (e.k === 'flash') { self.fx.push({ k: 'flash', x: e.x, y: e.y, t: self.t, ttl: 0.5 }); loud && CM.SFX && CM.SFX.flash(); }
+      else if (e.k === 'he') { self.fx.push({ k: 'he', x: e.x, y: e.y, t: self.t, ttl: 0.5 }); loud && CM.SFX && CM.SFX.he(); }
+      else if (e.k === 'plant') { self.addFeed('<b class="T">' + CM.esc(r.agents[e.a].nick) + '</b> planta la bomba en ' + e.site); self.showBanner('Bomba plantada en ' + e.site, '', 'T'); CM.SFX && CM.SFX.plant(); }
+      else if (e.k === 'defuse' && (CM.SFX && CM.SFX.defuse(), true)) self.addFeed('<b class="CT">' + CM.esc(r.agents[e.a].nick) + '</b> desactiva la bomba');
+      else if (e.k === 'boom') { self.fx.push({ k: 'boom', t: self.t, ttl: 1 }); CM.SFX && CM.SFX.boom(); }
     });
   };
   VP.addFeed = function (html) {
@@ -2162,17 +2387,37 @@ small{color:var(--mut)}
     var img = CM.mapImage(def, 16); c.imageSmoothingEnabled = true; c.drawImage(img, 0, 0, def.w, def.h);
     var F = this.frameAt(), fa = F.a, fb = F.b, al = F.al, r = this.rd, n = r.agents.length, self = this;
     // humos
-    this.smokes = this.smokes.filter(function (sm) { return sm.until > fa.t; });
+    this.smokes = this.smokes.filter(function (sm) { return sm.until > fa.t && sm.from <= fa.t + 0.05; });
     this.smokes.forEach(function (sm) {
-      var life = fa.t - sm.from, grow = Math.min(1, life / 0.8), fade = Math.min(1, (sm.until - fa.t) / 2);
+      var life = Math.max(0, fa.t - sm.from), grow = Math.max(0.05, Math.min(1, life / 0.8)), fade = Math.min(1, (sm.until - fa.t) / 2);
       c.globalAlpha = 0.85 * fade; c.fillStyle = '#cfd3da';
       c.beginPath(); c.arc(sm.x, sm.y, 3.2 * grow, 0, 7); c.fill();
       c.globalAlpha = 0.35 * fade; c.fillStyle = '#9aa1ab'; c.beginPath(); c.arc(sm.x - 0.8, sm.y - 0.6, 2.2 * grow, 0, 7); c.fill(); c.globalAlpha = 1;
     });
+    // fuego (molotov)
+    this.fires = this.fires.filter(function (fz) { return fz.until > fa.t && fz.from <= fa.t + 0.05; });
+    this.fires.forEach(function (fz) {
+      var life = Math.max(0, fa.t - fz.from), fade = Math.min(1, (fz.until - fa.t) / 1.2), grow = Math.max(0.05, Math.min(1, life / 0.5));
+      for (var q = 0; q < 9; q++) {
+        var an = q * 0.7 + fa.t * 3, rr = (q % 3) * 0.75 * grow, fl = 0.55 + 0.45 * Math.sin(fa.t * 17 + q * 3);
+        c.globalAlpha = 0.55 * fade * fl; c.fillStyle = q % 2 ? '#ff6a00' : '#ffb000';
+        c.beginPath(); c.arc(fz.x + Math.cos(an) * rr, fz.y + Math.sin(an) * rr, 0.9 * grow, 0, 7); c.fill();
+      }
+      c.globalAlpha = 0.18 * fade; c.fillStyle = '#ff3b00'; c.beginPath(); c.arc(fz.x, fz.y, 2.4 * grow, 0, 7); c.fill(); c.globalAlpha = 1;
+    });
+    // armas en el suelo
+    c.font = '600 0.55px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    this.drops.forEach(function (d) { c.fillStyle = 'rgba(30,30,30,.75)'; c.fillRect(d.x - 0.45, d.y - 0.16, 0.9, 0.32); if (cam.z > 2.2 && CM.WEAPONS[d.w]) { c.fillStyle = '#ddd'; c.fillText(CM.WEAPONS[d.w].n, d.x, d.y - 0.45); } });
     // bomba
     var bs = fa.b;
     function pos(i) { var A = fa.a, B = fb.a, k = i * 6; return { x: A[k] + (B[k] - A[k]) * al, y: A[k + 1] + (B[k + 1] - A[k + 1]) * al, ang: A[k + 2] + CM.angDiff(A[k + 2], B[k + 2]) * al, hp: A[k + 3], fl: A[k + 4], w: A[k + 5] }; }
     var P = []; for (var i = 0; i < n; i++) P.push(pos(i));
+    // separación solo visual: compañeros superpuestos se dibujan ligeramente apartados
+    for (var i1 = 0; i1 < n; i1++) for (var j1 = i1 + 1; j1 < n; j1++) {
+      var p1 = P[i1], p2 = P[j1]; if (!(p1.fl & 1) || !(p2.fl & 1)) continue;
+      var ddx = p2.x - p1.x, ddy = p2.y - p1.y, dd = Math.hypot(ddx, ddy);
+      if (dd < 0.9) { var ux = dd > 1e-3 ? ddx / dd : Math.cos(i1 + j1), uy = dd > 1e-3 ? ddy / dd : Math.sin(i1 + j1), sh = (0.9 - dd) / 2; p1.x -= ux * sh; p1.y -= uy * sh; p2.x += ux * sh; p2.y += uy * sh; }
+    }
     // muertos
     for (i = 0; i < n; i++) { var p = P[i]; if (p.fl & 1) continue; c.strokeStyle = r.agents[i].side === 'T' ? 'rgba(240,168,48,.7)' : 'rgba(90,169,255,.7)'; c.lineWidth = 0.18; c.beginPath(); c.moveTo(p.x - 0.45, p.y - 0.45); c.lineTo(p.x + 0.45, p.y + 0.45); c.moveTo(p.x + 0.45, p.y - 0.45); c.lineTo(p.x - 0.45, p.y + 0.45); c.stroke(); }
     if (bs[0] === 1 || bs[0] === 2) {
@@ -2182,11 +2427,13 @@ small{color:var(--mut)}
     }
     // disparos
     var now = this.t;
-    this.fx = this.fx.filter(function (f) { return now - f.t < f.ttl + 0.05; });
+    this.fx = this.fx.filter(function (f) { return now - f.t < f.ttl + 0.05 && now >= f.t - 0.05; });
     this.fx.forEach(function (f) {
-      var life = (now - f.t) / f.ttl;
+      var life = CM.clamp((now - f.t) / f.ttl, 0, 1);
       if (f.k === 'shot') { var A = P[f.a], B = P[f.b]; c.strokeStyle = f.h ? 'rgba(255,240,150,.95)' : 'rgba(255,255,255,.35)'; c.lineWidth = 0.08; c.beginPath(); c.moveTo(A.x, A.y); var tx = B.x + (f.h ? 0 : (Math.sin(f.t * 97) * 0.8)), ty = B.y + (f.h ? 0 : Math.cos(f.t * 71) * 0.8); c.lineTo(tx, ty); c.stroke(); }
-      else if (f.k === 'throw') { var q = Math.min(1, life); var x = f.x0 + (f.x1 - f.x0) * q, y = f.y0 + (f.y1 - f.y0) * q; c.fillStyle = f.n === 'smoke' ? '#dfe3ea' : f.n === 'flash' ? '#fff' : '#7bd389'; c.beginPath(); c.arc(x, y, 0.28, 0, 7); c.fill(); }
+      else if (f.k === 'muzzle') { var A3 = P[f.a]; if (!(A3.fl & 1)) return; var mx = A3.x + Math.cos(A3.ang) * 0.95, my = A3.y + Math.sin(A3.ang) * 0.95; c.fillStyle = 'rgba(255,220,120,' + (1 - life) + ')'; c.beginPath(); c.moveTo(mx + Math.cos(A3.ang) * 0.7, my + Math.sin(A3.ang) * 0.7); c.lineTo(mx + Math.cos(A3.ang + 1.6) * 0.22, my + Math.sin(A3.ang + 1.6) * 0.22); c.lineTo(mx + Math.cos(A3.ang - 1.6) * 0.22, my + Math.sin(A3.ang - 1.6) * 0.22); c.fill(); }
+      else if (f.k === 'blood') { var B3 = P[f.a]; c.fillStyle = 'rgba(200,20,20,' + (0.9 * (1 - life)) + ')'; for (var q2 = 0; q2 < (f.hs ? 7 : 4); q2++) { var an2 = f.seed + q2 * 2.1, rr2 = (0.4 + life * (f.hs ? 1.1 : 0.7)) * (0.6 + (q2 % 3) * 0.25); c.beginPath(); c.arc(B3.x + Math.cos(an2) * rr2, B3.y + Math.sin(an2) * rr2, f.hs ? 0.17 : 0.12, 0, 7); c.fill(); } }
+      else if (f.k === 'throw') { var q = Math.min(1, life); var x = f.x0 + (f.x1 - f.x0) * q, y = f.y0 + (f.y1 - f.y0) * q; c.fillStyle = f.n === 'smoke' ? '#dfe3ea' : f.n === 'flash' ? '#fff' : f.n === 'molo' ? '#ff8a00' : '#7bd389'; c.beginPath(); c.arc(x, y, 0.28, 0, 7); c.fill(); }
       else if (f.k === 'flash') { c.fillStyle = 'rgba(255,255,255,' + (0.9 * (1 - life)) + ')'; c.beginPath(); c.arc(f.x, f.y, 1 + 6 * life, 0, 7); c.fill(); }
       else if (f.k === 'he') { c.fillStyle = 'rgba(255,120,30,' + (0.8 * (1 - life)) + ')'; c.beginPath(); c.arc(f.x, f.y, 0.8 + 3.5 * life, 0, 7); c.fill(); }
       else if (f.k === 'boom') { c.fillStyle = 'rgba(255,90,30,' + (0.7 * (1 - life)) + ')'; c.beginPath(); c.arc(bs[1], bs[2], 2 + 22 * life, 0, 7); c.fill(); }
@@ -2199,7 +2446,9 @@ small{color:var(--mut)}
       // cono de visión
       c.fillStyle = A2.side === 'T' ? 'rgba(240,168,48,.13)' : 'rgba(90,169,255,.13)';
       c.beginPath(); c.moveTo(p.x, p.y); c.arc(p.x, p.y, 4.5, p.ang - Math.PI / 4, p.ang + Math.PI / 4); c.closePath(); c.fill();
-      c.fillStyle = col; c.beginPath(); c.arc(p.x, p.y, 0.62, 0, 7); c.fill();
+      c.globalAlpha = (p.fl & 64) ? 0.7 : 1;
+      c.fillStyle = col; c.beginPath(); c.arc(p.x, p.y, 0.62, 0, 7); c.fill(); c.globalAlpha = 1;
+      if (p.fl & 64) { c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 0.08; c.setLineDash([0.2, 0.2]); c.beginPath(); c.arc(p.x, p.y, 0.85, 0, 7); c.stroke(); c.setLineDash([]); }
       c.lineWidth = 0.14; c.strokeStyle = user ? '#ffffff' : 'rgba(0,0,0,.6)'; c.stroke();
       c.strokeStyle = '#111'; c.lineWidth = 0.16; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + Math.cos(p.ang) * 0.9, p.y + Math.sin(p.ang) * 0.9); c.stroke();
       // vida
@@ -2208,6 +2457,13 @@ small{color:var(--mut)}
       if (p.fl & 16) { c.fillStyle = '#ff3b30'; c.fillRect(p.x + 0.45, p.y - 0.95, 0.42, 0.3); }
       if (p.fl & 8) { c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.arc(p.x, p.y, 0.9, 0, 7); c.fill(); }
       if (p.fl & 6) { c.strokeStyle = '#ff3b30'; c.lineWidth = 0.12; c.beginPath(); c.arc(p.x, p.y, 1.1, -Math.PI / 2, -Math.PI / 2 + (fa.t % 1) * 6.28); c.stroke(); }
+      var call = this.calls[i];
+      if (call && this.t - call.t < 1.8) {
+        var txt = { trade: '¡Voy!', fallback: '¡Atrás!', peek: 'Asomo', retreat: 'Herido', save: 'Salvo' }[call.c] || '';
+        c.font = '700 ' + (fs * 0.9) + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom';
+        var tw2 = c.measureText(txt).width; c.fillStyle = 'rgba(255,255,255,.92)'; c.fillRect(p.x - tw2 / 2 - 0.2, p.y - 2.35 - fs * 0.9, tw2 + 0.4, fs * 0.9 + 0.12);
+        c.fillStyle = '#111'; c.fillText(txt, p.x, p.y - 2.3);
+      }
       if (this.labels) {
         c.font = '600 ' + fs + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom';
         c.fillStyle = 'rgba(0,0,0,.65)'; var tw = c.measureText(A2.nick).width; c.fillRect(p.x - tw / 2 - 0.15, p.y - 0.85 - fs, tw + 0.3, fs + 0.05);
@@ -2258,7 +2514,7 @@ small{color:var(--mut)}
 (function (G) {
   var CM = G.CM;
   var PCOL = ['#ff6b6b', '#ffd93d', '#6bcB77', '#4d96ff', '#c77dff'];
-  var MODES = [['move', 'Ir'], ['wait', 'Esperar'], ['sync', 'Sincro'], ['hold', 'Posición'], ['look', 'Mirar'], ['smoke', 'Humo'], ['flash', 'Flash'], ['he', 'HE']];
+  var MODES = [['move', 'Ir'], ['wait', 'Esperar'], ['sync', 'Sincro'], ['hold', 'Posición'], ['look', 'Mirar'], ['smoke', 'Humo'], ['flash', 'Flash'], ['he', 'HE'], ['molo', 'Molotov'], ['walk', 'Sigilo']];
 
   CM.Editor = function (host, plan, def, opts) {
     this.host = host; this.plan = JSON.parse(JSON.stringify(plan)); this.def = def; this.opts = opts || {}; this.cur = 0; this.mode = 'move';
@@ -2299,11 +2555,11 @@ small{color:var(--mut)}
       return '<button data-pl="' + i + '" class="' + (i === self.cur ? 'on' : '') + '" style="--c:' + PCOL[i] + '">J' + (i + 1) + ' <small>' + pl.wps.length + '</small></button>';
     }).join('');
     host.querySelectorAll('.ed-modes button').forEach(function (b) { b.classList.toggle('on', b.dataset.m === self.mode); });
-    var hints = { move: 'Toca el mapa para añadir un punto de paso.', wait: 'Punto donde esperar unos segundos (ajusta con ±1 s).', sync: 'Espera a que todos los que tengan sincro lleguen a la suya.', hold: 'Posición final: el jugador se queda aquí (en un sitio = planta).', look: 'Toca hacia dónde mira en el último punto.', smoke: 'Toca dónde cae el humo (se lanza desde el último punto).', flash: 'Toca dónde explota la flash.', he: 'Toca dónde cae la HE.' };
+    var hints = { move: 'Toca el mapa para añadir un punto de paso.', wait: 'Punto donde esperar unos segundos (ajusta con ±1 s).', sync: 'Espera a que todos los que tengan sincro lleguen a la suya.', hold: 'Posición final: el jugador se queda aquí (en un sitio = planta).', look: 'Toca hacia dónde mira en el último punto.', smoke: 'Toca dónde cae el humo (se lanza desde el último punto).', flash: 'Toca dónde explota la flash.', he: 'Toca dónde cae la HE.', molo: 'Toca dónde cae el molotov (bloquea el paso 7 s).', walk: 'Toca el mapa: añade un punto al que llegará andando en silencio (no le oyen).' };
     host.querySelector('.ed-hint').textContent = 'J' + (this.cur + 1) + ': ' + hints[this.mode];
     var tn = { move: 'Ir', wait: 'Esperar', sync: 'Sincro', hold: 'Posición' };
     host.querySelector('.ed-list').innerHTML = this.plan.players[this.cur].wps.map(function (w, i) {
-      return '<div>' + (i + 1) + '. ' + tn[w.k] + ' (' + w.p[0] + ',' + w.p[1] + ')' + (w.k === 'wait' ? ' · ' + (w.until != null ? 'hasta ' + w.until + ' s' : (w.t || 5) + ' s') : '') + (w.look ? ' · mira' : '') + (w.nade ? ' · ' + CM.NADES[w.nade.k].n : '') + '</div>';
+      return '<div>' + (i + 1) + '. ' + tn[w.k] + ' (' + w.p[0] + ',' + w.p[1] + ')' + (w.k === 'wait' ? ' · ' + (w.until != null ? 'hasta ' + w.until + ' s' : (w.t || 5) + ' s') : '') + (w.walk ? ' · sigilo' : '') + (w.look ? ' · mira' : '') + (w.nade ? ' · ' + CM.NADES[w.nade.k].n : '') + '</div>';
     }).join('') || '<div class="muted">Sin puntos. Toca el mapa.</div>';
     this.draw();
   };
@@ -2312,10 +2568,10 @@ small{color:var(--mut)}
     if (!CM.isFloor(m, x, y)) { CM.toast('Ahí hay una pared'); return; }
     var pl = this.plan.players[this.cur], last = pl.wps[pl.wps.length - 1];
     if (this.mode === 'look') { if (!last) return CM.toast('Primero añade un punto'); last.look = [x, y]; }
-    else if (['smoke', 'flash', 'he'].indexOf(this.mode) >= 0) { if (!last) return CM.toast('Primero añade un punto'); last.nade = { k: this.mode, p: [x, y] }; }
+    else if (['smoke', 'flash', 'he', 'molo'].indexOf(this.mode) >= 0) { if (!last) return CM.toast('Primero añade un punto'); last.nade = { k: this.mode, p: [x, y] }; }
     else {
       if (last && last.k === 'hold') last.k = 'move';
-      var o = { p: [x, y], k: this.mode }; if (this.mode === 'wait') o.t = 5;
+      var o = { p: [x, y], k: this.mode === 'walk' ? 'move' : this.mode }; if (this.mode === 'wait') o.t = 5; if (this.mode === 'walk') o.walk = true;
       if (this.mode === 'hold' && CM.siteOfPoint(this.def, x, y)) o.site = 1;
       pl.wps.push(o);
     }
@@ -2361,9 +2617,9 @@ small{color:var(--mut)}
       pl.wps.forEach(function (w, j) {
         var x = w.p[0] + 0.5, y = w.p[1] + 0.5;
         c.fillStyle = PCOL[i]; c.beginPath(); c.arc(x, y, on ? 0.7 : 0.5, 0, 7); c.fill();
-        if (on) { c.fillStyle = '#111'; c.font = 'bold 0.8px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText({ move: '', wait: 'W', sync: 'S', hold: 'P' }[w.k] || '', x, y + 0.03); }
+        if (on) { c.fillStyle = '#111'; c.font = 'bold 0.8px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(w.walk ? '~' : ({ move: '', wait: 'W', sync: 'S', hold: 'P' }[w.k] || ''), x, y + 0.03); }
         if (w.look) { c.strokeStyle = PCOL[i]; c.lineWidth = 0.12; c.setLineDash([0.4, 0.3]); c.beginPath(); c.moveTo(x, y); c.lineTo(w.look[0] + 0.5, w.look[1] + 0.5); c.stroke(); c.setLineDash([]); }
-        if (w.nade) { var nx = w.nade.p[0] + 0.5, ny = w.nade.p[1] + 0.5; c.strokeStyle = '#ddd'; c.lineWidth = 0.1; c.setLineDash([0.3, 0.3]); c.beginPath(); c.moveTo(x, y); c.lineTo(nx, ny); c.stroke(); c.setLineDash([]); c.fillStyle = w.nade.k === 'smoke' ? 'rgba(220,224,230,.75)' : w.nade.k === 'flash' ? 'rgba(255,255,255,.9)' : 'rgba(120,210,130,.85)'; c.beginPath(); c.arc(nx, ny, w.nade.k === 'smoke' ? 3.2 : 0.8, 0, 7); c.fill(); }
+        if (w.nade) { var nx = w.nade.p[0] + 0.5, ny = w.nade.p[1] + 0.5; c.strokeStyle = '#ddd'; c.lineWidth = 0.1; c.setLineDash([0.3, 0.3]); c.beginPath(); c.moveTo(x, y); c.lineTo(nx, ny); c.stroke(); c.setLineDash([]); c.fillStyle = w.nade.k === 'smoke' ? 'rgba(220,224,230,.75)' : w.nade.k === 'flash' ? 'rgba(255,255,255,.9)' : w.nade.k === 'molo' ? 'rgba(255,120,0,.55)' : 'rgba(120,210,130,.85)'; c.beginPath(); c.arc(nx, ny, w.nade.k === 'smoke' ? 3.2 : w.nade.k === 'molo' ? 2.4 : 0.8, 0, 7); c.fill(); }
       });
     });
     c.globalAlpha = 1;
@@ -2417,7 +2673,7 @@ small{color:var(--mut)}
   function newGameScreen() {
     var cols = CM.TEAM_COLORS.slice(0, 10);
     $('#app').className = 'intro';
-    $('#app').innerHTML = '<div class="intro-card"><div class="logo">CLAN<b>MANAGER</b></div><p class="muted">El manager táctico de Counter-Strike en 2D. Ficha, entrena y lleva a tu clan de Hierro a la Master.</p>' +
+    $('#app').innerHTML = '<div class="intro-card"><div class="logo">FPS<b>MANAGER</b></div><p class="muted">El manager táctico de shooters 5v5 en 2D. Ficha, entrena y lleva a tu clan de Hierro a la Master.</p>' +
       '<label>Nombre del clan<input id="ng-name" maxlength="22" placeholder="Ej: Los Invencibles"></label>' +
       '<label>Tag (máx. 5)<input id="ng-tag" maxlength="5" placeholder="INV"></label>' +
       '<label>Color</label><div class="colors">' + cols.map(function (c, i) { return '<button data-act="ngcolor" data-c="' + c + '" class="' + (i === 0 ? 'on' : '') + '" style="background:' + c + '"></button>'; }).join('') + '</div>' +
@@ -2498,6 +2754,7 @@ small{color:var(--mut)}
     var h = '<div class="pm-head"><div><b>' + CM.flag(p.country) + ' ' + E(p.nick) + '</b><small>' + p.age + ' años · Nivel ' + p.lvl + ' · Fama ' + (p.fame || 0).toFixed(1) + (t && !mine ? ' · ' + E(t.name) : '') + '</small></div><div class="ts big"><b style="color:' + skColor(avg(p)) + '">' + avg(p) + '</b><small>Total ' + CM.totalSkill(p) + '</small></div></div>';
     h += '<div class="chips">' + p.specials.map(function (s) { var d = CM.SPECIALS[s]; return '<span class="chip ' + (d.good === 1 ? 'good' : d.good === 0 ? 'bad' : '') + '" title="' + E(d.d) + '">' + d.n + '</span>'; }).join('') +
       '<span class="chip">🔫 ' + CM.WEAPONS[p.favW].n + '</span><span class="chip">🗺 ' + (CM.MAPS[p.favMap] ? CM.MAPS[p.favMap].name : p.favMap) + '</span>' + (heart ? '<span class="chip heart">❤ ' + heart.n + ' (+' + heart.b * 100 + '%)</span>' : '') + (p.leadLvl ? '<span class="chip">★ Liderazgo ' + p.leadLvl + '</span>' : '') + (p.monster ? '<span class="chip gold">💎 Joya</span>' : '') + '</div>';
+    h += '<div class="style"><small>Estilo de juego (según sus skills):</small>' + CM.styleTags(p).map(function (s2) { return '<span class="chip" title="' + E(s2[1]) + '">' + s2[0] + '</span>'; }).join('') + '<p class="tiny muted">' + CM.styleTags(p).map(function (s2) { return '<b>' + s2[0] + ':</b> ' + E(s2[1]); }).join(' ') + '</p></div>';
     h += '<div class="kv"><span>Salario</span><b>' + CM.money(CM.salaryOf(S, p)) + '/sem</b><span>Valor</span><b>' + CM.money(CM.valueOf(p)) + '</b><span>Temporada</span><b>' + p.ss.m + ' p · ' + p.ss.k + '/' + p.ss.d + ' · ' + (p.ss.m ? (p.ss.rt / p.ss.m).toFixed(2) : '–') + '</b><span>Carrera</span><b>' + p.car.m + ' p · ' + p.car.k + ' bajas</b></div>';
     h += '<div class="skills">' + CM.SKILLS.map(function (s) {
       var v = p.sk[s.k], rev = p.revealed && p.revealed[s.k], l = p.lim[s.k], pr = p.prog[s.k] || 0, isF = p.focus === s.k;
@@ -2643,7 +2900,7 @@ small{color:var(--mut)}
       var r = CM.ROOMS[k], l = S.rooms[k] || 1, nx = r.cost[l + 1];
       return '<div class="staff"><div><b>' + r.n + ' <small>Nivel ' + l + '/' + r.max + '</small></b><small>' + r.d + ' Mantenimiento: ' + CM.money(r.upkeep[l] || 0) + '/sem</small></div><span>' + (l > 1 ? '<button class="mini" data-act="room-" data-k="' + k + '">−</button>' : '') + (nx != null ? '<button class="mini primary" data-act="room+" data-k="' + k + '">Mejorar ' + CM.money(nx) + '</button>' : '') + '</span></div>';
     }).join('') + '</section>';
-    h += '<section class="card"><div class="ch"><b>Partida</b></div><div class="row2"><button data-act="export">Exportar partida</button><button data-act="import">Importar</button></div><button class="danger" data-act="reset">Borrar partida y empezar de cero</button><p class="tiny muted">Clan Manager · prototipo v0.1 · Guardado automático en este dispositivo.</p></section>';
+    h += '<section class="card"><div class="ch"><b>Partida</b></div><div class="row2"><button data-act="export">Exportar partida</button><button data-act="import">Importar</button></div><button class="danger" data-act="reset">Borrar partida y empezar de cero</button><p class="tiny muted">FPSManager · prototipo v0.2 · Guardado automático en este dispositivo.</p></section>';
     return h;
   }
 
@@ -2737,8 +2994,8 @@ small{color:var(--mut)}
         if (r.gained.length) CM.toast('Entrenamiento: ' + r.gained.map(function (g) { return g[0] + ' +' + g[2] + ' ' + sk(g[1]).s; }).join(', '), 3500);
         break;
       }
-      case 'play': startMatch('league', el.dataset.mode); break;
-      case 'scrim': startMatch('scrim', el.dataset.mode); break;
+      case 'play': CM.SFX && CM.SFX.init(); startMatch('league', el.dataset.mode); break;
+      case 'scrim': CM.SFX && CM.SFX.init(); startMatch('scrim', el.dataset.mode); break;
       case 'res-ok': $('#overlay').className = ''; $('#overlay').innerHTML = ''; UI.viewer = null; render(); break;
       case 'player': playerModal(id); break;
       case 'team': teamModal(id); break;

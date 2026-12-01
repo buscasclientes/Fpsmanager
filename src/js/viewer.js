@@ -161,7 +161,7 @@
       '<div class="vw-team r"><b>' + CM.esc(M.teams[1].tag) + '</b><i style="background:' + M.teams[1].color + '"></i></div>' +
       '</div>' +
       '<div class="vw-main"><div class="vw-stage"><canvas></canvas><div class="vw-clock"></div><div class="vw-feed"></div><div class="vw-banner"></div>' +
-      '<div class="vw-zoom"><button data-z="in">＋</button><button data-z="out">－</button><button data-z="reset">⤢</button><button data-z="lbl">Aa</button><button data-z="fs">⛶</button></div></div>' +
+      '<div class="vw-zoom"><button data-z="in">＋</button><button data-z="out">－</button><button data-z="reset">⤢</button><button data-z="lbl">Aa</button><button data-z="snd">' + (CM.SFX && CM.SFX.isOn() ? '🔊' : '🔇') + '</button><button data-z="fs">⛶</button></div></div>' +
       '<div class="vw-side"><div class="vw-plan"></div><div class="vw-teams"><div class="vw-tl t0"></div><div class="vw-tl t1"></div></div>' +
       '<div class="vw-ctrl"><button data-c="pause">⏸</button><button data-c="speed">2x</button><button data-c="skip">⏭ Ronda</button>' +
       (this.ut >= 0 ? '<button data-c="timeout">⏱ Tiempo muerto</button>' : '') + '<button data-c="end">⏩ Final</button></div></div></div></div>';
@@ -171,6 +171,7 @@
       var b = e.target.closest('button'); if (!b) return; var z = b.dataset.z, c = self.cam, w = self.cv.clientWidth / 2, hh = self.cv.clientHeight / 2;
       if (z === 'in') c.zoomAt(w, hh, 1.4); else if (z === 'out') c.zoomAt(w, hh, 1 / 1.4); else if (z === 'reset') c.reset(); else if (z === 'lbl') self.labels = !self.labels;
       else if (z === 'fs') CM.toggleFullscreen(self.host);
+      else if (z === 'snd' && CM.SFX) { b.textContent = CM.SFX.toggle() ? '🔊' : '🔇'; }
       c.clamp(); self.dirty = true;
     });
     h.querySelector('.vw-ctrl').addEventListener('click', function (e) {
@@ -189,7 +190,7 @@
     var self = this;
     M.teams.forEach(function (tm) { tm.players.forEach(function (p) { var s = M.stats[p.id]; self.kd[p.id] = [s.k, s.d]; }); });
     this.score = M.score.slice();
-    this.rd = M.playRound(true); this.t = 0; this.fi = -1; this.fx = []; this.smokes = []; this.phase = 'play'; this.hp = {};
+    this.rd = M.playRound(true); this.t = 0; this.fi = -1; this.fx = []; this.smokes = []; this.fires = []; this.drops = []; this.calls = {}; this.lastBeep = -9; this.phase = 'play'; this.hp = {};
     this.el.banner.className = 'vw-banner';
     var r = this.rd, tT = M.teams[r.tI], tC = M.teams[r.cI];
     this.el.rnd.textContent = 'Ronda ' + r.r;
@@ -214,6 +215,7 @@
         this.t += dt * this.speed;
         var fr = this.rd.frames, idx = Math.min(fr.length - 1, Math.floor(this.t / CM.ENG.DT));
         while (this.fi < idx) { this.fi++; this.processEvents(fr[this.fi]); }
+        var bb = fr[this.fi].b; if (bb[0] === 2 && CM.SFX) { var iv = Math.max(0.12, bb[3] / 40 * 1.0); if (this.t - this.lastBeep >= iv) { this.lastBeep = this.t; if (this.speed <= 4) CM.SFX.beep(); } }
         if (this.t >= fr[fr.length - 1].t) this.endRound();
       } else if (this.phase === 'between') {
         this.betweenLeft -= dt;
@@ -239,18 +241,27 @@
   VP.processEvents = function (f) {
     var self = this, r = this.rd;
     (f.e || []).forEach(function (e) {
-      if (e.k === 'shot') self.fx.push({ k: 'shot', a: e.a, b: e.b, h: e.h, t: self.t, ttl: 0.12 });
+      var loud = self.speed <= 4;
+      if (e.k === 'shot') {
+        self.fx.push({ k: 'shot', a: e.a, b: e.b, h: e.h, t: self.t, ttl: 0.12 });
+        self.fx.push({ k: 'muzzle', a: e.a, t: self.t, ttl: 0.07 });
+        if (e.h) self.fx.push({ k: 'blood', a: e.b, hs: e.hs, t: self.t, ttl: 0.6, seed: Math.random() * 100 });
+        if (loud && CM.SFX) { var k0 = e.a * 6; CM.SFX.shot(f.a[k0 + 5], 1); }
+      }
+      else if (e.k === 'call') self.calls[e.a] = { c: e.c, t: self.t };
+      else if (e.k === 'fire') { self.fires.push({ x: e.x, y: e.y, from: e.t, until: e.t + e.dur }); loud && CM.SFX && CM.SFX.fire(); }
       else if (e.k === 'kill') {
         var A = r.agents[e.a], B = r.agents[e.b];
         self.kd[A.pid] && self.kd[A.pid][0]++; self.kd[B.pid] && self.kd[B.pid][1]++;
         self.addFeed('<b class="' + A.side + '">' + CM.esc(A.nick) + '</b> <i>' + CM.WEAPONS[e.w].n + (e.hs ? ' ◎' : '') + '</i> <b class="' + B.side + '">' + CM.esc(B.nick) + '</b>');
+        var kb = e.b * 6; self.drops.push({ x: f.a[kb] + 0.6, y: f.a[kb + 1] + 0.3, w: f.a[kb + 5] });
       } else if (e.k === 'throw') self.fx.push({ k: 'throw', x0: e.fx, y0: e.fy, x1: e.x, y1: e.y, n: e.n, t: self.t, ttl: e.pop - e.t });
-      else if (e.k === 'smoke') self.smokes.push({ x: e.x, y: e.y, until: e.t + e.dur, from: e.t });
-      else if (e.k === 'flash') self.fx.push({ k: 'flash', x: e.x, y: e.y, t: self.t, ttl: 0.5 });
-      else if (e.k === 'he') self.fx.push({ k: 'he', x: e.x, y: e.y, t: self.t, ttl: 0.5 });
-      else if (e.k === 'plant') { self.addFeed('<b class="T">' + CM.esc(r.agents[e.a].nick) + '</b> planta la bomba en ' + e.site); self.showBanner('Bomba plantada en ' + e.site, '', 'T'); }
-      else if (e.k === 'defuse') self.addFeed('<b class="CT">' + CM.esc(r.agents[e.a].nick) + '</b> desactiva la bomba');
-      else if (e.k === 'boom') self.fx.push({ k: 'boom', t: self.t, ttl: 1 });
+      else if (e.k === 'smoke') { self.smokes.push({ x: e.x, y: e.y, until: e.t + e.dur, from: e.t }); loud && CM.SFX && CM.SFX.smoke(); }
+      else if (e.k === 'flash') { self.fx.push({ k: 'flash', x: e.x, y: e.y, t: self.t, ttl: 0.5 }); loud && CM.SFX && CM.SFX.flash(); }
+      else if (e.k === 'he') { self.fx.push({ k: 'he', x: e.x, y: e.y, t: self.t, ttl: 0.5 }); loud && CM.SFX && CM.SFX.he(); }
+      else if (e.k === 'plant') { self.addFeed('<b class="T">' + CM.esc(r.agents[e.a].nick) + '</b> planta la bomba en ' + e.site); self.showBanner('Bomba plantada en ' + e.site, '', 'T'); CM.SFX && CM.SFX.plant(); }
+      else if (e.k === 'defuse' && (CM.SFX && CM.SFX.defuse(), true)) self.addFeed('<b class="CT">' + CM.esc(r.agents[e.a].nick) + '</b> desactiva la bomba');
+      else if (e.k === 'boom') { self.fx.push({ k: 'boom', t: self.t, ttl: 1 }); CM.SFX && CM.SFX.boom(); }
     });
   };
   VP.addFeed = function (html) {
@@ -271,17 +282,37 @@
     var img = CM.mapImage(def, 16); c.imageSmoothingEnabled = true; c.drawImage(img, 0, 0, def.w, def.h);
     var F = this.frameAt(), fa = F.a, fb = F.b, al = F.al, r = this.rd, n = r.agents.length, self = this;
     // humos
-    this.smokes = this.smokes.filter(function (sm) { return sm.until > fa.t; });
+    this.smokes = this.smokes.filter(function (sm) { return sm.until > fa.t && sm.from <= fa.t + 0.05; });
     this.smokes.forEach(function (sm) {
-      var life = fa.t - sm.from, grow = Math.min(1, life / 0.8), fade = Math.min(1, (sm.until - fa.t) / 2);
+      var life = Math.max(0, fa.t - sm.from), grow = Math.max(0.05, Math.min(1, life / 0.8)), fade = Math.min(1, (sm.until - fa.t) / 2);
       c.globalAlpha = 0.85 * fade; c.fillStyle = '#cfd3da';
       c.beginPath(); c.arc(sm.x, sm.y, 3.2 * grow, 0, 7); c.fill();
       c.globalAlpha = 0.35 * fade; c.fillStyle = '#9aa1ab'; c.beginPath(); c.arc(sm.x - 0.8, sm.y - 0.6, 2.2 * grow, 0, 7); c.fill(); c.globalAlpha = 1;
     });
+    // fuego (molotov)
+    this.fires = this.fires.filter(function (fz) { return fz.until > fa.t && fz.from <= fa.t + 0.05; });
+    this.fires.forEach(function (fz) {
+      var life = Math.max(0, fa.t - fz.from), fade = Math.min(1, (fz.until - fa.t) / 1.2), grow = Math.max(0.05, Math.min(1, life / 0.5));
+      for (var q = 0; q < 9; q++) {
+        var an = q * 0.7 + fa.t * 3, rr = (q % 3) * 0.75 * grow, fl = 0.55 + 0.45 * Math.sin(fa.t * 17 + q * 3);
+        c.globalAlpha = 0.55 * fade * fl; c.fillStyle = q % 2 ? '#ff6a00' : '#ffb000';
+        c.beginPath(); c.arc(fz.x + Math.cos(an) * rr, fz.y + Math.sin(an) * rr, 0.9 * grow, 0, 7); c.fill();
+      }
+      c.globalAlpha = 0.18 * fade; c.fillStyle = '#ff3b00'; c.beginPath(); c.arc(fz.x, fz.y, 2.4 * grow, 0, 7); c.fill(); c.globalAlpha = 1;
+    });
+    // armas en el suelo
+    c.font = '600 0.55px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    this.drops.forEach(function (d) { c.fillStyle = 'rgba(30,30,30,.75)'; c.fillRect(d.x - 0.45, d.y - 0.16, 0.9, 0.32); if (cam.z > 2.2 && CM.WEAPONS[d.w]) { c.fillStyle = '#ddd'; c.fillText(CM.WEAPONS[d.w].n, d.x, d.y - 0.45); } });
     // bomba
     var bs = fa.b;
     function pos(i) { var A = fa.a, B = fb.a, k = i * 6; return { x: A[k] + (B[k] - A[k]) * al, y: A[k + 1] + (B[k + 1] - A[k + 1]) * al, ang: A[k + 2] + CM.angDiff(A[k + 2], B[k + 2]) * al, hp: A[k + 3], fl: A[k + 4], w: A[k + 5] }; }
     var P = []; for (var i = 0; i < n; i++) P.push(pos(i));
+    // separación solo visual: compañeros superpuestos se dibujan ligeramente apartados
+    for (var i1 = 0; i1 < n; i1++) for (var j1 = i1 + 1; j1 < n; j1++) {
+      var p1 = P[i1], p2 = P[j1]; if (!(p1.fl & 1) || !(p2.fl & 1)) continue;
+      var ddx = p2.x - p1.x, ddy = p2.y - p1.y, dd = Math.hypot(ddx, ddy);
+      if (dd < 0.9) { var ux = dd > 1e-3 ? ddx / dd : Math.cos(i1 + j1), uy = dd > 1e-3 ? ddy / dd : Math.sin(i1 + j1), sh = (0.9 - dd) / 2; p1.x -= ux * sh; p1.y -= uy * sh; p2.x += ux * sh; p2.y += uy * sh; }
+    }
     // muertos
     for (i = 0; i < n; i++) { var p = P[i]; if (p.fl & 1) continue; c.strokeStyle = r.agents[i].side === 'T' ? 'rgba(240,168,48,.7)' : 'rgba(90,169,255,.7)'; c.lineWidth = 0.18; c.beginPath(); c.moveTo(p.x - 0.45, p.y - 0.45); c.lineTo(p.x + 0.45, p.y + 0.45); c.moveTo(p.x + 0.45, p.y - 0.45); c.lineTo(p.x - 0.45, p.y + 0.45); c.stroke(); }
     if (bs[0] === 1 || bs[0] === 2) {
@@ -291,11 +322,13 @@
     }
     // disparos
     var now = this.t;
-    this.fx = this.fx.filter(function (f) { return now - f.t < f.ttl + 0.05; });
+    this.fx = this.fx.filter(function (f) { return now - f.t < f.ttl + 0.05 && now >= f.t - 0.05; });
     this.fx.forEach(function (f) {
-      var life = (now - f.t) / f.ttl;
+      var life = CM.clamp((now - f.t) / f.ttl, 0, 1);
       if (f.k === 'shot') { var A = P[f.a], B = P[f.b]; c.strokeStyle = f.h ? 'rgba(255,240,150,.95)' : 'rgba(255,255,255,.35)'; c.lineWidth = 0.08; c.beginPath(); c.moveTo(A.x, A.y); var tx = B.x + (f.h ? 0 : (Math.sin(f.t * 97) * 0.8)), ty = B.y + (f.h ? 0 : Math.cos(f.t * 71) * 0.8); c.lineTo(tx, ty); c.stroke(); }
-      else if (f.k === 'throw') { var q = Math.min(1, life); var x = f.x0 + (f.x1 - f.x0) * q, y = f.y0 + (f.y1 - f.y0) * q; c.fillStyle = f.n === 'smoke' ? '#dfe3ea' : f.n === 'flash' ? '#fff' : '#7bd389'; c.beginPath(); c.arc(x, y, 0.28, 0, 7); c.fill(); }
+      else if (f.k === 'muzzle') { var A3 = P[f.a]; if (!(A3.fl & 1)) return; var mx = A3.x + Math.cos(A3.ang) * 0.95, my = A3.y + Math.sin(A3.ang) * 0.95; c.fillStyle = 'rgba(255,220,120,' + (1 - life) + ')'; c.beginPath(); c.moveTo(mx + Math.cos(A3.ang) * 0.7, my + Math.sin(A3.ang) * 0.7); c.lineTo(mx + Math.cos(A3.ang + 1.6) * 0.22, my + Math.sin(A3.ang + 1.6) * 0.22); c.lineTo(mx + Math.cos(A3.ang - 1.6) * 0.22, my + Math.sin(A3.ang - 1.6) * 0.22); c.fill(); }
+      else if (f.k === 'blood') { var B3 = P[f.a]; c.fillStyle = 'rgba(200,20,20,' + (0.9 * (1 - life)) + ')'; for (var q2 = 0; q2 < (f.hs ? 7 : 4); q2++) { var an2 = f.seed + q2 * 2.1, rr2 = (0.4 + life * (f.hs ? 1.1 : 0.7)) * (0.6 + (q2 % 3) * 0.25); c.beginPath(); c.arc(B3.x + Math.cos(an2) * rr2, B3.y + Math.sin(an2) * rr2, f.hs ? 0.17 : 0.12, 0, 7); c.fill(); } }
+      else if (f.k === 'throw') { var q = Math.min(1, life); var x = f.x0 + (f.x1 - f.x0) * q, y = f.y0 + (f.y1 - f.y0) * q; c.fillStyle = f.n === 'smoke' ? '#dfe3ea' : f.n === 'flash' ? '#fff' : f.n === 'molo' ? '#ff8a00' : '#7bd389'; c.beginPath(); c.arc(x, y, 0.28, 0, 7); c.fill(); }
       else if (f.k === 'flash') { c.fillStyle = 'rgba(255,255,255,' + (0.9 * (1 - life)) + ')'; c.beginPath(); c.arc(f.x, f.y, 1 + 6 * life, 0, 7); c.fill(); }
       else if (f.k === 'he') { c.fillStyle = 'rgba(255,120,30,' + (0.8 * (1 - life)) + ')'; c.beginPath(); c.arc(f.x, f.y, 0.8 + 3.5 * life, 0, 7); c.fill(); }
       else if (f.k === 'boom') { c.fillStyle = 'rgba(255,90,30,' + (0.7 * (1 - life)) + ')'; c.beginPath(); c.arc(bs[1], bs[2], 2 + 22 * life, 0, 7); c.fill(); }
@@ -308,7 +341,9 @@
       // cono de visión
       c.fillStyle = A2.side === 'T' ? 'rgba(240,168,48,.13)' : 'rgba(90,169,255,.13)';
       c.beginPath(); c.moveTo(p.x, p.y); c.arc(p.x, p.y, 4.5, p.ang - Math.PI / 4, p.ang + Math.PI / 4); c.closePath(); c.fill();
-      c.fillStyle = col; c.beginPath(); c.arc(p.x, p.y, 0.62, 0, 7); c.fill();
+      c.globalAlpha = (p.fl & 64) ? 0.7 : 1;
+      c.fillStyle = col; c.beginPath(); c.arc(p.x, p.y, 0.62, 0, 7); c.fill(); c.globalAlpha = 1;
+      if (p.fl & 64) { c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 0.08; c.setLineDash([0.2, 0.2]); c.beginPath(); c.arc(p.x, p.y, 0.85, 0, 7); c.stroke(); c.setLineDash([]); }
       c.lineWidth = 0.14; c.strokeStyle = user ? '#ffffff' : 'rgba(0,0,0,.6)'; c.stroke();
       c.strokeStyle = '#111'; c.lineWidth = 0.16; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x + Math.cos(p.ang) * 0.9, p.y + Math.sin(p.ang) * 0.9); c.stroke();
       // vida
@@ -317,6 +352,13 @@
       if (p.fl & 16) { c.fillStyle = '#ff3b30'; c.fillRect(p.x + 0.45, p.y - 0.95, 0.42, 0.3); }
       if (p.fl & 8) { c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.arc(p.x, p.y, 0.9, 0, 7); c.fill(); }
       if (p.fl & 6) { c.strokeStyle = '#ff3b30'; c.lineWidth = 0.12; c.beginPath(); c.arc(p.x, p.y, 1.1, -Math.PI / 2, -Math.PI / 2 + (fa.t % 1) * 6.28); c.stroke(); }
+      var call = this.calls[i];
+      if (call && this.t - call.t < 1.8) {
+        var txt = { trade: '¡Voy!', fallback: '¡Atrás!', peek: 'Asomo', retreat: 'Herido', save: 'Salvo' }[call.c] || '';
+        c.font = '700 ' + (fs * 0.9) + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom';
+        var tw2 = c.measureText(txt).width; c.fillStyle = 'rgba(255,255,255,.92)'; c.fillRect(p.x - tw2 / 2 - 0.2, p.y - 2.35 - fs * 0.9, tw2 + 0.4, fs * 0.9 + 0.12);
+        c.fillStyle = '#111'; c.fillText(txt, p.x, p.y - 2.3);
+      }
       if (this.labels) {
         c.font = '600 ' + fs + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom';
         c.fillStyle = 'rgba(0,0,0,.65)'; var tw = c.measureText(A2.nick).width; c.fillRect(p.x - tw / 2 - 0.15, p.y - 0.85 - fs, tw + 0.3, fs + 0.05);

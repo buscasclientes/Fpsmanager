@@ -27,7 +27,7 @@
   function newGameScreen() {
     var cols = CM.TEAM_COLORS.slice(0, 10);
     $('#app').className = 'intro';
-    $('#app').innerHTML = '<div class="intro-card"><div class="logo">CLAN<b>MANAGER</b></div><p class="muted">El manager táctico de Counter-Strike en 2D. Ficha, entrena y lleva a tu clan de Hierro a la Master.</p>' +
+    $('#app').innerHTML = '<div class="intro-card"><div class="logo">FPS<b>MANAGER</b></div><p class="muted">El manager táctico de shooters 5v5 en 2D. Ficha, entrena y lleva a tu clan de Hierro a la Master.</p>' +
       '<label>Nombre del clan<input id="ng-name" maxlength="22" placeholder="Ej: Los Invencibles"></label>' +
       '<label>Tag (máx. 5)<input id="ng-tag" maxlength="5" placeholder="INV"></label>' +
       '<label>Color</label><div class="colors">' + cols.map(function (c, i) { return '<button data-act="ngcolor" data-c="' + c + '" class="' + (i === 0 ? 'on' : '') + '" style="background:' + c + '"></button>'; }).join('') + '</div>' +
@@ -108,6 +108,7 @@
     var h = '<div class="pm-head"><div><b>' + CM.flag(p.country) + ' ' + E(p.nick) + '</b><small>' + p.age + ' años · Nivel ' + p.lvl + ' · Fama ' + (p.fame || 0).toFixed(1) + (t && !mine ? ' · ' + E(t.name) : '') + '</small></div><div class="ts big"><b style="color:' + skColor(avg(p)) + '">' + avg(p) + '</b><small>Total ' + CM.totalSkill(p) + '</small></div></div>';
     h += '<div class="chips">' + p.specials.map(function (s) { var d = CM.SPECIALS[s]; return '<span class="chip ' + (d.good === 1 ? 'good' : d.good === 0 ? 'bad' : '') + '" title="' + E(d.d) + '">' + d.n + '</span>'; }).join('') +
       '<span class="chip">🔫 ' + CM.WEAPONS[p.favW].n + '</span><span class="chip">🗺 ' + (CM.MAPS[p.favMap] ? CM.MAPS[p.favMap].name : p.favMap) + '</span>' + (heart ? '<span class="chip heart">❤ ' + heart.n + ' (+' + heart.b * 100 + '%)</span>' : '') + (p.leadLvl ? '<span class="chip">★ Liderazgo ' + p.leadLvl + '</span>' : '') + (p.monster ? '<span class="chip gold">💎 Joya</span>' : '') + '</div>';
+    h += '<div class="style"><small>Estilo de juego (según sus skills):</small>' + CM.styleTags(p).map(function (s2) { return '<span class="chip" title="' + E(s2[1]) + '">' + s2[0] + '</span>'; }).join('') + '<p class="tiny muted">' + CM.styleTags(p).map(function (s2) { return '<b>' + s2[0] + ':</b> ' + E(s2[1]); }).join(' ') + '</p></div>';
     h += '<div class="kv"><span>Salario</span><b>' + CM.money(CM.salaryOf(S, p)) + '/sem</b><span>Valor</span><b>' + CM.money(CM.valueOf(p)) + '</b><span>Temporada</span><b>' + p.ss.m + ' p · ' + p.ss.k + '/' + p.ss.d + ' · ' + (p.ss.m ? (p.ss.rt / p.ss.m).toFixed(2) : '–') + '</b><span>Carrera</span><b>' + p.car.m + ' p · ' + p.car.k + ' bajas</b></div>';
     h += '<div class="skills">' + CM.SKILLS.map(function (s) {
       var v = p.sk[s.k], rev = p.revealed && p.revealed[s.k], l = p.lim[s.k], pr = p.prog[s.k] || 0, isF = p.focus === s.k;
@@ -253,7 +254,7 @@
       var r = CM.ROOMS[k], l = S.rooms[k] || 1, nx = r.cost[l + 1];
       return '<div class="staff"><div><b>' + r.n + ' <small>Nivel ' + l + '/' + r.max + '</small></b><small>' + r.d + ' Mantenimiento: ' + CM.money(r.upkeep[l] || 0) + '/sem</small></div><span>' + (l > 1 ? '<button class="mini" data-act="room-" data-k="' + k + '">−</button>' : '') + (nx != null ? '<button class="mini primary" data-act="room+" data-k="' + k + '">Mejorar ' + CM.money(nx) + '</button>' : '') + '</span></div>';
     }).join('') + '</section>';
-    h += '<section class="card"><div class="ch"><b>Partida</b></div><div class="row2"><button data-act="export">Exportar partida</button><button data-act="import">Importar</button></div><button class="danger" data-act="reset">Borrar partida y empezar de cero</button><p class="tiny muted">Clan Manager · prototipo v0.1 · Guardado automático en este dispositivo.</p></section>';
+    h += '<section class="card"><div class="ch"><b>Partida</b></div><div class="row2"><button data-act="export">Exportar partida</button><button data-act="import">Importar</button></div><button class="danger" data-act="reset">Borrar partida y empezar de cero</button><p class="tiny muted">FPSManager · prototipo v0.2 · Guardado automático en este dispositivo.</p></section>';
     return h;
   }
 
@@ -347,8 +348,8 @@
         if (r.gained.length) CM.toast('Entrenamiento: ' + r.gained.map(function (g) { return g[0] + ' +' + g[2] + ' ' + sk(g[1]).s; }).join(', '), 3500);
         break;
       }
-      case 'play': startMatch('league', el.dataset.mode); break;
-      case 'scrim': startMatch('scrim', el.dataset.mode); break;
+      case 'play': CM.SFX && CM.SFX.init(); startMatch('league', el.dataset.mode); break;
+      case 'scrim': CM.SFX && CM.SFX.init(); startMatch('scrim', el.dataset.mode); break;
       case 'res-ok': $('#overlay').className = ''; $('#overlay').innerHTML = ''; UI.viewer = null; render(); break;
       case 'player': playerModal(id); break;
       case 'team': teamModal(id); break;

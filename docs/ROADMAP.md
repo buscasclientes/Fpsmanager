@@ -9,7 +9,12 @@
 - [x] Visor en directo con zoom táctil y diseño vertical/horizontal, tiempos muertos
 - [x] Editor de tácticas por waypoints, con prueba de 20 rondas
 
-## v0.2 — Pulir Dust II
+## v0.2 — Pulir Dust II (en curso)
+- [x] Personalidad de juego según skills (agresivo, paciente, compañero, atento, cerebral, frágil)
+- [x] Oído, sigilo, molotov/incendiaria, salvar el arma, mira colocada, retroceder en inferioridad
+- [x] Velocidades y precios reales de CS:GO
+- [x] Efectos (fogonazos, impactos, fuego, armas caídas, bocadillos) y sonidos
+- [x] Movimiento suavizado, sin zigzag
 - [ ] Afinar el trazado de Dust II (escala, coberturas, pit, B window)
 - [ ] Perfiles por rol (AWPer, entry, soporte, lurker, IGL) que ajusten la IA
 - [ ] Posts post-plant y retakes definidos en la táctica

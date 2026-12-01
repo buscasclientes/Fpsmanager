@@ -47,20 +47,20 @@
   // d: daño piernas/pecho/cabeza; rng: modificador de alcance; rps: disparos/s (modelo de "taps");
   // pen: penetración de blindaje; spd: velocidad (celdas/s); rew: recompensa por baja
   CM.WEAPONS = {
-    glock: { n: 'Glock-18', c: 'pistol', d: [22, 37, 119], rng: 0.72, rps: 2, pen: 0.475, price: 200, spd: 3.5, rew: 300, side: 'T' },
-    p2000: { n: 'P2000', c: 'pistol', d: [26, 43, 139], rng: 0.75, rps: 2, pen: 0.505, price: 200, spd: 3.5, rew: 300, side: 'CT' },
-    deagle: { n: 'Desert Eagle', c: 'pistol', d: [39, 65, 206], rng: 0.8, rps: 1.67, pen: 0.932, price: 700, spd: 3.4, rew: 300 },
-    mac10: { n: 'MAC-10', c: 'smg', d: [21.75, 35, 116], rng: 0.6, rps: 10, pen: 0.575, price: 1050, spd: 3.45, rew: 600, side: 'T' },
-    mp9: { n: 'MP9', c: 'smg', d: [19, 32, 103], rng: 0.62, rps: 10, pen: 0.6, price: 1250, spd: 3.45, rew: 600, side: 'CT' },
-    galil: { n: 'Galil AR', c: 'rifle', d: [22, 37, 119], rng: 0.82, rps: 3.33, pen: 0.775, price: 1800, spd: 3.2, rew: 300, side: 'T' },
-    famas: { n: 'FAMAS', c: 'rifle', d: [22, 37, 119], rng: 0.82, rps: 3.33, pen: 0.70, price: 1950, spd: 3.2, rew: 300, side: 'CT' },
-    ak47: { n: 'AK-47', c: 'rifle', d: [26, 44, 143], rng: 0.88, rps: 3.33, pen: 0.775, price: 2700, spd: 3.1, rew: 300, side: 'T' },
-    m4a1: { n: 'M4A1-S', c: 'rifle', d: [24, 41, 131], rng: 0.86, rps: 4.55, pen: 0.70, price: 2900, spd: 3.15, rew: 300, side: 'CT' },
-    ssg08: { n: 'SSG 08', c: 'sniper', d: [65, 109, 351], rng: 1, rps: 0.63, pen: 0.85, price: 1700, spd: 3.45, rew: 300 },
-    awp: { n: 'AWP', c: 'sniper', d: [86, 143, 459], rng: 1, rps: 0.5, pen: 0.975, price: 4500, spd: 2.9, rew: 100 }
+    glock: { n: 'Glock-18', c: 'pistol', d: [22, 37, 119], rng: 0.72, rps: 2, pen: 0.475, price: 200, spd: 3.43, rew: 300, side: 'T' },
+    p2000: { n: 'P2000', c: 'pistol', d: [26, 43, 139], rng: 0.75, rps: 2, pen: 0.505, price: 200, spd: 3.43, rew: 300, side: 'CT' },
+    deagle: { n: 'Desert Eagle', c: 'pistol', d: [39, 65, 206], rng: 0.8, rps: 1.67, pen: 0.932, price: 700, spd: 3.29, rew: 300 },
+    mac10: { n: 'MAC-10', c: 'smg', d: [21.75, 35, 116], rng: 0.6, rps: 10, pen: 0.575, price: 1050, spd: 3.43, rew: 600, side: 'T' },
+    mp9: { n: 'MP9', c: 'smg', d: [19, 32, 103], rng: 0.62, rps: 10, pen: 0.6, price: 1250, spd: 3.43, rew: 600, side: 'CT' },
+    galil: { n: 'Galil AR', c: 'rifle', d: [22, 37, 119], rng: 0.82, rps: 3.33, pen: 0.775, price: 1800, spd: 3.07, rew: 300, side: 'T' },
+    famas: { n: 'FAMAS', c: 'rifle', d: [22, 37, 119], rng: 0.82, rps: 3.33, pen: 0.70, price: 2050, spd: 3.14, rew: 300, side: 'CT' },
+    ak47: { n: 'AK-47', c: 'rifle', d: [26, 44, 143], rng: 0.88, rps: 3.33, pen: 0.775, price: 2700, spd: 3.07, rew: 300, side: 'T' },
+    m4a1: { n: 'M4A1-S', c: 'rifle', d: [24, 41, 131], rng: 0.86, rps: 4.55, pen: 0.70, price: 2900, spd: 3.21, rew: 300, side: 'CT' },
+    ssg08: { n: 'SSG 08', c: 'sniper', d: [65, 109, 351], rng: 1, rps: 0.63, pen: 0.85, price: 1700, spd: 3.29, rew: 300 },
+    awp: { n: 'AWP', c: 'sniper', d: [86, 143, 459], rng: 1, rps: 0.5, pen: 0.975, price: 4750, spd: 2.86, rew: 100 }
   };
   CM.FAV_WEAPONS = ['ak47', 'm4a1', 'awp', 'deagle', 'galil', 'famas', 'mp9', 'mac10', 'ssg08'];
-  CM.NADES = { smoke: { n: 'Humo', price: 300 }, flash: { n: 'Flash', price: 200 }, he: { n: 'HE', price: 300 } };
+  CM.NADES = { smoke: { n: 'Humo', price: 300 }, flash: { n: 'Flash', price: 200 }, he: { n: 'HE', price: 300 }, molo: { n: 'Molotov', price: 400 } };
 
   // ---------- Rasgos especiales (inspirados en el clásico) ----------
   CM.SPECIALS = {

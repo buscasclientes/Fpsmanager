@@ -1,9 +1,9 @@
-# Clan Manager (nombre provisional)
+# FPSManager (nombre provisional)
 
 Manager táctico de Counter-Strike en 2D, heredero del clásico CS-Manager y con ideas de CPL Manager.
 Se gestiona un clan: fichajes por subasta, academia, entrenamiento diario y tácticas por waypoints. Los partidos se ven en directo en un visor cenital.
 
-**Estado:** prototipo jugable v0.1, con un solo mapa (Dust II) hasta pulir el motor.
+**Estado:** prototipo jugable v0.2, con un solo mapa (Dust II) que se está puliendo a fondo antes de añadir más.
 
 ## Probarlo
 - Abre `dist/index.html` en cualquier navegador (móvil o PC). Es un único archivo, sin servidor.
@@ -19,6 +19,7 @@ src/
   js/maps.js        mapas en rejilla 64x64 (Dust II)
   js/engine.js      motor de partido (pathfinding, visión, combate, granadas, bomba, economía)
   js/game.js        gestión (jugadores, entrenamiento, edad, liga, subastas, academia, patrocinios)
+  js/sfx.js         sonidos sintetizados (Web Audio)
   js/viewer.js      render del mapa + visor en directo con zoom táctil
   js/editor.js      editor de tácticas por waypoints
   js/ui.js          pantallas
@@ -26,6 +27,9 @@ tools/
   build.js          empaqueta todo en dist/index.html
   test_engine.js    pruebas del motor (conectividad del mapa, equilibrio)
   stats.js          estadísticas de equilibrio (T/CT, plants, HS%, planes)
+  duels.js          dónde se producen y quién gana los primeros duelos
+  test_sync.js      comprueba que una táctica propia se ejecuta punto por punto
+  playtest.py       partida completa como jugador (editor, partido, gestión, temporada)
   sens.js           sensibilidad a la diferencia de nivel
   test_season.js    simula temporadas completas
   ui_test.py        prueba de UI en Chrome headless (viewport móvil)
@@ -40,5 +44,5 @@ npm run balance    # estadísticas de equilibrio
 ```
 
 ## Equilibrio actual (Dust II, equipos iguales)
-T gana ~49% de rondas · plant en ~76% · ~6,9 bajas/ronda · ~35% HS.
+T gana ~47% de rondas · plant en ~68% · T gana ~65% tras plantar · ~6,9 bajas/ronda · ~34% HS.
 +5 de nivel medio ⇒ ~62% de rondas (~80% de partidos); +10 ⇒ 70–80% de rondas.

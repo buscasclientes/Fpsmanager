@@ -1,4 +1,4 @@
-# Documento de diseño — Clan Manager
+# Documento de diseño — FPSManager (nombre provisional)
 
 ## Visión
 Un manager de Counter-Strike en el que no apuntas tú: construyes el equipo, el plan y la carrera de tus jugadores, y lo ves funcionar (o fallar) en un visor 2D ronda a ronda. Toma lo mejor del CS-Manager clásico (gestión de clan multijugador, estilo Hattrick) y de CPL Manager (motor táctico por waypoints, evolución de jugadores a lo largo de su carrera), con una interfaz pensada para el móvil.
@@ -31,6 +31,24 @@ Día a día (28 días = 1 temporada = 1 año de edad):
 - Bomba: 3,2 s para plantar, 40 s de temporizador y 10 s para desactivar (5 s con kit). La bomba cae al morir quien la lleva y otro T la recoge.
 - Humo, flash y HE. Los CT rotan cuando ven a 2 o más T en un sitio. El "Default" T reúne información y elige sitio.
 - Tácticas por waypoints (Ir, Esperar, Sincro, Posición, Mirar, granadas) y filtradas por tipo de compra (pistolas, eco, forzada o completa).
+
+## Comportamiento de los jugadores (v0.2)
+Cada jugador tiene un **estilo de juego** que sale de sus skills y rasgos, y se ve en su ficha:
+- **Agresivo** (Movimiento y Rapidez por encima de Lectura y Determinación; Fragger/Tryhard): sale a buscar el duelo cuando oye al rival y empuja tras una baja.
+- **Paciente**: aguanta el ángulo y apunta hacia donde oye pasos (mira colocada: dispara casi al instante si el rival aparece ahí).
+- **Compañero** (Equipo alto): acude a tradear a un compañero que cae cerca.
+- **Atento** (Percepción alta): oye pasos y detecta flancos antes.
+- **Cerebral** (Lectura alta): mejor objetivo y granadas, retrocede cuando ve varios rivales a distancia y salva el arma cuando la ronda está perdida.
+- **Frágil / Sangre fría** (Determinación): herido, se retira o aguanta.
+Los jugadores siguen tu táctica y solo se desvían un momento por estas reacciones; después vuelven a su punto.
+
+## Mecánicas de CS:GO añadidas en v0.2
+- Oído: los pasos al correr se oyen a ~15 celdas (~1000 unidades) y los disparos a ~40. El "Sigilo" (andar) es silencioso y va al 52% de la velocidad.
+- Velocidades reales por arma (unidades/s ÷ 70): pistolas y subfusiles 240, M4 225, FAMAS 220, AK/Galil 215, AWP 200.
+- Molotov (400 $) e incendiaria (600 $): 7 s de fuego que bloquea el paso y hace daño; el humo lo apaga.
+- Disparar recién parado es impreciso (counter-strafe imperfecto); la mira colocada da ventaja al defensor.
+- Salvar el arma; los T que se esconden hasta el final del tiempo no cobran.
+- AWP a 4750 $ y FAMAS a 2050 $.
 
 ## Club
 Staff (entrenador, analista, relaciones públicas y ojeador), instalaciones (hardware, sillas, pantalla de análisis, academia y sala de entrevistas), patrocinadores con 3 misiones semanales, 7 niveles de valoración de medios, streaming y eventos aleatorios.
