@@ -1,10 +1,9 @@
-# Publica el juego en GitHub Pages en cada push a main.
-# Requisito (una vez): Settings → Pages → Source: "GitHub Actions".
+# Ahora la web se sirve desde la rama gh-pages (Settings → Pages → Deploy from a branch).
+# Este flujo queda solo manual: úsalo si cambias Pages a Source: "GitHub Actions".
 # Seguridad: acciones oficiales fijadas por SHA (no por etiqueta), permisos mínimos,
 # sin secretos, sin dependencias externas (el build solo usa Node incluido en el runner).
 name: Publicar en GitHub Pages
 on:
-  push: { branches: [main] }
   workflow_dispatch:
 permissions: {}
 concurrency: { group: pages, cancel-in-progress: true }
