@@ -3,6 +3,8 @@ const fs = require('fs'), vm = require('vm'), path = require('path');
 const ctx = { console, Math, Date, JSON, Object, Array, Uint8Array, Int32Array }; ctx.globalThis = ctx; vm.createContext(ctx);
 ['util', 'data', 'maps', 'engine', 'game', 'club'].forEach(f => vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/js/' + f + '.js'), 'utf8'), ctx, { filename: f }));
 const CM = ctx.CM;
+// azar con semilla: las pruebas de comportamiento dan siempre lo mismo (SEED=n para probar otra)
+const SEED = +process.env.SEED || 20261201; Math.random = CM.seeded(SEED); CM.rnd = Math.random;
 let ok = 0, bad = 0;
 function t(name, cond, extra) { if (cond) { ok++; console.log('OK  ' + name + (extra ? ' — ' + extra : '')); } else { bad++; console.log('MAL ' + name + (extra ? ' — ' + extra : '')); } }
 function fresh() { return CM.newGame('Test', 'TST', '#f0a830'); }
@@ -110,7 +112,7 @@ function playUser(S, kind) { const f = CM.userFixture(S); const opp = f ? (f.h =
       r.agents.filter(a => a.side === 'T' && a.id !== pe.a).forEach(a => { const Q = F[f1].a; if (Q[a.id * 6 + 4] & 1) { out.nearN++; if (Math.hypot(Q[a.id * 6] - pe.x, Q[a.id * 6 + 1] - pe.y) < 7) out.near++; } });
       const rc = r.events.filter(e => e.k === 'call' && e.c === 'retake'); out.calls += rc.length;
       const tGo = rc.length ? rc[0].t : 999;
-      r.agents.filter(a => a.side === 'CT').forEach(a => { for (let f = f0; f < F.length; f++) { const Q = F[f].a; if (!(Q[a.id * 6 + 4] & 1)) break; if (Math.hypot(Q[a.id * 6] - pe.x, Q[a.id * 6 + 1] - pe.y) < 2 && (f - f0) / 10 + pe.t < tGo - 0.5) { out.early++; break; } } });
+      r.agents.filter(a => a.side === 'CT').forEach(a => { const Q0 = F[f0].a; if ((Q0[a.id * 6 + 4] & 1) && Math.hypot(Q0[a.id * 6] - pe.x, Q0[a.id * 6 + 1] - pe.y) < 6) return; /* ya estaba junto a la bomba al plantar */ for (let f = f0; f < F.length; f++) { const Q = F[f].a; if (!(Q[a.id * 6 + 4] & 1)) break; if (Math.hypot(Q[a.id * 6] - pe.x, Q[a.id * 6 + 1] - pe.y) < 2 && (f - f0) / 10 + pe.t < tGo - 0.5) { out.early++; break; } } });
       out.saves += r.events.filter(e => e.k === 'call' && e.c === 'save' && Math.abs(e.t - pe.t) < 0.3).length;
     }
     return out;
@@ -143,5 +145,5 @@ function playUser(S, kind) { const f = CM.userFixture(S); const opp = f ? (f.h =
   t('Repetición: no depende de lo que pase fuera de la ronda', R1.dur === R2.dur && R1.winSide === R2.winSide);
 }
 
-console.log('\n' + ok + '/' + (ok + bad) + (bad ? ' — HAY FALLOS' : ''));
+console.log('\nsemilla ' + SEED + ' · ' + ok + '/' + (ok + bad) + (bad ? ' — HAY FALLOS' : ''));
 process.exit(bad ? 1 : 0);

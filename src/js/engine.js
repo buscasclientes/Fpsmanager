@@ -593,9 +593,10 @@
     for (var i = 0; i < 5; i++) {
       var aT = mk(tI, 'T', tOrder[i], tCells[i % tCells.length], { players: [planT.players[i] || planT.players[0]], custom: planT.custom });
       aT.role = CM.roleOf(aT.p);
-      // lurker (táctica predefinida con ejecución): sale unos segundos tarde y no espera a la sincronización, llega por el flanco cuando ya han entrado
+      // lurker (táctica predefinida con ejecución): sale unos segundos tarde, no cuenta para la sincronización y espera en su punto
+      // a que el grupo entre; entonces llega por el flanco
       if (aT.role === 'lurker' && !planT.custom && !dynPlanT) {
-        aT.wps = [{ p: [aT.x | 0, aT.y | 0], k: 'wait', t: CM.rf(4, 8) }].concat(aT.wps.map(function (w) { if (w.k !== 'sync') return w; var o = {}; for (var k in w) o[k] = w[k]; o.k = 'move'; return o; }));
+        aT.wps = [{ p: [aT.x | 0, aT.y | 0], k: 'wait', t: CM.rf(2, 4) }].concat(aT.wps.map(function (w) { if (w.k !== 'sync') return w; var o = {}; for (var k in w) o[k] = w[k]; o.k = 'wait'; o.lurk = 1; delete o.nade; return o; }));
       }
       ag.push(aT);
     }
@@ -628,7 +629,7 @@
     var cMem = { A: {}, B: {}, rot: null, rotAt: 0, done: false }, tInfo = { A: 0, B: 0 };
     var decideAt = dynPlanT ? 38 + CM.rf(0, 16) : 999, decided = !dynPlanT, chosenSite = siteGoal;
     if (dynPlanT && Ts.some(function (a) { return a.role === 'igl'; })) decideAt -= 6; // con un Cerebro el Default se decide antes
-    var firstKill = false, deaths = [], result = null, planted = false, clutchCand = {}, retake = null;
+    var firstKill = false, deaths = [], result = null, planted = false, clutchCand = {}, retake = null, syncAt = -1;
 
     function zoneOf(x, y) {
       var dA = CM.pathDist(m, x, y, siteC.A[0], siteC.A[1]), dB = CM.pathDist(m, x, y, siteC.B[0], siteC.B[1]);
@@ -883,6 +884,13 @@
       if (wp.pickup) { a.wi++; return; }
       if (wp.k === 'move') { if (wp.nade) throwNade(a, wp.nade); a.wi++; return; }
       if (wp.k === 'wait') {
+        if (wp.lurk) { // lurker: sale 1-3 s después de que el grupo entre (o si ya no queda nadie esperando, o tarde en la ronda)
+          var grp = Ts.some(function (o) { if (!o.alive || o === a) return false; if (o.atSync) return true; for (var q = o.wi; q < o.wps.length; q++) if (o.wps[q].k === 'sync') return true; return false; });
+          if (a.waitUntil < 0 && (syncAt >= 0 || !grp || t > RT - 40)) a.waitUntil = Math.max(t, syncAt) + CM.rf(1, 3);
+          holdLook(a, wp.look);
+          if ((a.waitUntil >= 0 && t >= a.waitUntil) || late) advance(a);
+          return;
+        }
         if (a.waitUntil < 0) a.waitUntil = wp.until != null ? wp.until : t + (wp.t || 5);
         holdLook(a, wp.look);
         if (t >= a.waitUntil || late) advance(a);
@@ -943,7 +951,7 @@
         return false;
       });
       var timeout = waiting.some(function (a) { return t - a.syncSince > 14; });
-      if (!pending.length || timeout) waiting.forEach(advance);
+      if (!pending.length || timeout) { waiting.forEach(advance); if (syncAt < 0) syncAt = t; }
     }
 
     function decideDefault() {
@@ -961,7 +969,7 @@
         else if (a.nades.molo > 0 && !mUsed) { mUsed = true; sync.nade = { k: 'molo', p: P[def.ct[s][0][0]].slice() }; }
         else if (a.nades.flash > 0) sync.nade = { k: 'flash', p: P[s].slice() };
         var keepPick = a.wps[a.wi] && a.wps[a.wi].pickup ? [a.wps[a.wi]] : [];
-        if (a.role === 'lurker') { sync.k = 'move'; delete sync.nade; keepPick.push({ p: [a.x | 0, a.y | 0], k: 'wait', t: CM.rf(3, 6) }); } // llega tarde, por su cuenta
+        if (a.role === 'lurker') { sync.k = 'wait'; sync.lurk = 1; delete sync.nade; } // espera a que entren los demás y llega tarde, por su cuenta
         a.wps = keepPick.concat([sync, { p: jitter(m, P[s], 2), k: 'hold', site: 1 }]); a.wi = 0; a.atSync = false; a.waitUntil = -1;
       });
     }

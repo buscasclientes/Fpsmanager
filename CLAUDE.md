@@ -35,11 +35,11 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - Estadísticas por táctica (rondas, % ganadas y plantes por plan), visibles en Tácticas; `tools/test_tactics.js`.
 - Umbrales de eco: política «Personalizada» (cuántos deben poder comprar, dinero para forzar, forzar en rondas decisivas).
 - IA por roles (entry, soporte, AWPer, lurker, ancla, Cerebro) en las tácticas predefinidas (`bcc666b`).
-- Post-plant y retakes elegibles por táctica (cerca de la bomba, reagrupar y entrar juntos, salvar); llamadas «Roto» y «¡Entramos!» en el visor; `test_tactics` con 29 pruebas.
+- Post-plant y retakes elegibles por táctica (cerca de la bomba, reagrupar y entrar juntos, salvar); llamadas «Roto» y «¡Entramos!» en el visor.
+- Repetición de rondas (últimos 5 partidos): cada ronda guarda semilla + estado (`Match.rep`) y `CM.replayMatch(rep, n)` la vuelve a simular idéntica. Toda la aleatoriedad del motor debe pasar por `CM.rnd` y consumirse igual con o sin grabación de fotogramas.
+- `test_tactics` (34 pruebas) con semilla fija (`SEED=n` para probar otra); el lurker ahora espera a que entre el grupo (antes a veces llegaba primero) y la prueba de retake ignora a los CT que ya estaban junto a la bomba.
 
 ## En curso / pendiente (v0.2, ver `docs/ROADMAP.md`)
-- [ ] **`test_tactics` falla al azar (~7 de cada 25 ejecuciones, 28/29)**: «El lurker llega al site después del primero que entra» (p. ej. 3/5) y «Retake “Reagrupar”: nadie llega antes a la bomba» (1 llega antes). Hacer la prueba determinista (semilla fija) o con margen, o corregir la IA.
-- [ ] Repetición de rondas de partidos pasados.
 - [ ] Afinar el trazado de Dust II (escala, coberturas, pit, B window).
 - [ ] Revisar o cerrar las PR de Dependabot.
 - Luego v0.3: Mirage, Inferno, Nuke, Overpass, Ancient, Train y veto al mejor de 3.
