@@ -695,11 +695,24 @@
     var ids = [S.userId].concat(keep);
     while (ids.length < 8) ids.push(genTeam(S, newDiv, freshName(S)).id);
     ids.forEach(function (tid) { S.teams[tid].div = newDiv; });
+    shiftDeadlines(S, function () { return true; });
     S.season++; S.day = 1; S.sponsors = []; S.analysisUsed = {};
     makeLeague(S, newDiv, ids); refreshOffers(S, 0); newMissionsWeek(S);
     msg(S, 'Temporada ' + S.season, 'Comienza la temporada en ' + CM.DIVS[newDiv].n + '. Los contratos de patrocinio han terminado: firma nuevos.');
   }
   CM.endSeason = endSeason;
+
+  // Los plazos (subastas, pruebas, entrevistas, análisis) cuentan en días de la temporada: al empezar otra
+  // hay que restarles SEASON_DAYS; si no, los que caían después del día 28 no vencían nunca y el mercado
+  // se quedaba congelado con los mismos jugadores. stale(v) decide qué plazos mover.
+  function shiftDeadlines(S, stale) {
+    var f = function (v) { return typeof v === 'number' && stale(v) ? Math.max(1, v - SEASON_DAYS) : v; };
+    (S.trans || []).forEach(function (a) { a.end = f(a.end); });
+    (S.tryouts || []).forEach(function (x) { x.until = f(x.until); });
+    (S.interviews || []).forEach(function (x) { x.next = f(x.next); });
+    if (S.analysis) S.analysis.until = f(S.analysis.until);
+  }
+  CM.shiftDeadlines = shiftDeadlines;
 
   // ------------------------------------------------------------------ guardado
   // Limpieza de partidas importadas o cargadas: evita inyectar código mediante una partida manipulada.
@@ -742,6 +755,8 @@
     d.red = CM.clamp(Math.round(+d.red) || 0, 0, 60); d.tut = CM.clamp(Math.round(+d.tut) || 0, 0, 99);
     sanitizeSponsors(d);
     sanitizeTacStats(d);
+    // partidas guardadas con el mercado congelado: ningún plazo legítimo pasa de 10 días por delante
+    var dd = +d.day || 1; shiftDeadlines(d, function (v) { return v > dd + 10; });
     return d;
   };
   // valida contratos, ofertas y contadores de patrocinio de una partida cargada/importada (acota cuotas, semanas, misiones y recompensas)

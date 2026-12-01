@@ -166,5 +166,14 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   const lo = limOf(7, 0), hi = limOf(1, 700);
   t('Los prospectos de un club con prestigio tienen más límite', hi > lo + 15, lo.toFixed(1) + ' → ' + hi.toFixed(1));
 }
+// plazos al cambiar de temporada: el mercado no se congela con subastas que acababan después del día 28
+{
+  const S = fresh(); S.day = CM.SEASON_DAYS;
+  S.trans.forEach(a => a.end = CM.SEASON_DAYS + 3); S.tryouts.forEach(x => x.until = CM.SEASON_DAYS + 5);
+  CM.shiftDeadlines(S, () => true);
+  t('Al cambiar de temporada los plazos se reajustan', S.trans.every(a => a.end === 3) && S.tryouts.every(x => x.until === 5));
+  const d = JSON.parse(JSON.stringify(S)); d.day = 10; d.trans.forEach(a => a.end = 31);
+  t('Partida guardada con el mercado congelado se arregla al cargar', CM.sanitizeSave(d).trans.every(a => a.end === 3));
+}
 console.log('\n' + ok + ' bien, ' + bad + ' mal');
 process.exit(bad ? 1 : 0);
