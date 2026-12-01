@@ -270,13 +270,6 @@
     var B = GUN.get(w), W = CM.WEAPONS[w] || CM.WEAPONS.ak47, H = HOLD[W.c] || HOLD.rifle, i, q, h;
     c.save(); c.translate(x, y); c.rotate(ang); c.scale(u, u);
     if (!ground) {
-      // brazos: de cada hombro a su mano (se dibujan antes que el arma para que el arma quede encima)
-      c.lineCap = 'round'; var sh = [[0.05, -0.42], [0.0, 0.42]];
-      for (i = 0; i < B.hands.length && i < 2; i++) {
-        h = B.hands[i]; var hx = H.dx + h[0], hy = H.dy + h[1] * H.k, s0 = sh[B.hands.length > 1 ? 1 - i : 1];
-        c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 0.2; c.beginPath(); c.moveTo(s0[0], s0[1]); c.lineTo(hx, hy); c.stroke();
-        c.strokeStyle = '#3a3f45'; c.lineWidth = 0.13; c.beginPath(); c.moveTo(s0[0], s0[1]); c.lineTo(hx, hy); c.stroke();
-      }
       c.translate(H.dx, H.dy);
     } else c.translate(-0.9, 0);
     c.scale(1, H.k);
@@ -289,7 +282,6 @@
       else { c.fillStyle = q[0]; c.fill(q[1]); c.lineWidth = 0.022; c.strokeStyle = 'rgba(0,0,0,.55)'; c.stroke(q[1]); }
     }
     c.fillStyle = 'rgba(255,255,255,.2)'; c.fill(B.hl); // brillo superior
-    if (!ground) for (i = 0; i < B.hands.length; i++) { h = B.hands[i]; GUN.hand(c, h[0], h[1], h[2]); }
     c.restore();
   };
   // ---------- ruta real entre dos celdas (sigue el pathfinding del motor) ----------
