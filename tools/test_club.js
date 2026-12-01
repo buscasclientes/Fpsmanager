@@ -183,11 +183,11 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   const teams0 = Object.keys(S.teams).length, players0 = Object.keys(S.players).length;
   S.day = 6; S.cupReg[CM.cupId(S, 6)] = true; CM._startCup(S);
   t('Torneo del sábado: 8 equipos con 3 invitados', S.cup && S.cup.rounds[0].length === 4 && S.cup.guests.length === 3 && Object.keys(S.teams).length === teams0 + 3);
-  const m0 = S.money; let guard = 0;
+  const m0 = (S.wkFin.inc || {})['Torneos'] || 0; let guard = 0;
   while (CM.cupMatch(S) && guard++ < 5) { const cm = CM.cupMatch(S), M = CM.createMatch(S, cm.h, cm.a); M.simulateRest(); CM.recordCupMatch(S, M); CM.applyMatch(S, M, 'cup'); }
   const c = S.cup, pz = c.prizes;
   t('Torneo terminado con final y tercer puesto', c.done && c.rounds.length === 3 && c.rounds[2].length === 2 && c.rounds[2][1].t === 1);
-  t('Premio según el puesto', S.money - m0 === (c.place ? pz[c.place - 1] : 0), 'puesto ' + c.place + ' · ' + (S.money - m0));
+  t('Premio según el puesto', ((S.wkFin.inc || {})['Torneos'] || 0) - m0 === (c.place ? pz[c.place - 1] : 0), 'puesto ' + c.place);
   t('Los invitados se van al acabar', Object.keys(S.teams).length === teams0 && c.guests.length === 0 && Object.keys(S.players).length === players0);
   const d = CM.sanitizeSave(JSON.parse(JSON.stringify(S)));
   t('El torneo se conserva al guardar', d.cup && d.cup.done && d.cup.rounds.length === 3 && d.cup.names[S.userId]);
@@ -207,15 +207,29 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   S.day = 6; S.cupReg[CM.cupId(S, 6)] = true; CM._startCup(S);
   const ids = S.cup.rounds[0].flatMap(m => [m.a, m.b]);
   t('El torneo se juega con los inscritos que se veían antes', ent.every(x => ids.indexOf(x) >= 0));
-  S.cup = null; S.day = 2;
+  S.cup = null; S.day = 2; while (CM.pcwBoard(S).length < 3 && S.day < 28) S.day++;
   const opp = CM.pcwBoard(S)[0].t, M = CM.createMatch(S, S.userId, opp); M.simulateRest(); S.scrimDay = S.season * 100 + S.day; CM.applyMatch(S, M, 'scrim');
   const xp0 = {}; Object.keys(S.players).forEach(k => { xp0[k] = S.players[k].xp + S.players[k].lvl * 1e4; });
   CM._aiPcws(S);
   const R = S.pcwRes, played = R.list.flatMap(m => [m.a, m.b]);
-  t('PCW entre equipos de la IA: sin tu rival de hoy y con resultado', R.d === 2 && R.list.length >= 1 && played.indexOf(opp) < 0 && played.indexOf(S.userId) < 0 && R.list.every(m => Math.max(m.sa, m.sb) >= 13));
+  t('PCW entre equipos de la IA: sin tu rival de hoy y con resultado', R.d === S.day && R.list.length >= 1 && played.indexOf(opp) < 0 && played.indexOf(S.userId) < 0 && R.list.every(m => Math.max(m.sa, m.sb) >= 13));
   t('Los equipos de la IA ganan experiencia en sus PCW', CM.lineupPlayers(S, R.list[0].a).every(p => p.xp + p.lvl * 1e4 > xp0[p.id]));
   const d = CM.sanitizeSave(JSON.parse(JSON.stringify(S)));
   t('El resultado de los PCW y tu rival se conservan al guardar', d.pcwRes.list.length === R.list.length && d.scrimOpp === opp);
+}
+// mercado: renovación cada 12 h reales; se quedan las subastas con pujas y las tuyas
+{
+  const S = fresh(), H = 3600 * 1000, t0 = 1e12;
+  t('Mercado: la primera vez solo empieza la cuenta', CM.marketTick(S, t0) === 0 && S.mkt === t0);
+  t('Mercado: antes de 12 h no cambia nada', CM.marketTick(S, t0 + 11 * H) === 0);
+  const kept = S.trans[0]; kept.bid = kept.start; kept.bidder = 'user';
+  const old = S.trans.slice(1).map(a => a.pid), n0 = Object.keys(S.players).length;
+  const got = CM.marketTick(S, t0 + 12 * H + 1);
+  t('Mercado: a las 12 h se cambian las subastas sin pujas', got === old.length && S.trans.length === 14 && old.every(pid => !S.players[pid]) && S.trans.indexOf(kept) >= 0, got + ' nuevos');
+  t('Mercado: los jugadores viejos se borran (sin basura en el guardado)', Object.keys(S.players).length === n0);
+  t('Mercado: si el reloj va hacia atrás, solo se reinicia la cuenta', CM.marketTick(S, t0) === 0 && S.mkt === t0);
+  t('Mercado: una espera de varios días da una sola renovación', CM.marketTick(S, t0 + 100 * H) > 0 && CM.marketTick(S, t0 + 100 * H + 1) === 0);
+  t('Copa del miércoles: campeón 1,5 victorias de liga', CM.cupPrizes(S, 'wed')[0] === Math.round(CM.DIVS[S.league.div].win * 1.5 / 50) * 50);
 }
 console.log('\n' + ok + ' bien, ' + bad + ' mal');
 process.exit(bad ? 1 : 0);
