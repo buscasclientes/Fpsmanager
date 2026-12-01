@@ -42,6 +42,7 @@ label.inline{display:flex;align-items:center;gap:10px;justify-content:space-betw
 label.inline select{width:auto;max-width:60%}
 .ecoth{border-top:1px solid var(--line);margin-top:6px;padding-top:4px}.ecoth label.inline input[type=checkbox]{width:22px;height:22px;flex:none;order:-1}.ecoth label.inline:has(input[type=checkbox]){justify-content:flex-start}
 .tst{margin-top:2px}
+label.inline.pp{margin:4px 0;gap:6px}label.inline.pp select{min-height:34px;padding:4px 8px;font-size:12.5px;max-width:70%}
 
 /* ---------- estructura ---------- */
 #app{height:100%}

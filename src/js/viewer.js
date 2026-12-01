@@ -694,7 +694,7 @@
       if (p.fl & 6) { c.strokeStyle = '#ff3b30'; c.lineWidth = 0.12 * u; c.beginPath(); c.arc(p.x, p.y, 1.1 * u, -Math.PI / 2, -Math.PI / 2 + (fa.t % 1) * 6.28); c.stroke(); }
       var call = this.calls[i];
       if (call && this.t - call.t < 1.8) {
-        var txt = { trade: '¡Voy!', fallback: '¡Atrás!', peek: 'Asomo', retreat: 'Herido', save: 'Salvo', go: '¡Que desactiva!' }[call.c] || '';
+        var txt = { trade: '¡Voy!', fallback: '¡Atrás!', peek: 'Asomo', retreat: 'Herido', save: 'Salvo', go: '¡Que desactiva!', rotate: 'Roto', retake: '¡Entramos!' }[call.c] || '';
         screenText(txt, p.x, p.y - 1.45 * u, 11, true);
       }
       // nombre y, justo debajo, la barra de vida (en píxeles de pantalla, por encima del jugador para no tapar el arma)

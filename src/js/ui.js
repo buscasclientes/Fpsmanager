@@ -167,7 +167,7 @@
       h += '<section class="card"><div class="ch"><b>' + (side === 'T' ? CM.ic('bomb') + 'Ataque <span class="pill T">T</span>' : CM.ic('shield') + 'Defensa <span class="pill CT">CT</span>') + '</b><span><button class="mini primary" data-act="newplan" data-side="' + side + '">' + CM.ic('plus') + 'Nueva</button>' + (hasCustom ? ' <button class="mini" data-act="onlymine" data-side="' + side + '">Solo mis tácticas</button>' : '') + '</span></div>';
       var order = tac[side].map(function (p, i) { return i; }).sort(function (a, b) { return (tac[side][b].custom ? 1 : 0) - (tac[side][a].custom ? 1 : 0) || a - b; });
       h += order.map(function (i) { var p = tac[side][i], pct = p.off ? 0 : Math.round((p.w == null ? 1 : p.w) / wsum * 100);
-        return '<div class="plan ' + (p.off ? 'off' : '') + '"><canvas class="mm" data-side="' + side + '" data-i="' + i + '" width="96" height="96"></canvas><div class="pinfo"><b>' + E(p.name) + (p.custom ? ' <span class="tag">propia</span>' : '') + '</b><small>' + ({ any: 'Cualquier compra', full: 'Compra completa', pistol: 'Pistolas', eco: 'Eco', force: 'Forzada' }[p.buy || 'any']) + (p.dyn ? ' · decide con información' : '') + ' · <b class="' + (p.off ? '' : 'pos') + '">' + (p.off ? 'desactivada' : '~' + pct + '% de las rondas') + '</b></small>' + tacStatLine(side, p) +
+        return '<div class="plan ' + (p.off ? 'off' : '') + '"><canvas class="mm" data-side="' + side + '" data-i="' + i + '" width="96" height="96"></canvas><div class="pinfo"><b>' + E(p.name) + (p.custom ? ' <span class="tag">propia</span>' : '') + '</b><small>' + ({ any: 'Cualquier compra', full: 'Compra completa', pistol: 'Pistolas', eco: 'Eco', force: 'Forzada' }[p.buy || 'any']) + (p.dyn ? ' · decide con información' : '') + ' · <b class="' + (p.off ? '' : 'pos') + '">' + (p.off ? 'desactivada' : '~' + pct + '% de las rondas') + '</b></small>' + tacStatLine(side, p) + afterPlantSel(side, p, i) +
           '<div class="wctl"><button class="mini" data-act="pw" data-side="' + side + '" data-i="' + i + '" data-d="-1">−</button><span>Peso ' + (p.w == null ? 1 : p.w).toFixed(1) + '</span><button class="mini" data-act="pw" data-side="' + side + '" data-i="' + i + '" data-d="1">＋</button>' +
           '<button class="mini" data-act="ptoggle" data-side="' + side + '" data-i="' + i + '">' + (p.off ? 'Activar' : 'Desactivar') + '</button>' + (!p.dyn ? '<button class="mini" data-act="pedit" data-side="' + side + '" data-i="' + i + '">' + CM.ic('edit') + 'Editar</button>' : '') + (p.custom ? '<button class="mini" aria-label="Borrar" data-act="pdel" data-side="' + side + '" data-i="' + i + '">' + CM.ic('trash') + '</button>' : '') + '</div></div></div>';
       }).join('') + '</section>';
@@ -175,6 +175,12 @@
     h += '<section class="card"><button data-act="resettac">Restaurar tácticas por defecto</button></section>';
     setTimeout(function () { var sel = document.querySelector('[data-ch=eco]'); if (sel) sel.value = tac.eco || 'normal'; }, 0);
     return h;
+  }
+  // qué hacer tras plantar (T) o cuando plantan (CT), por táctica
+  function afterPlantSel(side, p, i) {
+    var D = side === 'T' ? CM.POSTPLANT : CM.RETAKE, cur = side === 'T' ? CM.postOf(p) : CM.retakeOf(p);
+    var opts = Object.keys(D).filter(function (k) { return k !== 'own' || p.custom; });
+    return '<label class="inline pp"><small>' + (side === 'T' ? 'Tras plantar' : 'Si plantan') + '</small><select data-ch="afterplant" data-side="' + side + '" data-i="' + i + '">' + opts.map(function (k) { return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + D[k] + '</option>'; }).join('') + '</select></label>';
   }
   // umbrales de la política económica personalizada
   function ecoThHtml(tac) {
@@ -403,6 +409,11 @@
   function onChange(e) {
     var t = e.target;
     if (t.dataset.ch === 'eco') { S.tac.dust2.eco = t.value; if (t.value === 'custom' && !S.tac.dust2.ecoTh) S.tac.dust2.ecoTh = { full: 4, force: 0, crit: true }; save(); render(); CM.toast('Política económica actualizada'); }
+    if (t.dataset.ch === 'afterplant') {
+      var pl = S.tac.dust2[t.dataset.side][+t.dataset.i]; if (!pl) return;
+      if (t.dataset.side === 'T') { if (CM.POSTPLANT[t.value]) pl.post = t.value; } else if (CM.RETAKE[t.value]) pl.retake = t.value;
+      save(); CM.toast(pl.name + ': ' + (t.dataset.side === 'T' ? CM.POSTPLANT[pl.post] : CM.RETAKE[pl.retake]));
+    }
     if (/^eco-/.test(t.dataset.ch || '')) {
       var th = S.tac.dust2.ecoTh = S.tac.dust2.ecoTh || { full: 4, force: 0, crit: true };
       if (t.dataset.ch === 'eco-full') th.full = CM.clamp(+t.value || 4, 1, 5);
