@@ -13,29 +13,34 @@
       [40, 50, 9, 4],   // Outside long
       [45, 41, 4, 9],   // Long doors (desplazadas, como en el original)
       [47, 16, 8, 25],  // Long A
-      [55, 26, 5, 9],   // Pit
+      [55, 32, 5, 9],   // Fosa (pit): hundida al final de larga, junto a las puertas
+      [55, 29, 3, 3],   // Lado de fosa
       [38, 4, 22, 12],  // Site A
       [28, 4, 10, 9],   // CT spawn
       [38, 16, 4, 11],  // Short / escaleras
       [34, 24, 8, 3],   // Catwalk
       [28, 22, 6, 22],  // Mid
-      [22, 44, 12, 3],  // Top mid / salida T a mid (quiebro: sin visión al spawn)
+      [22, 44, 14, 3],  // Top mid + suicida (repisa sobre medio; quiebro: sin visión al spawn)
       [22, 47, 4, 5],   // Rampa desde spawn T
       [29, 17, 3, 5],   // Mid doors
       [24, 13, 10, 4],  // CT mid
       [16, 13, 8, 3],   // B doors
+      [18, 9, 6, 2],    // Ventana de B (hueco en el muro hacia medio CT)
+      [22, 11, 2, 2],   // Andamio: une la ventana con las puertas de B
       [4, 4, 14, 14],   // Site B
       [12, 50, 10, 4],  // Entrada túneles superiores
       [10, 30, 4, 24],  // Túneles superiores
       [14, 36, 14, 3],  // Túneles inferiores
       [5, 27, 9, 3],    // Codo de túneles
-      [5, 18, 4, 9]     // Salida túneles B (desalineada: sin visión directa)
+      [5, 18, 4, 9],    // Salida túneles B (desalineada: sin visión directa)
+      [9, 18, 2, 2]     // Closet de B, junto al coche
     ],
     blocks: [
       [56, 5, 3, 2], [49, 9, 2, 2], [42, 12, 2, 2],   // A: goose, caja, coche
       [9, 12, 2, 2], [5, 5, 2, 2], [12, 8, 2, 2],     // B: coche, back plat, caja
-      [30, 30, 2, 2],                                // xbox
-      [47, 44, 2, 2]                                 // blue (long doors)
+      [30, 30, 2, 2],                                // xbox: arriba de medio, cerca de la baranda
+      [47, 44, 2, 2],                                // caja azul (puertas de larga)
+      [53, 19, 2, 3]                                 // coche de larga, cerca del site
     ],
     sites: { A: [38, 4, 22, 12], B: [4, 4, 14, 14] },
     spawnT: [24, 54, 14, 4], spawnCT: [29, 5, 8, 6],
@@ -46,7 +51,7 @@
       catBottom: [36, 25], catTop: [39, 18],
       upperTun: [16, 51], tunHold: [11, 41], tunTop: [11, 32], lowerTun: [20, 37], bTunExit: [6, 21], bDoors: [19, 14],
       midHold: [25, 45],
-      aLong: [52, 14], aShort: [41, 13], aGoose: [57, 8], bPlat: [10, 16], bWindow: [14, 6], bBack: [5, 9], ctMidHold: [30, 15],
+      aLong: [52, 14], aShort: [41, 13], aGoose: [57, 8], bPlat: [10, 16], bWindow: [16, 9], bBack: [5, 9], pit: [57, 36], suicide: [33, 45], bWindowOut: [22, 10], bCloset: [9, 19], elevator: [39, 11], ctMidHold: [30, 15],
       pushA: [50, 32], pushB: [11, 34], pushMid: [30, 25]
     },
     routes: {
@@ -61,7 +66,7 @@
       mid: [['ctMidHold', 'topMid']],
       push: { A: ['pushA', 'longDoors'], B: ['pushB', 'upperTun'], mid: ['pushMid', 'midLow'] }
     },
-    smokes: { A: [[38, 8], [44, 15]], B: [[17, 14], [14, 6]] },
+    smokes: { A: [[38, 8], [44, 15]], B: [[17, 14], [19, 10]] },
     midSmoke: { at: 'midLow', p: [30, 20] }, // humo de Xbox/Mid doors al cruzar mid
     // Acabados (solo visuales; no afectan a la simulación)
     materials: [
@@ -78,6 +83,7 @@
       { r: [38, 16, 4, 4], dir: 'v' },   // escaleras de short
       { r: [22, 47, 4, 4], dir: 'v' },   // rampa del spawn T
       { r: [5, 18, 4, 3], dir: 'v' },    // salida de túneles a B
+      { r: [47, 16, 8, 2], dir: 'v' },   // rampa de A (el site está elevado)
       { r: [34, 24, 3, 3], dir: 'h' }    // subida a catwalk
     ],
     doors: [
@@ -91,11 +97,12 @@
       ['barrel', 56.4, 33.2], ['plant', 36.4, 6.4], ['plant', 27.5, 5.5], ['plant', 52.5, 51.2], ['pallet', 12.6, 52.6]
     ],
     labels: [
-      ['T Spawn', 31, 57], ['CT Spawn', 32, 7], ['A', 48, 8, 1], ['B', 9, 9, 1], ['Long A', 51, 28], ['Long doors', 43, 47],
-      ['Pit', 57, 30], ['Catwalk', 37, 23], ['Mid', 31, 42], ['Xbox', 31, 29], ['Mid doors', 31, 18], ['CT Mid', 26, 15],
-      ['Puertas B', 19, 12], ['Túneles', 12, 44], ['Túneles inf.', 21, 35], ['Outside long', 45, 52],
-      ['Goose', 57, 4], ['Coche A', 43, 14], ['Plat B', 9, 16], ['Ventana B', 14, 4], ['Coche B', 10, 11],
-      ['Top mid', 24, 45], ['Rampa T', 24, 50], ['Short', 40, 21], ['Esquina long', 51, 17], ['Blue', 48, 46]
+      ['Base T', 31, 57], ['Base CT', 32, 7], ['A', 48, 8, 1], ['B', 9, 9, 1], ['Larga', 51, 26], ['Puertas larga', 41, 47],
+      ['Fosa', 57, 37], ['Lado fosa', 56, 30], ['Baranda', 37, 23], ['Medio', 30, 40], ['Xbox', 30, 31], ['Puerta medio', 31, 19], ['Medio CT', 27, 15],
+      ['Puertas B', 18, 15], ['Oscuro', 12, 44], ['Oscuro bajo', 21, 35], ['Previa larga', 44, 52], ['Previa oscuro', 16, 51],
+      ['Graffiti', 57, 4], ['Caja A', 43, 14], ['Plat B', 10, 16], ['Ventana', 20, 9], ['Andamio', 22, 12], ['Coche B', 12, 13], ['Closet', 10, 19],
+      ['Piscina', 6, 6], ['Caja gorda', 13, 7], ['Suicida', 34, 45], ['Top mid', 25, 45], ['Rampa T', 23, 50], ['Salto', 40, 21],
+      ['Rampa A', 51, 16], ['Coche', 54, 22], ['Caja azul', 49, 45], ['Elevador', 41, 11], ['Rampa CT', 33, 12]
     ]
   };
 

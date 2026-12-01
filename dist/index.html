@@ -725,29 +725,34 @@ label.inline select{width:auto;max-width:60%}
       [40, 50, 9, 4],   // Outside long
       [45, 41, 4, 9],   // Long doors (desplazadas, como en el original)
       [47, 16, 8, 25],  // Long A
-      [55, 26, 5, 9],   // Pit
+      [55, 32, 5, 9],   // Fosa (pit): hundida al final de larga, junto a las puertas
+      [55, 29, 3, 3],   // Lado de fosa
       [38, 4, 22, 12],  // Site A
       [28, 4, 10, 9],   // CT spawn
       [38, 16, 4, 11],  // Short / escaleras
       [34, 24, 8, 3],   // Catwalk
       [28, 22, 6, 22],  // Mid
-      [22, 44, 12, 3],  // Top mid / salida T a mid (quiebro: sin visión al spawn)
+      [22, 44, 14, 3],  // Top mid + suicida (repisa sobre medio; quiebro: sin visión al spawn)
       [22, 47, 4, 5],   // Rampa desde spawn T
       [29, 17, 3, 5],   // Mid doors
       [24, 13, 10, 4],  // CT mid
       [16, 13, 8, 3],   // B doors
+      [18, 9, 6, 2],    // Ventana de B (hueco en el muro hacia medio CT)
+      [22, 11, 2, 2],   // Andamio: une la ventana con las puertas de B
       [4, 4, 14, 14],   // Site B
       [12, 50, 10, 4],  // Entrada túneles superiores
       [10, 30, 4, 24],  // Túneles superiores
       [14, 36, 14, 3],  // Túneles inferiores
       [5, 27, 9, 3],    // Codo de túneles
-      [5, 18, 4, 9]     // Salida túneles B (desalineada: sin visión directa)
+      [5, 18, 4, 9],    // Salida túneles B (desalineada: sin visión directa)
+      [9, 18, 2, 2]     // Closet de B, junto al coche
     ],
     blocks: [
       [56, 5, 3, 2], [49, 9, 2, 2], [42, 12, 2, 2],   // A: goose, caja, coche
       [9, 12, 2, 2], [5, 5, 2, 2], [12, 8, 2, 2],     // B: coche, back plat, caja
-      [30, 30, 2, 2],                                // xbox
-      [47, 44, 2, 2]                                 // blue (long doors)
+      [30, 30, 2, 2],                                // xbox: arriba de medio, cerca de la baranda
+      [47, 44, 2, 2],                                // caja azul (puertas de larga)
+      [53, 19, 2, 3]                                 // coche de larga, cerca del site
     ],
     sites: { A: [38, 4, 22, 12], B: [4, 4, 14, 14] },
     spawnT: [24, 54, 14, 4], spawnCT: [29, 5, 8, 6],
@@ -758,7 +763,7 @@ label.inline select{width:auto;max-width:60%}
       catBottom: [36, 25], catTop: [39, 18],
       upperTun: [16, 51], tunHold: [11, 41], tunTop: [11, 32], lowerTun: [20, 37], bTunExit: [6, 21], bDoors: [19, 14],
       midHold: [25, 45],
-      aLong: [52, 14], aShort: [41, 13], aGoose: [57, 8], bPlat: [10, 16], bWindow: [14, 6], bBack: [5, 9], ctMidHold: [30, 15],
+      aLong: [52, 14], aShort: [41, 13], aGoose: [57, 8], bPlat: [10, 16], bWindow: [16, 9], bBack: [5, 9], pit: [57, 36], suicide: [33, 45], bWindowOut: [22, 10], bCloset: [9, 19], elevator: [39, 11], ctMidHold: [30, 15],
       pushA: [50, 32], pushB: [11, 34], pushMid: [30, 25]
     },
     routes: {
@@ -773,7 +778,7 @@ label.inline select{width:auto;max-width:60%}
       mid: [['ctMidHold', 'topMid']],
       push: { A: ['pushA', 'longDoors'], B: ['pushB', 'upperTun'], mid: ['pushMid', 'midLow'] }
     },
-    smokes: { A: [[38, 8], [44, 15]], B: [[17, 14], [14, 6]] },
+    smokes: { A: [[38, 8], [44, 15]], B: [[17, 14], [19, 10]] },
     midSmoke: { at: 'midLow', p: [30, 20] }, // humo de Xbox/Mid doors al cruzar mid
     // Acabados (solo visuales; no afectan a la simulación)
     materials: [
@@ -790,6 +795,7 @@ label.inline select{width:auto;max-width:60%}
       { r: [38, 16, 4, 4], dir: 'v' },   // escaleras de short
       { r: [22, 47, 4, 4], dir: 'v' },   // rampa del spawn T
       { r: [5, 18, 4, 3], dir: 'v' },    // salida de túneles a B
+      { r: [47, 16, 8, 2], dir: 'v' },   // rampa de A (el site está elevado)
       { r: [34, 24, 3, 3], dir: 'h' }    // subida a catwalk
     ],
     doors: [
@@ -803,11 +809,12 @@ label.inline select{width:auto;max-width:60%}
       ['barrel', 56.4, 33.2], ['plant', 36.4, 6.4], ['plant', 27.5, 5.5], ['plant', 52.5, 51.2], ['pallet', 12.6, 52.6]
     ],
     labels: [
-      ['T Spawn', 31, 57], ['CT Spawn', 32, 7], ['A', 48, 8, 1], ['B', 9, 9, 1], ['Long A', 51, 28], ['Long doors', 43, 47],
-      ['Pit', 57, 30], ['Catwalk', 37, 23], ['Mid', 31, 42], ['Xbox', 31, 29], ['Mid doors', 31, 18], ['CT Mid', 26, 15],
-      ['Puertas B', 19, 12], ['Túneles', 12, 44], ['Túneles inf.', 21, 35], ['Outside long', 45, 52],
-      ['Goose', 57, 4], ['Coche A', 43, 14], ['Plat B', 9, 16], ['Ventana B', 14, 4], ['Coche B', 10, 11],
-      ['Top mid', 24, 45], ['Rampa T', 24, 50], ['Short', 40, 21], ['Esquina long', 51, 17], ['Blue', 48, 46]
+      ['Base T', 31, 57], ['Base CT', 32, 7], ['A', 48, 8, 1], ['B', 9, 9, 1], ['Larga', 51, 26], ['Puertas larga', 41, 47],
+      ['Fosa', 57, 37], ['Lado fosa', 56, 30], ['Baranda', 37, 23], ['Medio', 30, 40], ['Xbox', 30, 31], ['Puerta medio', 31, 19], ['Medio CT', 27, 15],
+      ['Puertas B', 18, 15], ['Oscuro', 12, 44], ['Oscuro bajo', 21, 35], ['Previa larga', 44, 52], ['Previa oscuro', 16, 51],
+      ['Graffiti', 57, 4], ['Caja A', 43, 14], ['Plat B', 10, 16], ['Ventana', 20, 9], ['Andamio', 22, 12], ['Coche B', 12, 13], ['Closet', 10, 19],
+      ['Piscina', 6, 6], ['Caja gorda', 13, 7], ['Suicida', 34, 45], ['Top mid', 25, 45], ['Rampa T', 23, 50], ['Salto', 40, 21],
+      ['Rampa A', 51, 16], ['Coche', 54, 22], ['Caja azul', 49, 45], ['Elevador', 41, 11], ['Rampa CT', 33, 12]
     ]
   };
 
@@ -2610,138 +2617,129 @@ label.inline select{width:auto;max-width:60%}
   // ruido determinista (mismo mapa siempre igual)
   function hash(x, y, k) { var h = (x * 374761393 + y * 668265263 + (k || 0) * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
   function shade(hex, f) { var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; function c(v) { return Math.max(0, Math.min(255, Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f)))); } return 'rgb(' + c(r) + ',' + c(g) + ',' + c(b) + ')'; }
+  // Estilo "vista aérea": tejados oscuros, suelo de arena con sombras proyectadas, palmeras, sitios en rojo y bases en verde.
   CM.mapImage = function (def, px) {
     var key = def.id + ':' + px; if (imgCache[key]) return imgCache[key];
     var m = CM.compileMap(def), W = def.w, H = def.h, c = document.createElement('canvas'); c.width = W * px; c.height = H * px;
-    var g = c.getContext('2d'), th = def.theme, F = function (x, y) { return CM.isFloor(m, x, y); };
-    var mat = {}; (def.materials || []).forEach(function (z) { for (var y = z.r[1]; y < z.r[1] + z.r[3]; y++) for (var x = z.r[0]; x < z.r[0] + z.r[2]; x++) mat[x + ',' + y] = z.m; });
-    var blockSet = {}; (def.blocks || []).forEach(function (r) { for (var y = r[1]; y < r[1] + r[3]; y++) for (var x = r[0]; x < r[0] + r[2]; x++) blockSet[x + ',' + y] = r; });
-    // fondo: roca exterior
-    g.fillStyle = '#2a2116'; g.fillRect(0, 0, c.width, c.height);
-    for (var i = 0; i < W * H / 3; i++) { var rx = hash(i, 7) * c.width, ry = hash(i, 11) * c.height; g.fillStyle = hash(i, 3) < 0.5 ? 'rgba(0,0,0,.18)' : 'rgba(255,220,160,.05)'; g.fillRect(rx, ry, px * (0.3 + hash(i, 5)), px * (0.3 + hash(i, 9))); }
-    // ---- suelos por material
-    var base = { sand: '#cfa868', sand2: '#d6b072', tile: '#b9a07a', stone: '#bfa47c', concrete: '#a8977c', indoor: '#8c7a5f' };
-    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+    var g = c.getContext('2d'), F = function (x, y) { return CM.isFloor(m, x, y); }, X, Y, x, y, k;
+    var mat = {}; (def.materials || []).forEach(function (z) { for (var yy = z.r[1]; yy < z.r[1] + z.r[3]; yy++) for (var xx = z.r[0]; xx < z.r[0] + z.r[2]; xx++) mat[xx + ',' + yy] = z.m; });
+    var blockSet = {}; (def.blocks || []).forEach(function (r) { for (var yy = r[1]; yy < r[1] + r[3]; yy++) for (var xx = r[0]; xx < r[0] + r[2]; xx++) blockSet[xx + ',' + yy] = r; });
+    var roof = function (x, y) { return !F(x, y) && !blockSet[x + ',' + y]; };
+    // distancia al suelo más cercano (para saber qué es borde de edificio y qué es interior del tejado)
+    var dist = []; for (y = 0; y < H; y++) for (x = 0; x < W; x++) dist[y * W + x] = F(x, y) ? 0 : 99;
+    for (var pass = 0; pass < 6; pass++) for (y = 0; y < H; y++) for (x = 0; x < W; x++) { var d0 = dist[y * W + x]; if (!d0) continue; for (k = 0; k < 4; k++) { var nx = x + [1, -1, 0, 0][k], ny = y + [0, 0, 1, -1][k]; if (nx >= 0 && ny >= 0 && nx < W && ny < H && dist[ny * W + nx] + 1 < d0) d0 = dist[ny * W + nx] + 1; } dist[y * W + x] = d0; }
+
+    // ---- 1. suelo de arena / losas
+    var base = { sand: '#c9b08a', sand2: '#cdb48d', tile: '#c2ad8f', stone: '#bfae94', concrete: '#b2a690', indoor: '#a29680' };
+    g.fillStyle = '#c4ab85'; g.fillRect(0, 0, c.width, c.height);
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
       if (!F(x, y)) continue;
-      var mt = mat[x + ',' + y] || 'sand', X = x * px, Y = y * px, n = hash(x, y);
-      g.fillStyle = shade(base[mt], (n - 0.5) * 0.08); g.fillRect(X, Y, px, px);
-      if (mt === 'sand' || mt === 'sand2') {
-        for (var k = 0; k < 6; k++) { g.fillStyle = hash(x, y, k) < 0.5 ? 'rgba(120,85,40,.18)' : 'rgba(255,240,200,.22)'; g.fillRect(X + hash(x, y, k + 9) * px, Y + hash(x, y, k + 19) * px, px * 0.09, px * 0.09); }
-        if (hash(x, y, 77) < 0.05) { g.strokeStyle = 'rgba(140,100,50,.25)'; g.lineWidth = px * 0.06; g.beginPath(); g.moveTo(X, Y + px * 0.6); g.quadraticCurveTo(X + px * 0.5, Y + px * 0.35, X + px, Y + px * 0.55); g.stroke(); }
-      } else if (mt === 'tile') {
-        g.strokeStyle = 'rgba(70,50,25,.35)'; g.lineWidth = px * 0.05; g.strokeRect(X + px * 0.03, Y + px * 0.03, px * 0.94, px * 0.94);
-        if ((x + y) % 2) { g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(X, Y, px, px); }
-      } else if (mt === 'stone') {
-        g.strokeStyle = 'rgba(80,60,35,.32)'; g.lineWidth = px * 0.05; var off = (y % 2) * px * 0.5;
-        g.beginPath(); g.moveTo(X, Y + px * 0.02); g.lineTo(X + px, Y + px * 0.02); g.moveTo(X + off, Y); g.lineTo(X + off, Y + px); g.stroke();
-        if (hash(x, y, 5) < 0.25) { g.fillStyle = 'rgba(90,70,40,.12)'; g.fillRect(X + px * 0.2, Y + px * 0.2, px * 0.5, px * 0.4); }
-      } else if (mt === 'concrete') {
-        if (x % 3 === 0) { g.fillStyle = 'rgba(60,45,25,.22)'; g.fillRect(X, Y, px * 0.04, px); }
-        if (y % 3 === 0) { g.fillStyle = 'rgba(60,45,25,.22)'; g.fillRect(X, Y, px, px * 0.04); }
-        if (hash(x, y, 8) < 0.1) { g.strokeStyle = 'rgba(50,35,20,.3)'; g.lineWidth = px * 0.04; g.beginPath(); g.moveTo(X + px * 0.1, Y + px * 0.8); g.lineTo(X + px * 0.5, Y + px * 0.5); g.lineTo(X + px * 0.9, Y + px * 0.6); g.stroke(); }
-      } else if (mt === 'indoor') {
-        g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(X, Y, px, px);
-        if (x % 2 === 0) { g.fillStyle = 'rgba(40,28,14,.18)'; g.fillRect(X, Y, px * 0.05, px); }
+      var mt = mat[x + ',' + y] || 'sand', n = hash(x, y); X = x * px; Y = y * px;
+      g.fillStyle = shade(base[mt], (n - 0.5) * 0.07 + (hash(x >> 2, y >> 2, 4) - 0.5) * 0.06); g.fillRect(X, Y, px + 0.5, px + 0.5);
+      for (k = 0; k < 8; k++) { g.fillStyle = hash(x, y, k) < 0.55 ? 'rgba(110,85,55,.14)' : 'rgba(255,248,230,.22)'; var sz = px * (0.05 + hash(x, y, k + 40) * 0.08); g.fillRect(X + hash(x, y, k + 9) * px, Y + hash(x, y, k + 19) * px, sz, sz); }
+      if (mt === 'tile' || mt === 'stone') { g.strokeStyle = 'rgba(90,75,55,.22)'; g.lineWidth = px * 0.04; var off = (y % 2) * px * 0.5; g.beginPath(); g.moveTo(X, Y); g.lineTo(X + px, Y); g.moveTo(X + off, Y); g.lineTo(X + off, Y + px); g.stroke(); }
+      else if (mt === 'concrete' && hash(x, y, 8) < 0.12) { g.strokeStyle = 'rgba(70,60,45,.25)'; g.lineWidth = px * 0.035; g.beginPath(); g.moveTo(X + px * 0.1, Y + px * 0.8); g.lineTo(X + px * 0.5, Y + px * 0.5); g.lineTo(X + px * 0.9, Y + px * 0.6); g.stroke(); }
+      else if (hash(x, y, 77) < 0.04) { g.fillStyle = 'rgba(120,95,60,.18)'; g.beginPath(); g.ellipse(X + px / 2, Y + px / 2, px * 0.9, px * 0.5, hash(x, y, 2) * 3, 0, 7); g.fill(); }
+    }
+    // ---- 2. sombras proyectadas de los edificios (sol arriba-izquierda): máscara desplazada y difuminada a mano
+    var sh = document.createElement('canvas'); sh.width = c.width; sh.height = c.height; var sg = sh.getContext('2d');
+    sg.fillStyle = '#000'; for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (!F(x, y)) sg.fillRect(x * px, y * px, px + 0.5, px + 0.5);
+    g.save(); g.globalAlpha = 0.085;
+    for (var sx = 0; sx < 6; sx++) for (var sy = 0; sy < 3; sy++) g.drawImage(sh, px * (0.25 + sx * 0.22), px * (0.35 + sx * 0.28 + sy * 0.15));
+    g.restore();
+    // ---- 3. sitios (cuadro rojo) y bases (rectángulo verde) sobre el suelo
+    function zoneRect(r, fill, line) { var X0 = r[0] * px, Y0 = r[1] * px, w = r[2] * px, h = r[3] * px; g.fillStyle = fill; g.fillRect(X0, Y0, w, h); g.strokeStyle = line; g.lineWidth = px * 0.22; g.strokeRect(X0 + px * 0.11, Y0 + px * 0.11, w - px * 0.22, h - px * 0.22); }
+    ['A', 'B'].forEach(function (s) {
+      var p0 = def.pts[s], r = [p0[0] - 3, p0[1] - 3, 7, 7];
+      zoneRect(r, 'rgba(196,58,44,.62)', 'rgba(120,24,16,.8)');
+      g.font = '900 ' + px * 4.4 + 'px "Barlow Condensed",Impact,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = px * 0.5; g.strokeStyle = 'rgba(40,20,0,.65)'; g.strokeText(s, (p0[0] + 0.5) * px, (p0[1] + 0.6) * px);
+      g.fillStyle = '#ffd23a'; g.fillText(s, (p0[0] + 0.5) * px, (p0[1] + 0.6) * px);
+    });
+    zoneRect(def.spawnT, 'rgba(110,190,70,.42)', 'rgba(150,230,110,.85)'); zoneRect(def.spawnCT, 'rgba(110,190,70,.42)', 'rgba(150,230,110,.85)');
+    // ---- 4. tejados: bloques por edificio con tono propio, chapas, aparatos y pretil iluminado
+    var roofTone = ['#3a3936', '#34332f', '#403d37', '#2f302e', '#3c3832'];
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      if (!roof(x, y)) continue;
+      X = x * px; Y = y * px; var bk = hash(x >> 3, y >> 3, 12), d = dist[y * W + x];
+      g.fillStyle = shade(roofTone[Math.floor(bk * roofTone.length)], (hash(x, y, 3) - 0.5) * 0.06); g.fillRect(X, Y, px + 0.5, px + 0.5);
+      if (bk < 0.45) { g.fillStyle = 'rgba(0,0,0,.16)'; if ((bk < 0.22 ? x : y) % 1 === 0) { if (bk < 0.22) g.fillRect(X + px * 0.47, Y, px * 0.06, px); else g.fillRect(X, Y + px * 0.47, px, px * 0.06); } }
+      else if (bk > 0.8) { g.strokeStyle = 'rgba(255,255,255,.04)'; g.lineWidth = px * 0.04; g.strokeRect(X + px * 0.04, Y + px * 0.04, px * 0.92, px * 0.92); }
+      if (d >= 3 && hash(x, y, 61) < 0.018) { // aparato de aire / depósito
+        g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(X + px * 0.3, Y + px * 0.3, px * 1.1, px * 0.8);
+        g.fillStyle = '#8d8a82'; g.fillRect(X + px * 0.1, Y + px * 0.1, px * 1.1, px * 0.8); g.fillStyle = '#6d6a63'; g.beginPath(); g.arc(X + px * 0.65, Y + px * 0.5, px * 0.28, 0, 7); g.fill();
+      } else if (d >= 3 && hash(x, y, 62) < 0.01) { g.fillStyle = '#5b5750'; g.beginPath(); g.arc(X + px * 0.5, Y + px * 0.5, px * 0.45, 0, 7); g.fill(); g.fillStyle = '#4a4741'; g.beginPath(); g.arc(X + px * 0.5, Y + px * 0.5, px * 0.3, 0, 7); g.fill(); }
+      // pretil: borde claro del tejado que da al suelo, línea oscura por dentro
+      if (d === 1) {
+        g.fillStyle = 'rgba(215,200,170,.55)';
+        if (F(x, y + 1)) g.fillRect(X, Y + px * 0.8, px, px * 0.2);
+        if (F(x + 1, y)) g.fillRect(X + px * 0.8, Y, px * 0.2, px);
+        g.fillStyle = 'rgba(170,155,128,.5)';
+        if (F(x, y - 1)) g.fillRect(X, Y, px, px * 0.16);
+        if (F(x - 1, y)) g.fillRect(X, Y, px * 0.16, px);
+        g.fillStyle = 'rgba(0,0,0,.22)';
+        if (F(x, y + 1)) g.fillRect(X, Y + px * 0.72, px, px * 0.08);
+        if (F(x + 1, y)) g.fillRect(X + px * 0.72, Y, px * 0.08, px);
       }
     }
-    // ---- zonas: sitios y spawns
-    function zone(r, fill) { g.fillStyle = fill; for (var yy = r[1]; yy < r[1] + r[3]; yy++) for (var xx = r[0]; xx < r[0] + r[2]; xx++) if (F(xx, yy)) g.fillRect(xx * px, yy * px, px, px); }
-    zone(def.spawnT, 'rgba(240,150,40,.10)'); zone(def.spawnCT, 'rgba(70,140,255,.10)');
-    ['A', 'B'].forEach(function (s) {
-      var r = def.sites[s]; zone(r, 'rgba(200,60,30,.10)');
-      var cx = (def.pts[s][0] + 0.5) * px, cy = (def.pts[s][1] + 0.5) * px;
-      g.save(); g.translate(cx, cy); g.rotate(-0.12);
-      g.font = '900 ' + px * 5.2 + 'px "Barlow Condensed",Impact,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillStyle = 'rgba(170,30,20,.38)'; g.fillText(s, 0, 0);
-      g.strokeStyle = 'rgba(170,30,20,.22)'; g.lineWidth = px * 0.25; g.beginPath(); g.arc(0, 0, px * 3.4, 0, Math.PI * 2); g.stroke();
-      g.restore();
-    });
-    // ---- sombras de los muros sobre el suelo (luz desde arriba-izquierda)
-    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
-      if (!F(x, y)) continue;
-      X = x * px; Y = y * px;
-      if (!F(x, y - 1)) { var gr = g.createLinearGradient(0, Y, 0, Y + px * 0.55); gr.addColorStop(0, 'rgba(40,25,10,.45)'); gr.addColorStop(1, 'rgba(40,25,10,0)'); g.fillStyle = gr; g.fillRect(X, Y, px, px * 0.55); }
-      if (!F(x - 1, y)) { var gr2 = g.createLinearGradient(X, 0, X + px * 0.45, 0); gr2.addColorStop(0, 'rgba(40,25,10,.35)'); gr2.addColorStop(1, 'rgba(40,25,10,0)'); g.fillStyle = gr2; g.fillRect(X, Y, px * 0.45, px); }
-    }
-    // ---- muros con volumen (no cajas)
-    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
-      if (F(x, y) || blockSet[x + ',' + y]) continue;
-      var near = F(x + 1, y) || F(x - 1, y) || F(x, y + 1) || F(x, y - 1) || F(x + 1, y + 1) || F(x - 1, y - 1) || F(x + 1, y - 1) || F(x - 1, y + 1);
-      if (!near) continue;
-      X = x * px; Y = y * px; var nn = hash(x, y, 3);
-      g.fillStyle = shade('#8a6a43', (nn - 0.5) * 0.12); g.fillRect(X, Y, px, px);
-      // bloques de adobe
-      g.strokeStyle = 'rgba(60,40,20,.35)'; g.lineWidth = px * 0.05; g.strokeRect(X + px * 0.05, Y + px * 0.05 + ((x % 2) ? px * 0.45 : 0) * 0, px * 0.9, px * 0.42); g.strokeRect(X + px * 0.05, Y + px * 0.53, px * 0.9, px * 0.42);
-      // borde iluminado hacia el suelo
-      g.fillStyle = 'rgba(255,225,170,.35)';
-      if (F(x, y + 1)) g.fillRect(X, Y + px * 0.86, px, px * 0.14);
-      if (F(x + 1, y)) g.fillRect(X + px * 0.86, Y, px * 0.14, px);
-      g.fillStyle = 'rgba(30,18,8,.35)';
-      if (F(x, y - 1)) g.fillRect(X, Y, px, px * 0.1);
-      if (F(x - 1, y)) g.fillRect(X, Y, px * 0.1, px);
-    }
-    // ---- cajas (bloques dentro de zonas abiertas)
+    // ---- 5. cajas de madera
     (def.blocks || []).forEach(function (r) {
       var X0 = r[0] * px, Y0 = r[1] * px, w = r[2] * px, h = r[3] * px;
-      g.fillStyle = 'rgba(30,18,8,.45)'; g.fillRect(X0 + px * 0.35, Y0 + px * 0.35, w, h);   // sombra
-      g.fillStyle = '#8b5a2b'; g.fillRect(X0, Y0, w, h);
-      g.strokeStyle = '#5a3716'; g.lineWidth = px * 0.14; g.strokeRect(X0 + px * 0.07, Y0 + px * 0.07, w - px * 0.14, h - px * 0.14);
-      g.strokeStyle = 'rgba(60,35,12,.8)'; g.lineWidth = px * 0.08;
-      for (var t = 1; t < r[3] * 2; t++) { g.beginPath(); g.moveTo(X0 + px * 0.1, Y0 + t * px / 2); g.lineTo(X0 + w - px * 0.1, Y0 + t * px / 2); g.stroke(); }
-      g.lineWidth = px * 0.12; g.beginPath(); g.moveTo(X0 + px * 0.15, Y0 + px * 0.15); g.lineTo(X0 + w - px * 0.15, Y0 + h - px * 0.15); g.stroke();
-      g.fillStyle = 'rgba(255,220,160,.25)'; g.fillRect(X0, Y0, w, px * 0.1);
+      g.fillStyle = 'rgba(40,28,15,.4)'; g.fillRect(X0 + px * 0.4, Y0 + px * 0.5, w, h);
+      g.fillStyle = '#9b7a4f'; g.fillRect(X0, Y0, w, h);
+      g.strokeStyle = '#6d5232'; g.lineWidth = px * 0.12; g.strokeRect(X0 + px * 0.06, Y0 + px * 0.06, w - px * 0.12, h - px * 0.12);
+      g.strokeStyle = 'rgba(80,58,32,.6)'; g.lineWidth = px * 0.06; for (var t = 1; t < r[3] * 2; t++) { g.beginPath(); g.moveTo(X0, Y0 + t * px / 2); g.lineTo(X0 + w, Y0 + t * px / 2); g.stroke(); }
+      g.fillStyle = 'rgba(255,240,210,.25)'; g.fillRect(X0, Y0, w, px * 0.1); g.fillRect(X0, Y0, px * 0.1, h);
     });
-    // ---- escaleras
+    // ---- 6. escaleras de piedra
     (def.stairs || []).forEach(function (st) {
-      var r = st.r, X0 = r[0] * px, Y0 = r[1] * px, w = r[2] * px, h = r[3] * px, steps = (st.dir === 'v' ? r[3] : r[2]) * 2;
-      g.fillStyle = 'rgba(120,95,60,.55)'; g.fillRect(X0, Y0, w, h);
-      for (var q = 0; q < steps; q++) {
-        var f = q / steps;
-        g.fillStyle = 'rgba(255,230,180,' + (0.12 + 0.18 * (q % 2)) + ')';
-        if (st.dir === 'v') g.fillRect(X0, Y0 + f * h, w, h / steps * 0.55); else g.fillRect(X0 + f * w, Y0, w / steps * 0.55, h);
-        g.fillStyle = 'rgba(40,25,10,.35)';
-        if (st.dir === 'v') g.fillRect(X0, Y0 + f * h + h / steps * 0.85, w, px * 0.06); else g.fillRect(X0 + f * w + w / steps * 0.85, Y0, px * 0.06, h);
+      var r = st.r, X0 = r[0] * px, Y0 = r[1] * px, w = r[2] * px, h = r[3] * px, steps = (st.dir === 'v' ? r[3] : r[2]) * 3;
+      g.fillStyle = '#b9ab92'; g.fillRect(X0, Y0, w, h);
+      for (var q = 0; q < steps; q++) { var f = q / steps; g.fillStyle = 'rgba(70,58,40,.32)'; if (st.dir === 'v') g.fillRect(X0, Y0 + f * h, w, px * 0.07); else g.fillRect(X0 + f * w, Y0, px * 0.07, h); g.fillStyle = 'rgba(255,250,235,.2)'; if (st.dir === 'v') g.fillRect(X0, Y0 + f * h + px * 0.07, w, px * 0.06); else g.fillRect(X0 + f * w + px * 0.07, Y0, px * 0.06, h); }
+    });
+    // ---- 7. puertas de madera
+    (def.doors || []).forEach(function (dd) {
+      var X0 = dd.x * px, Y0 = dd.y * px, L = dd.len * px, hzt = dd.o === 'h';
+      g.fillStyle = '#4f3a25';
+      if (hzt) { g.fillRect(X0 - px * 0.25, Y0 + px * 0.3, px * 0.35, px * 0.4); g.fillRect(X0 + L - px * 0.1, Y0 + px * 0.3, px * 0.35, px * 0.4); }
+      else { g.fillRect(X0 + px * 0.3, Y0 - px * 0.25, px * 0.4, px * 0.35); g.fillRect(X0 + px * 0.3, Y0 + L - px * 0.1, px * 0.4, px * 0.35); }
+      if (dd.arch) return;
+      g.strokeStyle = '#7a5a36'; g.lineWidth = px * 0.24; g.lineCap = 'butt'; g.beginPath();
+      if (hzt) { g.moveTo(X0, Y0 + px * 0.5); g.lineTo(X0 + L * 0.3, Y0 + px * 0.5 - L * 0.24); g.moveTo(X0 + L, Y0 + px * 0.5); g.lineTo(X0 + L * 0.7, Y0 + px * 0.5 + L * 0.24); }
+      else { g.moveTo(X0 + px * 0.5, Y0); g.lineTo(X0 + px * 0.5 + L * 0.24, Y0 + L * 0.3); g.moveTo(X0 + px * 0.5, Y0 + L); g.lineTo(X0 + px * 0.5 - L * 0.24, Y0 + L * 0.7); }
+      g.stroke();
+    });
+    // ---- 8. detalles sobre el suelo (barriles, palés, matojos)
+    (def.decor || []).forEach(function (dc) {
+      if (!F(dc[1] | 0, dc[2] | 0)) return;
+      var X0 = dc[1] * px, Y0 = dc[2] * px;
+      if (dc[0] === 'barrel') { g.fillStyle = 'rgba(40,28,15,.4)'; g.beginPath(); g.arc(X0 + px * 0.2, Y0 + px * 0.25, px * 0.34, 0, 7); g.fill(); g.fillStyle = '#6c7a5a'; g.beginPath(); g.arc(X0, Y0, px * 0.32, 0, 7); g.fill(); g.strokeStyle = '#4b5640'; g.lineWidth = px * 0.06; g.beginPath(); g.arc(X0, Y0, px * 0.2, 0, 7); g.stroke(); }
+      else if (dc[0] === 'pallet') { g.fillStyle = '#a88a60'; g.fillRect(X0 - px * 0.5, Y0 - px * 0.35, px, px * 0.7); g.fillStyle = 'rgba(80,60,35,.5)'; for (var q2 = 0; q2 < 3; q2++) g.fillRect(X0 - px * 0.5, Y0 - px * 0.3 + q2 * px * 0.25, px, px * 0.06); }
+      else if (dc[0] === 'plant') { for (var q3 = 0; q3 < 9; q3++) { var an = q3 / 9 * 6.28; g.fillStyle = q3 % 2 ? '#6f7f45' : '#8a9a55'; g.beginPath(); g.arc(X0 + Math.cos(an) * px * 0.25, Y0 + Math.sin(an) * px * 0.25, px * 0.2, 0, 7); g.fill(); } }
+    });
+    // ---- 9. palmeras en los tejados junto a las calles (copas que sobresalen, con sombra)
+    function palm(cx, cy, R, seed) {
+      g.fillStyle = 'rgba(20,15,8,.35)'; g.beginPath(); g.arc(cx + R * 0.55, cy + R * 0.7, R * 0.95, 0, 7); g.fill();
+      for (var f2 = 0; f2 < 9; f2++) {
+        var an = seed * 6.28 + f2 / 9 * 6.28, ex = cx + Math.cos(an) * R, ey = cy + Math.sin(an) * R;
+        g.strokeStyle = f2 % 2 ? '#3f5a2a' : '#56763a'; g.lineWidth = R * 0.34; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(cx, cy); g.quadraticCurveTo(cx + Math.cos(an + 0.3) * R * 0.6, cy + Math.sin(an + 0.3) * R * 0.6, ex, ey); g.stroke();
       }
-      g.strokeStyle = 'rgba(60,40,20,.5)'; g.lineWidth = px * 0.1; g.strokeRect(X0, Y0, w, h);
-    });
-    // ---- puertas (marcos y hojas de madera entreabiertas)
-    (def.doors || []).forEach(function (d) {
-      var X0 = d.x * px, Y0 = d.y * px, L = d.len * px, hzt = d.o === 'h';
-      g.fillStyle = '#4a3220';
-      if (hzt) { g.fillRect(X0 - px * 0.25, Y0 + px * 0.35, px * 0.3, px * 0.3); g.fillRect(X0 + L - px * 0.05, Y0 + px * 0.35, px * 0.3, px * 0.3); }
-      else { g.fillRect(X0 + px * 0.35, Y0 - px * 0.25, px * 0.3, px * 0.3); g.fillRect(X0 + px * 0.35, Y0 + L - px * 0.05, px * 0.3, px * 0.3); }
-      if (d.arch) return;
-      g.strokeStyle = '#6b4526'; g.lineWidth = px * 0.22; g.lineCap = 'round';
-      g.beginPath();
-      if (hzt) { g.moveTo(X0, Y0 + px * 0.5); g.lineTo(X0 + L * 0.32, Y0 + px * 0.5 - L * 0.22); g.moveTo(X0 + L, Y0 + px * 0.5); g.lineTo(X0 + L * 0.68, Y0 + px * 0.5 + L * 0.22); }
-      else { g.moveTo(X0 + px * 0.5, Y0); g.lineTo(X0 + px * 0.5 + L * 0.22, Y0 + L * 0.32); g.moveTo(X0 + px * 0.5, Y0 + L); g.lineTo(X0 + px * 0.5 - L * 0.22, Y0 + L * 0.68); }
-      g.stroke(); g.lineCap = 'butt';
-    });
-    // ---- detalles: barriles, palés, plantas
-    (def.decor || []).forEach(function (d) {
-      if (!F(d[1] | 0, d[2] | 0)) return; // solo sobre suelo
-      var X0 = d[1] * px, Y0 = d[2] * px;
-      if (d[0] === 'barrel') {
-        g.fillStyle = 'rgba(30,18,8,.4)'; g.beginPath(); g.arc(X0 + px * 0.12, Y0 + px * 0.12, px * 0.34, 0, 7); g.fill();
-        g.fillStyle = '#5f7a4a'; g.beginPath(); g.arc(X0, Y0, px * 0.32, 0, 7); g.fill();
-        g.strokeStyle = '#3e5230'; g.lineWidth = px * 0.06; g.beginPath(); g.arc(X0, Y0, px * 0.2, 0, 7); g.stroke();
-      } else if (d[0] === 'pallet') {
-        g.fillStyle = '#a07a4a'; g.fillRect(X0 - px * 0.5, Y0 - px * 0.35, px, px * 0.7);
-        g.fillStyle = 'rgba(70,45,20,.6)'; for (var q2 = 0; q2 < 3; q2++) g.fillRect(X0 - px * 0.5, Y0 - px * 0.3 + q2 * px * 0.25, px, px * 0.06);
-      } else if (d[0] === 'plant') {
-        g.fillStyle = 'rgba(30,18,8,.35)'; g.beginPath(); g.arc(X0 + px * 0.2, Y0 + px * 0.2, px * 0.5, 0, 7); g.fill();
-        for (var q3 = 0; q3 < 7; q3++) { var an = q3 / 7 * Math.PI * 2; g.strokeStyle = q3 % 2 ? '#5e7d3a' : '#7a9a48'; g.lineWidth = px * 0.14; g.beginPath(); g.moveTo(X0, Y0); g.lineTo(X0 + Math.cos(an) * px * 0.55, Y0 + Math.sin(an) * px * 0.55); g.stroke(); }
-      }
-    });
-    // ---- nombres de zonas
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    (def.labels || []).forEach(function (l) {
-      if (l[3]) return; // las letras de sitio ya están pintadas en el suelo
-      g.font = '600 ' + Math.max(9, px * 0.95) + 'px "Barlow",system-ui,sans-serif';
-      var tw = g.measureText(l[0]).width, X1 = (l[1] + 0.5) * px, Y1 = (l[2] + 0.5) * px;
-      g.fillStyle = 'rgba(20,14,8,.42)'; g.fillRect(X1 - tw / 2 - px * 0.25, Y1 - px * 0.6, tw + px * 0.5, px * 1.2);
-      g.fillStyle = 'rgba(255,242,220,.92)'; g.fillText(l[0], X1, Y1 + px * 0.04);
-    });
+      g.lineCap = 'butt'; g.fillStyle = '#6b5a3a'; g.beginPath(); g.arc(cx, cy, R * 0.14, 0, 7); g.fill();
+    }
+    var placed = [];
+    for (y = 2; y < H - 2; y++) for (x = 2; x < W - 2; x++) {
+      if (!roof(x, y) || dist[y * W + x] !== 2 || hash(x, y, 91) > 0.05) continue;
+      if (placed.some(function (q) { return Math.abs(q[0] - x) + Math.abs(q[1] - y) < 9; })) continue;
+      placed.push([x, y]); palm((x + 0.5) * px, (y + 0.5) * px, px * (1.3 + hash(x, y, 5) * 0.6), hash(x, y, 6));
+    }
+    // ---- 10. nombres: blanco en negrita con contorno, como en los radares
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    function label(t, x0, y0, big) {
+      g.font = (big ? '800 ' + px * 1.5 : '700 ' + Math.max(9, px * 0.95)) + 'px "Barlow Condensed","Barlow",system-ui,sans-serif';
+      g.lineWidth = px * (big ? 0.4 : 0.3); g.strokeStyle = 'rgba(25,20,12,.85)'; g.strokeText(t, x0, y0); g.fillStyle = '#fff'; g.fillText(t, x0, y0);
+    }
+    (def.labels || []).forEach(function (l) { if (l[3]) return; label(l[0].toUpperCase(), (l[1] + 0.5) * px, (l[2] + 0.5) * px, /spawn|base/i.test(l[0])); });
     imgCache[key] = c; return c;
   };
   // si la fuente carga después, regenerar los mapas cacheados con ella
@@ -3778,7 +3776,7 @@ label.inline select{width:auto;max-width:60%}
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = 'aa79bdc60b';
+  CM.BUILD = 'c047a71fe2';
   function boot() { CM.UI.start(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;

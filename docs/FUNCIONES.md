@@ -42,11 +42,11 @@ Comprobación automática del 01/12/2026: **67 de 67 correctas**. Se ejecuta con
 
 | Función | Estado | Detalle |
 |---|---|---|
-| Economía y compras: pistolas, eco, forzada y completa | ✅ | pistol, eco, full, force |
-| Bomba: plantar, detonar, desactivar | ✅ | plantas 111 · desactivadas 33 · detonadas 4 |
-| Bomba caída y recogida por otro T | ✅ | caídas 117 · recogidas 78 |
-| Granadas: humo, flash, HE y molotov | ✅ | humos 139 · flashes 112 · HE 134 · molotov 88 |
-| Personalidad: trade, retroceder, asomarse, herido, salvar | ✅ | trade, peek, fallback, retreat, save |
+| Economía y compras: pistolas, eco, forzada y completa | ✅ | pistol, full, eco, force |
+| Bomba: plantar, detonar, desactivar | ✅ | plantas 94 · desactivadas 23 · detonadas 2 |
+| Bomba caída y recogida por otro T | ✅ | caídas 94 · recogidas 62 |
+| Granadas: humo, flash, HE y molotov | ✅ | humos 107 · flashes 61 · HE 102 · molotov 61 |
+| Personalidad: trade, retroceder, asomarse, herido, salvar | ✅ | fallback, trade, retreat, peek, save |
 | Ronda de 1:55 y bomba de 40 s | ✅ |  |
 | Azar: un equipo peor puede ganar | ✅ | el equipo de 52 ganó 0/3 contra uno de 60 en esta muestra (~6-19% esperado) |
 
@@ -58,10 +58,10 @@ Comprobación automática del 01/12/2026: **67 de 67 correctas**. Se ejecuta con
 | Ajustar el peso de cada táctica y ver su % de uso | ✅ |  |
 | Activar/desactivar tácticas | ✅ |  |
 | Política económica | ✅ |  |
-| Probar una táctica (20 rondas) | ✅ | Mi táctica T: 6/20 rondas ganadas · plantó 11 veces |
+| Probar una táctica (20 rondas) | ✅ | Mi táctica T: 5/20 rondas ganadas · plantó 9 veces |
 | Editor: crear táctica con Ir/Sigilo, Esperar, Sincro, Posición, Mirar y las 4 granadas | ✅ | "m~ w s+smoke h+L" |
 | Solo mis tácticas | ✅ |  |
-| Los jugadores ejecutan la táctica creada | ✅ | usada en 6/6 rondas · puntos alcanzados por los supervivientes 6/6 |
+| Los jugadores ejecutan la táctica creada | ✅ | usada en 6/6 rondas · puntos alcanzados por los supervivientes 21/21 |
 | Borrar táctica propia | ✅ |  |
 
 ## Jugadores
@@ -71,14 +71,14 @@ Comprobación automática del 01/12/2026: **67 de 67 correctas**. Se ejecuta con
 | 8 skills con límite y progreso | ✅ |  |
 | Elegir foco de entrenamiento | ✅ |  |
 | Entrenar / Stream / Descansar | ✅ |  |
-| Estilo de juego visible en la ficha | ✅ | Paciente |
+| Estilo de juego visible en la ficha | ✅ | Agresivo |
 | Rasgos, arma y mapa favoritos | ✅ |  |
-| El entrenamiento diario sube las skills | ✅ | puntería 31→33 · 42 puntos/día (100 = +1) |
-| Cumpleaños y edad | ✅ | 28→29 |
-| Declive por edad (veteranos) | ✅ | jugador de 33 años: total 475→465 en 10 días |
+| El entrenamiento diario sube las skills | ✅ | puntería 26→29 · 60 puntos/día (100 = +1) |
+| Cumpleaños y edad | ✅ | 29→30 |
+| Declive por edad (veteranos) | ✅ | jugador de 33 años: total 486→476 en 10 días |
 | Experiencia, niveles y talentos | ✅ | talento pistols → nivel 1 |
-| Liderazgo del jugador en posición 1 | ✅ | {"lead": 3, "lvl": 2, "pp": 72, "heart": "Corazón pequeño"} |
-| Corazones por partidos jugados | ✅ | 72 puntos · Corazón pequeño |
+| Liderazgo del jugador en posición 1 | ✅ | {"lead": 3, "lvl": 2, "pp": 90, "heart": "Corazón pequeño"} |
+| Corazones por partidos jugados | ✅ | 90 puntos · Corazón pequeño |
 | Alineación: meter, quitar y elegir líder | ✅ |  |
 | Sesión de análisis (requiere analista) | ✅ | Necesitas contratar un analista. |
 
@@ -88,10 +88,10 @@ Comprobación automática del 01/12/2026: **67 de 67 correctas**. Se ejecuta con
 |---|---|---|
 | Pujar en subasta (la IA puede contrapujar) | ✅ | respuesta: puja aceptada · pujador actual user |
 | Ganar una subasta incorpora al jugador | ✅ |  |
-| Vender jugador en subasta | ✅ | ingresos del día 7300 € |
+| Vender jugador en subasta | ✅ | ingresos del día 20600 € |
 | Entrevistar prospecto | ✅ |  |
 | Fichar prospecto para la academia | ✅ |  |
-| Asignar puntos de límite (cumpleaños de canterano) | ✅ | 42→43 |
+| Asignar puntos de límite (cumpleaños de canterano) | ✅ | 34→35 |
 | Subir canterano al primer equipo | ✅ |  |
 | Despedir jugador | ✅ |  |
 
@@ -102,15 +102,15 @@ Comprobación automática del 01/12/2026: **67 de 67 correctas**. Se ejecuta con
 | Contratar y subir de nivel al staff | ✅ |  |
 | Mejorar instalaciones | ✅ |  |
 | Firmar patrocinador con 3 misiones | ✅ | {"n": 1, "m": 3} |
-| Cierre semanal: salarios, staff, mantenimiento y patrocinio | ✅ | {"ingresos": {"Premios de liga": 1800, "Traspasos": 7300, "Patrocinio": 1250}, "gastos": {"Fichajes": 6100, "Indemnizaciones": 104, "Instalaciones": 15000, "Salarios": 1867, "Staff": 1050, "Mantenimiento": 400}} |
-| Valoración de medios | ✅ | 25 puntos · Emergente |
+| Cierre semanal: salarios, staff, mantenimiento y patrocinio | ✅ | {"ingresos": {"Premios de liga": 1800, "Traspasos": 20600, "Patrocinio": 800}, "gastos": {"Fichajes": 16300, "Indemnizaciones": 108, "Instalaciones": 15000, "Salarios": 1999, "Staff": 1050, "Mantenimiento": 400}} |
+| Valoración de medios | ✅ | 22 puntos · Emergente |
 | Noticias y eventos en la bandeja | ✅ |  |
 
 ## Temporada
 
 | Función | Estado | Detalle |
 |---|---|---|
-| Fin de temporada: premios, ascenso/descenso y nueva liga | ✅ | Has terminado 1º en Hierro. Premio: 6.000 €. ¡ASCENSO a Bronce! |
+| Fin de temporada: premios, ascenso/descenso y nueva liga | ✅ | Has terminado 3º en Hierro. Premio: 3.000 €. Sigues en Hierro. |
 
 ## Interfaz móvil
 
