@@ -13,6 +13,8 @@ Cambios: los partidos reparten más progreso (`CM.MATCH_SP` oficial 22 → 40, P
 
 A 3 temporadas (4 partidas): sin tocar nada +8,2 de media (30,3 → 38,5; entreno 206, liga 194, declive −6), gestionado +8,7. Los partidos oficiales ya dan más que la liga interna (74 frente a 32 por temporada) y casi la mitad del progreso de un club normal. Los equipos de la IA no ganan progreso por partido, así que la ventaja relativa del jugador crece algo (más ascensos en la 1.ª temporada).
 
+Retoque posterior: factor 2,5 hasta skill 39 (antes 35) y declive más suave (8/día a los 28, 32 a los 31, +15 por año hasta los 35, ×1,35 después). Sin tocar nada: entreno 89 → 95 por temporada; a 3 temporadas +8,2 de media (declive −5).
+
 Las tablas de abajo son de antes del ajuste.
 
 `node tools/sim_season.js 5 1` — 12 formas de llevar el club, 5 partidas cada una, mismas plantillas iniciales (6 jugadores de 17–28 años, división 7, 60.000 €, aimlab 1 y táctica 1, sin entrenador). Media inicial de los jugadores: 30,4.

@@ -184,9 +184,9 @@
       h4('Entrenar') +
       p('Necesita una <b>sala con plaza libre</b> (' + lnk('salas', 'Salas') + '). Cada día suma <i>puntos de progreso</i> a una skill: <b>100 puntos = +1 de skill</b>. Los puntos son:') +
       p('<code>(0,5 × nivel del entrenador + factor edad + factor skill + nivel de hardware) × 12</code>, y luego se multiplica por la sala, la intensidad, la energía y la forma.') +
-      tbl(['Edad', 'Factor', 'Nivel de la skill', 'Factor'], [['Menos de 18', '3', 'Menos de 35', '2,5'], ['18–23', '2', '35–55', '1,5'], ['24–28', '1,5', '56–74', '0,75'], ['29–35', '1', '75–89', '0,5'], ['36 o más', '0', '90 o más', '0']]) +
+      tbl(['Edad', 'Factor', 'Nivel de la skill', 'Factor'], [['Menos de 18', '3', 'Menos de 39', '2,5'], ['18–23', '2', '39–55', '1,5'], ['24–28', '1,5', '56–74', '0,75'], ['29–35', '1', '75–89', '0,5'], ['36 o más', '0', '90 o más', '0']]) +
       ul(['<b>Ejemplo:</b> 19 años, skill 50, sin entrenador y hardware nivel 1: (0 + 2 + 1,5 + 1) × 12 = 54 puntos al día → ≈0,5 de skill al día en una sala de nivel 1.',
-        'Con entrenador nivel 3 y hardware nivel 3 serían (1,5 + 2 + 1,5 + 3) × 12 = 96 puntos. Con skills bajas (menos de 35) se sube mucho más rápido: así los primeros meses se notan.',
+        'Con entrenador nivel 3 y hardware nivel 3 serían (1,5 + 2 + 1,5 + 3) × 12 = 96 puntos. Con skills bajas (menos de 39) se sube mucho más rápido: así los primeros meses se notan.',
         '<b>Intensidad:</b> Suave ×' + I.light.mult + ' (−' + I.light.en + ' energía), Normal ×' + I.normal.mult + ' (−' + I.normal.en + '), Intensa ×' + I.hard.mult.toString().replace('.', ',') + ' (−' + I.hard.en + '; riesgo de sobrecarga, ver ' + lnk('energia', 'Energía') + ').',
         '<b>Sala:</b> ×1 / ×1,18 / ×1,36 / ×1,55 según su nivel (1–4). La especialidad del entrenador suma ×1,2 en su sala. El rasgo «Prodigio» suma ×1,25.',
         'Una skill <b>nunca pasa de su límite</b>. Si la skill entrenada llega al tope, el asistente cambia a la otra de la sala, o a otra sala; si no queda nada que mejorar, el jugador pasa a descansar y te avisa.']) +

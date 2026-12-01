@@ -251,8 +251,8 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   t('Liga interna: como mucho 30 puntos de progreso por jugador', il <= 30 + 1e-6, il.toFixed(1));
   t('Partido oficial: reparte más del doble que la liga interna', CM.MATCH_SP.official * 3 * 0.6 > 30 * 2 && CM.MATCH_SP.official > CM.MATCH_SP.scrim * 2);
   const q = { age: 20, sk: { aim: 30 }, specials: [], academy: false, id: 'x' };
-  t('Entreno: una skill baja (<35) sube más rápido que una media', CM.trainPoints(S, q, 'aim') > CM.trainPoints(S, Object.assign({}, q, { sk: { aim: 45 } }), 'aim'));
-  t('Declive: nada antes de 28, suave hasta 31 y creciente después', CM.declinePts(27) === 0 && CM.declinePts(28) === 10 && CM.declinePts(31) === 40 && CM.declinePts(33) === 80 && CM.declinePts(36) > CM.declinePts(35));
+  t('Entreno: una skill baja (<39) sube más rápido que una media', CM.trainPoints(S, q, 'aim') > CM.trainPoints(S, Object.assign({}, q, { sk: { aim: 45 } }), 'aim'));
+  t('Declive: nada antes de 28, suave hasta 31 y creciente después', CM.declinePts(27) === 0 && CM.declinePts(28) === 8 && CM.declinePts(31) === 32 && CM.declinePts(33) === 62 && CM.declinePts(36) > CM.declinePts(35));
 }
 console.log('\n' + ok + ' bien, ' + bad + ' mal');
 process.exit(bad ? 1 : 0);
