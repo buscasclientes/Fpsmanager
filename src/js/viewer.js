@@ -598,6 +598,15 @@
         self.kd[A.pid] && self.kd[A.pid][0]++; self.kd[B.pid] && self.kd[B.pid][1]++;
         self.addFeed('<b class="' + A.side + '">' + CM.esc(A.nick) + '</b> <i>' + CM.WEAPONS[e.w].n + (e.hs ? ' ◎' : '') + '</i> <b class="' + B.side + '">' + CM.esc(B.nick) + '</b>');
         var kb = e.b * 6; self.drops.push({ x: f.a[kb] + 0.6, y: f.a[kb + 1] + 0.3, w: f.a[kb + 5] });
+      } else if (e.k === 'grab') {
+        if (e.w) {
+          // el arma recogida sale del suelo y la que llevaba queda en su lugar
+          var bi = -1, bd2 = 2.5;
+          self.drops.forEach(function (d, di) { var dd = Math.hypot(d.x - 0.6 - e.x, d.y - 0.3 - e.y); if (d.w === e.w && dd < bd2) { bd2 = dd; bi = di; } });
+          if (bi >= 0) self.drops.splice(bi, 1);
+          if (e.d) self.drops.push({ x: e.x + 0.6, y: e.y + 0.3, w: e.d });
+        }
+        self.calls[e.a] = { c: 'grab', t: self.t };
       } else if (e.k === 'throw') self.fx.push({ k: 'throw', x0: e.fx, y0: e.fy, x1: e.x, y1: e.y, n: e.n, t: self.t, ttl: e.pop - e.t });
       else if (e.k === 'smoke') { self.smokes.push({ x: e.x, y: e.y, until: e.t + e.dur, from: e.t }); loud && CM.SFX && CM.SFX.smoke(); }
       else if (e.k === 'flash') { self.fx.push({ k: 'flash', x: e.x, y: e.y, t: self.t, ttl: 0.5 }); loud && CM.SFX && CM.SFX.flash(); }
@@ -724,7 +733,7 @@
       if (p.fl & 6) { c.strokeStyle = '#ff3b30'; c.lineWidth = 0.12 * u; c.beginPath(); c.arc(p.x, p.y, 1.1 * u, -Math.PI / 2, -Math.PI / 2 + (fa.t % 1) * 6.28); c.stroke(); }
       var call = this.calls[i];
       if (call && this.t - call.t < 1.8) {
-        var txt = { trade: '¡Voy!', fallback: '¡Atrás!', peek: 'Asomo', retreat: 'Herido', save: 'Salvo', go: '¡Que desactiva!', rotate: 'Roto', retake: '¡Entramos!' }[call.c] || '';
+        var txt = { trade: '¡Voy!', fallback: '¡Atrás!', peek: 'Asomo', retreat: 'Herido', save: 'Salvo', go: '¡Que desactiva!', rotate: 'Roto', retake: '¡Entramos!', grab: 'Recojo' }[call.c] || '';
         screenText(txt, p.x, p.y - 1.45 * u, 11, true);
       }
       // nombre y, justo debajo, la barra de vida (en píxeles de pantalla, por encima del jugador para no tapar el arma)

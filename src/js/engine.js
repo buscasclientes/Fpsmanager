@@ -680,6 +680,7 @@
       });
       // tras una baja, el agresivo empuja; el paciente se queda
       if (a.ps.aggr > 0.62 && !a.custom && CM.rnd() < a.ps.aggr * 0.5 && !a.act) insertDetour(a, stepsToward(a, [b.x | 0, b.y | 0], 4), 'chase');
+      dropGear(b);
       if (bomb.st === 'carried' && bomb.car === b.id) { bomb.st = 'dropped'; bomb.x = b.x; bomb.y = b.y; push({ k: 'drop', x: b.x, y: b.y }); assignPickup(); }
       if (bomb.planter === b.id) { bomb.planter = -1; if (bomb.st === 'carried') { bomb.st = 'dropped'; bomb.x = b.x; bomb.y = b.y; assignPickup(); } }
       if (bomb.defuser === b.id) bomb.defuser = -1;
@@ -702,6 +703,71 @@
     function insertDetour(a, cell, kind, extra) {
       var o = { p: cell, k: 'move', detour: kind }; if (extra) for (var e in extra) o[e] = extra[e];
       a.wps.splice(a.wi, 0, o); a.atSync = false; a.waitUntil = -1;
+    }
+    // ---- armas y utilidades en el suelo: al morir se cae el arma en la mano (como en CS) y una de sus granadas.
+    // Quien pasa cerca y no está peleando recoge lo que le sirve más: un arma mejor (según precio y su arma favorita) o granadas que le falten.
+    var ground = [];
+    function dropGear(b) {
+      if (b.w) ground.push({ x: b.x, y: b.y, w: b.w });
+      // como en CS, de las granadas solo cae una (la de más valor que llevara)
+      var pri = ['molo', 'he', 'smoke', 'flash'];
+      for (var q = 0; q < pri.length; q++) if (b.nades[pri[q]] > 0) { var nd = {}; nd[pri[q]] = 1; ground.push({ x: b.x + 0.15, y: b.y + 0.1, n: nd }); break; }
+    }
+    function gunValue(a, w) {
+      if (!w) return 0;
+      var G2 = W[w], fav = a.p.favW, v = G2.price;
+      if (w === 'awp') v = fav === 'awp' || CM.roleOf(a.p) === 'awper' ? 6000 : 2300; // los rifleros prefieren su rifle al AWP
+      else if (w === 'ssg08') v = fav === 'ssg08' || fav === 'awp' ? 2600 : 1400;
+      else if (G2.c === 'rifle') v += 400;
+      if (fav && fav === w) v += 700;
+      return v;
+    }
+    var NMAX = { smoke: 1, flash: 2, he: 1, molo: 1 };
+    function nadeGain(a, n) { var g = 0, tot = 0, k; for (k in a.nades) tot += a.nades[k]; for (k in n) g += Math.max(0, Math.min(n[k], (NMAX[k] || 1) - (a.nades[k] || 0))); return Math.min(g, 4 - tot); }
+    function wants(a, it) {
+      if (it.n) return nadeGain(a, it.n) > 0;
+      var c = W[it.w].c;
+      if (c === 'pistol') return !a.prim && gunValue(a, it.w) > gunValue(a, a.pist) + 150;
+      return gunValue(a, it.w) > gunValue(a, a.prim) * 1.15 + 200;
+    }
+    function take(a, it) {
+      it.gone = true;
+      if (it.n) {
+        var got = {};
+        for (var k in it.n) { var room = Math.min((NMAX[k] || 1) - (a.nades[k] || 0), 4 - Object.keys(a.nades).reduce(function (s2, q) { return s2 + a.nades[q]; }, 0)); var c2 = Math.max(0, Math.min(it.n[k], room)); if (c2) { a.nades[k] = (a.nades[k] || 0) + c2; it.n[k] -= c2; got[k] = c2; } }
+        var left = false; for (k in it.n) if (it.n[k] > 0) left = true; if (left) it.gone = false;
+        push({ k: 'grab', a: a.id, n: got, x: it.x, y: it.y }); return;
+      }
+      var old;
+      if (W[it.w].c === 'pistol') { old = a.pist; a.pist = it.w; } else { old = a.prim; a.prim = it.w; }
+      a.w = a.prim || a.pist; a.spray = 0;
+      if (old) ground.push({ x: it.x, y: it.y, w: old });
+      push({ k: 'grab', a: a.id, w: it.w, d: old || null, x: it.x, y: it.y });
+    }
+    function gearLogic() {
+      if (!ground.length) return;
+      for (var i = 0; i < ag.length; i++) {
+        var a = ag[i];
+        if (!a.alive || a.act || a.eng || a.under) continue;
+        // recoger lo que tiene a los pies
+        for (var j = 0; j < ground.length; j++) { var it = ground[j]; if (!it.gone && Math.hypot(a.x - it.x, a.y - it.y) < 0.9 && wants(a, it)) take(a, it); }
+        // ¿desviarse a por algo? no si ya va, si la bomba aprieta o si es tarde en la ronda
+        if (a.wps.slice(a.wi).some(function (w2) { return w2.grab; })) continue;
+        if (planted && a.side === 'CT' && bomb.left < 22) continue;
+        if (bomb.st === 'carried' && bomb.car === a.id && !a.saving) continue;
+        if (!planted && t > RT - 15) continue;
+        var best = null, bs = 0;
+        for (j = 0; j < ground.length; j++) {
+          var g2 = ground[j]; if (g2.gone || !wants(a, g2)) continue;
+          var d = Math.hypot(a.x - g2.x, a.y - g2.y), lim = g2.n ? 3.5 : (a.saving ? 5 : 7.5);
+          if (d > lim) continue;
+          var pd = CM.pathDist(m, a.x, a.y, g2.x, g2.y); if (pd > lim * 13) continue;
+          var sc = (g2.n ? 300 * nadeGain(a, g2.n) : gunValue(a, g2.w) - gunValue(a, W[g2.w].c === 'pistol' ? a.pist : a.prim)) / (1 + pd / 40);
+          if (sc > bs) { bs = sc; best = g2; }
+        }
+        if (best) insertDetour(a, [best.x | 0, best.y | 0], 'grab', { grab: 1 });
+      }
+      for (var q = ground.length - 1; q >= 0; q--) if (ground[q].gone) ground.splice(q, 1);
     }
     function assignPickup() {
       var best = null, bd = 1e9;
@@ -1197,6 +1263,7 @@
       retakeLogic();
       for (i = 0; i < ag.length; i++) movement(ag[i]);
       hearing();
+      gearLogic();
       endReason = bombLogic();
       var tA = aliveOf('T').length, cA = aliveOf('CT').length;
       if (!endReason) {
