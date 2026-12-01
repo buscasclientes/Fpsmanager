@@ -2,86 +2,150 @@
 (function (G) {
   var CM = G.CM;
   var PCOL = ['#ff6b6b', '#ffd93d', '#6bcB77', '#4d96ff', '#c77dff'];
-  var MODES = [['move', 'Ir'], ['wait', 'Esperar'], ['sync', 'Sincro'], ['hold', 'Posición'], ['look', 'Mirar'], ['smoke', 'Humo'], ['flash', 'Flash'], ['he', 'HE'], ['molo', 'Molotov'], ['walk', 'Sigilo']];
+  // modos: [clave, etiqueta, icono, grupo]  grupo p = añade punto, a = acción sobre el punto elegido
+  var MODES = [['move', 'Ir', 'run', 'p'], ['walk', 'Sigilo', 'walk', 'p'], ['wait', 'Esperar', 'clock', 'p'], ['sync', 'Sincro', 'sync', 'p'], ['hold', 'Posición', 'pin', 'p'],
+    ['look', 'Mirar', 'eye', 'a'], ['smoke', 'Humo', 'cloud', 'a'], ['flash', 'Flash', 'sun', 'a'], ['he', 'HE', 'nade', 'a'], ['molo', 'Molotov', 'flame', 'a']];
+  var TN = { move: 'Ir', wait: 'Esperar', sync: 'Sincro', hold: 'Posición' };
+  var HINT = { move: 'Toca el mapa para añadir un punto. Arrastra un punto para moverlo.', walk: 'Toca el mapa: llega andando, sin hacer ruido.', wait: 'Toca dónde espera (ajusta los segundos abajo).',
+    sync: 'Espera ahí a que los demás con sincro lleguen a la suya.', hold: 'Posición final (si es en A o B, planta).', look: 'Toca hacia dónde mira desde el punto elegido.',
+    smoke: 'Toca dónde cae el humo (se lanza desde el punto elegido).', flash: 'Toca dónde explota la flash.', he: 'Toca dónde cae la HE.', molo: 'Toca dónde cae el molotov (bloquea 7 s).' };
 
   CM.Editor = function (host, plan, def, opts) {
-    this.host = host; this.plan = JSON.parse(JSON.stringify(plan)); this.def = def; this.opts = opts || {}; this.cur = 0; this.mode = 'move';
+    this.host = host; this.plan = JSON.parse(JSON.stringify(plan)); this.def = def; this.opts = opts || {}; this.cur = 0; this.mode = 'move'; this.sel = null; this.hist = [];
     while (this.plan.players.length < 5) this.plan.players.push({ wps: [] });
+    this.m = CM.compileMap(def);
     this.build();
     var self = this;
     this.cam = new CM.Camera(this.cv, def, function () { self.draw(); });
+    this.cam.noDoubleTap = true;
     this.cam.onTap = function (x, y) { self.tap(x, y); };
+    this.cam.onGrab = function (x, y) { var h = self.hit(x, y); if (!h || h.pl !== self.cur) return false; self.snap(); self.sel = h.i; self.dragging = h.i; self.refresh(); return true; };
+    this.cam.onDrag = function (x, y) { var w = self.cam.toWorld(x, y), cx = Math.floor(w.x), cy = Math.floor(w.y); if (CM.isFloor(self.m, cx, cy)) { self.plan.players[self.cur].wps[self.dragging].p = [cx, cy]; self.draw(); } };
+    this.cam.onDrop = function (x, y, moved) { self.dragging = null; if (!moved) self.hist.pop(); self.refresh(); };
     this.resize = function () { self.cam.fitCanvas(); self.cam.reset(); self.draw(); };
     window.addEventListener('resize', this.resize); setTimeout(this.resize, 30);
   };
   var EP = CM.Editor.prototype;
 
+  EP.slotName = function (i) { var r = this.opts.roster && this.opts.roster[i]; return r ? r.nick : 'J' + (i + 1); };
   EP.build = function () {
-    var p = this.plan, self = this;
+    var p = this.plan, self = this, ro = this.opts.roster || [];
     this.host.innerHTML =
-      '<div class="ed"><div class="ed-head"><input class="ed-name" value="' + CM.esc(p.name) + '" maxlength="28"> <span class="pill ' + p.side + '">' + p.side + '</span>' +
-      '<select class="ed-buy"><option value="any">Toda ronda</option><option value="full">Compra completa</option><option value="pistol">Pistolas</option><option value="eco">Eco</option><option value="force">Forzada</option></select></div>' +
-      '<div class="ed-main"><div class="ed-stage"><canvas></canvas><div class="ed-hint"></div></div>' +
-      '<div class="ed-side"><div class="ed-players"></div><div class="ed-modes"></div>' +
-      '<div class="ed-tools"><button data-e="undo">' + CM.ic('undo') + 'Deshacer</button><button data-e="clear">' + CM.ic('trash') + 'Borrar jugador</button><button data-e="wm">−1 s</button><button data-e="wp">+1 s</button></div>' +
-      '<div class="ed-list"></div>' +
-      '<div class="ed-foot"><button data-e="test" class="ghost">' + CM.ic('flask') + 'Probar</button><button data-e="cancel" class="ghost">Cancelar</button><button data-e="save" class="primary">' + CM.ic('save') + 'Guardar</button></div></div></div></div>';
+      '<div class="ed"><div class="ed-head"><button class="ghost icon" data-e="cancel" aria-label="Cancelar">' + CM.ic('close') + '</button><input class="ed-name" value="' + CM.esc(p.name) + '" maxlength="28" aria-label="Nombre de la táctica">' +
+      '<button class="ghost icon" data-e="test" aria-label="Simular 20 rondas">' + CM.ic('flask') + '</button><button class="ghost" data-e="watch" aria-label="Ver la táctica en directo">' + CM.ic('play') + 'Ver</button><button class="primary" data-e="save">' + CM.ic('save') + 'Guardar</button></div>' +
+      '<div class="ed-main"><div class="ed-stage"><canvas></canvas>' +
+      '<div class="ed-ov"><span class="pill ' + p.side + '">' + p.side + '</span><select class="ed-buy" aria-label="Cuándo se usa"><option value="any">Toda ronda</option><option value="full">Compra completa</option><option value="pistol">Pistolas</option><option value="eco">Eco</option><option value="force">Forzada</option></select></div>' +
+      '<div class="ed-zoom"><button data-z="in" aria-label="Acercar">' + CM.ic('plus') + '</button><button data-z="out" aria-label="Alejar">' + CM.ic('minus') + '</button><button data-z="fit" aria-label="Ver todo">' + CM.ic('fit') + '</button></div>' +
+      '<div class="ed-hint"></div></div>' +
+      '<div class="ed-side"><div class="ed-row"><div class="ed-players"></div><div class="ed-quick"><button data-e="undo" aria-label="Deshacer">' + CM.ic('undo') + '</button></div></div>' +
+      '<div class="ed-modes"></div><div class="ed-ctx"></div><div class="ed-chips"></div></div></div></div>';
     this.cv = this.host.querySelector('canvas'); this.ctx = this.cv.getContext('2d');
     this.host.querySelector('.ed-buy').value = p.buy || 'any';
-    this.host.querySelector('.ed-modes').innerHTML = MODES.map(function (m) { return '<button data-m="' + m[0] + '">' + m[1] + '</button>'; }).join('');
+    this.host.querySelector('.ed-modes').innerHTML = MODES.map(function (m, i) { return (i === 5 ? '<span class="sep"></span>' : '') + '<button data-m="' + m[0] + '" class="g' + m[3] + '">' + CM.ic(m[2]) + '<small>' + m[1] + '</small></button>'; }).join('');
     this.host.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.m) { self.mode = b.dataset.m; self.refresh(); }
-      else if (b.dataset.pl != null) { self.cur = +b.dataset.pl; self.refresh(); }
+      else if (b.dataset.pl != null) { self.cur = +b.dataset.pl; self.sel = null; self.refresh(); }
+      else if (b.dataset.wp != null) { self.sel = +b.dataset.wp === self.sel ? null : +b.dataset.wp; self.refresh(); }
+      else if (b.dataset.z) { var c = self.cam, w = self.cv.clientWidth / 2, h = self.cv.clientHeight / 2; if (b.dataset.z === 'in') c.zoomAt(w, h, 1.5); else if (b.dataset.z === 'out') c.zoomAt(w, h, 1 / 1.5); else c.reset(); c.clamp(); self.draw(); }
       else if (b.dataset.e) self.action(b.dataset.e);
     });
     this.refresh();
   };
+  EP.snap = function () { this.hist.push(JSON.stringify(this.plan.players)); if (this.hist.length > 60) this.hist.shift(); };
+  EP.target = function () { var w = this.plan.players[this.cur].wps; return this.sel != null && w[this.sel] ? this.sel : w.length - 1; };
   EP.refresh = function () {
-    var self = this, host = this.host;
+    var self = this, host = this.host, ro = this.opts.roster || [], col = this.opts.color;
     host.querySelector('.ed-players').innerHTML = this.plan.players.map(function (pl, i) {
-      return '<button data-pl="' + i + '" class="' + (i === self.cur ? 'on' : '') + '" style="--c:' + PCOL[i] + '">J' + (i + 1) + ' <small>' + pl.wps.length + '</small></button>';
+      var r = ro[i];
+      return '<button data-pl="' + i + '" class="' + (i === self.cur ? 'on' : '') + '" style="--c:' + PCOL[i] + '">' + (r ? CM.avatar(r, 30, col) : '<b class="num">' + (i + 1) + '</b>') +
+        '<span><b>' + CM.esc(self.slotName(i)) + '</b><small>' + (pl.wps.length ? pl.wps.length + ' pts' : 'sin ruta') + '</small></span></button>';
     }).join('');
     host.querySelectorAll('.ed-modes button').forEach(function (b) { b.classList.toggle('on', b.dataset.m === self.mode); });
-    var hints = { move: 'Toca el mapa para añadir un punto de paso.', wait: 'Punto donde esperar unos segundos (ajusta con ±1 s).', sync: 'Espera a que todos los que tengan sincro lleguen a la suya.', hold: 'Posición final: el jugador se queda aquí (en un sitio = planta).', look: 'Toca hacia dónde mira en el último punto.', smoke: 'Toca dónde cae el humo (se lanza desde el último punto).', flash: 'Toca dónde explota la flash.', he: 'Toca dónde cae la HE.', molo: 'Toca dónde cae el molotov (bloquea el paso 7 s).', walk: 'Toca el mapa: añade un punto al que llegará andando en silencio (no le oyen).' };
-    host.querySelector('.ed-hint').textContent = 'J' + (this.cur + 1) + ': ' + hints[this.mode];
-    var tn = { move: 'Ir', wait: 'Esperar', sync: 'Sincro', hold: 'Posición' };
-    host.querySelector('.ed-list').innerHTML = this.plan.players[this.cur].wps.map(function (w, i) {
-      return '<div>' + (i + 1) + '. ' + tn[w.k] + ' (' + w.p[0] + ',' + w.p[1] + ')' + (w.k === 'wait' ? ' · ' + (w.until != null ? 'hasta ' + w.until + ' s' : (w.t || 5) + ' s') : '') + (w.walk ? ' · sigilo' : '') + (w.look ? ' · mira' : '') + (w.nade ? ' · ' + CM.NADES[w.nade.k].n : '') + '</div>';
-    }).join('') || '<div class="muted">Sin puntos. Toca el mapa.</div>';
+    var wps = this.plan.players[this.cur].wps, t = this.target(), w = wps[t];
+    host.querySelector('.ed-hint').innerHTML = '<b style="color:' + PCOL[this.cur] + '">' + CM.esc(this.slotName(this.cur)) + '</b> · ' + HINT[this.mode] + (this.sel != null && MODES.some(function (m) { return m[0] === self.mode && m[3] === 'p'; }) ? ' Se inserta tras el punto ' + (this.sel + 1) + '.' : '');
+    // contexto del punto elegido (o del último)
+    var ctx = '';
+    if (w) {
+      ctx = '<span class="ed-pt" style="--c:' + PCOL[this.cur] + '">' + (t + 1) + '</span><b>' + (w.walk ? 'Sigilo' : TN[w.k]) + '</b>';
+      if (w.k === 'wait') ctx += '<button data-e="wm">−</button><span class="ed-sec">' + (w.until != null ? 'hasta ' + w.until : (w.t || 5)) + ' s</span><button data-e="wp">+</button>';
+      ctx += '<span class="sp"></span>';
+      if (w.k !== 'hold') ctx += '<button data-e="tohold" title="Hacer posición final">' + CM.ic('pin') + '</button>';
+      if (w.look) ctx += '<button data-e="nolook" class="tagb">' + CM.ic('eye') + CM.ic('close') + '</button>';
+      if (w.nade) ctx += '<button data-e="nonade" class="tagb">' + CM.NADES[w.nade.k].n + ' ' + CM.ic('close') + '</button>';
+      ctx += '<button data-e="delpt" class="danger" aria-label="Borrar punto">' + CM.ic('trash') + '</button>';
+    } else ctx = '<span class="muted">Toca el mapa para trazar la ruta de ' + CM.esc(this.slotName(this.cur)) + '.</span>';
+    host.querySelector('.ed-ctx').innerHTML = ctx;
+    host.querySelector('.ed-chips').innerHTML = wps.map(function (q, i) {
+      return '<button data-wp="' + i + '" class="' + (i === self.sel ? 'on' : '') + '" style="--c:' + PCOL[self.cur] + '"><b>' + (i + 1) + '</b>' + (q.walk ? 'Sigilo' : TN[q.k]) + (q.k === 'wait' ? ' ' + (q.until != null ? '→' + q.until : (q.t || 5)) + 's' : '') + (q.nade ? ' · ' + CM.NADES[q.nade.k].n : '') + (q.look ? ' · mira' : '') + '</button>';
+    }).join('') + (wps.length ? '<button data-e="clear" class="ghost danger">' + CM.ic('trash') + 'Toda la ruta</button>' : '');
     this.draw();
   };
+  // punto bajo el dedo (primero del jugador activo, luego de los demás)
+  EP.hit = function (sx, sy) {
+    var s = this.cam.scale(), best = null, self = this, R = Math.max(18, s * 0.9);
+    this.plan.players.forEach(function (pl, pi) {
+      if (pi !== self.cur) return;
+      pl.wps.forEach(function (w, i) {
+        var x = (w.p[0] + 0.5) * s + self.cam.ox, y = (w.p[1] + 0.5) * s + self.cam.oy, d = Math.hypot(x - sx, y - sy) - (pi === self.cur ? 6 : 0);
+        if (d < R && (!best || d < best.d)) best = { pl: pi, i: i, d: d };
+      });
+    });
+    return best;
+  };
   EP.tap = function (sx, sy) {
-    var w = this.cam.toWorld(sx, sy), x = Math.floor(w.x), y = Math.floor(w.y), m = CM.compileMap(this.def);
-    if (!CM.isFloor(m, x, y)) { CM.toast('Ahí hay una pared'); return; }
-    var pl = this.plan.players[this.cur], last = pl.wps[pl.wps.length - 1];
-    if (this.mode === 'look') { if (!last) return CM.toast('Primero añade un punto'); last.look = [x, y]; }
-    else if (['smoke', 'flash', 'he', 'molo'].indexOf(this.mode) >= 0) { if (!last) return CM.toast('Primero añade un punto'); last.nade = { k: this.mode, p: [x, y] }; }
+    var isAct = MODES.some(function (m) { return m[0] === this.mode && m[3] === 'a'; }, this);
+    var h = isAct ? null : this.hit(sx, sy);
+    if (h) { if (h.pl !== this.cur) this.cur = h.pl; this.sel = this.sel === h.i && h.pl === this.cur ? null : h.i; this.refresh(); return; }
+    var w = this.cam.toWorld(sx, sy), x = Math.floor(w.x), y = Math.floor(w.y);
+    if (!CM.isFloor(this.m, x, y)) { CM.toast('Ahí hay una pared'); return; }
+    var pl = this.plan.players[this.cur], t = this.target(), tw = pl.wps[t];
+    this.snap();
+    if (this.mode === 'look') { if (!tw) { this.hist.pop(); return CM.toast('Primero añade un punto'); } tw.look = [x, y]; }
+    else if (isAct) { if (!tw) { this.hist.pop(); return CM.toast('Primero añade un punto'); } tw.nade = { k: this.mode, p: [x, y] }; }
     else {
-      if (last && last.k === 'hold') last.k = 'move';
       var o = { p: [x, y], k: this.mode === 'walk' ? 'move' : this.mode }; if (this.mode === 'wait') o.t = 5; if (this.mode === 'walk') o.walk = true;
       if (this.mode === 'hold' && CM.siteOfPoint(this.def, x, y)) o.site = 1;
-      pl.wps.push(o);
+      var at = this.sel != null ? this.sel + 1 : pl.wps.length;
+      if (at === pl.wps.length && tw && tw.k === 'hold') tw.k = 'move';
+      pl.wps.splice(at, 0, o); if (this.sel != null) this.sel = at;
     }
     this.refresh();
   };
   EP.action = function (a) {
-    var pl = this.plan.players[this.cur], last = pl.wps[pl.wps.length - 1], self = this;
-    if (a === 'undo') { if (last && (last.nade || last.look) && this.mode !== 'move') { delete last.nade; delete last.look; } else pl.wps.pop(); }
-    else if (a === 'clear') pl.wps = [];
-    else if (a === 'wm' || a === 'wp') { if (last && last.k === 'wait') { if (last.until != null) last.until = Math.max(1, last.until + (a === 'wp' ? 1 : -1)); else last.t = CM.clamp((last.t || 5) + (a === 'wp' ? 1 : -1), 1, 60); } else CM.toast('El último punto no es una espera'); }
+    var pl = this.plan.players[this.cur], t = this.target(), w = pl.wps[t], self = this;
+    if (a === 'undo') { if (!this.hist.length) return CM.toast('Nada que deshacer'); this.plan.players = JSON.parse(this.hist.pop()); this.sel = null; }
+    else if (a === 'clear') { if (!pl.wps.length) return; this.snap(); pl.wps = []; this.sel = null; CM.toast('Ruta borrada (puedes deshacer)'); }
+    else if (a === 'delpt') { if (!w) return; this.snap(); pl.wps.splice(t, 1); this.sel = pl.wps.length ? Math.min(t, pl.wps.length - 1) : null; if (this.sel === pl.wps.length - 1) this.sel = null; }
+    else if (a === 'tohold') { if (!w) return; this.snap(); w.k = 'hold'; delete w.walk; delete w.t; if (CM.siteOfPoint(this.def, w.p[0], w.p[1])) w.site = 1; }
+    else if (a === 'nolook') { this.snap(); delete w.look; }
+    else if (a === 'nonade') { this.snap(); delete w.nade; }
+    else if (a === 'wm' || a === 'wp') { if (w && w.k === 'wait') { this.snap(); if (w.until != null) w.until = Math.max(1, w.until + (a === 'wp' ? 1 : -1)); else w.t = CM.clamp((w.t || 5) + (a === 'wp' ? 1 : -1), 1, 60); } }
     else if (a === 'cancel') { this.close(); this.opts.onCancel && this.opts.onCancel(); return; }
-    else if (a === 'save' || a === 'test') {
+    else if (a === 'save' || a === 'test' || a === 'watch') {
       var bad = this.plan.players.findIndex(function (p) { return !p.wps.length; });
-      if (bad >= 0) return CM.toast('El jugador ' + (bad + 1) + ' no tiene puntos');
+      if (bad >= 0) { this.cur = bad; this.refresh(); return CM.toast(this.slotName(bad) + ' aún no tiene ruta'); }
       this.plan.name = this.host.querySelector('.ed-name').value || 'Mi táctica';
       this.plan.buy = this.host.querySelector('.ed-buy').value;
       this.plan.players.forEach(function (p) { var l = p.wps[p.wps.length - 1]; if (l.k === 'move') l.k = 'hold'; if (l.k === 'hold' && CM.siteOfPoint(self.def, l.p[0], l.p[1])) l.site = 1; });
       if (this.plan.side === 'T') { var s = this.plan.players.map(function (p) { var l = p.wps[p.wps.length - 1].p; return CM.siteOfPoint(self.def, l[0], l[1]); }).filter(Boolean); this.plan.site = s[0] || null; if (!s.length) CM.toast('Aviso: ningún jugador termina en A o B; la bomba se llevará al final.'); }
-      if (a === 'test') return this.test();
+      if (a === 'test') { this.refresh(); return this.test(); }
+      if (a === 'watch') { this.refresh(); return this.watch(); }
       this.close(); this.opts.onSave && this.opts.onSave(this.plan); return;
     }
     this.refresh();
+  };
+  // ver la táctica en directo: 5 rondas contra la IA con jugadores iguales, con tu ruta marcada en el mapa
+  EP.watch = function () {
+    var self = this, plan = JSON.parse(JSON.stringify(this.plan)), def = this.def, pre = CM.presetPlans(def), ro = this.opts.roster || [];
+    function pl(i, mine) { var sk = {}; CM.SKILL_KEYS.forEach(function (k) { sk[k] = 60; }); var r = mine && ro[i]; return { id: 'tw' + i + (mine ? 'a' : 'b'), nick: r ? r.nick : (mine ? self.slotName(i) : ['Rival1', 'Rival2', 'Rival3', 'Rival4', 'Rival5'][i]), sk: sk, favW: 'ak47', specials: [], talents: {}, pp: 0, face: r && r.face, age: r ? r.age : 24 }; }
+    var mine = plan.side === 'T' ? { T: [plan], CT: pre.CT, eco: 'normal' } : { T: pre.T, CT: [plan], eco: 'normal' };
+    var M = new CM.Match({ map: def, teams: [{ id: 'YO', name: 'Tu táctica', tag: 'TÚ', color: this.opts.color || '#f0a830', players: [0, 1, 2, 3, 4].map(function (i) { return pl(i, true); }), tac: mine }, { id: 'IA', name: 'IA', tag: 'IA', color: '#7d8ba1', players: [0, 1, 2, 3, 4].map(function (i) { return pl(i, false); }), tac: { eco: 'normal' } }] });
+    var box = document.createElement('div'); box.className = 'ed-watch'; this.host.querySelector('.ed').appendChild(box);
+    var v = new CM.Viewer(box, M, { test: { n: 0, max: 5, round: plan.side === 'T' ? 2 : CM.ENG.MR + 2, paths: CM.planPaths(def, plan) }, onEnd: function (M2) {
+      v.destroy(); box.remove(); CM.toast('Prueba: ' + M2.score[0] + ' de 5 rondas ganadas');
+    } });
+    v.showBanner('Prueba de «' + plan.name + '»', 'La línea discontinua es la ruta que has dibujado');
   };
   EP.test = function () {
     var self = this; CM.toast('Simulando 20 rondas…');
@@ -97,18 +161,29 @@
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#0b0d12'; c.fillRect(0, 0, this.cv.width, this.cv.height);
     var s = cam.scale(); c.setTransform(dpr * s, 0, 0, dpr * s, dpr * cam.ox, dpr * cam.oy);
     c.drawImage(CM.mapImage(def, 24), 0, 0, def.w, def.h);
-    var paths = CM.planPaths(def, this.plan);
-    this.plan.players.forEach(function (pl, i) {
-      var on = i === self.cur; c.globalAlpha = on ? 1 : 0.45;
-      c.strokeStyle = PCOL[i]; c.lineWidth = on ? 0.28 : 0.18; c.setLineDash([]); c.lineJoin = 'round';
+    var u = Math.max(1, 9 / (0.7 * s)); // tamaño mínimo en pantalla de los puntos
+    var paths = CM.planPaths(def, this.plan), order = [0, 1, 2, 3, 4].filter(function (i) { return i !== self.cur; }).concat([this.cur]);
+    order.forEach(function (i) {
+      var pl = self.plan.players[i], on = i === self.cur; c.globalAlpha = on ? 1 : 0.35;
+      c.strokeStyle = PCOL[i]; c.lineWidth = (on ? 0.3 : 0.18) * Math.min(u, 1.6); c.setLineDash([]); c.lineJoin = 'round';
       c.beginPath(); paths[i].forEach(function (q, k) { if (k) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); c.stroke();
       pl.wps.forEach(function (w, j) {
-        var x = w.p[0] + 0.5, y = w.p[1] + 0.5;
-        c.fillStyle = PCOL[i]; c.beginPath(); c.arc(x, y, on ? 0.7 : 0.5, 0, 7); c.fill();
-        if (on) { c.fillStyle = '#111'; c.font = 'bold 0.8px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(w.walk ? '~' : ({ move: '', wait: 'W', sync: 'S', hold: 'P' }[w.k] || ''), x, y + 0.03); }
-        if (w.look) { c.strokeStyle = PCOL[i]; c.lineWidth = 0.12; c.setLineDash([0.4, 0.3]); c.beginPath(); c.moveTo(x, y); c.lineTo(w.look[0] + 0.5, w.look[1] + 0.5); c.stroke(); c.setLineDash([]); }
-        if (w.nade) { var nx = w.nade.p[0] + 0.5, ny = w.nade.p[1] + 0.5; c.strokeStyle = '#ddd'; c.lineWidth = 0.1; c.setLineDash([0.3, 0.3]); c.beginPath(); c.moveTo(x, y); c.lineTo(nx, ny); c.stroke(); c.setLineDash([]); c.fillStyle = w.nade.k === 'smoke' ? 'rgba(220,224,230,.75)' : w.nade.k === 'flash' ? 'rgba(255,255,255,.9)' : w.nade.k === 'molo' ? 'rgba(255,120,0,.55)' : 'rgba(120,210,130,.85)'; c.beginPath(); c.arc(nx, ny, w.nade.k === 'smoke' ? 3.2 : w.nade.k === 'molo' ? 2.4 : 0.8, 0, 7); c.fill(); }
+        var x = w.p[0] + 0.5, y = w.p[1] + 0.5, r = (on ? 0.72 : 0.5) * u;
+        if (w.look) { c.strokeStyle = PCOL[i]; c.lineWidth = 0.12 * u; c.setLineDash([0.4, 0.3]); c.beginPath(); c.moveTo(x, y); c.lineTo(w.look[0] + 0.5, w.look[1] + 0.5); c.stroke(); c.setLineDash([]); }
+        if (w.nade) { var nx = w.nade.p[0] + 0.5, ny = w.nade.p[1] + 0.5; c.strokeStyle = '#ddd'; c.lineWidth = 0.1 * u; c.setLineDash([0.3, 0.3]); c.beginPath(); c.moveTo(x, y); c.lineTo(nx, ny); c.stroke(); c.setLineDash([]); c.fillStyle = w.nade.k === 'smoke' ? 'rgba(220,224,230,.7)' : w.nade.k === 'flash' ? 'rgba(255,255,255,.9)' : w.nade.k === 'molo' ? 'rgba(255,120,0,.55)' : 'rgba(120,210,130,.85)'; c.beginPath(); c.arc(nx, ny, w.nade.k === 'smoke' ? 3.2 : w.nade.k === 'molo' ? 2.4 : 0.8 * u, 0, 7); c.fill(); }
+        if (on && j === self.sel) { c.strokeStyle = '#fff'; c.lineWidth = 0.16 * u; c.beginPath(); c.arc(x, y, r + 0.35 * u, 0, 7); c.stroke(); }
+        c.fillStyle = PCOL[i]; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+        if (w.k === 'hold') { c.strokeStyle = '#10151d'; c.lineWidth = 0.12 * u; c.beginPath(); c.arc(x, y, r * 0.6, 0, 7); c.stroke(); }
+        if (on) { c.fillStyle = '#10151d'; c.font = '700 ' + (0.85 * u) + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(j + 1), x, y + 0.04 * u); }
       });
+      // etiqueta con el nombre al final de la ruta
+      var lw = pl.wps[pl.wps.length - 1];
+      if (lw) {
+        var name = self.slotName(i), fs = 0.85 * u; c.font = '700 ' + fs + 'px system-ui,sans-serif'; var tw = c.measureText(name).width;
+        var lx = lw.p[0] + 0.5, ly = lw.p[1] + 0.5 - (on ? 0.72 : 0.5) * u - 0.25 * u;
+        c.fillStyle = 'rgba(10,15,22,.85)'; c.fillRect(lx - tw / 2 - 0.25 * u, ly - fs - 0.1 * u, tw + 0.5 * u, fs + 0.2 * u);
+        c.fillStyle = PCOL[i]; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillText(name, lx, ly + 0.02 * u);
+      }
     });
     c.globalAlpha = 1;
   };

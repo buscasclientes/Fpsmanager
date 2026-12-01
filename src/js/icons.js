@@ -51,6 +51,12 @@
     assist: '<path d="M3 12l4-4 4 2 3-3 4 1 3 4-5 5-3-2-3 3z"/>',
     head: '<circle cx="12" cy="9" r="5"/><path d="M5 21c1-4 4-6 7-6s6 2 7 6"/><circle cx="12" cy="9" r="1.4" fill="currentColor"/>',
     games: '<rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="15.5" cy="11.5" r=".9" fill="currentColor"/><circle cx="17.5" cy="13.5" r=".9" fill="currentColor"/>',
+    walk: '<path d="M8 20c-1.5 0-2.5-1.2-2.2-3l.6-3.5c.3-1.6 2.6-1.6 2.9 0l.4 3.5c.2 1.8-.7 3-1.7 3zM16 13c-1.5 0-2.5-1.2-2.2-3l.6-3.5c.3-1.6 2.6-1.6 2.9 0l.4 3.5c.2 1.8-.7 3-1.7 3z"/>',
+    sync: '<path d="M3 12h6M21 12h-6M9 9l3 3-3 3M15 9l-3 3 3 3"/>',
+    cloud: '<path d="M7 18a4 4 0 01-.5-8 5.5 5.5 0 0110.6-1.5A4.5 4.5 0 0117.5 18z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
+    nade: '<circle cx="12" cy="14" r="6"/><path d="M10 8V5h4v3M14 5l3-2"/>',
+    pin: '<path d="M12 21s-6-6-6-11a6 6 0 0112 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>',
     flask: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/>',
     undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>',
     save: '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7M8 21v-7h8v7"/>'

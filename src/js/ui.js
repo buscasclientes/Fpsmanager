@@ -183,6 +183,7 @@
     else base = tac[side][i];
     var ov = $('#overlay'); ov.className = 'on'; ov.innerHTML = '<div class="ov-host"></div>';
     new CM.Editor($('.ov-host', ov), base, def, {
+      roster: CM.lineupPlayers(S, S.userId), color: S.teams[S.userId].color,
       onSave: function (plan) {
         if (i == null) tac[side].push(plan);
         else { if (!plan.custom) { plan.custom = true; plan.id = 'c' + Date.now(); plan.name = plan.name.indexOf('(mía)') < 0 ? plan.name + ' (mía)' : plan.name; tac[side].push(plan); tac[side][i].off = true; } else tac[side][i] = plan; }
