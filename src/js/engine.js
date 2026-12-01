@@ -179,6 +179,27 @@
 
   // ------------------------------------------------------------------ tácticas predefinidas
   // Plan: {id,name,side,buy,dyn,site,w,players:[{wps:[{p:[x,y],k:'move'|'wait'|'sync'|'hold',t,until,look,nade}]}x5]}
+  // rol principal del jugador (primer rasgo de rol: entry, awper, support, lurker, anchor, igl, rifler)
+  CM.roleOf = function (p) { var r = (p && p.traits || []).filter(function (k) { return CM.TRAITS[k] && CM.TRAITS[k].role; }); return r[0] || null; };
+  // huecos de un plan T predefinido según el rol (slot -> índice de jugador). Presets: huecos 0-2 por la ruta principal (0 abre, 1 flashea), 3-4 por la secundaria.
+  // Las tácticas propias no se tocan: cada hueco es el jugador que elegiste en el editor.
+  CM.roleOrderT = function (players, eco) {
+    var order = [null, null, null, null, null], used = {};
+    function put(slot, i) { if (i >= 0 && order[slot] == null && !used[i]) { order[slot] = i; used[i] = 1; } }
+    function find(fn) { for (var i = 0; i < players.length; i++) if (!used[i] && fn(players[i], i)) return i; return -1; }
+    put(0, find(function (p) { return CM.roleOf(p) === 'entry'; }));
+    put(4, find(function (p) { return CM.roleOf(p) === 'lurker'; }));
+    put(2, find(function (p, i) { return CM.roleOf(p) === 'awper' || (eco && eco[i] && eco[i].prim === 'awp'); }));
+    put(1, find(function (p) { return CM.roleOf(p) === 'support'; }));
+    for (var s = 0, i = 0; s < 5; s++) if (order[s] == null) { while (used[i]) i++; order[s] = i; used[i] = 1; }
+    return order;
+  };
+  // tras plantar (T): 'map' posiciones post-plant del mapa · 'bomb' fuego cruzado pegados a la bomba · 'own' tus puntos finales (tácticas propias)
+  CM.POSTPLANT = { map: 'Posiciones del mapa', bomb: 'Cerca de la bomba', own: 'Mis puntos finales' };
+  // retake (CT): 'rush' cada uno a la bomba · 'group' reagruparse y entrar juntos · 'save' salvar en inferioridad clara
+  CM.RETAKE = { rush: 'Cada uno a la bomba', group: 'Reagrupar y entrar juntos', save: 'Salvar si van perdiendo' };
+  CM.postOf = function (plan) { return CM.POSTPLANT[plan && plan.post] ? plan.post : (plan && plan.custom ? 'own' : 'map'); };
+  CM.retakeOf = function (plan) { return CM.RETAKE[plan && plan.retake] ? plan.retake : 'rush'; };
   CM.presetPlans = function (def) {
     var P = def.pts, T = [], C = [];
     function wp(name, k, extra) { var o = { p: P[name].slice(), k: k || 'move' }; if (extra) for (var e in extra) o[e] = extra[e]; return o; }
@@ -543,13 +564,27 @@
       a.w = a.prim || a.pist; a.money0 = e.money; a.w0 = a.w; a.arm0 = a.arm;
       return a;
     }
-    for (var i = 0; i < 5; i++) ag.push(mk(tI, 'T', i, tCells[i % tCells.length], planT));
+    var tOrder = planT.custom ? [0, 1, 2, 3, 4] : CM.roleOrderT(M.teams[tI].players, M.eco[tI]);
+    for (var i = 0; i < 5; i++) {
+      var aT = mk(tI, 'T', tOrder[i], tCells[i % tCells.length], { players: [planT.players[i] || planT.players[0]], custom: planT.custom });
+      aT.role = CM.roleOf(aT.p);
+      // lurker (táctica predefinida con ejecución): sale unos segundos tarde y no espera a la sincronización, llega por el flanco cuando ya han entrado
+      if (aT.role === 'lurker' && !planT.custom && !dynPlanT) {
+        aT.wps = [{ p: [aT.x | 0, aT.y | 0], k: 'wait', t: CM.rf(4, 8) }].concat(aT.wps.map(function (w) { if (w.k !== 'sync') return w; var o = {}; for (var k in w) o[k] = w[k]; o.k = 'move'; return o; }));
+      }
+      ag.push(aT);
+    }
     // CT: el francotirador favorito ocupa el primer hueco (ángulo largo)
     var ctOrder = [0, 1, 2, 3, 4], awpIdx = -1;
     M.teams[cI].players.forEach(function (p, j) { if (M.eco[cI][j].prim === 'awp' && awpIdx < 0) awpIdx = j; });
     if (awpIdx > 0) { ctOrder[0] = awpIdx; ctOrder[awpIdx] = 0; }
+    if (!planC.custom) {
+      var anc = -1; M.teams[cI].players.forEach(function (p, j) { if (anc < 0 && j !== awpIdx && CM.roleOf(p) === 'anchor') anc = j; });
+      var at = ctOrder.indexOf(anc); if (anc >= 0 && at !== 0 && at !== 4) { ctOrder[at] = ctOrder[4]; ctOrder[4] = anc; }
+    }
     for (i = 0; i < 5; i++) {
       var a = mk(cI, 'CT', ctOrder[i], cCells[i % cCells.length], { players: [planC.players[i]], custom: planC.custom });
+      a.role = CM.roleOf(a.p);
       ag.push(a);
     }
     ag.slice(5).forEach(function (a, j) {
@@ -567,7 +602,8 @@
     var bomb = { st: 'carried', car: CM.pick(nonAwp.length ? nonAwp : carriers).id, x: 0, y: 0, left: BT, site: null, planter: -1, defuser: -1 };
     var cMem = { A: {}, B: {}, rot: null, rotAt: 0, done: false }, tInfo = { A: 0, B: 0 };
     var decideAt = dynPlanT ? 38 + CM.rf(0, 16) : 999, decided = !dynPlanT, chosenSite = siteGoal;
-    var firstKill = false, deaths = [], result = null, planted = false, clutchCand = {};
+    if (dynPlanT && Ts.some(function (a) { return a.role === 'igl'; })) decideAt -= 6; // con un Cerebro el Default se decide antes
+    var firstKill = false, deaths = [], result = null, planted = false, clutchCand = {}, retake = null;
 
     function zoneOf(x, y) {
       var dA = CM.pathDist(m, x, y, siteC.A[0], siteC.A[1]), dB = CM.pathDist(m, x, y, siteC.B[0], siteC.B[1]);
@@ -890,7 +926,8 @@
       var s = tInfo.A < tInfo.B ? 'A' : tInfo.B < tInfo.A ? 'B' : CM.pick(['A', 'B']);
       chosenSite = s;
       var smokeLeft = def.smokes[s].slice(), mUsed = false;
-      Ts.forEach(function (a) {
+      // el Soporte coge primero los humos
+      Ts.slice().sort(function (a, b) { return (b.role === 'support') - (a.role === 'support'); }).forEach(function (a) {
         if (!a.alive) return;
         var best = null, bd = 1e9;
         def.routes[s].forEach(function (r) { var e = P[r[r.length - 2]], d = CM.pathDist(m, a.x, a.y, e[0], e[1]); if (d < bd) { bd = d; best = r; } });
@@ -899,6 +936,7 @@
         else if (a.nades.molo > 0 && !mUsed) { mUsed = true; sync.nade = { k: 'molo', p: P[def.ct[s][0][0]].slice() }; }
         else if (a.nades.flash > 0) sync.nade = { k: 'flash', p: P[s].slice() };
         var keepPick = a.wps[a.wi] && a.wps[a.wi].pickup ? [a.wps[a.wi]] : [];
+        if (a.role === 'lurker') { sync.k = 'move'; delete sync.nade; keepPick.push({ p: [a.x | 0, a.y | 0], k: 'wait', t: CM.rf(3, 6) }); } // llega tarde, por su cuenta
         a.wps = keepPick.concat([sync, { p: jitter(m, P[s], 2), k: 'hold', site: 1 }]); a.wi = 0; a.atSync = false; a.waitUntil = -1;
       });
     }
@@ -912,11 +950,14 @@
       if (t < cMem.rotAt) return;
       cMem.done = true;
       var z = cMem.rot, other = z === 'A' ? 'B' : 'A', anchorKept = false;
+      // el Ancla no rota nunca; si hay uno en el otro site, él es quien se queda
+      Cs.forEach(function (c) { if (c.alive && c.role === 'anchor' && c.zone !== z) { c.stay = true; if (c.zone === other) anchorKept = true; } });
       Cs.forEach(function (c) {
-        if (!c.alive || c.zone === z) return;
+        if (!c.alive || c.zone === z || c.stay) return;
         if (c.zone === other && !anchorKept) { anchorKept = true; return; }
         var h = CM.pick(def.ct[z]);
         c.wps = [{ p: jitter(m, P[h[0]], 1), k: 'hold', look: P[h[1]].slice() }]; c.wi = 0; c.zone = z; c.rotating = true;
+        push({ k: 'call', a: c.id, c: 'rotate' });
       });
     }
 
@@ -926,14 +967,50 @@
       push({ k: 'plant', a: a.id, site: bomb.site, x: a.x, y: a.y });
       var holds = def.ct[bomb.site], sc = def.spawnCT, ctLook = [sc[0] + (sc[2] >> 1), sc[1] + (sc[3] >> 1)];
       var pp = (def.postplant && def.postplant[bomb.site]) || holds.map(function (h) { return h[0]; });
+      var post = CM.postOf(planT);
       Ts.forEach(function (o, k) {
         if (!o.alive || o === a) return;
-        if (o.custom && o.wps.length) { var lw = o.wps[o.wps.length - 1]; if (!lw.look) lw.look = ctLook; return; } // táctica propia: respeta tus posiciones
-        var spot = P[pp[k % pp.length]] || P[bomb.site];
-        o.wps = [{ p: jitter(m, spot, 2), k: 'hold', look: ctLook }]; o.wi = 0; o.atSync = false;
+        if (post === 'own' && o.wps.length) { var lw = o.wps[o.wps.length - 1]; if (!lw.look) lw.look = ctLook; return; } // respeta tus posiciones
+        var spot = post === 'bomb' ? nearBomb(k) : (P[pp[k % pp.length]] || P[bomb.site]);
+        o.wps = [{ p: post === 'bomb' ? spot : jitter(m, spot, 2), k: 'hold', look: post === 'bomb' ? [bomb.x | 0, bomb.y | 0] : ctLook }]; o.wi = 0; o.atSync = false;
       });
       a.wps = [{ p: jitter(m, [a.x | 0, a.y | 0], 2), k: 'hold', look: ctLook }]; a.wi = 0;
-      Cs.forEach(function (o) { if (o.alive && !o.saving) { o.wps = [{ p: [bomb.x | 0, bomb.y | 0], k: 'hold' }]; o.wi = 0; o.rotating = true; } });
+      retake = { mode: CM.retakeOf(planC), go: false, at: regroupPoint() };
+      var cAl = aliveOf('CT'), tAl = aliveOf('T');
+      if (retake.mode === 'save' && cAl.length <= 2 && tAl.length >= cAl.length + 1) {
+        cAl.forEach(function (o) { if (!o.saving) { o.saving = true; o.wps = [{ p: spawnC.CT.slice(), k: 'hold' }]; o.wi = 0; push({ k: 'call', a: o.id, c: 'save' }); } });
+        retake.go = true; return;
+      }
+      if (retake.mode === 'group' && retake.at) {
+        cAl.forEach(function (o) { if (!o.saving) { o.wps = [{ p: jitter(m, retake.at, 1), k: 'hold', look: [bomb.x | 0, bomb.y | 0] }]; o.wi = 0; o.rotating = true; } });
+        return;
+      }
+      retake.go = true; goRetake();
+    }
+    function goRetake() { Cs.forEach(function (o) { if (o.alive && !o.saving) { o.wps = [{ p: [bomb.x | 0, bomb.y | 0], k: 'hold' }]; o.wi = 0; o.rotating = true; } }); }
+    // punto de reagrupamiento: un punto del mapa entre la base CT y la bomba, a unas 14 celdas de ella
+    function regroupPoint() {
+      var sc = spawnC.CT, dS = CM.pathDist(m, sc[0], sc[1], bomb.x | 0, bomb.y | 0), best = null, bd = 1e9;
+      for (var n in P) {
+        var q = P[n], db = CM.pathDist(m, q[0], q[1], bomb.x | 0, bomb.y | 0), ds = CM.pathDist(m, sc[0], sc[1], q[0], q[1]);
+        if (db >= 1e9 || ds >= dS || db < 9) continue;
+        var sc2 = Math.abs(db - 14) + Math.max(0, ds + db - dS) * 0.5; if (sc2 < bd) { bd = sc2; best = q; }
+      }
+      return best ? best.slice() : null;
+    }
+    // reagrupados: entran cuando hay 3 (o todos los vivos) en el punto, o cuando ya no queda tiempo
+    function retakeLogic() {
+      if (!retake || retake.go || bomb.st !== 'planted') return;
+      var cAl = aliveOf('CT').filter(function (o) { return !o.saving; }); if (!cAl.length) return;
+      var there = cAl.filter(function (o) { return Math.hypot(o.x - retake.at[0] - 0.5, o.y - retake.at[1] - 0.5) < 4; }).length;
+      var need = Math.max.apply(null, cAl.map(function (o) { return (o.kit ? DEFK : DEF) + CM.pathDist(m, o.x, o.y, bomb.x, bomb.y) / 10 / W[o.w].spd; }));
+      if (there >= Math.min(3, cAl.length) || bomb.left < need + 6) { retake.go = true; goRetake(); cAl.forEach(function (o) { push({ k: 'call', a: o.id, c: 'retake' }); }); }
+    }
+    // huecos alrededor de la bomba (fuego cruzado corto)
+    function nearBomb(k) {
+      var ang = k * 2.4 + CM.rf(-0.3, 0.3);
+      for (var r = 5; r >= 1; r--) { var x = Math.round(bomb.x + Math.cos(ang) * r), y = Math.round(bomb.y + Math.sin(ang) * r); if (fl(m, x, y) && CM.pathDist(m, x, y, bomb.x | 0, bomb.y | 0) < 12) return [x, y]; }
+      return [bomb.x | 0, bomb.y | 0];
     }
 
     // IA: se oye el desactivado. Los T vivos que no estén cegados ni salvando van a por quien desactiva;
@@ -1073,6 +1150,7 @@
       syncRelease();
       ctRotation();
       saveLogic();
+      retakeLogic();
       for (i = 0; i < ag.length; i++) movement(ag[i]);
       hearing();
       endReason = bombLogic();

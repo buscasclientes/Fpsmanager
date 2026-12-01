@@ -16,8 +16,8 @@
 - [x] Efectos (fogonazos, impactos, fuego, armas caídas, bocadillos) y sonidos
 - [x] Movimiento suavizado, sin zigzag
 - [ ] Afinar el trazado de Dust II (escala, coberturas, pit, B window)
-- [ ] Perfiles por rol (AWPer, entry, soporte, lurker, IGL) que ajusten la IA
-- [ ] Posts post-plant y retakes definidos en la táctica
+- [x] Perfiles por rol que ajustan la IA: entry abre la ruta principal, soporte coge humos/flashes, AWPer detrás, lurker por la secundaria y tarde, ancla en B sin rotar, Cerebro adelanta la decisión del Default
+- [x] Post-plant y retakes en cada táctica: tras plantar (posiciones del mapa / cerca de la bomba / mis puntos) y retake (cada uno / reagrupar y entrar juntos / salvar en inferioridad)
 - [x] Ajustes de eco avanzados: política «Personalizada» con umbrales (cuántos deben poder comprar, dinero para forzar, forzar en rondas decisivas)
 - [ ] Repetición de rondas de partidos pasados
 - [x] Estadísticas de tácticas (rondas, % ganadas y plantes por plan y mapa, en la pestaña Tácticas)

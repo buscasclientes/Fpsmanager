@@ -85,12 +85,12 @@
   // ---------- Rasgos de juego (rol + personalidad en partido). Afectan un poco a cómo juega en el motor ----------
   // ps: cambios en la personalidad (agresividad, equipo, alerta, cerebro, nervios). miss: precisión en su situación.
   CM.TRAITS = {
-    entry: { n: 'Entry', role: 1, ic: 'bolt', d: 'Abre los sites: entra el primero y busca la primera baja.', ps: { aggr: 0.08, nerve: 0.03 } },
-    awper: { n: 'AWPer', role: 1, ic: 'scope', d: 'Especialista en francotirador: con la AWP falla menos.', miss: { awp: -0.03 } },
-    support: { n: 'Soporte', role: 1, ic: 'shield', d: 'Tira la utilidad para el equipo y llega a los tradeos.', ps: { smart: 0.1, team: 0.08 } },
-    lurker: { n: 'Lurker', role: 1, ic: 'target', d: 'Juega solo por el flanco, escucha y castiga rotaciones.', ps: { team: -0.08, alert: 0.1, aggr: -0.04 } },
-    anchor: { n: 'Ancla', role: 1, ic: 'box', d: 'Aguanta su site de CT pase lo que pase.', ps: { nerve: 0.07, aggr: -0.05 }, side: 'CT' },
-    igl: { n: 'Cerebro', role: 1, ic: 'flask', d: 'Lee la partida: mejor criterio con granadas y para salvar.', ps: { smart: 0.1 } },
+    entry: { n: 'Entry', role: 1, ic: 'bolt', d: 'Abre los sites: en las tácticas predefinidas va el primero por la ruta principal y busca la primera baja.', ps: { aggr: 0.08, nerve: 0.03 } },
+    awper: { n: 'AWPer', role: 1, ic: 'scope', d: 'Especialista en francotirador: con la AWP falla menos; de T entra el último de la ruta principal.', miss: { awp: -0.03 } },
+    support: { n: 'Soporte', role: 1, ic: 'shield', d: 'Tira la utilidad para el equipo (coge los humos del Default, flashea en las ejecuciones) y llega a los tradeos.', ps: { smart: 0.1, team: 0.08 } },
+    lurker: { n: 'Lurker', role: 1, ic: 'target', d: 'Juega solo por el flanco: va por la ruta secundaria, sale tarde y no espera a la sincronización; castiga rotaciones.', ps: { team: -0.08, alert: 0.1, aggr: -0.04 } },
+    anchor: { n: 'Ancla', role: 1, ic: 'box', d: 'Aguanta su site de CT (B en las defensas predefinidas) y no rota nunca.', ps: { nerve: 0.07, aggr: -0.05 }, side: 'CT' },
+    igl: { n: 'Cerebro', role: 1, ic: 'flask', d: 'Lee la partida: mejor criterio con granadas y para salvar; con él vivo, el Default decide sitio antes.', ps: { smart: 0.1 } },
     rifler: { n: 'Rifler', role: 1, ic: 'target', d: 'Sólido con rifles: algo más de precisión con AK, M4, Galil y FAMAS.', miss: { rifle: -0.015 } },
     clutcher: { n: 'Clutcher', role: 0, good: 1, ic: 'star', d: 'Cuando se queda solo, sube su nivel.', miss: { solo: -0.03 } },
     iceman: { n: 'Témpano', role: 0, good: 1, ic: 'shield', d: 'No le tiemblan las manos: casi nunca se retira por nervios.', ps: { nerve: 0.15 } },

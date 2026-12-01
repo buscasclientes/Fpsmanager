@@ -60,6 +60,7 @@ label.inline{display:flex;align-items:center;gap:10px;justify-content:space-betw
 label.inline select{width:auto;max-width:60%}
 .ecoth{border-top:1px solid var(--line);margin-top:6px;padding-top:4px}.ecoth label.inline input[type=checkbox]{width:22px;height:22px;flex:none;order:-1}.ecoth label.inline:has(input[type=checkbox]){justify-content:flex-start}
 .tst{margin-top:2px}
+label.inline.pp{margin:4px 0;gap:6px}label.inline.pp select{min-height:34px;padding:4px 8px;font-size:12.5px;max-width:70%}
 
 /* ---------- estructura ---------- */
 #app{height:100%}
@@ -794,12 +795,12 @@ body.ss-dragging{cursor:grabbing}
   // ---------- Rasgos de juego (rol + personalidad en partido). Afectan un poco a cómo juega en el motor ----------
   // ps: cambios en la personalidad (agresividad, equipo, alerta, cerebro, nervios). miss: precisión en su situación.
   CM.TRAITS = {
-    entry: { n: 'Entry', role: 1, ic: 'bolt', d: 'Abre los sites: entra el primero y busca la primera baja.', ps: { aggr: 0.08, nerve: 0.03 } },
-    awper: { n: 'AWPer', role: 1, ic: 'scope', d: 'Especialista en francotirador: con la AWP falla menos.', miss: { awp: -0.03 } },
-    support: { n: 'Soporte', role: 1, ic: 'shield', d: 'Tira la utilidad para el equipo y llega a los tradeos.', ps: { smart: 0.1, team: 0.08 } },
-    lurker: { n: 'Lurker', role: 1, ic: 'target', d: 'Juega solo por el flanco, escucha y castiga rotaciones.', ps: { team: -0.08, alert: 0.1, aggr: -0.04 } },
-    anchor: { n: 'Ancla', role: 1, ic: 'box', d: 'Aguanta su site de CT pase lo que pase.', ps: { nerve: 0.07, aggr: -0.05 }, side: 'CT' },
-    igl: { n: 'Cerebro', role: 1, ic: 'flask', d: 'Lee la partida: mejor criterio con granadas y para salvar.', ps: { smart: 0.1 } },
+    entry: { n: 'Entry', role: 1, ic: 'bolt', d: 'Abre los sites: en las tácticas predefinidas va el primero por la ruta principal y busca la primera baja.', ps: { aggr: 0.08, nerve: 0.03 } },
+    awper: { n: 'AWPer', role: 1, ic: 'scope', d: 'Especialista en francotirador: con la AWP falla menos; de T entra el último de la ruta principal.', miss: { awp: -0.03 } },
+    support: { n: 'Soporte', role: 1, ic: 'shield', d: 'Tira la utilidad para el equipo (coge los humos del Default, flashea en las ejecuciones) y llega a los tradeos.', ps: { smart: 0.1, team: 0.08 } },
+    lurker: { n: 'Lurker', role: 1, ic: 'target', d: 'Juega solo por el flanco: va por la ruta secundaria, sale tarde y no espera a la sincronización; castiga rotaciones.', ps: { team: -0.08, alert: 0.1, aggr: -0.04 } },
+    anchor: { n: 'Ancla', role: 1, ic: 'box', d: 'Aguanta su site de CT (B en las defensas predefinidas) y no rota nunca.', ps: { nerve: 0.07, aggr: -0.05 }, side: 'CT' },
+    igl: { n: 'Cerebro', role: 1, ic: 'flask', d: 'Lee la partida: mejor criterio con granadas y para salvar; con él vivo, el Default decide sitio antes.', ps: { smart: 0.1 } },
     rifler: { n: 'Rifler', role: 1, ic: 'target', d: 'Sólido con rifles: algo más de precisión con AK, M4, Galil y FAMAS.', miss: { rifle: -0.015 } },
     clutcher: { n: 'Clutcher', role: 0, good: 1, ic: 'star', d: 'Cuando se queda solo, sube su nivel.', miss: { solo: -0.03 } },
     iceman: { n: 'Témpano', role: 0, good: 1, ic: 'shield', d: 'No le tiemblan las manos: casi nunca se retira por nervios.', ps: { nerve: 0.15 } },
@@ -1300,6 +1301,27 @@ body.ss-dragging{cursor:grabbing}
 
   // ------------------------------------------------------------------ tácticas predefinidas
   // Plan: {id,name,side,buy,dyn,site,w,players:[{wps:[{p:[x,y],k:'move'|'wait'|'sync'|'hold',t,until,look,nade}]}x5]}
+  // rol principal del jugador (primer rasgo de rol: entry, awper, support, lurker, anchor, igl, rifler)
+  CM.roleOf = function (p) { var r = (p && p.traits || []).filter(function (k) { return CM.TRAITS[k] && CM.TRAITS[k].role; }); return r[0] || null; };
+  // huecos de un plan T predefinido según el rol (slot -> índice de jugador). Presets: huecos 0-2 por la ruta principal (0 abre, 1 flashea), 3-4 por la secundaria.
+  // Las tácticas propias no se tocan: cada hueco es el jugador que elegiste en el editor.
+  CM.roleOrderT = function (players, eco) {
+    var order = [null, null, null, null, null], used = {};
+    function put(slot, i) { if (i >= 0 && order[slot] == null && !used[i]) { order[slot] = i; used[i] = 1; } }
+    function find(fn) { for (var i = 0; i < players.length; i++) if (!used[i] && fn(players[i], i)) return i; return -1; }
+    put(0, find(function (p) { return CM.roleOf(p) === 'entry'; }));
+    put(4, find(function (p) { return CM.roleOf(p) === 'lurker'; }));
+    put(2, find(function (p, i) { return CM.roleOf(p) === 'awper' || (eco && eco[i] && eco[i].prim === 'awp'); }));
+    put(1, find(function (p) { return CM.roleOf(p) === 'support'; }));
+    for (var s = 0, i = 0; s < 5; s++) if (order[s] == null) { while (used[i]) i++; order[s] = i; used[i] = 1; }
+    return order;
+  };
+  // tras plantar (T): 'map' posiciones post-plant del mapa · 'bomb' fuego cruzado pegados a la bomba · 'own' tus puntos finales (tácticas propias)
+  CM.POSTPLANT = { map: 'Posiciones del mapa', bomb: 'Cerca de la bomba', own: 'Mis puntos finales' };
+  // retake (CT): 'rush' cada uno a la bomba · 'group' reagruparse y entrar juntos · 'save' salvar en inferioridad clara
+  CM.RETAKE = { rush: 'Cada uno a la bomba', group: 'Reagrupar y entrar juntos', save: 'Salvar si van perdiendo' };
+  CM.postOf = function (plan) { return CM.POSTPLANT[plan && plan.post] ? plan.post : (plan && plan.custom ? 'own' : 'map'); };
+  CM.retakeOf = function (plan) { return CM.RETAKE[plan && plan.retake] ? plan.retake : 'rush'; };
   CM.presetPlans = function (def) {
     var P = def.pts, T = [], C = [];
     function wp(name, k, extra) { var o = { p: P[name].slice(), k: k || 'move' }; if (extra) for (var e in extra) o[e] = extra[e]; return o; }
@@ -1664,13 +1686,27 @@ body.ss-dragging{cursor:grabbing}
       a.w = a.prim || a.pist; a.money0 = e.money; a.w0 = a.w; a.arm0 = a.arm;
       return a;
     }
-    for (var i = 0; i < 5; i++) ag.push(mk(tI, 'T', i, tCells[i % tCells.length], planT));
+    var tOrder = planT.custom ? [0, 1, 2, 3, 4] : CM.roleOrderT(M.teams[tI].players, M.eco[tI]);
+    for (var i = 0; i < 5; i++) {
+      var aT = mk(tI, 'T', tOrder[i], tCells[i % tCells.length], { players: [planT.players[i] || planT.players[0]], custom: planT.custom });
+      aT.role = CM.roleOf(aT.p);
+      // lurker (táctica predefinida con ejecución): sale unos segundos tarde y no espera a la sincronización, llega por el flanco cuando ya han entrado
+      if (aT.role === 'lurker' && !planT.custom && !dynPlanT) {
+        aT.wps = [{ p: [aT.x | 0, aT.y | 0], k: 'wait', t: CM.rf(4, 8) }].concat(aT.wps.map(function (w) { if (w.k !== 'sync') return w; var o = {}; for (var k in w) o[k] = w[k]; o.k = 'move'; return o; }));
+      }
+      ag.push(aT);
+    }
     // CT: el francotirador favorito ocupa el primer hueco (ángulo largo)
     var ctOrder = [0, 1, 2, 3, 4], awpIdx = -1;
     M.teams[cI].players.forEach(function (p, j) { if (M.eco[cI][j].prim === 'awp' && awpIdx < 0) awpIdx = j; });
     if (awpIdx > 0) { ctOrder[0] = awpIdx; ctOrder[awpIdx] = 0; }
+    if (!planC.custom) {
+      var anc = -1; M.teams[cI].players.forEach(function (p, j) { if (anc < 0 && j !== awpIdx && CM.roleOf(p) === 'anchor') anc = j; });
+      var at = ctOrder.indexOf(anc); if (anc >= 0 && at !== 0 && at !== 4) { ctOrder[at] = ctOrder[4]; ctOrder[4] = anc; }
+    }
     for (i = 0; i < 5; i++) {
       var a = mk(cI, 'CT', ctOrder[i], cCells[i % cCells.length], { players: [planC.players[i]], custom: planC.custom });
+      a.role = CM.roleOf(a.p);
       ag.push(a);
     }
     ag.slice(5).forEach(function (a, j) {
@@ -1688,7 +1724,8 @@ body.ss-dragging{cursor:grabbing}
     var bomb = { st: 'carried', car: CM.pick(nonAwp.length ? nonAwp : carriers).id, x: 0, y: 0, left: BT, site: null, planter: -1, defuser: -1 };
     var cMem = { A: {}, B: {}, rot: null, rotAt: 0, done: false }, tInfo = { A: 0, B: 0 };
     var decideAt = dynPlanT ? 38 + CM.rf(0, 16) : 999, decided = !dynPlanT, chosenSite = siteGoal;
-    var firstKill = false, deaths = [], result = null, planted = false, clutchCand = {};
+    if (dynPlanT && Ts.some(function (a) { return a.role === 'igl'; })) decideAt -= 6; // con un Cerebro el Default se decide antes
+    var firstKill = false, deaths = [], result = null, planted = false, clutchCand = {}, retake = null;
 
     function zoneOf(x, y) {
       var dA = CM.pathDist(m, x, y, siteC.A[0], siteC.A[1]), dB = CM.pathDist(m, x, y, siteC.B[0], siteC.B[1]);
@@ -2011,7 +2048,8 @@ body.ss-dragging{cursor:grabbing}
       var s = tInfo.A < tInfo.B ? 'A' : tInfo.B < tInfo.A ? 'B' : CM.pick(['A', 'B']);
       chosenSite = s;
       var smokeLeft = def.smokes[s].slice(), mUsed = false;
-      Ts.forEach(function (a) {
+      // el Soporte coge primero los humos
+      Ts.slice().sort(function (a, b) { return (b.role === 'support') - (a.role === 'support'); }).forEach(function (a) {
         if (!a.alive) return;
         var best = null, bd = 1e9;
         def.routes[s].forEach(function (r) { var e = P[r[r.length - 2]], d = CM.pathDist(m, a.x, a.y, e[0], e[1]); if (d < bd) { bd = d; best = r; } });
@@ -2020,6 +2058,7 @@ body.ss-dragging{cursor:grabbing}
         else if (a.nades.molo > 0 && !mUsed) { mUsed = true; sync.nade = { k: 'molo', p: P[def.ct[s][0][0]].slice() }; }
         else if (a.nades.flash > 0) sync.nade = { k: 'flash', p: P[s].slice() };
         var keepPick = a.wps[a.wi] && a.wps[a.wi].pickup ? [a.wps[a.wi]] : [];
+        if (a.role === 'lurker') { sync.k = 'move'; delete sync.nade; keepPick.push({ p: [a.x | 0, a.y | 0], k: 'wait', t: CM.rf(3, 6) }); } // llega tarde, por su cuenta
         a.wps = keepPick.concat([sync, { p: jitter(m, P[s], 2), k: 'hold', site: 1 }]); a.wi = 0; a.atSync = false; a.waitUntil = -1;
       });
     }
@@ -2033,11 +2072,14 @@ body.ss-dragging{cursor:grabbing}
       if (t < cMem.rotAt) return;
       cMem.done = true;
       var z = cMem.rot, other = z === 'A' ? 'B' : 'A', anchorKept = false;
+      // el Ancla no rota nunca; si hay uno en el otro site, él es quien se queda
+      Cs.forEach(function (c) { if (c.alive && c.role === 'anchor' && c.zone !== z) { c.stay = true; if (c.zone === other) anchorKept = true; } });
       Cs.forEach(function (c) {
-        if (!c.alive || c.zone === z) return;
+        if (!c.alive || c.zone === z || c.stay) return;
         if (c.zone === other && !anchorKept) { anchorKept = true; return; }
         var h = CM.pick(def.ct[z]);
         c.wps = [{ p: jitter(m, P[h[0]], 1), k: 'hold', look: P[h[1]].slice() }]; c.wi = 0; c.zone = z; c.rotating = true;
+        push({ k: 'call', a: c.id, c: 'rotate' });
       });
     }
 
@@ -2047,14 +2089,50 @@ body.ss-dragging{cursor:grabbing}
       push({ k: 'plant', a: a.id, site: bomb.site, x: a.x, y: a.y });
       var holds = def.ct[bomb.site], sc = def.spawnCT, ctLook = [sc[0] + (sc[2] >> 1), sc[1] + (sc[3] >> 1)];
       var pp = (def.postplant && def.postplant[bomb.site]) || holds.map(function (h) { return h[0]; });
+      var post = CM.postOf(planT);
       Ts.forEach(function (o, k) {
         if (!o.alive || o === a) return;
-        if (o.custom && o.wps.length) { var lw = o.wps[o.wps.length - 1]; if (!lw.look) lw.look = ctLook; return; } // táctica propia: respeta tus posiciones
-        var spot = P[pp[k % pp.length]] || P[bomb.site];
-        o.wps = [{ p: jitter(m, spot, 2), k: 'hold', look: ctLook }]; o.wi = 0; o.atSync = false;
+        if (post === 'own' && o.wps.length) { var lw = o.wps[o.wps.length - 1]; if (!lw.look) lw.look = ctLook; return; } // respeta tus posiciones
+        var spot = post === 'bomb' ? nearBomb(k) : (P[pp[k % pp.length]] || P[bomb.site]);
+        o.wps = [{ p: post === 'bomb' ? spot : jitter(m, spot, 2), k: 'hold', look: post === 'bomb' ? [bomb.x | 0, bomb.y | 0] : ctLook }]; o.wi = 0; o.atSync = false;
       });
       a.wps = [{ p: jitter(m, [a.x | 0, a.y | 0], 2), k: 'hold', look: ctLook }]; a.wi = 0;
-      Cs.forEach(function (o) { if (o.alive && !o.saving) { o.wps = [{ p: [bomb.x | 0, bomb.y | 0], k: 'hold' }]; o.wi = 0; o.rotating = true; } });
+      retake = { mode: CM.retakeOf(planC), go: false, at: regroupPoint() };
+      var cAl = aliveOf('CT'), tAl = aliveOf('T');
+      if (retake.mode === 'save' && cAl.length <= 2 && tAl.length >= cAl.length + 1) {
+        cAl.forEach(function (o) { if (!o.saving) { o.saving = true; o.wps = [{ p: spawnC.CT.slice(), k: 'hold' }]; o.wi = 0; push({ k: 'call', a: o.id, c: 'save' }); } });
+        retake.go = true; return;
+      }
+      if (retake.mode === 'group' && retake.at) {
+        cAl.forEach(function (o) { if (!o.saving) { o.wps = [{ p: jitter(m, retake.at, 1), k: 'hold', look: [bomb.x | 0, bomb.y | 0] }]; o.wi = 0; o.rotating = true; } });
+        return;
+      }
+      retake.go = true; goRetake();
+    }
+    function goRetake() { Cs.forEach(function (o) { if (o.alive && !o.saving) { o.wps = [{ p: [bomb.x | 0, bomb.y | 0], k: 'hold' }]; o.wi = 0; o.rotating = true; } }); }
+    // punto de reagrupamiento: un punto del mapa entre la base CT y la bomba, a unas 14 celdas de ella
+    function regroupPoint() {
+      var sc = spawnC.CT, dS = CM.pathDist(m, sc[0], sc[1], bomb.x | 0, bomb.y | 0), best = null, bd = 1e9;
+      for (var n in P) {
+        var q = P[n], db = CM.pathDist(m, q[0], q[1], bomb.x | 0, bomb.y | 0), ds = CM.pathDist(m, sc[0], sc[1], q[0], q[1]);
+        if (db >= 1e9 || ds >= dS || db < 9) continue;
+        var sc2 = Math.abs(db - 14) + Math.max(0, ds + db - dS) * 0.5; if (sc2 < bd) { bd = sc2; best = q; }
+      }
+      return best ? best.slice() : null;
+    }
+    // reagrupados: entran cuando hay 3 (o todos los vivos) en el punto, o cuando ya no queda tiempo
+    function retakeLogic() {
+      if (!retake || retake.go || bomb.st !== 'planted') return;
+      var cAl = aliveOf('CT').filter(function (o) { return !o.saving; }); if (!cAl.length) return;
+      var there = cAl.filter(function (o) { return Math.hypot(o.x - retake.at[0] - 0.5, o.y - retake.at[1] - 0.5) < 4; }).length;
+      var need = Math.max.apply(null, cAl.map(function (o) { return (o.kit ? DEFK : DEF) + CM.pathDist(m, o.x, o.y, bomb.x, bomb.y) / 10 / W[o.w].spd; }));
+      if (there >= Math.min(3, cAl.length) || bomb.left < need + 6) { retake.go = true; goRetake(); cAl.forEach(function (o) { push({ k: 'call', a: o.id, c: 'retake' }); }); }
+    }
+    // huecos alrededor de la bomba (fuego cruzado corto)
+    function nearBomb(k) {
+      var ang = k * 2.4 + CM.rf(-0.3, 0.3);
+      for (var r = 5; r >= 1; r--) { var x = Math.round(bomb.x + Math.cos(ang) * r), y = Math.round(bomb.y + Math.sin(ang) * r); if (fl(m, x, y) && CM.pathDist(m, x, y, bomb.x | 0, bomb.y | 0) < 12) return [x, y]; }
+      return [bomb.x | 0, bomb.y | 0];
     }
 
     // IA: se oye el desactivado. Los T vivos que no estén cegados ni salvando van a por quien desactiva;
@@ -2194,6 +2272,7 @@ body.ss-dragging{cursor:grabbing}
       syncRelease();
       ctRotation();
       saveLogic();
+      retakeLogic();
       for (i = 0; i < ag.length; i++) movement(ag[i]);
       hearing();
       endReason = bombLogic();
@@ -4251,7 +4330,7 @@ body.ss-dragging{cursor:grabbing}
       if (p.fl & 6) { c.strokeStyle = '#ff3b30'; c.lineWidth = 0.12 * u; c.beginPath(); c.arc(p.x, p.y, 1.1 * u, -Math.PI / 2, -Math.PI / 2 + (fa.t % 1) * 6.28); c.stroke(); }
       var call = this.calls[i];
       if (call && this.t - call.t < 1.8) {
-        var txt = { trade: '¡Voy!', fallback: '¡Atrás!', peek: 'Asomo', retreat: 'Herido', save: 'Salvo', go: '¡Que desactiva!' }[call.c] || '';
+        var txt = { trade: '¡Voy!', fallback: '¡Atrás!', peek: 'Asomo', retreat: 'Herido', save: 'Salvo', go: '¡Que desactiva!', rotate: 'Roto', retake: '¡Entramos!' }[call.c] || '';
         screenText(txt, p.x, p.y - 1.45 * u, 11, true);
       }
       // nombre y, justo debajo, la barra de vida (en píxeles de pantalla, por encima del jugador para no tapar el arma)
@@ -4727,7 +4806,7 @@ body.ss-dragging{cursor:grabbing}
       h += '<section class="card"><div class="ch"><b>' + (side === 'T' ? CM.ic('bomb') + 'Ataque <span class="pill T">T</span>' : CM.ic('shield') + 'Defensa <span class="pill CT">CT</span>') + '</b><span><button class="mini primary" data-act="newplan" data-side="' + side + '">' + CM.ic('plus') + 'Nueva</button>' + (hasCustom ? ' <button class="mini" data-act="onlymine" data-side="' + side + '">Solo mis tácticas</button>' : '') + '</span></div>';
       var order = tac[side].map(function (p, i) { return i; }).sort(function (a, b) { return (tac[side][b].custom ? 1 : 0) - (tac[side][a].custom ? 1 : 0) || a - b; });
       h += order.map(function (i) { var p = tac[side][i], pct = p.off ? 0 : Math.round((p.w == null ? 1 : p.w) / wsum * 100);
-        return '<div class="plan ' + (p.off ? 'off' : '') + '"><canvas class="mm" data-side="' + side + '" data-i="' + i + '" width="96" height="96"></canvas><div class="pinfo"><b>' + E(p.name) + (p.custom ? ' <span class="tag">propia</span>' : '') + '</b><small>' + ({ any: 'Cualquier compra', full: 'Compra completa', pistol: 'Pistolas', eco: 'Eco', force: 'Forzada' }[p.buy || 'any']) + (p.dyn ? ' · decide con información' : '') + ' · <b class="' + (p.off ? '' : 'pos') + '">' + (p.off ? 'desactivada' : '~' + pct + '% de las rondas') + '</b></small>' + tacStatLine(side, p) +
+        return '<div class="plan ' + (p.off ? 'off' : '') + '"><canvas class="mm" data-side="' + side + '" data-i="' + i + '" width="96" height="96"></canvas><div class="pinfo"><b>' + E(p.name) + (p.custom ? ' <span class="tag">propia</span>' : '') + '</b><small>' + ({ any: 'Cualquier compra', full: 'Compra completa', pistol: 'Pistolas', eco: 'Eco', force: 'Forzada' }[p.buy || 'any']) + (p.dyn ? ' · decide con información' : '') + ' · <b class="' + (p.off ? '' : 'pos') + '">' + (p.off ? 'desactivada' : '~' + pct + '% de las rondas') + '</b></small>' + tacStatLine(side, p) + afterPlantSel(side, p, i) +
           '<div class="wctl"><button class="mini" data-act="pw" data-side="' + side + '" data-i="' + i + '" data-d="-1">−</button><span>Peso ' + (p.w == null ? 1 : p.w).toFixed(1) + '</span><button class="mini" data-act="pw" data-side="' + side + '" data-i="' + i + '" data-d="1">＋</button>' +
           '<button class="mini" data-act="ptoggle" data-side="' + side + '" data-i="' + i + '">' + (p.off ? 'Activar' : 'Desactivar') + '</button>' + (!p.dyn ? '<button class="mini" data-act="pedit" data-side="' + side + '" data-i="' + i + '">' + CM.ic('edit') + 'Editar</button>' : '') + (p.custom ? '<button class="mini" aria-label="Borrar" data-act="pdel" data-side="' + side + '" data-i="' + i + '">' + CM.ic('trash') + '</button>' : '') + '</div></div></div>';
       }).join('') + '</section>';
@@ -4735,6 +4814,12 @@ body.ss-dragging{cursor:grabbing}
     h += '<section class="card"><button data-act="resettac">Restaurar tácticas por defecto</button></section>';
     setTimeout(function () { var sel = document.querySelector('[data-ch=eco]'); if (sel) sel.value = tac.eco || 'normal'; }, 0);
     return h;
+  }
+  // qué hacer tras plantar (T) o cuando plantan (CT), por táctica
+  function afterPlantSel(side, p, i) {
+    var D = side === 'T' ? CM.POSTPLANT : CM.RETAKE, cur = side === 'T' ? CM.postOf(p) : CM.retakeOf(p);
+    var opts = Object.keys(D).filter(function (k) { return k !== 'own' || p.custom; });
+    return '<label class="inline pp"><small>' + (side === 'T' ? 'Tras plantar' : 'Si plantan') + '</small><select data-ch="afterplant" data-side="' + side + '" data-i="' + i + '">' + opts.map(function (k) { return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + D[k] + '</option>'; }).join('') + '</select></label>';
   }
   // umbrales de la política económica personalizada
   function ecoThHtml(tac) {
@@ -4963,6 +5048,11 @@ body.ss-dragging{cursor:grabbing}
   function onChange(e) {
     var t = e.target;
     if (t.dataset.ch === 'eco') { S.tac.dust2.eco = t.value; if (t.value === 'custom' && !S.tac.dust2.ecoTh) S.tac.dust2.ecoTh = { full: 4, force: 0, crit: true }; save(); render(); CM.toast('Política económica actualizada'); }
+    if (t.dataset.ch === 'afterplant') {
+      var pl = S.tac.dust2[t.dataset.side][+t.dataset.i]; if (!pl) return;
+      if (t.dataset.side === 'T') { if (CM.POSTPLANT[t.value]) pl.post = t.value; } else if (CM.RETAKE[t.value]) pl.retake = t.value;
+      save(); CM.toast(pl.name + ': ' + (t.dataset.side === 'T' ? CM.POSTPLANT[pl.post] : CM.RETAKE[pl.retake]));
+    }
     if (/^eco-/.test(t.dataset.ch || '')) {
       var th = S.tac.dust2.ecoTh = S.tac.dust2.ecoTh || { full: 4, force: 0, crit: true };
       if (t.dataset.ch === 'eco-full') th.full = CM.clamp(+t.value || 4, 1, 5);
@@ -6459,7 +6549,7 @@ body.ss-dragging{cursor:grabbing}
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = 'c96ade4d67';
+  CM.BUILD = '0119b3654f';
   function boot() { CM.UI.start(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
