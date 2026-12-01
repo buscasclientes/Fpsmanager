@@ -338,6 +338,8 @@
 
   // ------------------------------------------------------------------ Partido
   function Match(o) {
+    // repetición: copia de los equipos tal como empiezan (los jugadores cambian después del partido)
+    if (o.replay !== false) this.rep = { map: o.map.id, teams: JSON.parse(JSON.stringify(o.teams.map(function (t) { return { id: t.id, name: t.name, tag: t.tag, color: t.color, user: !!t.user, players: t.players }; }))), tacs: [], rounds: [] };
     this.def = o.map; this.m = CM.compileMap(o.map); this.teams = o.teams;
     this.round = 0; this.score = [0, 0]; this.target = ENG.MR + 1; this.over = false; this.winner = -1;
     this.lossStreak = [0, 0]; this.history = []; this.stats = {}; this.timeouts = [4, 4]; this.coach = ['normal', 'normal']; this.coachSite = [null, null];
@@ -471,8 +473,20 @@
     });
   };
 
+  // estado que necesita una ronda para poder repetirse igual (con la misma semilla)
+  Match.prototype.roundState = function () {
+    var self = this, J = function (x) { return JSON.parse(JSON.stringify(x)); };
+    var tac = this.teams.map(function (t) { var js = JSON.stringify({ T: t.tac.T, CT: t.tac.CT, eco: t.tac.eco, ecoTh: t.tac.ecoTh }), i = self.rep.tacs.indexOf(js); if (i < 0) { self.rep.tacs.push(js); i = self.rep.tacs.length - 1; } return i; });
+    return { round: this.round, target: this.target, score: this.score.slice(), ls: this.lossStreak.slice(), coach: this.coach.slice(), coachSite: this.coachSite.slice(), eco: J(this.eco), ps: J(this.planStats), lts: J(this.lastTSite), tox: this.streakTox.slice(), form: J(this.form), day: J(this.teamDay), tac: tac };
+  };
   Match.prototype.playRound = function (record) {
     if (this.over) return null;
+    var seed = this._seed != null ? this._seed : (Math.random() * 4294967296) >>> 0, rnd0 = CM.rnd;
+    if (this.rep && this._seed == null) this.rep.rounds.push({ seed: seed, st: this.roundState() });
+    CM.rnd = CM.seeded(seed);
+    try { return this._playRound(record); } finally { CM.rnd = rnd0; }
+  };
+  Match.prototype._playRound = function (record) {
     var r = ++this.round, mr = ENG.MR;
     if (r === 1 || r === mr + 1) this.resetMoney(800);
     else if (r > mr * 2 && (r - mr * 2 - 1) % 3 === 0) this.resetMoney(10000);
@@ -517,6 +531,17 @@
     else if (this.score[0] === this.target - 1 && this.score[1] === this.target - 1) this.target += 3;
   };
 
+  // vuelve a jugar la ronda n (1..) de un partido guardado con Match.rep, idéntica a la original (con fotogramas para el visor)
+  CM.replayMatch = function (rep, n) {
+    var R = rep && rep.rounds && rep.rounds[n - 1]; if (!R || !CM.MAPS[rep.map]) return null;
+    var st = JSON.parse(JSON.stringify(R.st)), teams = JSON.parse(JSON.stringify(rep.teams));
+    teams.forEach(function (t, ti) { t.tac = JSON.parse(rep.tacs[st.tac[ti]]); });
+    var M = new Match({ map: CM.MAPS[rep.map], teams: teams, replay: false });
+    M.round = st.round; M.target = st.target || M.target; M.score = st.score.slice(); M.lossStreak = st.ls.slice(); M.coach = st.coach.slice(); M.coachSite = st.coachSite.slice();
+    M.eco = st.eco; M.planStats = st.ps; M.lastTSite = st.lts; M.streakTox = st.tox.slice(); M.form = st.form; M.teamDay = st.day;
+    M._seed = R.seed; M.replayOf = n;
+    return M;
+  };
   Match.prototype.simulateRest = function () { while (!this.over) this.playRound(false); };
 
   Match.prototype.rating = function (pid) {
@@ -579,9 +604,10 @@
     for (var i = 0; i < 5; i++) {
       var aT = mk(tI, 'T', tOrder[i], tCells[i % tCells.length], { players: [planT.players[i] || planT.players[0]], custom: planT.custom });
       aT.role = CM.roleOf(aT.p);
-      // lurker (táctica predefinida con ejecución): sale unos segundos tarde y no espera a la sincronización, llega por el flanco cuando ya han entrado
+      // lurker (táctica predefinida con ejecución): sale unos segundos tarde, no cuenta para la sincronización y espera en su punto
+      // a que el grupo entre; entonces llega por el flanco
       if (aT.role === 'lurker' && !planT.custom && !dynPlanT) {
-        aT.wps = [{ p: [aT.x | 0, aT.y | 0], k: 'wait', t: CM.rf(4, 8) }].concat(aT.wps.map(function (w) { if (w.k !== 'sync') return w; var o = {}; for (var k in w) o[k] = w[k]; o.k = 'move'; return o; }));
+        aT.wps = [{ p: [aT.x | 0, aT.y | 0], k: 'wait', t: CM.rf(2, 4) }].concat(aT.wps.map(function (w) { if (w.k !== 'sync') return w; var o = {}; for (var k in w) o[k] = w[k]; o.k = 'wait'; o.lurk = 1; delete o.nade; return o; }));
       }
       ag.push(aT);
     }
@@ -614,7 +640,7 @@
     var cMem = { A: {}, B: {}, rot: null, rotAt: 0, done: false }, tInfo = { A: 0, B: 0 };
     var decideAt = dynPlanT ? 38 + CM.rf(0, 16) : 999, decided = !dynPlanT, chosenSite = siteGoal;
     if (dynPlanT && Ts.some(function (a) { return a.role === 'igl'; })) decideAt -= 6; // con un Cerebro el Default se decide antes
-    var firstKill = false, deaths = [], result = null, planted = false, clutchCand = {}, retake = null;
+    var firstKill = false, deaths = [], result = null, planted = false, clutchCand = {}, retake = null, syncAt = -1;
 
     function zoneOf(x, y) {
       var dA = CM.pathDist(m, x, y, siteC.A[0], siteC.A[1]), dB = CM.pathDist(m, x, y, siteC.B[0], siteC.B[1]);
@@ -714,7 +740,7 @@
       miss = CM.clamp(miss, 0.04, 0.96);
       a.spray++;
       var lucky = CM.rnd() < RNG.lucky;
-      if (!lucky && CM.rnd() < miss) { if (frames && CM.rnd() < 0.5) push({ k: 'shot', a: a.id, b: b.id, h: 0 }); return; }
+      if (!lucky && CM.rnd() < miss) { var shown = CM.rnd() < 0.5; if (frames && shown) push({ k: 'shot', a: a.id, b: b.id, h: 0 }); return; } // el azar se consume igual con o sin grabación (repeticiones idénticas)
       var hsP = 0.15 + (sk.aim - 50) * 0.0028 + (sk.aim > 90 ? (sk.aim - 90) * 0.003 : 0);
       if (w.rps < 1 && sk.gs >= 100) hsP += (sk.gs - 90) * 0.004;
       ['pistols', 'rifles'].forEach(function (k) { if (CM.TALENTS[k].w === wc) hsP += tal(a, k) * CM.TALENTS[k].v; });
@@ -869,6 +895,13 @@
       if (wp.pickup) { a.wi++; return; }
       if (wp.k === 'move') { if (wp.nade) throwNade(a, wp.nade); a.wi++; return; }
       if (wp.k === 'wait') {
+        if (wp.lurk) { // lurker: sale 1-3 s después de que el grupo entre (o si ya no queda nadie esperando, o tarde en la ronda)
+          var grp = Ts.some(function (o) { if (!o.alive || o === a) return false; if (o.atSync) return true; for (var q = o.wi; q < o.wps.length; q++) if (o.wps[q].k === 'sync') return true; return false; });
+          if (a.waitUntil < 0 && (syncAt >= 0 || !grp || t > RT - 40)) a.waitUntil = Math.max(t, syncAt) + CM.rf(1, 3);
+          holdLook(a, wp.look);
+          if ((a.waitUntil >= 0 && t >= a.waitUntil) || late) advance(a);
+          return;
+        }
         if (a.waitUntil < 0) a.waitUntil = wp.until != null ? wp.until : t + (wp.t || 5);
         holdLook(a, wp.look);
         if (t >= a.waitUntil || late) advance(a);
@@ -929,7 +962,7 @@
         return false;
       });
       var timeout = waiting.some(function (a) { return t - a.syncSince > 14; });
-      if (!pending.length || timeout) waiting.forEach(advance);
+      if (!pending.length || timeout) { waiting.forEach(advance); if (syncAt < 0) syncAt = t; }
     }
 
     function decideDefault() {
@@ -947,7 +980,7 @@
         else if (a.nades.molo > 0 && !mUsed) { mUsed = true; sync.nade = { k: 'molo', p: P[def.ct[s][0][0]].slice() }; }
         else if (a.nades.flash > 0) sync.nade = { k: 'flash', p: P[s].slice() };
         var keepPick = a.wps[a.wi] && a.wps[a.wi].pickup ? [a.wps[a.wi]] : [];
-        if (a.role === 'lurker') { sync.k = 'move'; delete sync.nade; keepPick.push({ p: [a.x | 0, a.y | 0], k: 'wait', t: CM.rf(3, 6) }); } // llega tarde, por su cuenta
+        if (a.role === 'lurker') { sync.k = 'wait'; sync.lurk = 1; delete sync.nade; } // espera a que entren los demás y llega tarde, por su cuenta
         a.wps = keepPick.concat([sync, { p: jitter(m, P[s], 2), k: 'hold', site: 1 }]); a.wi = 0; a.atSync = false; a.waitUntil = -1;
       });
     }

@@ -3,6 +3,8 @@ const fs = require('fs'), vm = require('vm'), path = require('path');
 const ctx = { console, Math, Date, JSON, Object, Array, Uint8Array, Int32Array }; ctx.globalThis = ctx; vm.createContext(ctx);
 ['util', 'data', 'maps', 'engine', 'game', 'club'].forEach(f => vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/js/' + f + '.js'), 'utf8'), ctx, { filename: f }));
 const CM = ctx.CM;
+// azar con semilla: las pruebas de comportamiento dan siempre lo mismo (SEED=n para probar otra)
+const SEED = +process.env.SEED || 20261201; Math.random = CM.seeded(SEED); CM.rnd = Math.random;
 let ok = 0, bad = 0;
 function t(name, cond, extra) { if (cond) { ok++; console.log('OK  ' + name + (extra ? ' — ' + extra : '')); } else { bad++; console.log('MAL ' + name + (extra ? ' — ' + extra : '')); } }
 function fresh() { return CM.newGame('Test', 'TST', '#f0a830'); }
@@ -110,7 +112,7 @@ function playUser(S, kind) { const f = CM.userFixture(S); const opp = f ? (f.h =
       r.agents.filter(a => a.side === 'T' && a.id !== pe.a).forEach(a => { const Q = F[f1].a; if (Q[a.id * 6 + 4] & 1) { out.nearN++; if (Math.hypot(Q[a.id * 6] - pe.x, Q[a.id * 6 + 1] - pe.y) < 7) out.near++; } });
       const rc = r.events.filter(e => e.k === 'call' && e.c === 'retake'); out.calls += rc.length;
       const tGo = rc.length ? rc[0].t : 999;
-      r.agents.filter(a => a.side === 'CT').forEach(a => { for (let f = f0; f < F.length; f++) { const Q = F[f].a; if (!(Q[a.id * 6 + 4] & 1)) break; if (Math.hypot(Q[a.id * 6] - pe.x, Q[a.id * 6 + 1] - pe.y) < 2 && (f - f0) / 10 + pe.t < tGo - 0.5) { out.early++; break; } } });
+      r.agents.filter(a => a.side === 'CT').forEach(a => { const Q0 = F[f0].a; if ((Q0[a.id * 6 + 4] & 1) && Math.hypot(Q0[a.id * 6] - pe.x, Q0[a.id * 6 + 1] - pe.y) < 6) return; /* ya estaba junto a la bomba al plantar */ for (let f = f0; f < F.length; f++) { const Q = F[f].a; if (!(Q[a.id * 6 + 4] & 1)) break; if (Math.hypot(Q[a.id * 6] - pe.x, Q[a.id * 6 + 1] - pe.y) < 2 && (f - f0) / 10 + pe.t < tGo - 0.5) { out.early++; break; } } });
       out.saves += r.events.filter(e => e.k === 'call' && e.c === 'save' && Math.abs(e.t - pe.t) < 0.3).length;
     }
     return out;
@@ -123,5 +125,25 @@ function playUser(S, kind) { const f = CM.userFixture(S); const opp = f ? (f.h =
   t('Retake «Salvar si van perdiendo»: salvan al plantar en clara inferioridad', c.saves > 0, c.saves + ' salvadas en ' + c.planted + ' plantes');
 }
 
-console.log('\n' + ok + '/' + (ok + bad) + (bad ? ' — HAY FALLOS' : ''));
+// ---------------------------------------------------------------- repetición de rondas
+{
+  const S = fresh(); S.money = 1e6;
+  const opp = Object.keys(S.teams).find(id => id !== S.userId), M = CM.createMatch(S, S.userId, opp);
+  const real = []; while (!M.over) { if (M.round === 8) { M.coach[0] = 'aggr'; M.teams[0].tac.eco = 'force'; } const r = M.playRound(M.round % 5 === 0); real.push({ w: r.winSide, why: r.reason, dur: r.dur.toFixed(1), k: r.events.filter(e => e.k === 'kill').map(e => e.a + '>' + e.b).join(',') }); }
+  let same = 0, frames = true;
+  for (let n = 1; n <= real.length; n++) {
+    const R = CM.replayMatch(JSON.parse(JSON.stringify(M.rep)), n), x = R.playRound(true);
+    if (x.r === n && x.winSide === real[n - 1].w && x.reason === real[n - 1].why && x.dur.toFixed(1) === real[n - 1].dur && x.events.filter(e => e.k === 'kill').map(e => e.a + '>' + e.b).join(',') === real[n - 1].k) same++;
+    if (!x.frames || !x.frames.length) frames = false;
+  }
+  t('Repetición: todas las rondas salen idénticas a las originales', same === real.length, same + '/' + real.length + ' rondas (con cambio de coach y economía a mitad)');
+  t('Repetición: con fotogramas para el visor', frames);
+  const kb = JSON.stringify(M.rep).length / 1024; t('Repetición: tamaño razonable', kb < 400, kb.toFixed(0) + ' KB por partido');
+  t('Repetición: ronda inexistente → null', CM.replayMatch(M.rep, 99) === null && CM.replayMatch(null, 1) === null);
+  // usar Math.random fuera de la ronda no la altera
+  const R1 = CM.replayMatch(M.rep, 3).playRound(false); Math.random(); CM.rnd(); const R2 = CM.replayMatch(M.rep, 3).playRound(false);
+  t('Repetición: no depende de lo que pase fuera de la ronda', R1.dur === R2.dur && R1.winSide === R2.winSide);
+}
+
+console.log('\nsemilla ' + SEED + ' · ' + ok + '/' + (ok + bad) + (bad ? ' — HAY FALLOS' : ''));
 process.exit(bad ? 1 : 0);

@@ -81,7 +81,7 @@
     }
     if (CM.clubUI) h += CM.clubUI.lineupWarn(S);
     if (S.scrimDay !== S.season * 100 + S.day) h += '<section class="card"><div class="ch"><b>Scrim del día</b><small>Experiencia para los jugadores y misiones de patrocinador</small></div>' + (CM.clubUI ? CM.clubUI.scrimPicker(S) : '') + '<div class="row2"><button data-act="scrim" data-mode="live">' + CM.ic('play') + 'En directo</button><button data-act="scrim" data-mode="quick">' + CM.ic('bolt') + 'Rápido</button></div></section>';
-    if (S.lastMatch) { var L = S.lastMatch; h += '<section class="card"><div class="ch"><b>Último partido</b></div><p class="big-res ' + (L.us > L.them ? 'win' : 'loss') + '">' + L.us + ' – ' + L.them + ' <small>vs ' + E(L.opp) + ' · ' + L.map + '</small></p>' + (S.lastRes && CM.resultsHtml ? '<button data-act="last-match">' + CM.ic('team') + 'Ver estadísticas de los dos equipos</button>' : '') + '</section>'; }
+    if (S.lastMatch) { var L = S.lastMatch; h += '<section class="card"><div class="ch"><b>Último partido</b></div><p class="big-res ' + (L.us > L.them ? 'win' : 'loss') + '">' + L.us + ' – ' + L.them + ' <small>vs ' + E(L.opp) + ' · ' + L.map + '</small></p>' + (S.lastRes && CM.resultsHtml ? '<button data-act="last-match">' + CM.ic('team') + 'Ver estadísticas de los dos equipos</button>' : '') + (CM.listReplays && CM.listReplays().length ? '<button data-act="replays">' + CM.ic('play') + 'Repeticiones de rondas</button>' : '') + '</section>'; }
     var pos2 = CM.sortedTable(S).indexOf(S.userId) + 1, T = S.league.table[S.userId];
     h += '<section class="mini-stats"><div><b>' + pos2 + 'º</b><small>en ' + divName() + '</small></div><div><b>' + T.w + '–' + T.l + '</b><small>victorias y derrotas</small></div><div><b>' + CM.MEDIA[CM.mediaLevel(S)].n + '</b><small>en los medios</small></div></section>';
     h += '<section class="card"><div class="ch"><b>Noticias</b></div>' + S.inbox.slice(0, 10).map(function (m) { return '<div class="news"><small>Temporada ' + m.s + ', día ' + m.d + '</small><b>' + E(m.t) + '</b><p>' + E(m.x) + '</p></div>'; }).join('') + '</section>';
@@ -354,7 +354,7 @@
     ['T', 'CT'].forEach(function (side) {
       h += '<label class="inline">' + (side === 'T' ? 'Ataque' : 'Defensa') + ' <select data-to="' + side + '"><option value="">Variar (automático)</option>' + tac[side].map(function (p, i) { return p.off ? '' : '<option value="' + i + '"' + (p._forced ? ' selected' : '') + '>' + E(p.name) + '</option>'; }).join('') + '</select></label>';
     });
-    h += '<label class="inline">Economía <select data-to="eco"><option value="save">Conservadora</option><option value="normal">Normal</option><option value="force">Agresiva</option></select></label><button class="primary big" data-act="to-ok">Reanudar</button>';
+    h += '<label class="inline">Economía <select data-to="eco"><option value="save">Conservadora</option><option value="normal">Normal</option><option value="force">Agresiva</option>' + (tac.eco === 'custom' ? '<option value="custom">Personalizada</option>' : '') + '</select></label><button class="primary big" data-act="to-ok">Reanudar</button>';
     modal(h);
     $('[data-to=eco]').value = tac.eco || 'normal';
     UI._toDone = function () {
@@ -387,7 +387,7 @@
   function showResult(M, res, kind) {
     var ov = $('#overlay'); ov.className = 'on';
     if (CM.resultsHtml) {
-      var D = CM.matchSummary(M, res, kind); S.lastRes = D; save(); CM.resultsReset(D);
+      var D = CM.matchSummary(M, res, kind); if (CM.storeReplay) CM.storeReplay(M, D); S.lastRes = D; save(); CM.resultsReset(D);
       ov.innerHTML = '<div class="ov-host scroll">' + CM.resultsHtml(D).replace(/<\/div>$/, '<button class="primary big" data-act="res-ok">Continuar</button></div>') + '</div>';
       return;
     }

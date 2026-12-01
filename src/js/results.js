@@ -17,7 +17,7 @@
       return { name: tm.name, tag: tm.tag, color: tm.color, user: ti === ut, pl: pl };
     });
     var hist = M.history.map(function (h) { return { r: h.r, w: h.w, side: h.side, why: h.reason, t: h.tI, pT: h.planT, pC: h.planC, site: h.site || '', bT: h.buyT, bC: h.buyC }; });
-    return { kind: kind, map: M.def.name, score: M.score.slice(), ut: ut, mvp: res && res.mvp ? res.mvp.nick : null, teams: teams, hist: hist, day: null };
+    return { kind: kind, map: M.def.name, score: M.score.slice(), ut: ut, mvp: res && res.mvp ? res.mvp.nick : null, teams: teams, hist: hist, day: null, rid: M.rid || null };
   };
 
   function teamAgg(D, ti) {
@@ -68,9 +68,12 @@
       });
       h += '</div>';
     } else {
+      var canReplay = !!(D.rid && CM.getReplay(D.rid));
+      if (canReplay) h += '<p class="tiny muted">Pulsa ' + CM.ic('play', 'sm') + ' para ver la repetición de una ronda.</p>';
       h += '<div class="rs-rounds">' + D.hist.map(function (x) {
         var w = D.teams[x.w], mine = D.ut >= 0 ? (x.w === D.ut ? 'w' : 'l') : '';
-        return '<div class="rs-r ' + mine + '"><b>R' + x.r + '</b><span class="rs-rw" style="color:' + E(w.color) + '">' + E(w.tag) + ' <small>' + x.side + '</small></span><span class="rs-rr">' + (REASON[x.why] || x.why) + (x.site && x.why !== 'elim' ? ' en ' + E(x.site) : '') + '<small>' + E(D.teams[x.t].tag) + ' T: ' + E(x.pT) + ' (' + (BUY[x.bT] || x.bT) + ') · ' + E(D.teams[1 - x.t].tag) + ' CT: ' + E(x.pC) + ' (' + (BUY[x.bC] || x.bC) + ')</small></span></div>';
+        var rb = canReplay ? '<button class="mini rs-play" data-act="rs-replay" data-r="' + x.r + '" aria-label="Ver la repetición de la ronda ' + x.r + '">' + CM.ic('play') + '</button>' : '';
+        return '<div class="rs-r ' + mine + (rb ? ' rp' : '') + '">' + rb + '<b>R' + x.r + '</b><span class="rs-rw" style="color:' + E(w.color) + '">' + E(w.tag) + ' <small>' + x.side + '</small></span><span class="rs-rr">' + (REASON[x.why] || x.why) + (x.site && x.why !== 'elim' ? ' en ' + E(x.site) : '') + '<small>' + E(D.teams[x.t].tag) + ' T: ' + E(x.pT) + ' (' + (BUY[x.bT] || x.bT) + ') · ' + E(D.teams[1 - x.t].tag) + ' CT: ' + E(x.pC) + ' (' + (BUY[x.bC] || x.bC) + ')</small></span></div>';
       }).join('') + '</div>';
     }
     return h + '</div>';
@@ -82,7 +85,7 @@
     if (!D || typeof D !== 'object' || !Array.isArray(D.teams) || D.teams.length !== 2 || !Array.isArray(D.hist)) return null;
     try {
       return {
-        kind: ['league', 'scrim'].indexOf(D.kind) >= 0 ? D.kind : 'scrim', map: String(D.map || 'Dust II').slice(0, 30), score: [num(D.score && D.score[0], 0, 99), num(D.score && D.score[1], 0, 99)], ut: [0, 1].indexOf(D.ut) >= 0 ? D.ut : -1, mvp: D.mvp ? String(D.mvp).slice(0, 30) : null,
+        kind: ['league', 'scrim'].indexOf(D.kind) >= 0 ? D.kind : 'scrim', rid: typeof D.rid === 'string' && /^[\w-]{1,40}$/.test(D.rid) ? D.rid : null, map: String(D.map || 'Dust II').slice(0, 30), score: [num(D.score && D.score[0], 0, 99), num(D.score && D.score[1], 0, 99)], ut: [0, 1].indexOf(D.ut) >= 0 ? D.ut : -1, mvp: D.mvp ? String(D.mvp).slice(0, 30) : null,
         teams: D.teams.map(function (t) { return { name: String(t.name || '').slice(0, 40), tag: String(t.tag || '').slice(0, 8), color: /^#[0-9a-f]{3,8}$/i.test(t.color) ? t.color : '#888888', user: !!t.user, pl: (Array.isArray(t.pl) ? t.pl : []).slice(0, 5).map(function (p) { var o = { id: String(p.id || '').slice(0, 40), n: String(p.n || '').slice(0, 30), rt: num(p.rt, 0, 9) }; ['k', 'd', 'a', 'adr', 'kast', 'hs', 'fk', 'fd', 'cl', 'mk', 'pl', 'df'].forEach(function (k) { o[k] = Math.round(num(p[k], 0, 999)); }); return o; }) }; }),
         hist: D.hist.slice(0, 60).map(function (x) { return { r: num(x.r, 1, 99), w: x.w === 1 ? 1 : 0, side: x.side === 'T' ? 'T' : 'CT', why: REASON[x.why] ? x.why : 'elim', t: x.t === 1 ? 1 : 0, pT: String(x.pT || '').slice(0, 40), pC: String(x.pC || '').slice(0, 40), site: x.site === 'A' || x.site === 'B' ? x.site : '', bT: BUY[x.bT] ? x.bT : 'full', bC: BUY[x.bC] ? x.bC : 'full' }; })
       };
@@ -106,6 +109,52 @@
     var S = CM.UI.x.S(); if (!S.lastRes) { CM.toast('Aún no has jugado ningún partido.'); return; }
     CM._resView = null; view.tab = 'players'; view.open = null;
     CM.UI.x.modal('<div class="rs-wrap">' + CM.resultsHtml(S.lastRes, 'players') + '</div>', 'rsm');
+  };
+  // ------------------------------------------------------------------ repeticiones (últimos partidos, fuera de la partida guardada)
+  // Se guarda la semilla y el estado de cada ronda (Match.rep): la ronda se vuelve a simular idéntica al verla.
+  var RKEY = 'clanmanager_replays_v1', RMAX = 5, rcache = null;
+  function rload() {
+    if (rcache) return rcache;
+    try { var a = JSON.parse(localStorage.getItem(RKEY) || '[]'); rcache = Array.isArray(a) ? a.filter(function (x) { return x && typeof x.id === 'string' && x.rep && Array.isArray(x.rep.rounds); }).slice(0, RMAX) : []; } catch (e) { rcache = []; }
+    return rcache;
+  }
+  function rsave(list) {
+    rcache = list;
+    // si no cabe, se van quitando los más antiguos
+    for (var n = list.length; n > 0; n--) { try { localStorage.setItem(RKEY, JSON.stringify(list.slice(0, n))); return true; } catch (e) { /* lleno: probar con menos */ } }
+    return false;
+  }
+  CM.storeReplay = function (M, D) {
+    if (!M || !M.rep) return null;
+    var id = 'r' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+    M.rid = id; if (D) D.rid = id;
+    var list = rload().slice(); list.unshift({ id: id, sum: D || null, rep: M.rep }); if (list.length > RMAX) list.length = RMAX;
+    rsave(list); return id;
+  };
+  CM.getReplay = function (id) { var l = rload(); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; };
+  CM.listReplays = function () { return rload().filter(function (x) { return x.sum; }); };
+  CM._resetReplayCache = function () { rcache = null; };
+  CM.UIX['rs-replay'] = function (el) {
+    var S = CM.UI.x.S(), D = CM._resView || (S && S.lastRes), R = D && D.rid && CM.getReplay(D.rid), n = +el.dataset.r, M = null;
+    try { M = R && CM.replayMatch(R.rep, n); } catch (e) { M = null; }
+    if (!M) { CM.toast('Esta repetición ya no está disponible.'); return; }
+    var layer = document.createElement('div'); layer.id = 'replay'; layer.innerHTML = '<div class="ov-host"></div>'; document.body.appendChild(layer);
+    var v = new CM.Viewer(layer.firstChild, M, { replay: n, onEnd: function () { v.destroy(); layer.remove(); } });
+  };
+  // lista de los últimos partidos con repetición
+  CM.UIX['replays'] = function () {
+    var L = CM.listReplays();
+    if (!L.length) { CM.toast('Aún no hay repeticiones: se guardan tus últimos ' + RMAX + ' partidos.'); return; }
+    CM.UI.x.modal('<div class="ch"><b>' + CM.ic('play') + ' Repeticiones</b><small>Tus últimos ' + RMAX + ' partidos. Elige uno y, en «Rondas», la ronda que quieras volver a ver.</small></div>' + L.map(function (x, i) {
+      var D = x.sum, won = D.ut >= 0 && D.score[D.ut] > D.score[1 - D.ut];
+      return '<button class="rp-item" data-act="rp-open" data-i="' + i + '"><b class="' + (won ? 'pos' : 'neg') + '">' + D.score[0] + '–' + D.score[1] + '</b><span>' + E(D.teams[0].tag) + ' vs ' + E(D.teams[1].tag) + '<small>' + (D.kind === 'league' ? 'Liga' : 'Scrim') + ' · ' + E(D.map) + '</small></span></button>';
+    }).join(''));
+  };
+  CM.UIX['rp-open'] = function (el) {
+    var x = CM.listReplays()[+el.dataset.i]; if (!x) return;
+    var D = CM.cleanSummary(x.sum); if (!D) return; D.rid = x.id;
+    CM._resView = D; view.tab = 'rounds'; view.open = null;
+    CM.UI.x.modal('<div class="rs-wrap">' + CM.resultsHtml(D, 'rounds') + '</div>', 'rsm');
   };
   CM.resultsReset = function (D) { CM._resView = D; view.tab = 'players'; view.open = null; };
 })(typeof window !== 'undefined' ? window : globalThis);

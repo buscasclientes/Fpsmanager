@@ -411,7 +411,7 @@
   CM.Viewer = function (host, M, opts) {
     this.host = host; this.M = M; this.opts = opts || {}; this.speed = 2; this.paused = false; this.closed = false;
     this.rd = null; this.t = 0; this.fi = -1; this.fx = []; this.smokes = []; this.feed = []; this.phase = 'play'; this.betweenLeft = 0;
-    this.kd = {}; this.pendingTimeout = false; this.ut = M.teams[0].user ? 0 : M.teams[1].user ? 1 : -1;
+    this.kd = {}; this.pendingTimeout = false; this.ut = this.opts.replay ? -1 : M.teams[0].user ? 0 : M.teams[1].user ? 1 : -1; // en repetición no hay coach ni tiempos muertos
     this.labels = true;
     this.tools = false; try { this.tools = localStorage.getItem('cm_tools') === '1'; } catch (e) { /* por defecto plegados */ }
     this.zones = true; try { this.zones = localStorage.getItem('cm_zones') !== '0'; } catch (e) { /* sin almacenamiento: por defecto se ven */ }
@@ -482,12 +482,13 @@
     if (M.over) return this.finish();
     var self = this, TT = this.opts.test;
     if (TT) { if (TT.n >= TT.max) return this.finish(); TT.n++; M.round = TT.round; M.resetMoney(10000); }
+    if (this.opts.replay) { if (this._replayed) return this.finish(); this._replayed = true; }
     M.teams.forEach(function (tm) { tm.players.forEach(function (p) { var s = M.stats[p.id]; self.kd[p.id] = [s.k, s.d]; }); });
     this.score = M.score.slice();
     this.rd = M.playRound(true); this.t = 0; this.fi = -1; this.fx = []; this.smokes = []; this.fires = []; this.drops = []; this.calls = {}; this.lastBeep = -9; this.phase = 'play'; this.hp = {};
     this.el.banner.className = 'vw-banner';
     var r = this.rd, tT = M.teams[r.tI], tC = M.teams[r.cI];
-    this.el.rnd.textContent = TT ? 'Prueba ' + TT.n + ' de ' + TT.max : 'Ronda ' + r.r;
+    this.el.rnd.textContent = TT ? 'Prueba ' + TT.n + ' de ' + TT.max : this.opts.replay ? 'Repetición · ronda ' + r.r : 'Ronda ' + r.r;
     var ct = function (c, call, side) { var t = c !== 'normal' ? CM.COACH[c].n : ''; if (call) t += (t ? ' + ' : '') + (side === 'T' ? 'a ' : 'refuerzo ') + call; return t ? ' · <b class="ccall">' + CM.ic('mega') + CM.esc(t) + '</b>' : ''; };
     this.el.plan.innerHTML = '<span class="pill T">' + CM.esc(tT.tag) + ' T · ' + CM.esc(r.planT) + ' · ' + buyTxt(r.buyT) + ct(r.coachT, r.callT, 'T') + '</span><span class="pill CT">' + CM.esc(tC.tag) + ' CT · ' + CM.esc(r.planC) + ' · ' + buyTxt(r.buyC) + ct(r.coachC, r.callC, 'CT') + '</span>';
     this.feed = []; this.el.feed.innerHTML = '';
@@ -755,7 +756,7 @@
   };
 
   VP.finishNow = function () {
-    if (this.closed) return; if (!this.opts.test) this.M.simulateRest(); this.finish();
+    if (this.closed) return; if (!this.opts.test && !this.opts.replay) this.M.simulateRest(); this.finish();
   };
   VP.finish = function () {
     if (this.closed) return; this.closed = true; window.removeEventListener('resize', this.resize); if (this.cam._ro) this.cam._ro.disconnect();

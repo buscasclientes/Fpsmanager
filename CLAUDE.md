@@ -35,14 +35,18 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - Estadísticas por táctica (rondas, % ganadas y plantes por plan), visibles en Tácticas; `tools/test_tactics.js`.
 - Umbrales de eco: política «Personalizada» (cuántos deben poder comprar, dinero para forzar, forzar en rondas decisivas).
 - IA por roles (entry, soporte, AWPer, lurker, ancla, Cerebro) en las tácticas predefinidas (`bcc666b`).
-- Post-plant y retakes elegibles por táctica (cerca de la bomba, reagrupar y entrar juntos, salvar); llamadas «Roto» y «¡Entramos!» en el visor; `test_tactics` con 29 pruebas.
+- Post-plant y retakes elegibles por táctica (cerca de la bomba, reagrupar y entrar juntos, salvar); llamadas «Roto» y «¡Entramos!» en el visor.
+- Repetición de rondas (últimos 5 partidos): cada ronda guarda semilla + estado (`Match.rep`) y `CM.replayMatch(rep, n)` la vuelve a simular idéntica. Toda la aleatoriedad del motor debe pasar por `CM.rnd` y consumirse igual con o sin grabación de fotogramas.
+- **Alturas de Dust II**: capa `alt` en `maps.js` (64 filas, 0 = bajo … 9 = alto, `#` = muro; `eye: 2.5` = ojos en niveles). Sacada del radar de alturas que pasó el usuario (verde = alto, azul = bajo), alineado con la rejilla al 96 %. Base T 9; sites A y B, corto y túnel superior 7; largo, medio superior y previa de oscuro 3; medio CT, oscuro bajo y fosa 0–1; puente del corto fijado a 7. `CM.compileMap` la guarda en `m.hz`; `los()` corta la visión si una celda intermedia queda por encima de la línea entre los ojos de los dos (desde debajo de un borde alto no se ve lo de arriba). **No cambia por dónde se anda** (el radar exagera algunos desniveles, p. ej. B frente a la salida del túnel, y cortaría rutas). Visor: lo alto más claro y bordes con sombra donde el suelo baja ≥ 2 niveles. Equilibrio con alturas: T 46–48 % de rondas (antes 41 %). Capturas en `docs/capturas/`.
+- Controles del visor (rueda dentada) abajo a la derecha: en vertical tapaban el site A.
+- `test_tactics` (34 pruebas) con semilla fija (`SEED=n` para probar otra); el lurker ahora espera a que entre el grupo (antes a veces llegaba primero) y la prueba de retake ignora a los CT que ya estaban junto a la bomba.
 
 ## En curso / pendiente (v0.2, ver `docs/ROADMAP.md`)
-- [ ] **`test_tactics` falla al azar (~7 de cada 25 ejecuciones, 28/29)**: «El lurker llega al site después del primero que entra» (p. ej. 3/5) y «Retake “Reagrupar”: nadie llega antes a la bomba» (1 llega antes). Hacer la prueba determinista (semilla fija) o con margen, o corregir la IA.
-- [ ] Repetición de rondas de partidos pasados.
-- [ ] Afinar el trazado de Dust II (escala, coberturas, pit, B window).
+- [ ] Afinar el trazado de Dust II (escala, coberturas, pit, B window). Alturas hechas; posible siguiente paso: caídas de un solo sentido explícitas (corto → medio, largo → fosa) y ventaja leve por altura en los duelos, midiendo el equilibrio con `npm run balance`.
+- [ ] Publicar en `gh-pages`: la web publicada es anterior (las fotos del usuario muestran los controles del visor tapando el site A y la ficha de jugador antigua).
 - [ ] Revisar o cerrar las PR de Dependabot.
 - Luego v0.3: Mirage, Inferno, Nuke, Overpass, Ancient, Train y veto al mejor de 3.
 
 ## Registro de sesiones
 - 2026-12-01 — Revisión completa (todas las pruebas en verde; `feature_check` 87/87) y arreglos de la revisión en `claude/revision-v02`. Estadísticas por táctica y umbrales de eco hechos.
+- 2026-12-01 (tarde) — Alturas de Dust II desde el radar de alturas del usuario; visión por desniveles; controles del visor abajo. La sesión de desarrollo hizo la repetición de rondas y arregló `test_tactics`.
