@@ -194,15 +194,15 @@
   CM.roleOf = function (p) { var r = (p && p.traits || []).filter(function (k) { return CM.TRAITS[k] && CM.TRAITS[k].role; }); return r[0] || null; };
   // huecos de un plan T predefinido según el rol (slot -> índice de jugador). Presets: huecos 0-2 por la ruta principal (0 abre, 1 flashea), 3-4 por la secundaria.
   // Las tácticas propias no se tocan: cada hueco es el jugador que elegiste en el editor.
-  CM.roleOrderT = function (players, eco) {
-    var order = [null, null, null, null, null], used = {};
-    function put(slot, i) { if (i >= 0 && order[slot] == null && !used[i]) { order[slot] = i; used[i] = 1; } }
+  CM.roleOrderT = function (players, eco, n) {
+    n = n || 5; var order = [], used = {}; for (var o0 = 0; o0 < n; o0++) order.push(null);
+    function put(slot, i) { if (slot === 4 && n < 5) slot = n >= 4 ? n - 1 : -1; if (slot < 0 || slot >= n) return; if (i >= 0 && order[slot] == null && !used[i]) { order[slot] = i; used[i] = 1; } }
     function find(fn) { for (var i = 0; i < players.length; i++) if (!used[i] && fn(players[i], i)) return i; return -1; }
     put(0, find(function (p) { return CM.roleOf(p) === 'entry'; }));
     put(4, find(function (p) { return CM.roleOf(p) === 'lurker'; }));
     put(2, find(function (p, i) { return CM.roleOf(p) === 'awper' || (eco && eco[i] && eco[i].prim === 'awp'); }));
     put(1, find(function (p) { return CM.roleOf(p) === 'support'; }));
-    for (var s = 0, i = 0; s < 5; s++) if (order[s] == null) { while (used[i]) i++; order[s] = i; used[i] = 1; }
+    for (var s = 0, i = 0; s < n; s++) if (order[s] == null) { while (used[i]) i++; order[s] = i; used[i] = 1; }
     return order;
   };
   // tras plantar (T): 'map' posiciones post-plant del mapa · 'bomb' fuego cruzado pegados a la bomba · 'own' tus puntos finales (tácticas propias)
@@ -211,8 +211,11 @@
   CM.RETAKE = { rush: 'Cada uno a la bomba', group: 'Reagrupar y entrar juntos', save: 'Salvar si van perdiendo' };
   CM.postOf = function (plan) { return CM.POSTPLANT[plan && plan.post] ? plan.post : (plan && plan.custom ? 'own' : 'map'); };
   CM.retakeOf = function (plan) { return CM.RETAKE[plan && plan.retake] ? plan.retake : 'rush'; };
-  CM.presetPlans = function (def) {
+  CM.presetPlans = function (def, n) {
+    n = n || 5; if (def.mode === 'aim') return aimPlans(def);
     var P = def.pts, T = [], C = [];
+    // con equipos pequeños (2v2, 3v3) se reparte igual: la mayoría por la ruta principal y el resto por la secundaria
+    var nMain = n >= 5 ? 3 : Math.max(1, Math.round(n * 0.6)), nRush = n >= 5 ? 4 : Math.max(1, n - 1), nSplit = n >= 5 ? 2 : Math.max(1, Math.round(n * 0.4));
     function wp(name, k, extra) { var o = { p: P[name].slice(), k: k || 'move' }; if (extra) for (var e in extra) o[e] = extra[e]; return o; }
     function routeWps(route, syncIdx, waitUntil) {
       return route.map(function (n, i) {
@@ -229,7 +232,7 @@
       // Ejecución: 3 por la ruta principal, 2 por la secundaria, se sincronizan antes de entrar
       var ex = { id: 'exec' + s, name: 'Ejecución ' + s, side: 'T', buy: 'full', site: s, w: 1, players: [] };
       for (var i = 0; i < 5; i++) {
-        var r = rt(i < 3 ? 0 : 1), w = routeWps(r, r.length - 2);
+        var r = rt(i < nMain ? 0 : 1), w = routeWps(r, r.length - 2);
         var syn = w[r.length - 2];
         if (i === 0) syn.nade = { k: 'smoke', p: def.smokes[s][0].slice() };
         if (i === 3) syn.nade = { k: 'smoke', p: def.smokes[s][1 % def.smokes[s].length].slice() };
@@ -241,11 +244,11 @@
       if (def.midSmoke) ex.players.some(function (pl) { var w = pl.wps.filter(function (q) { return q.p[0] === P[def.midSmoke.at][0] && q.p[1] === P[def.midSmoke.at][1] && q.k === 'move'; })[0]; if (w && !w.nade) { w.nade = { k: 'smoke', p: def.midSmoke.p.slice() }; return true; } });
       T.push(ex);
       var rush = { id: 'rush' + s, name: 'Rush ' + s, side: 'T', buy: 'any', site: s, w: 0.6, players: [] };
-      for (i = 0; i < 5; i++) { r = rt(i < 4 ? 0 : 1); rush.players.push({ wps: routeWps(r, -1) }); }
+      for (i = 0; i < 5; i++) { r = rt(i < nRush ? 0 : 1); rush.players.push({ wps: routeWps(r, -1) }); }
       T.push(rush);
       var sp = { id: 'split' + s, name: 'Split ' + s, side: 'T', buy: 'full', site: s, w: 0.8, players: [] };
       for (i = 0; i < 5; i++) {
-        r = rt(i < 2 ? 0 : 1); w = routeWps(r, r.length - 2, 28 + i);
+        r = rt(i < nSplit ? 0 : 1); w = routeWps(r, r.length - 2, 28 + i);
         if (i === 0 || i === 2) w[r.length - 2].nade = { k: 'smoke', p: def.smokes[s][i === 0 ? 0 : 1 % def.smokes[s].length].slice() };
         sp.players.push({ wps: w });
       }
@@ -265,12 +268,38 @@
       });
       C.push({ id: id, name: name, side: 'CT', buy: 'any', w: w, players: pl });
     }
-    setup('standard', 'Estándar 2-1-2', [ct.A[0], ct.A[1], ct.mid[0], ct.B[0], ct.B[1]], 1.5);
-    setup('stackA', 'Cargar A 3-1-1', [ct.A[0], ct.A[1], ct.A[2] || ct.A[0], ct.mid[0], ct.B[0]], 0.7);
-    setup('stackB', 'Cargar B 1-1-3', [ct.A[0], ct.mid[0], ct.B[0], ct.B[1], ct.B[2] || ct.B[0]], 0.7);
-    setup('aggro', 'Agresiva', [{ pp: ct.push.A, fb: ct.A[0] }, ct.A[1], { pp: ct.push.mid, fb: ct.mid[0] }, { pp: ct.push.B, fb: ct.B[0] }, ct.B[1]], 0.6);
+    if (n >= 5) {
+      setup('standard', 'Estándar 2-1-2', [ct.A[0], ct.A[1], ct.mid[0], ct.B[0], ct.B[1]], 1.5);
+      setup('stackA', 'Cargar A 3-1-1', [ct.A[0], ct.A[1], ct.A[2] || ct.A[0], ct.mid[0], ct.B[0]], 0.7);
+      setup('stackB', 'Cargar B 1-1-3', [ct.A[0], ct.mid[0], ct.B[0], ct.B[1], ct.B[2] || ct.B[0]], 0.7);
+      setup('aggro', 'Agresiva', [{ pp: ct.push.A, fb: ct.A[0] }, ct.A[1], { pp: ct.push.mid, fb: ct.mid[0] }, { pp: ct.push.B, fb: ct.B[0] }, ct.B[1]], 0.6);
+    } else { // equipos pequeños: los primeros huecos cubren A, B y medio
+      setup('standard', 'Estándar', [ct.A[0], ct.B[0], ct.mid[0], ct.A[1], ct.B[1]], 1.5);
+      setup('stackA', 'Cargar A', [ct.A[0], ct.A[1], ct.B[0], ct.mid[0], ct.B[1]], 0.6);
+      setup('stackB', 'Cargar B', [ct.B[0], ct.B[1], ct.A[0], ct.mid[0], ct.A[1]], 0.6);
+      setup('aggro', 'Agresiva', [{ pp: ct.push.A, fb: ct.A[0] }, { pp: ct.push.B, fb: ct.B[0] }, { pp: ct.push.mid, fb: ct.mid[0] }, ct.A[1], ct.B[1]], 0.5);
+    }
     return { T: T, CT: C };
   };
+
+  // mapas de puntería (aim): sin bomba ni compras; cada uno avanza por un carril hasta la salida rival y pelea lo que encuentre
+  function aimPlans(def) {
+    var P = def.pts, lanes = def.lanes;
+    function mk(id, name, side, from, to, off) {
+      var pl = [];
+      for (var i = 0; i < 5; i++) {
+        var lane = lanes[(i + off) % lanes.length], pts = side === 'T' ? lane.slice() : lane.slice().reverse();
+        var w = pts.map(function (nm) { return { p: P[nm].slice(), k: 'move' }; });
+        w.unshift({ p: P[from].slice(), k: 'wait', t: 1 + i * 0.6 });
+        w.push({ p: P[to].slice(), k: 'hold', look: P[from].slice() });
+        pl.push({ wps: w });
+      }
+      return { id: id, name: name, side: side, buy: 'any', w: 1, players: pl };
+    }
+    var T = [], C = [], nm = ['izquierda', 'centro', 'derecha'];
+    lanes.forEach(function (l, k) { T.push(mk('aimT' + k, 'Cazar por ' + (nm[k] || k), 'T', 'tSpawn', 'ctSpawn', k)); C.push(mk('aimC' + k, 'Cazar por ' + (nm[k] || k), 'CT', 'ctSpawn', 'tSpawn', k)); });
+    return { T: T, CT: C };
+  }
 
   // ------------------------------------------------------------------ skills efectivas
   CM.effSkills = function (p, ctx) {
@@ -333,7 +362,7 @@
     if (this.teams[ti].user) return;
     if (this.lossStreak[ti] >= 3 && CM.rnd() < 0.5) this.coach[ti] = CM.pick(['calm', 'trade', 'util', 'aggr', 'focus']);
     else if (this.lossStreak[1 - ti] >= 3 && CM.rnd() < 0.2) this.coach[ti] = 'normal';
-    if (r === ENG.MR + 1 && CM.rnd() < 0.3) this.coach[ti] = CM.pick(['normal', 'calm', 'trade', 'aggr']);
+    if (r === this.mr + 1 && CM.rnd() < 0.3) this.coach[ti] = CM.pick(['normal', 'calm', 'trade', 'aggr']);
   };
 
   // ------------------------------------------------------------------ Partido
@@ -341,7 +370,9 @@
     // repetición: copia de los equipos tal como empiezan (los jugadores cambian después del partido)
     if (o.replay !== false) this.rep = { map: o.map.id, teams: JSON.parse(JSON.stringify(o.teams.map(function (t) { return { id: t.id, name: t.name, tag: t.tag, color: t.color, user: !!t.user, players: t.players }; }))), tacs: [], rounds: [] };
     this.def = o.map; this.m = CM.compileMap(o.map); this.teams = o.teams;
-    this.round = 0; this.score = [0, 0]; this.target = ENG.MR + 1; this.over = false; this.winner = -1;
+    this.n = Math.min(5, o.teams[0].players.length, o.teams[1].players.length); // tamaño de equipo (5v5, o 1v1/2v2/3v3 en la liga interna)
+    this.mr = o.mr || o.map.mr || ENG.MR; // rondas por mitad
+    this.round = 0; this.score = [0, 0]; this.target = this.mr + 1; this.over = false; this.winner = -1;
     this.lossStreak = [0, 0]; this.history = []; this.stats = {}; this.timeouts = [4, 4]; this.coach = ['normal', 'normal']; this.coachSite = [null, null];
     this.form = {}; this.teamDay = {}; this.eco = [[], []]; this.planStats = [{}, {}]; this.lastTSite = [[], []]; this.streakTox = [0, 0];
     var self = this;
@@ -353,14 +384,14 @@
       var lead = t.players[0];
       t._eff = t.players.map(function (p) { return CM.effSkills(p, { mapId: o.map.id, leadLvl: (lead.leadLvl || 0) }); });
       if (!t.tac) t.tac = {};
-      if (!t.tac.T || !t.tac.T.length || !t.tac.CT || !t.tac.CT.length) { var pr = CM.presetPlans(o.map); t.tac.T = t.tac.T && t.tac.T.length ? t.tac.T : pr.T; t.tac.CT = t.tac.CT && t.tac.CT.length ? t.tac.CT : pr.CT; }
+      if (!t.tac.T || !t.tac.T.length || !t.tac.CT || !t.tac.CT.length) { var pr = CM.presetPlans(o.map, self.n); t.tac.T = t.tac.T && t.tac.T.length ? t.tac.T : pr.T; t.tac.CT = t.tac.CT && t.tac.CT.length ? t.tac.CT : pr.CT; }
       if (!t.tac.eco) t.tac.eco = 'normal';
     });
   }
   CM.Match = Match;
 
   Match.prototype.sideOf = function (ti, r) {
-    var mr = ENG.MR;
+    var mr = this.mr || ENG.MR;
     if (r <= mr) return ti === 0 ? 'T' : 'CT';
     if (r <= mr * 2) return ti === 0 ? 'CT' : 'T';
     var o = (r - mr * 2 - 1) % 6;
@@ -368,12 +399,16 @@
   };
 
   Match.prototype.resetMoney = function (amount) {
-    for (var t = 0; t < 2; t++) for (var i = 0; i < 5; i++) this.eco[t][i] = { money: amount, prim: null, pist: null, arm: 0, kit: false, nades: {} };
+    for (var t = 0; t < 2; t++) for (var i = 0; i < this.n; i++) this.eco[t][i] = { money: amount, prim: null, pist: null, arm: 0, kit: false, nades: {} };
     this.lossStreak = [0, 0];
   };
 
   Match.prototype.buy = function (ti, side, kind) {
     var E = this.eco[ti], pl = this.teams[ti].players, self = this;
+    if (this.def.mode === 'aim') { // mapa de puntería: todos con rifle, chaleco y deagle, sin granadas
+      E.forEach(function (e) { e.prim = side === 'T' ? 'ak47' : 'm4a1'; e.pist = 'deagle'; e.arm = 2; e.kit = false; e.nades = {}; e.money = 800; });
+      return;
+    }
     var rifle = side === 'T' ? 'ak47' : 'm4a1', cheapRifle = side === 'T' ? 'galil' : 'famas', smg = side === 'T' ? 'mac10' : 'mp9';
     var W = CM.WEAPONS;
     function spend(e, n) { if (e.money >= n) { e.money -= n; return true; } return false; }
@@ -414,7 +449,8 @@
   };
 
   Match.prototype.buyKind = function (ti, side, r) {
-    var mr = ENG.MR;
+    var mr = this.mr;
+    if (this.def.mode === 'aim') return 'full';
     if (r === 1 || r === mr + 1) return 'pistol';
     if (r > mr * 2) return 'full';
     var E = this.eco[ti], pol = this.teams[ti].tac.eco || 'normal', W = CM.WEAPONS;
@@ -423,17 +459,17 @@
       var need = (e.prim && W[e.prim].c !== 'smg' ? 0 : rifle) + (e.arm === 2 ? 0 : 1000);
       if (e.money >= need) afford++; sum += e.money;
     });
-    var avg = sum / 5, opp = 1 - ti, half = r <= mr ? r : r - mr;
+    var nP = E.length || 5, avg = sum / nP, opp = 1 - ti, half = r <= mr ? r : r - mr;
     var critical = this.score[opp] >= this.target - 2 || this.score[ti] >= this.target - 2;
     // umbrales propios: cuántos deben poder comprar rifle+chaleco para ir a compra completa, dinero medio para forzar y si se fuerza en rondas decisivas
     if (pol === 'custom') {
-      var th = this.teams[ti].tac.ecoTh || {}, nFull = CM.clamp(Math.round(+th.full) || 4, 1, 5), fAt = CM.clamp(Math.round(+th.force) || 0, 0, 10000);
+      var th = this.teams[ti].tac.ecoTh || {}, nFull = Math.min(nP, CM.clamp(Math.round(+th.full) || 4, 1, 5)), fAt = CM.clamp(Math.round(+th.force) || 0, 0, 10000);
       if (afford >= nFull) return 'full';
       if (fAt > 0 && avg >= fAt) return 'force';
       if (th.crit !== false && critical && avg >= 1400) return 'force';
       return 'eco';
     }
-    if (afford >= (pol === 'force' ? 3 : 4)) return 'full';
+    if (afford >= Math.ceil((pol === 'force' ? 3 : 4) * nP / 5)) return 'full';
     if (pol === 'save') return avg >= 4500 ? 'full' : 'eco';
     if (pol === 'force' && avg >= 1400) return 'force';
     var wonPistol = half === 2 && this.lossStreak[ti] === 0;
@@ -481,13 +517,13 @@
   };
   Match.prototype.playRound = function (record) {
     if (this.over) return null;
-    var seed = this._seed != null ? this._seed : (Math.random() * 4294967296) >>> 0, rnd0 = CM.rnd;
+    var seed = this._seed != null ? this._seed : this._seeds && this._seeds[this.round] != null ? this._seeds[this.round] : (Math.random() * 4294967296) >>> 0, rnd0 = CM.rnd;
     if (this.rep && this._seed == null) this.rep.rounds.push({ seed: seed, st: this.roundState() });
     CM.rnd = CM.seeded(seed);
     try { return this._playRound(record); } finally { CM.rnd = rnd0; }
   };
   Match.prototype._playRound = function (record) {
-    var r = ++this.round, mr = ENG.MR;
+    var r = ++this.round, mr = this.mr;
     if (r === 1 || r === mr + 1) this.resetMoney(800);
     else if (r > mr * 2 && (r - mr * 2 - 1) % 3 === 0) this.resetMoney(10000);
     var tI = this.sideOf(0, r) === 'T' ? 0 : 1, cI = 1 - tI;
@@ -505,7 +541,7 @@
   };
 
   Match.prototype.afterRound = function (res) {
-    var w = res.winTeam, l = 1 - w, self = this, mr = ENG.MR;
+    var w = res.winTeam, l = 1 - w, self = this, mr = this.mr;
     this.score[w]++;
     var winReward = (res.reason === 'bomb' || res.reason === 'defuse') ? 3500 : 3250;
     this.lossStreak[w] = 0; this.lossStreak[l] = Math.min(this.lossStreak[l] + 1, 5);
@@ -542,6 +578,12 @@
     M._seed = R.seed; M.replayOf = n;
     return M;
   };
+  // repetición del partido entero (desde la ronda 1 con las semillas guardadas: sale idéntico)
+  CM.replayFull = function (rep) {
+    var M = CM.replayMatch(rep, 1); if (!M) return null;
+    M._seed = null; M._seeds = rep.rounds.map(function (r) { return r.seed; }); M.replayOf = null;
+    return M;
+  };
   Match.prototype.simulateRest = function () { while (!this.over) this.playRound(false); };
 
   Match.prototype.rating = function (pid) {
@@ -553,7 +595,7 @@
 
   // ------------------------------------------------------------------ simulación de una ronda
   function simRound(M, tI, cI, planT, planC, record) {
-    var m = M.m, def = M.def, P = def.pts, W = CM.WEAPONS;
+    var m = M.m, def = M.def, P = def.pts, W = CM.WEAPONS, N = M.n || 5, RT = def.rt || ENG.RT;
     var t = 0, ag = [], frames = record ? [] : null, ev = [], smokes = [], projs = [];
     var tCells = CM.shuffle(floorCellsIn(m, def.spawnT)), cCells = CM.shuffle(floorCellsIn(m, def.spawnCT));
     var dynPlanT = planT.dyn === 'default';
@@ -600,8 +642,8 @@
       a.w = a.prim || a.pist; a.money0 = e.money; a.w0 = a.w; a.arm0 = a.arm;
       return a;
     }
-    var tOrder = planT.custom ? [0, 1, 2, 3, 4] : CM.roleOrderT(M.teams[tI].players, M.eco[tI]);
-    for (var i = 0; i < 5; i++) {
+    var tOrder = planT.custom ? [0, 1, 2, 3, 4] : CM.roleOrderT(M.teams[tI].players, M.eco[tI], N);
+    for (var i = 0; i < N; i++) {
       var aT = mk(tI, 'T', tOrder[i], tCells[i % tCells.length], { players: [planT.players[i] || planT.players[0]], custom: planT.custom });
       aT.role = CM.roleOf(aT.p);
       // lurker (táctica predefinida con ejecución): sale unos segundos tarde, no cuenta para la sincronización y espera en su punto
@@ -612,23 +654,23 @@
       ag.push(aT);
     }
     // CT: el francotirador favorito ocupa el primer hueco (ángulo largo)
-    var ctOrder = [0, 1, 2, 3, 4], awpIdx = -1;
+    var ctOrder = [0, 1, 2, 3, 4].slice(0, N), awpIdx = -1;
     M.teams[cI].players.forEach(function (p, j) { if (M.eco[cI][j].prim === 'awp' && awpIdx < 0) awpIdx = j; });
     if (awpIdx > 0) { ctOrder[0] = awpIdx; ctOrder[awpIdx] = 0; }
     if (!planC.custom) {
       var anc = -1; M.teams[cI].players.forEach(function (p, j) { if (anc < 0 && j !== awpIdx && CM.roleOf(p) === 'anchor') anc = j; });
-      var at = ctOrder.indexOf(anc); if (anc >= 0 && at !== 0 && at !== 4) { ctOrder[at] = ctOrder[4]; ctOrder[4] = anc; }
+      var at = ctOrder.indexOf(anc), lastS = N - 1; if (anc >= 0 && at > 0 && at !== lastS) { ctOrder[at] = ctOrder[lastS]; ctOrder[lastS] = anc; }
     }
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i < N; i++) {
       var a = mk(cI, 'CT', ctOrder[i], cCells[i % cCells.length], { players: [planC.players[i]], custom: planC.custom });
       a.role = CM.roleOf(a.p);
       ag.push(a);
     }
-    ag.slice(5).forEach(function (a, j) {
+    ag.slice(N).forEach(function (a, j) {
       a.wps = (planC.players[j].wps).map(function (w) { var o = {}; for (var k in w) o[k] = w[k]; o.p = (w.k === 'hold' && !planC.custom) ? jitter(m, w.p, 1) : w.p.slice(); if (!fl(m, o.p[0], o.p[1])) o.p = w.p.slice(); return o; });
       var last = a.wps[a.wps.length - 1].p; a.zone = CM.siteOfPoint(def, last[0], last[1]) || zoneOf(last[0], last[1]) || 'mid';
     });
-    var Ts = ag.slice(0, 5), Cs = ag.slice(5), fires = [];
+    var Ts = ag.slice(0, N), Cs = ag.slice(N), fires = [];
     var spawnC = { T: [def.spawnT[0] + (def.spawnT[2] >> 1), def.spawnT[1] + (def.spawnT[3] >> 1)], CT: [def.spawnCT[0] + (def.spawnCT[2] >> 1), def.spawnCT[1] + (def.spawnCT[3] >> 1)] };
 
     // bomba: la lleva un T que vaya al sitio del plan (no el AWPer si se puede)
@@ -636,7 +678,7 @@
     var carriers = Ts.filter(function (a) { var l = a.wps[a.wps.length - 1].p; return CM.siteOfPoint(def, l[0], l[1]); });
     if (!carriers.length) carriers = Ts.slice();
     var nonAwp = carriers.filter(function (a) { return a.w !== 'awp'; });
-    var bomb = { st: 'carried', car: CM.pick(nonAwp.length ? nonAwp : carriers).id, x: 0, y: 0, left: BT, site: null, planter: -1, defuser: -1 };
+    var bomb = { st: def.mode === 'aim' ? 'none' : 'carried', car: CM.pick(nonAwp.length ? nonAwp : carriers).id, x: 0, y: 0, left: BT, site: null, planter: -1, defuser: -1 };
     var cMem = { A: {}, B: {}, rot: null, rotAt: 0, done: false }, tInfo = { A: 0, B: 0 };
     var decideAt = dynPlanT ? 38 + CM.rf(0, 16) : 999, decided = !dynPlanT, chosenSite = siteGoal;
     if (dynPlanT && Ts.some(function (a) { return a.role === 'igl'; })) decideAt -= 6; // con un Cerebro el Default se decide antes
@@ -987,6 +1029,7 @@
     }
 
     function saveLogic() {
+      if (def.mode === 'aim') return; // en puntería no se salva: se pelea hasta el final
       var tA = aliveOf('T'), cA = aliveOf('CT');
       // T: ronda perdida sin plantar
       if (!planted && t > RT - 22 && tA.length <= 2 && cA.length >= tA.length + 2) {
@@ -1052,7 +1095,7 @@
     }
 
     function ctRotation() {
-      if (cMem.done) return;
+      if (cMem.done || def.mode === 'aim') return;
       if (!cMem.rot) {
         ['A', 'B'].forEach(function (z) { if (!cMem.rot && Object.keys(cMem[z]).length >= 2) { cMem.rot = z; var gs = 0; Cs.forEach(function (c) { gs += c.sk.gs; }); cMem.rotAt = t + Math.max(0.5, 3.2 - gs / 5 * 0.025); } });
         return;
@@ -1245,7 +1288,7 @@
         f[i * 6] = Math.round(a.x * 100) / 100; f[i * 6 + 1] = Math.round(a.y * 100) / 100; f[i * 6 + 2] = Math.round(a.ang * 100) / 100;
         f[i * 6 + 3] = Math.max(0, Math.round(a.hp)); f[i * 6 + 4] = fl2; f[i * 6 + 5] = a.w;
       }
-      frames.push({ t: Math.round(t * 10) / 10, a: f, b: [bomb.st === 'carried' ? 0 : bomb.st === 'dropped' ? 1 : 2, Math.round(bomb.x * 100) / 100, Math.round(bomb.y * 100) / 100, Math.round(bomb.left * 10) / 10, bomb.car], e: curEv });
+      frames.push({ t: Math.round(t * 10) / 10, a: f, b: [bomb.st === 'carried' ? 0 : bomb.st === 'dropped' ? 1 : bomb.st === 'none' ? 3 : 2, Math.round(bomb.x * 100) / 100, Math.round(bomb.y * 100) / 100, Math.round(bomb.left * 10) / 10, bomb.car], e: curEv });
       curEv = [];
     }
 

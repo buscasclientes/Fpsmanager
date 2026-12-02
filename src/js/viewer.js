@@ -72,7 +72,7 @@
     }
     // ---- 3. sitios (cuadro rojo) y bases (rectángulo verde) sobre el suelo
     function zoneRect(r, fill, line) { var X0 = r[0] * px, Y0 = r[1] * px, w = r[2] * px, h = r[3] * px; g.fillStyle = fill; g.fillRect(X0, Y0, w, h); g.strokeStyle = line; g.lineWidth = px * 0.22; g.strokeRect(X0 + px * 0.11, Y0 + px * 0.11, w - px * 0.22, h - px * 0.22); }
-    ['A', 'B'].forEach(function (s) {
+    (def.mode === 'aim' ? [] : ['A', 'B']).forEach(function (s) {
       var p0 = def.pts[s], r = [p0[0] - 3, p0[1] - 3, 7, 7];
       zoneRect(r, 'rgba(196,58,44,.62)', 'rgba(120,24,16,.8)');
       g.font = '900 ' + px * 4.4 + 'px "Barlow Condensed",Impact,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -110,9 +110,10 @@
       if (r[4] === 'wall' || r[4] === 'car') return; // tramo de muro: se pinta como tejado; los coches se pintan aparte
       var X0 = r[0] * px, Y0 = r[1] * px, w = r[2] * px, h = r[3] * px;
       g.fillStyle = 'rgba(40,28,15,.4)'; g.fillRect(X0 + px * 0.4, Y0 + px * 0.5, w, h);
-      g.fillStyle = '#9b7a4f'; g.fillRect(X0, Y0, w, h);
-      g.strokeStyle = '#6d5232'; g.lineWidth = px * 0.12; g.strokeRect(X0 + px * 0.06, Y0 + px * 0.06, w - px * 0.12, h - px * 0.12);
-      g.strokeStyle = 'rgba(80,58,32,.6)'; g.lineWidth = px * 0.06; for (var t = 1; t < r[3] * 2; t++) { g.beginPath(); g.moveTo(X0, Y0 + t * px / 2); g.lineTo(X0 + w, Y0 + t * px / 2); g.stroke(); }
+      var gr = r[4] === 'green'; // caja militar verde (como las del aim_map de la imagen)
+      g.fillStyle = gr ? '#5f7a4a' : '#9b7a4f'; g.fillRect(X0, Y0, w, h);
+      g.strokeStyle = gr ? '#3e5230' : '#6d5232'; g.lineWidth = px * 0.12; g.strokeRect(X0 + px * 0.06, Y0 + px * 0.06, w - px * 0.12, h - px * 0.12);
+      g.strokeStyle = gr ? 'rgba(40,55,30,.7)' : 'rgba(80,58,32,.6)'; g.lineWidth = px * 0.06; for (var t = 1; t < r[3] * 2; t++) { g.beginPath(); g.moveTo(X0, Y0 + t * px / 2); g.lineTo(X0 + w, Y0 + t * px / 2); g.stroke(); }
       g.fillStyle = 'rgba(255,240,210,.25)'; g.fillRect(X0, Y0, w, px * 0.1); g.fillRect(X0, Y0, px * 0.1, h);
     });
     // ---- 5a. coches vistos desde arriba (capó, parabrisas, techo, luna trasera y ruedas)
@@ -516,7 +517,7 @@
       if (mineC !== this._lastCoach || call) this.addFeed('<b class="' + side + '">Coach</b> <i>' + (call ? (side === 'T' ? '¡Vamos a ' + call + '!' : '¡Reforzad ' + call + '!') : '') + (mineC !== this._lastCoach ? (call ? ' · ' : '') + CM.esc(CM.COACH[mineC].n) : '') + '</i>');
       this._lastCoach = mineC; this.updateCoachBtn();
     }
-    if (r.r === CM.ENG.MR + 1) this.showBanner('Cambio de lado', 'Descanso');
+    if (r.r === ((this.M && this.M.mr) || CM.ENG.MR) + 1) this.showBanner('Cambio de lado', 'Descanso');
     this.updateFollowChip && this.updateFollowChip();
     this.updateScore(); this.dirty = true;
   };
@@ -724,6 +725,21 @@
       else { c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.75)'; c.strokeText(t, sx, sy - 3); c.fillStyle = '#fff'; c.fillText(t, sx, sy - 3); }
       c.restore();
     }
+    // bocadillo de lo que dice un jugador: arriba a la derecha, en diagonal, con un piquito hacia él (no tapa el nombre ni la vida)
+    function bubbleText(t, wx, wy, rad) {
+      c.save(); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var sx = wx * s + cam.ox, sy = wy * s + cam.oy, r = Math.max(5, rad * s);
+      c.font = '700 11px system-ui,-apple-system,sans-serif'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+      var tw = c.measureText(t).width, h = 15, bw = tw + 10, by = sy - r - 26; // by = borde inferior del bocadillo
+      // en diagonal arriba a la derecha; si no cabe en pantalla, arriba a la izquierda
+      var left = sx + r + 12 + bw > c.canvas.width / dpr - 2, bx = left ? sx - r - 12 - bw : sx + r + 12;
+      var tx = left ? bx + bw - 3 : bx + 3, tipx = left ? sx - r * 0.7 - 2 : sx + r * 0.7 + 2;
+      c.fillStyle = 'rgba(255,255,255,.93)'; c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1;
+      c.beginPath(); if (c.roundRect) c.roundRect(bx, by - h, bw, h, 4); else c.rect(bx, by - h, bw, h); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(tx, by - 1); c.lineTo(left ? tx - 8 : tx + 8, by - 1); c.lineTo(tipx, sy - r * 0.7 - 2); c.closePath(); c.fill(); // piquito
+      c.fillStyle = '#111'; c.fillText(t, bx + 5, by - 4);
+      c.restore();
+    }
     if (this.zones) { // nombres de zonas: texto fino en pantalla (se pueden ocultar con el botón del mapa)
       c.save(); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
       var zpx = Math.round(CM.clamp(7 + cam.z * 1.6, 8, 13));
@@ -752,7 +768,7 @@
       var call = this.calls[i];
       if (call && this.t - call.t < 1.8) {
         var txt = { trade: '¡Voy!', fallback: '¡Atrás!', peek: 'Asomo', retreat: 'Herido', save: 'Salvo', go: '¡Que desactiva!', rotate: 'Roto', retake: '¡Entramos!', grab: 'Recojo' }[call.c] || '';
-        screenText(txt, p.x, p.y - 1.45 * u, 11, true);
+        bubbleText(txt, p.x, p.y, 0.62 * u);
       }
       // nombre y, justo debajo, la barra de vida (en píxeles de pantalla, por encima del jugador para no tapar el arma)
       var hx = p.x * s + cam.ox, hy = (p.y - 0.78 * u) * s + cam.oy;
@@ -764,7 +780,7 @@
     }
     c.globalAlpha = 1;
     // reloj
-    var tl = bs[0] === 2 ? bs[3] : Math.max(0, CM.ENG.RT - fa.t), mm = Math.floor(tl / 60), ss = Math.floor(tl % 60);
+    var tl = bs[0] === 2 ? bs[3] : Math.max(0, ((this.M && this.M.def && this.M.def.rt) || CM.ENG.RT) - fa.t), mm = Math.floor(tl / 60), ss = Math.floor(tl % 60);
     this.el.clock.innerHTML = (bs[0] === 2 ? '<b class="bomb">' + CM.ic('bomb', 'sm') : '<b>') + mm + ':' + (ss < 10 ? '0' : '') + ss + '</b>';
   };
 

@@ -228,15 +228,18 @@
 
   // ------------------------------------------------------------------ ligas internas 1vs1 / 2vs2 / 3vs3
   // Duelo rápido entre jugadores del propio club. Una vez al día. Gasta energía, da experiencia y un poco de skill.
+  // 1v1 y 2v2 se juegan en el mapa de puntería «Arena» (rifle para todos, sin bomba); 3v3 en «Patio», con bomba y dos sitios
   CM.ILEAGUE = {
-    1: { n: '1 contra 1', sk: ['aim', 'quick'], w: { aim: 0.3, quick: 0.2, hand: 0.14, mov: 0.13, det: 0.11, awa: 0.06, gs: 0.06, tp: 0 } },
-    2: { n: '2 contra 2', sk: ['hand', 'awa'], w: { aim: 0.24, quick: 0.15, hand: 0.13, mov: 0.1, det: 0.08, awa: 0.1, gs: 0.1, tp: 0.1 } },
-    3: { n: '3 contra 3', sk: ['tp', 'gs'], w: { aim: 0.2, quick: 0.12, hand: 0.12, mov: 0.08, det: 0.08, awa: 0.12, gs: 0.13, tp: 0.15 } }
+    1: { n: '1 contra 1', sk: ['aim', 'quick'], map: 'aim' },
+    2: { n: '2 contra 2', sk: ['hand', 'awa'], map: 'aim' },
+    3: { n: '3 contra 3', sk: ['tp', 'gs'], map: 'patio' }
   };
-  function duelRating(p, w) { var e = CM.effSkills(p, {}), m = 1 + CM.condMult(p), s = 0; for (var k in w) s += (e[k] || 0) * w[k]; return s * m; }
+  CM.IL_AIM_MAPS = ['aim', 'plaza']; // mapas de puntería que se pueden elegir para 1v1 y 2v2
+  CM._ilReps = []; // repeticiones de los partidos de la última liga interna (solo en memoria; no van al guardado)
   CM.ileagueAvailable = function (S) { return S.il && S.il.day === S.season * 100 + S.day ? 'Ya habéis jugado la liga interna hoy.' : null; };
-  CM.playInternal = function (S, mode) {
+  CM.playInternal = function (S, mode, mapId) {
     mode = +mode; var L = CM.ILEAGUE[mode]; if (!L) return { err: 'Modo no válido.' };
+    var map = mode < 3 && CM.IL_AIM_MAPS.indexOf(mapId) >= 0 ? mapId : L.map;
     var why = CM.ileagueAvailable(S); if (why) return { err: why };
     var pool = CM.teamPlayers(S, S.userId).filter(function (p) { return !p.academy && !p.inj && CM.enOf(p) >= 15; });
     if (pool.length < mode * 2) return { err: 'Necesitas al menos ' + mode * 2 + ' jugadores con energía (15+) y sin sobrecarga.' };
@@ -244,15 +247,15 @@
     for (var i = 0; i < nT; i++) teams.push(pool.slice(i * mode, i * mode + mode));
     var tbl = teams.map(function () { return { w: 0, l: 0, rf: 0, ra: 0 }; }), games = [];
     // todos contra todos al mejor de 9 rondas (gana quien llega a 5)
+    var reps = [];
+    function side(ti) { return { id: 'il' + ti, name: teams[ti].map(function (p) { return p.nick; }).join(' + '), tag: 'E' + (ti + 1), color: ['#e8b04a', '#4aa3e8', '#e85a4a', '#5ad17a', '#b07ae8', '#e87ac8'][ti % 6], players: teams[ti] }; }
     for (var a = 0; a < teams.length; a++) for (var b = a + 1; b < teams.length; b++) {
-      var ra = 0, rb = 0;
-      teams[a].forEach(function (p) { ra += duelRating(p, L.w); }); teams[b].forEach(function (p) { rb += duelRating(p, L.w); });
-      ra /= mode; rb /= mode;
-      var pr = 1 / (1 + Math.exp(-(ra - rb) / 5)), sa = 0, sb = 0;
-      while (sa < 5 && sb < 5) { if (CM.rnd() < pr) sa++; else sb++; }
+      // partido de verdad con el motor en el mapa del modo (al mejor de 9 en Arena, al mejor de 11 en Patio)
+      var M = new CM.Match({ map: CM.MAPS[map], teams: [side(a), side(b)] }); M.simulateRest();
+      var sa = M.score[0], sb = M.score[1]; reps.push(M.rep);
       tbl[a].rf += sa; tbl[a].ra += sb; tbl[b].rf += sb; tbl[b].ra += sa;
       if (sa > sb) { tbl[a].w++; tbl[b].l++; } else { tbl[b].w++; tbl[a].l++; }
-      games.push({ a: a, b: b, sa: sa, sb: sb });
+      games.push({ a: a, b: b, sa: sa, sb: sb, rep: reps.length - 1 });
     }
     var order = teams.map(function (t, i) { return i; }).sort(function (x, y) { return tbl[y].w - tbl[x].w || (tbl[y].rf - tbl[y].ra) - (tbl[x].rf - tbl[x].ra); });
     // efectos y clasificación de la temporada
@@ -270,7 +273,8 @@
         var sk = CM.pick(L.sk); if (p.sk[sk] < p.lim[sk]) CM._addSP(p, sk, 20 + (pos === 0 ? 10 : 0));
       });
     });
-    var res = { mode: mode, teams: teams.map(function (t) { return t.map(function (p) { return p.id; }); }), tbl: tbl, games: games, order: order };
+    CM._ilReps = reps; CM._ilRepsKey = S.il.day + ':' + mode;
+    var res = { mode: mode, map: map, teams: teams.map(function (t) { return t.map(function (p) { return p.id; }); }), tbl: tbl, games: games, order: order };
     S.il.last = res;
     var champ = teams[order[0]].map(function (p) { return p.nick; }).join(' y ');
     CM.msg(S, 'Liga interna ' + L.n, 'Gana ' + champ + ' (' + tbl[order[0]].w + ' victorias). Todos ganan experiencia; cuesta algo de energía.');

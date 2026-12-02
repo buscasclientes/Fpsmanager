@@ -299,13 +299,15 @@
   topic('liga-interna', 'Tu club', 'Liga interna 1v1 / 2v2 / 3v3', 'games', 'Duelos entre tus propios jugadores para ganar experiencia y skill.', 'liga interna 1v1 2v2 3v3 duelos ranking entrenamiento interno', function () {
     var L = CM.ILEAGUE;
     return p('En Club → Liga interna pulsas <b>1 contra 1</b>, <b>2 contra 2</b> o <b>3 contra 3</b>. <b>Se puede jugar una vez al día</b>.') +
-      ul(['Participan los jugadores del primer equipo sin sobrecarga y con <b>15 o más de energía</b>. Necesitas al menos el doble de jugadores que el tamaño del equipo (4 para 2v2, 6 para 3v3).', 'Los equipos se forman <b>al azar</b>. Si sobra gente, esa no juega.', 'Se juega una liguilla todos contra todos; cada partido es al <b>mejor de 9 rondas</b> (gana quien llega a 5).', 'Gana quien tiene más victorias; desempata la diferencia de rondas.']) +
+      ul(['Participan los jugadores del primer equipo sin sobrecarga y con <b>15 o más de energía</b>. Necesitas al menos el doble de jugadores que el tamaño del equipo (4 para 2v2, 6 para 3v3).', 'Los equipos se forman <b>al azar</b>. Si sobra gente, esa no juega.', 'Se juega una liguilla todos contra todos con <b>partidos de verdad</b> (el mismo motor que la liga): en Arena gana quien llega a 5 rondas y en Patio quien llega a 7, con cambio de lado a mitad y prórroga si empatan.', 'Gana quien tiene más victorias; desempata la diferencia de rondas.']) +
       h4('Qué reciben los jugadores') +
       ul(['<b>−6 de energía</b> a cada participante.', '<b>+5 de experiencia</b> a cada uno.', '<b>Una skill al azar</b> de las 2 del modo sube ≈0,2 (≈0,3 los ganadores). Es un complemento para los suplentes: un partido oficial hace progresar bastante más.', '<b>Forma:</b> +3 al equipo campeón, −1,5 al último y +0,5 al resto.']) +
-      tbl(['Modo', 'Entrena', 'Pesa más'], [1, 2, 3].map(function (m) {
-        var w = L[m].w, top = Object.keys(w).sort(function (a, b) { return w[b] - w[a]; }).slice(0, 3);
-        return ['<b>' + E(L[m].n) + '</b>', L[m].sk.map(function (q) { return sk(q).s; }).join(' + '), top.slice(0, 2).map(function (q) { return sk(q).s + ' ' + Math.round(w[q] * 100) + '%'; }).join(', ')];
+      tbl(['Modo', 'Mapa', 'Entrena'], [1, 2, 3].map(function (m) {
+        return ['<b>' + E(L[m].n) + '</b>', E(CM.MAPS[L[m].map].name), L[m].sk.map(function (q) { return sk(q).s; }).join(' + ')];
       })) +
+      h4('Los mapas') +
+      ul(['Para 1v1 y 2v2 eliges el mapa de puntería (Arena o Plaza) encima de los botones; el 3v3 siempre es en Patio.', '<b>Arena (puntería)</b>, para 1v1 y 2v2: una sala rectangular con tres carriles (izquierda, centro y derecha), muros cortos y cajas. Sin bomba ni compras: todos salen con rifle, chaleco y deagle, y cada uno avanza por un carril hasta encontrar al rival. Rondas de 1 minuto: gana quien elimina al otro equipo. Premia la puntería y la rapidez.', '<b>Plaza (puntería)</b>, para 1v1 y 2v2: un patio de arena con grupos de cajas (de madera y militares verdes) y dos pasarelas de piedra elevadas en forma de L: arriba a la izquierda (pasarela del fondo con escalera al patio y plataforma con borde escalonado) y su copia girada abajo a la derecha. Los CT salen en el rincón de arriba a la izquierda y los T en el de abajo a la derecha; en las otras esquinas están la torre y la caseta. Desde lo alto se ve el patio, pero el borde tapa a quien está justo debajo. Mismas reglas que Arena: rifle para todos y sin bomba.', '<b>Patio (bomba)</b>, para 3v3: un mapa pequeño con dos sitios arriba (B a la izquierda, A a la derecha), la base CT entre los dos, un pasillo largo hacia cada sitio y un medio con conectores que suben a ambos. Se compra como en un partido normal y se planta la bomba. Premia el juego en equipo.']) +
+      p('Tras jugar, en la lista de partidos hay un botón <b>Ver</b> para ver cualquiera de ellos en el visor (es la repetición exacta). Se pueden ver los de la última liga interna hasta que recargues el juego.') +
       p('Cuenta tu <b>energía y forma</b>: un jugador cansado rinde peor en los duelos.') +
       h4('Ranking de la temporada') +
       p('Cada modo tiene su ranking de jugadores que se reinicia cada temporada: puntos = (equipos − posición) × 2 + victorias, sumados partida a partida. Se muestran V, D y títulos (veces campeón).') +
@@ -505,7 +507,7 @@
       ['Sitio A (arriba a la derecha)', [40, 0, 64, 22], 'Sitio de bomba A.'],
       ['Larga (derecha)', [40, 22, 64, 64], 'El pasillo de la derecha, que lleva hacia A.']
     ];
-    var s = p('<b>Dust II</b> es el único mapa jugable ahora mismo. Los ' + E('T') + ' aparecen abajo y los CT arriba. Hay <b>dos sitios de bomba</b>: <b>A</b> (arriba a la derecha) y <b>B</b> (arriba a la izquierda). Los nombres que ves aquí son los mismos que se pintan en el mapa durante el partido.') +
+    var s = p('<b>Dust II</b> es el mapa de la liga, los torneos y los PCW (la ' + lnk('liga-interna', 'liga interna') + ' usa tres mapas pequeños propios: Arena, Plaza y Patio). Los ' + E('T') + ' aparecen abajo y los CT arriba. Hay <b>dos sitios de bomba</b>: <b>A</b> (arriba a la derecha) y <b>B</b> (arriba a la izquierda). Los nombres que ves aquí son los mismos que se pintan en el mapa durante el partido.') +
       p('Hay tres caminos clásicos: por la <b>izquierda (túneles)</b> hacia B, por el <b>centro (medio)</b> hacia cualquiera, y por la <b>derecha (larga)</b> hacia A.');
     Z.forEach(function (z) {
       var r = z[1], list = labels.filter(function (l) { return !l[3] && l[1] >= r[0] && l[1] < r[2] && l[2] >= r[1] && l[2] < r[3]; }).sort(function (a, b) { return a[2] - b[2]; }).map(function (l) { return l[0]; });

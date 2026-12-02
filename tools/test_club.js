@@ -276,5 +276,19 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   const d = JSON.parse(JSON.stringify(S)); d.players[mine[1].id].nick = '<img src=x onerror=alert(1)>';
   t('Guardado: el nombre se limpia al cargar', !/[<>="]/.test(CM.sanitizeSave(d).players[mine[1].id].nick));
 }
+// liga interna en mapas propios: Arena (puntería) para 1v1/2v2 y Patio (bomba) para 3v3; repetición idéntica
+{
+  const S = fresh();
+  const r1 = CM.playInternal(S, 2);
+  t('Liga interna 2v2: partidos de verdad en Arena (gana quien llega a 5)', !r1.err && r1.games.every(g => Math.max(g.sa, g.sb) >= 5) && CM._ilReps.every(r => r.map === 'aim'), JSON.stringify(r1.games.map(g => g.sa + '-' + g.sb)));
+  const g = r1.games[0], M = CM.replayFull(CM._ilReps[g.rep]); M.simulateRest();
+  t('Liga interna: la repetición del partido sale idéntica', M.score[0] === g.sa && M.score[1] === g.sb, M.score.join('-') + ' vs ' + g.sa + '-' + g.sb);
+  S.day++; const r3 = CM.playInternal(S, 3);
+  t('Liga interna 3v3: se juega en Patio con bomba', !r3.err && CM._ilReps[0].map === 'patio' && r3.games.length === 1);
+  const n0 = CM.presetPlans(CM.MAPS.patio, 3).CT[0].players.slice(0, 3).map(p => CM.siteOfPoint(CM.MAPS.patio, p.wps[0].p[0], p.wps[0].p[1]));
+  S.day++; const r4 = CM.playInternal(S, 1, 'plaza');
+  t('Liga interna 1v1: se puede elegir el mapa Plaza', !r4.err && r4.map === 'plaza' && CM._ilReps.every(r => r.map === 'plaza'));
+  t('3v3: la defensa estándar cubre A y B con los 3 primeros', n0.indexOf('A') >= 0 && n0.indexOf('B') >= 0, JSON.stringify(n0));
+}
 console.log('\n' + ok + ' bien, ' + bad + ' mal');
 process.exit(bad ? 1 : 0);
