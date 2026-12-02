@@ -290,5 +290,22 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   t('Liga interna 1v1: se puede elegir el mapa Plaza', !r4.err && r4.map === 'plaza' && CM._ilReps.every(r => r.map === 'plaza'));
   t('3v3: la defensa estándar cubre A y B con los 3 primeros', n0.indexOf('A') >= 0 && n0.indexOf('B') >= 0, JSON.stringify(n0));
 }
+// auditoría: mercado con más jóvenes, la IA puja menos, divisiones más cercanas y concentración
+{
+  const S = fresh(); S.trans = []; CM.refreshTransfers(S);
+  const ages = S.trans.map(a => S.players[a.pid].age);
+  t('Mercado: al menos 4 de 14 jóvenes (≤21) y como mucho 5 de 30 o más', ages.filter(a => a <= 21).length >= 4 && ages.filter(a => a >= 30).length <= 5, JSON.stringify(ages));
+  t('Mercado: la IA no paga más de 1,1× el valor', S.trans.every(a => a.aiMax <= CM.valueOf(S.players[a.pid]) * 1.1 + 1));
+  t('Divisiones: de Plata a Oro hay 7 de nivel (antes 8) y de Hierro a Bronce 6', CM.DIVS[4].lvl - CM.DIVS[5].lvl === 7 && CM.DIVS[6].lvl - CM.DIVS[7].lvl === 6);
+  const p = CM.lineupPlayers(S, S.userId)[0], before = CM.trainPoints(S, p, 'aim'), m0 = S.money, c = CM.bootCost(S);
+  t('Concentración: cuesta 3 victorias de liga y se cobra', CM.startBoot(S) === null && S.money === m0 - c && c === CM.DIVS[S.league.div].win * 3, c);
+  t('Concentración: entrena un 30 % más', Math.abs(CM.trainPoints(S, p, 'aim') / before - 1.3) < 1e-9);
+  t('Concentración: no se puede repetir mientras dura', !!CM.startBoot(S));
+  S.day = S.boot.until + 1;
+  t('Concentración: termina a los 7 días', !CM.bootOn(S) && Math.abs(CM.trainPoints(S, p, 'aim') - before) < 1e-9);
+  const ai = CM.lineupPlayers(S, S.league.teams.find(x => x !== S.userId))[0]; S.day = 1; S.boot = { s: S.season, until: 7 };
+  const aiB = CM.trainPoints(S, ai, 'aim'); S.boot = null;
+  t('Concentración: no afecta a la IA', CM.trainPoints(S, ai, 'aim') === aiB);
+}
 console.log('\n' + ok + ' bien, ' + bad + ' mal');
 process.exit(bad ? 1 : 0);

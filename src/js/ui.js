@@ -350,7 +350,7 @@
     }).join('');
     if (cds.length) h += '<p class="muted">Sin negociar contigo: ' + cds.map(function (n) { return E(n) + ' (' + CM.sponsorCooldown(S, n) + ' d)'; }).join(', ') + '.</p>';
     h += '</section>';
-    h += CM.clubUI ? CM.clubUI.staffCard(S) + CM.clubUI.ileagueCard(S) : '';
+    h += CM.clubUI ? CM.clubUI.staffCard(S) + CM.clubUI.bootCard(S) + CM.clubUI.ileagueCard(S) : '';
     h += '<section class="card"><div class="ch"><b>Partida</b></div><div class="row2"><button data-act="export">Exportar partida</button><button data-act="import">Importar</button></div><button data-act="tut-restart">Repetir el tutorial</button><button class="danger" data-act="reset">Borrar partida y empezar de cero</button><p class="tiny muted">FPSManager · prototipo v0.3 · Guardado automático en este dispositivo.</p></section>';
     return h;
   }
@@ -504,6 +504,7 @@
       case 'talent': if (CM.buyTalent(S, S.players[id], el.dataset.k)) { save(); playerModal(id); keep(); render(); } break;
       case 'lu-in': { var u = S.teams[S.userId]; CM.lineupPlayers(S, S.userId); if (u.lineup.length >= 5) u.lineup.pop(); u.lineup.push(id); save(); closeModal(); keep(); render(); CM.toast('Entra en la alineación'); break; }
       case 'lu-out': { var u2 = S.teams[S.userId]; u2.lineup = u2.lineup.filter(function (x) { return x !== id; }); var bench = CM.teamPlayers(S, S.userId).filter(function (p) { return !p.academy && u2.lineup.indexOf(p.id) < 0 && p.id !== id; }); if (bench.length) u2.lineup.push(bench[0].id); else u2.lineup.push(id); save(); closeModal(); keep(); render(); break; }
+      case 'boot': err = CM.startBoot(S); if (err) CM.toast(err); else { save(); render(); CM.toast('¡De concentración! Una semana entrenando un 30 % más'); } break;
       case 'rename': { var ri = document.getElementById('rn-' + id); err = CM.renamePlayer(S, id, ri ? ri.value : ''); if (err) CM.toast(err); else { save(); playerModal(id); keep(); render(); CM.toast('Ahora se llama ' + S.players[id].nick); } break; }
       case 'lu-lead': { var u3 = S.teams[S.userId]; u3.lineup = [id].concat(u3.lineup.filter(function (x) { return x !== id; })); save(); closeModal(); keep(); render(); CM.toast(S.players[id].nick + ' es el nuevo líder'); break; }
       case 'analysis': err = CM.startAnalysis(S, id); if (err) CM.toast(err); else { save(); CM.toast('Sesión de análisis de 7 días iniciada'); closeModal(); render(); } break;

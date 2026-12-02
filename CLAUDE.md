@@ -77,6 +77,7 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - Luego v0.3: Mirage, Inferno, Nuke, Overpass, Ancient, Train y veto al mejor de 3.
 
 - **Auditoría de 4 temporadas** (`tools/audit_seasons.js`, `docs/auditoria_4_temporadas.md`): estable (0 errores), pero muro en Oro, fichajes casi imposibles, dinero sin uso, torneos fáciles, plantilla congelada.
+- **Arreglados los problemas 1–4 de la auditoría** (noche 11): divisiones más cercanas (`DIVS.lvl` 34/40/46/53/61/70/80), la IA puja menos (`CM.MKT`: 30 % al momento, 30 % diario, tope 0,5–1,1× valor), mercado con la mitad de jóvenes 17–21 y pocos veteranos, y **Concentración** (`CM.BOOT`, `CM.startBoot`, `S.boot = {s, until}`): 7 días +30 % de entrenamiento por 3 victorias de liga. Resultados en `docs/auditoria_4_temporadas.md`; `test_club` 94. Quedan 5–8 (torneos fáciles abajo, plantilla congelada, descanso entre temporadas).
 
 ## Registro de sesiones
 - 2026-12-01 — Revisión completa (todas las pruebas en verde; `feature_check` 87/87) y arreglos de la revisión en `claude/revision-v02`. Estadísticas por táctica y umbrales de eco hechos.
@@ -91,3 +92,4 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - 2026-12-01 (noche, 8) — Coches de Dust II dibujados como coches y colocados como en el radar; publicado.
 - 2026-12-01 (noche, 9) — Cambiar el nombre de tus jugadores desde su ficha; publicado.
 - 2026-12-02 (noche, 10) — Liga interna en mapas reales (Arena, Plaza, Patio) con botón «Ver»; Plaza rehecha como el aim_map de la imagen; bocadillos en diagonal; publicado.
+- 2026-12-02 (noche, 11) — Arreglados los problemas 1–4 de la auditoría (Oro, pujas de la IA, mercado joven, concentración); publicado.

@@ -516,6 +516,13 @@
   var ilMode = 1, ilAll = false, ilMap = 'aim';
   function pNick(s, id) { var p = s.players[id]; return p ? p.nick : '?'; }
   function teamAvs(s, ids, size) { return '<span class="il-avs">' + ids.map(function (id) { var p = s.players[id]; return p ? X().av(p, size) : ''; }).join('') + '</span>'; }
+  CU.bootCard = function (s) {
+    var on = CM.bootOn(s), c = CM.bootCost(s);
+    var h = '<section class="card"><div class="ch"><b>' + CM.ic('up') + 'Concentración</b><small>Una semana de concentración (bootcamp): durante ' + CM.BOOT.days + ' días el primer equipo entrena un ' + Math.round((CM.BOOT.mult - 1) * 100) + ' % más (salas, sesiones y entrenamiento diario). Cuesta 3 victorias de liga de tu división.</small></div>';
+    if (on) h += '<p class="tiny"><b>De concentración</b> hasta el día ' + s.boot.until + '.</p>';
+    else h += '<button data-act="boot"' + (CM.freeMoney(s) < c || s.money < 0 ? ' disabled' : '') + '>Irse de concentración · ' + CM.money(c) + '</button>';
+    return h + '</section>';
+  };
   CU.ileagueCard = function (s) {
     var why = CM.ileagueAvailable(s), h = '<section class="card"><div class="ch"><b>' + CM.ic('games') + 'Liga interna</b><small>Duelos entre tus propios jugadores: 1v1 y 2v2 en el mapa de puntería Arena, 3v3 con bomba en Patio. Una vez al día; cada uno gasta 6 de energía y gana experiencia y un poco de skill.</small></div>';
     h += '<div class="il-map"><small>Mapa para 1v1 y 2v2</small><div class="seg seg2 sm">' + CM.IL_AIM_MAPS.map(function (k) { return '<button data-act="cilmap" data-k="' + k + '" class="' + (ilMap === k ? 'on' : '') + '">' + E(CM.MAPS[k].name.replace(/ \(.*\)/, '')) + '</button>'; }).join('') + '</div><small class="muted">El 3v3 se juega siempre en Patio (con bomba).</small></div>';

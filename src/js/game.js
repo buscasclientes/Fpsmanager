@@ -56,7 +56,7 @@
   CM.valueOf = function (p) {
     var ts = CM.totalSkill(p), af = p.age < 18 ? 1.7 : p.age < 21 ? 1.5 : p.age < 24 ? 1.25 : p.age < 28 ? 1 : p.age < 31 ? 0.7 : p.age < 34 ? 0.45 : 0.25;
     var pot = 0; K().forEach(function (k) { pot += Math.max(0, p.lim[k] - p.sk[k]); });
-    var v = Math.pow(ts / 100, 2.6) * 900 * af + pot * (p.age < 24 ? 60 : 15) + (p.fame || 0) * 400;
+    var v = Math.pow(ts / 100, 2.6) * 900 * af + pot * (p.age < 24 ? 40 : 15) + (p.fame || 0) * 400;
     return Math.round(v / 100) * 100;
   };
   CM.declineStart = function (p) { return p.specials.indexOf('shortlived') >= 0 ? 26 : p.specials.indexOf('longlived') >= 0 ? 30 : 28; };
@@ -87,6 +87,19 @@
   }
   CM._aiMatchSP = aiMatchSP;
   // progreso diario de entrenamiento (puntos; 100 = 1 SP)
+  // Concentración (bootcamp): se paga y durante 7 días el primer equipo entrena un 30 % más. En qué gastar el dinero
+  // que sobra cuando las salas ya están al máximo. Precio = 3 victorias de liga de tu división.
+  CM.BOOT = { days: 7, mult: 1.3, k: 3 };
+  CM.bootCost = function (S) { return Math.round(CM.DIVS[S.league.div].win * CM.BOOT.k / 100) * 100; };
+  CM.bootOn = function (S) { return !!(S.boot && S.boot.s === S.season && S.day <= S.boot.until); };
+  CM.startBoot = function (S) {
+    if (CM.bootOn(S)) return 'Ya estás de concentración hasta el día ' + S.boot.until + '.';
+    if (S.money < 0) return 'Estás en números rojos.';
+    var c = CM.bootCost(S); if (CM.freeMoney(S) < c) return 'Necesitas ' + CM.money(c) + ' libres.';
+    expense(S, 'Concentración', c); S.boot = { s: S.season, until: Math.min(SEASON_DAYS, S.day + CM.BOOT.days - 1) };
+    msg(S, 'Concentración', 'El equipo se va de concentración hasta el día ' + S.boot.until + ': entrena un ' + Math.round((CM.BOOT.mult - 1) * 100) + ' % más.');
+    return null;
+  };
   CM.trainPoints = function (S, p, k) {
     var a = p.age, ageAp = a < 18 ? 3 : a <= 23 ? 2 : a <= 28 ? 1.5 : a <= 35 ? 1 : 0;
     var v = p.sk[k], skAp = v < 39 ? 2.5 : v <= 55 ? 1.5 : v < 75 ? 0.75 : v < 90 ? 0.5 : 0;
@@ -97,6 +110,7 @@
     var tot = base + boost;
     if (p.specials.indexOf('prodigy') >= 0) tot *= 1.25;
     if (p.academy) tot *= 0.85;
+    if (!p.academy && tm && tm.user && CM.bootOn(S)) tot *= CM.BOOT.mult;
     return tot;
   };
   function addSP(p, k, pts) {
@@ -574,15 +588,21 @@
 
 
   // ------------------------------------------------------------------ fichajes (subastas)
+  // Mercado (auditoría de 4 temporadas: fichar era casi imposible y casi todo eran veteranos):
+  // young = parte de jóvenes, vet = parte de 30–32 entre los demás, aiMin/aiMax = tope de la IA sobre el valor,
+  // aiNow = prob. de que la IA responda al momento a tu puja, aiDay = prob. diaria de que repuje.
+  CM.MKT = { young: 0.5, vet: 0.15, aiMin: 0.5, aiMax: 1.1, aiNow: 0.3, aiDay: 0.3 };
   function refreshTransfers(S, first) {
     var div = S.league.div, L = CM.DIVS[div].lvl;
     S.trans = (S.trans || []).filter(function (a) { return a.end >= S.day && S.players[a.pid]; });
     var want = 14 - S.trans.length;
     for (var i = 0; i < want; i++) {
-      var young = CM.rnd() < 0.35, p = CM.genPlayer(S, L + CM.ri(-8, 12) - (young ? 6 : 0), young ? CM.ri(16, 20) : CM.ri(21, 33));
+      // mitad jóvenes (17–21) con margen de mejora; el resto sobre todo en su mejor edad y pocos veteranos
+      var young = CM.rnd() < CM.MKT.young, r = CM.rnd(), age = young ? CM.ri(17, 21) : r < CM.MKT.vet ? CM.ri(30, 32) : CM.ri(22, 29);
+      var p = CM.genPlayer(S, L + CM.ri(-6, 10) - (young ? 3 : 0), age);
       K().forEach(function (k) { p.revealed[k] = 1; });
       var v = CM.valueOf(p);
-      S.trans.push({ id: CM.uid('a'), pid: p.id, start: Math.round(v * 0.45 / 100) * 100, bid: 0, bidder: null, aiMax: Math.round(v * CM.rf(0.55, 1.35)), end: S.day + CM.ri(1, 4), seller: null });
+      S.trans.push({ id: CM.uid('a'), pid: p.id, start: Math.round(v * 0.45 / 100) * 100, bid: 0, bidder: null, aiMax: Math.round(v * CM.rf(CM.MKT.aiMin, CM.MKT.aiMax)), end: S.day + CM.ri(1, 4), seller: null });
     }
   }
   CM.refreshTransfers = refreshTransfers;
@@ -623,13 +643,13 @@
     if (CM.teamPlayers(S, S.userId).length + winning >= 10) return 'Máximo 10 jugadores en el equipo (contando las pujas que vas ganando).';
     a.bid = amt; a.bidder = 'user';
     // la IA puede responder al momento
-    if (a.aiMax > CM.minBid(a) && CM.rnd() < 0.55) { a.bid = CM.minBid(a); a.bidder = 'ai'; return 'ai'; }
+    if (a.aiMax > CM.minBid(a) && CM.rnd() < CM.MKT.aiNow) { a.bid = CM.minBid(a); a.bidder = 'ai'; return 'ai'; }
     return null;
   };
   function resolveAuctions(S) {
     S.trans.slice().forEach(function (a) {
       var p = S.players[a.pid]; if (!p) { S.trans.splice(S.trans.indexOf(a), 1); return; }
-      if (a.bidder !== 'ai' && a.aiMax > CM.minBid(a) && CM.rnd() < (a.seller === 'user' ? 0.8 : 0.5)) { a.bid = CM.minBid(a); a.bidder = 'ai'; }
+      if (a.bidder !== 'ai' && a.aiMax > CM.minBid(a) && CM.rnd() < (a.seller === 'user' ? 0.8 : CM.MKT.aiDay)) { a.bid = CM.minBid(a); a.bidder = 'ai'; }
       if (a.end > S.day) return;
       // último día: si la IA estaba interesada y nadie había pujado, compra al precio de salida
       if (!a.bidder && a.aiMax >= a.start) { a.bid = a.start; a.bidder = 'ai'; }
@@ -945,6 +965,7 @@
     if (!d || typeof d !== 'object' || d.v !== 2 || !d.teams || !d.players || !d.league || !d.userId) throw new Error('Partida no válida');
     d = cleanTree(d, 0);
     if (!d.teams[d.userId]) throw new Error('Partida no válida');
+    if (d.boot && !(typeof d.boot === 'object' && isFinite(d.boot.s) && isFinite(d.boot.until))) delete d.boot;
     Object.keys(d.teams).forEach(function (id) {
       var t = d.teams[id]; if (!t || typeof t !== 'object') { delete d.teams[id]; return; }
       t.color = HEX.test(t.color) ? t.color : '#888888';

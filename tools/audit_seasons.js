@@ -100,6 +100,8 @@ function weekly() {
   cnt.mk = cnt.mk || []; const av = (S.trans || []).filter(x => x.seller !== 'user' && S.players[x.pid]).map(x => [CM.avgSkill(S.players[x.pid]), CM.minBid(x), S.players[x.pid].age]); if (S.day === 1) cnt.mk.push({ s: S.season, peor: +worst.toFixed(1), n: av.length, mejor: av.length ? +Math.max(...av.map(x => x[0])).toFixed(1) : 0, mejoresQueTitular: av.filter(x => x[0] > worst + 3).length, jovenesMejores: av.filter(x => x[0] > worst + 3 && x[2] < 27).length, precioMed: av.length ? Math.round(av.map(x => x[1]).sort((a, b) => a - b)[av.length >> 1]) : 0, libre: Math.round(CM.freeMoney(S)) });
   if (a) cnt.cand = (cnt.cand || 0) + 1;
   if (a && CM.freeMoney(S) - CM.minBid(a) > reserve) { cnt.pujas = (cnt.pujas || 0) + 1; a.mine = 1; const r = CM.placeBid(S, a.id); if (r && r !== 'ai' && typeof r === 'string' && !/dinero|Máximo|rojos/.test(r)) bug('puja', r); }
+  // concentración si sobra dinero (salas ya pagadas y con colchón)
+  if (CM.startBoot && !CM.bootOn(S) && CM.freeMoney(S) - CM.bootCost(S) > reserve && !CM.startBoot(S)) cnt.boot = (cnt.boot || 0) + 1;
   // vender al peor si sobran (más de 7 en el primer equipo)
   const fp = first().filter(p => !p.listed); if (fp.length > 7) { const w = fp.sort((x, y) => CM.avgSkill(x) - CM.avgSkill(y))[0]; if (!CM.listForSale(S, w.id, Math.round(CM.valueOf(w) * 0.8))) cnt.vent++; }
   // academia
@@ -146,7 +148,7 @@ console.log(`\nAUDITORÍA ${SEASONS} temporadas · perfil ${PROFILE} · semilla 
 console.log('temp | división          | pos | media jug.   | dinero inicio→fin (mín)        | días rojo | trofeos | plantilla edades       | acad | guardado | ms/día');
 rows.forEach(r => console.log(String(r.s).padStart(4), '|', (r.div + (r.next !== r.div ? ' → ' + r.next : '')).padEnd(17), '|', String(r.pos).padStart(3), '|', r.ovr0.toFixed(1), '→', r.ovr1.toFixed(1), ' |', String(Math.round(r.money0)).padStart(7), '→', String(Math.round(r.money1)).padStart(7), `(${Math.round(r.minMoney)})`.padStart(10), '|', String(r.redDays).padStart(5), '    |', String(r.trofeos).padStart(4), '    |', r.ages.padEnd(22), '|', String(r.acad).padStart(3), ' |', r.kb.toFixed(0).padStart(5), ' KB |', (r.ms / CM.SEASON_DAYS).toFixed(0)));
 console.log('\nLiga', cnt.liga.join('V/') + 'D', '· Torneos', cnt.copa[0] + 'V/' + cnt.copa[1] + 'D', cnt.copa[2], 'títulos · Scrims', cnt.scrim.join('V/') + 'D');
-console.log('Sesiones', cnt.ses, '· patrocinios', cnt.spons, '· mejoras de sala', cnt.salas, '· ventas puestas', cnt.vent, '· academia', cnt.acad, 'fichados', cnt.grad, 'subidos · mensajes en bandeja', (S.msgs || []).length);
+console.log('Sesiones', cnt.ses, '· patrocinios', cnt.spons, '· mejoras de sala', cnt.salas, '· concentraciones', cnt.boot || 0, '· ventas puestas', cnt.vent, '· academia', cnt.acad, 'fichados', cnt.grad, 'subidos · mensajes en bandeja', (S.msgs || []).length);
 console.log('Mercado al empezar cada temporada:'); (cnt.mk || []).forEach(m => console.log('  ', JSON.stringify(m))); console.log('Candidatos', cnt.cand || 0, '· pujas', cnt.pujas || 0, '· repujas', cnt.repujas || 0, '· fichajes', cnt.fich, '· retiradas', cnt.ret, '· trofeos', JSON.stringify(S.trophies.slice(-6)));
 console.log('\nPROBLEMAS:', Object.keys(issues).length ? '' : 'ninguno');
 for (const k in issues) console.log(' -', k, '×' + issues[k].n, '\n     ', issues[k].ej.join('\n      '));

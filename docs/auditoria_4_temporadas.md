@@ -30,3 +30,19 @@ Pasivo (no toca nada): Hierro → Bronce → Plata y desciende en la T4.
 6. **Plantilla congelada**: los mismos 6 jugadores las 4 temporadas (sin contratos que venzan, sin peticiones de salida); la academia sube 1 jugador en 4 temporadas.
 7. **Declive fuerte a partir de 30**: a los 32 pierde ~1 punto de skill al día (100 de progreso), ~28 por temporada.
 8. **Se empieza temporada agotado**: no hay descanso entre temporadas (3–4 titulares con energía 27 el día 1).
+
+## Arreglos de los problemas 1–4 (2026-12-02)
+- **Muro en Oro**: los niveles de división se acercan (Hierro 34, Bronce 40, Plata 46, Oro 53, Esmeralda 61, Diamante 70, Master 80; antes de 8 en 8 hasta 82).
+- **Fichar**: la IA responde al momento con un 30 % (antes 55 %), repuja cada día con un 30 % (antes 50 %) y su tope es 0,5–1,1× el valor (antes 0,55–1,35×). Pujando hasta el valor del jugador se gana ≈5 de cada 6 subastas. `CM.MKT`.
+- **Mercado**: la mitad son jóvenes de 17–21 (antes 35 % de 16–20, más flojos); el resto 22–29 y solo un 15 % de 30–32 (antes 21–33 a partes iguales). El potencial de los jóvenes pesa menos en el precio (40 €/punto, antes 60).
+- **Dinero**: nueva **Concentración** (`CM.startBoot`, tarjeta en Club): 7 días con +30 % de entrenamiento para el primer equipo; cuesta 3 victorias de liga de tu división.
+
+Con los arreglos (activo, 5 temporadas):
+| Semilla | T1 | T2 | T3 | T4 | T5 | Fichajes | Concentraciones |
+|---|---|---|---|---|---|---|---|
+| 21 | Hierro 6.º | Hierro 2.º ↑ | Bronce 1.º ↑ | Plata 3.º | Plata 1.º ↑ Oro | 2 | 9 |
+| 7 | Hierro 4.º | Hierro 1.º ↑ | Bronce 1.º ↑ | Plata 1.º ↑ | Oro 1.º ↑ Esmeralda | 0 | 14 |
+
+Mercado al empezar cada temporada: 4–11 de 14 jugadores mejores que tu peor titular (antes 1–7), 4–8 de ellos jóvenes (antes 0–5).
+El bot de la auditoría solo puja una vez por semana por el más barato y no repuja a tiempo, así que sigue fichando poco; un usuario que repuja gana la mayoría.
+Pendiente (5–8): torneos fáciles abajo, plantilla congelada (contratos), declive (ya suavizado), descanso entre temporadas.
