@@ -83,7 +83,7 @@
       h4('En tiempo real (aunque no avances días)') +
       ul(['<b>Mercado de fichajes:</b> cada <b>12 horas reales</b> las subastas sin pujas se cambian por jugadores nuevos (' + lnk('fichajes', 'Fichajes') + ').', '<b>Sesiones de entrenamiento:</b> duran ' + Object.keys(CM.SESSION || {}).map(function (k) { return CM.SESSION[k].min; }).join(' / ') + ' minutos reales (' + lnk('salas', 'Salas') + ').']) +
       h4('Fin de temporada') +
-      p('Al avanzar el día ' + CM.SEASON_DAYS + ': premio por posición, ascensos y descensos, fin de los contratos de patrocinio, se borran las inscripciones a torneos y los plazos que pasaban de temporada (subastas, pruebas, entrevistas) se ajustan al nuevo calendario.');
+      p('Al avanzar el día ' + CM.SEASON_DAYS + ': premio por posición, ascensos y descensos, fin de los contratos de patrocinio, se van libres los jugadores cuyo contrato acaba y no renovaste, <b>vacaciones</b> (todos empiezan la temporada nueva con la energía al máximo y sin sobrecargas), se borran las inscripciones a torneos y los plazos que pasaban de temporada (subastas, pruebas, entrevistas) se ajustan al nuevo calendario.');
   });
 
   topic('consejos', 'Empezar', 'Estrategia y consejos', 'bulb', 'Qué funciona mejor según cientos de temporadas simuladas: dinero, entrenamiento y fichajes.', 'consejos estrategia guia ayuda como ganar ascender dinero rentable invertir ahorrar fichar entrenar intensidad simulacion', function () {
@@ -319,7 +319,7 @@
       return ['<b>' + E(CM.DIVS[d].n) + '</b>'].concat(Object.keys(CM.CUPS).map(function (k) { var b = CM.DIVS[d].win * CM.CUPS[k].f; return [1, 0.5, 0.25].map(function (x) { return CM.fmt(Math.round(b * x / 50) * 50); }).join(' / '); }));
     });
     return p('Cada semana hay <b>tres torneos</b> de 8 equipos por eliminatorias: cuartos de final, semifinal, final y partido por el tercer puesto. Se juegan el mismo día, uno tras otro.') +
-      tbl(['Torneo', 'Día y hora', 'Participantes'], Object.keys(CM.CUPS).map(function (k) { var C = CM.CUPS[k]; return ['<b>' + E(C.n) + '</b>', CM.WEEKDAYS[C.wd] + ', ' + C.h, C.guests ? 'Tu división + ' + C.guests + ' invitados de la división superior' : 'Solo equipos de tu división']; })) +
+      tbl(['Torneo', 'Día y hora', 'Participantes'], Object.keys(CM.CUPS).map(function (k) { var C = CM.CUPS[k]; return ['<b>' + E(C.n) + '</b>', CM.WEEKDAYS[C.wd] + ', ' + C.h, 'Tu división + ' + C.guests + ' invitado' + (C.guests > 1 ? 's' : '') + ' de la división superior (' + (C.guests + 1) + ' en Hierro, Bronce y Plata' + (C.guests >= 3 ? ', uno de ellos de dos divisiones más arriba' : '') + ')']; })) +
       h4('Inscripción') +
       ul(['En <b>Inicio → Torneos</b> ves los torneos de los próximos 7 días con sus premios. Pulsa <b>Inscribirse</b>; es gratis y se puede cancelar.', 'La inscripción <b>se cierra el día anterior</b>: el mismo día del torneo ya no puedes apuntarte.', 'Los equipos de la IA <b>se inscriben solos</b>. En cada torneo ves quiénes están ya inscritos (por ejemplo «Inscritos: ZENI, XENO, UMBR, FNRO + 3 invitados · queda 1 plaza»).', 'Si no te inscribes, el torneo se juega sin ti y no aparece el cuadro.']) +
       h4('El día del torneo') +
@@ -400,6 +400,8 @@
       ul(['Salida: el 45% del valor del jugador. Cada puja debe superar la anterior en un 5% (mínimo 500 €).', 'Los clanes de la IA <b>pueden pujar contra ti</b>, en el momento (≈30 %) o al final del día (≈30 % cada día), pero cada uno tiene un tope entre la mitad y 1,1 veces el valor del jugador: si pujas hasta su valor y vuelves a pujar cuando te superan, sueles ganarlo. Si lideras al acabar, <b>pagas la puja</b> y el jugador entra en tu equipo (si no tienes el dinero, lo pierdes).', 'En la lista ves sus 8 límites (potencial) y el salario que cobraría.', 'Máximo <b>10 jugadores</b> en total (contando la academia) para pujar; el primer equipo admite hasta 10.', '<b>Dinero reservado:</b> lo que pujas en las subastas que vas ganando queda reservado hasta que cierran: no puedes usarlo para otras pujas, salas ni personal. Si aun así al cerrar no te llega (por salarios o gastos de la semana), te avisamos el día antes y, si no pagas, el fichaje se cae.']) +
       h4('Vender') +
       p('En la ficha de un jugador, «Poner en venta»: sale <b>3 días</b> en la lista con salida del 60% de su valor. Si alguien puja, se vende al final; si no, se queda. Necesitas <b>al menos 5 jugadores</b> en el primer equipo.') +
+      h4('Contratos') +
+      ul(['Cada jugador de tu primer equipo tiene contrato hasta el final de una temporada (lo ves en su ficha). Los fichajes y los que suben de la academia firman 2 temporadas; tu plantilla inicial acaba en la 1.ª, 2.ª o 3.ª.', 'En su <b>última temporada</b> sale la etiqueta «fin de contrato» y en su ficha el botón <b>Renovar</b>: 2 temporadas más por una prima de ' + CM.CTR.weeks + ' semanas de sueldo (más si está muy por encima de tu división). Una semana antes del final te llega un aviso.', 'Si no renuevas, <b>se va libre</b> al acabar la temporada. Nunca te quedas con menos de 5: en ese caso los que hagan falta renuevan solos y se cobra la prima.']) +
       h4('Despedir') +
       p('Cuesta una indemnización de <b>2 semanas de salario</b> (los canteranos, gratis) y se va para siempre.') +
       h4('Academia') +

@@ -46,3 +46,12 @@ Con los arreglos (activo, 5 temporadas):
 Mercado al empezar cada temporada: 4–11 de 14 jugadores mejores que tu peor titular (antes 1–7), 4–8 de ellos jóvenes (antes 0–5).
 El bot de la auditoría solo puja una vez por semana por el más barato y no repuja a tiempo, así que sigue fichando poco; un usuario que repuja gana la mayoría.
 Pendiente (5–8): torneos fáciles abajo, plantilla congelada (contratos), declive (ya suavizado), descanso entre temporadas.
+
+## Arreglos de los problemas 5–8 (2026-12-02)
+- **Torneos fáciles abajo**: un invitado más en Hierro, Bronce y Plata (miércoles 2, fin de semana 4; `CM.cupGuests`) y el primero del fin de semana viene de dos divisiones más arriba. En Oro y arriba: 1 y 3. Partidos de torneo ganados: 50–67 % (antes ~76 %), títulos en 5 temporadas: 6–18 (antes 26–34).
+- **Plantilla congelada**: contratos (`p.ctr`, `CM.renewPlayer`, `CM.renewCost` = 2 semanas de sueldo × (1 + exceso sobre la división / 25)). Fichajes y canteranos firman 2 temporadas; la plantilla inicial acaba en la T1, T2 o T3. Sin renovar se van libres al acabar la temporada (nunca menos de 5: renovación obligada cobrando la prima). Aviso el día 22. La plantilla del bot cambia cada temporada (nuevos jóvenes, se van los que sobran).
+- **Declive**: ya suavizado antes (noche 6).
+- **Empezar agotado**: vacaciones al acabar la temporada (energía 100 y sin sobrecargas).
+- Niveles de división retocados a 34/40/47/54/62/71/80 (con 46/53 el bot activo ganaba todas las ligas).
+
+Con todo (activo, 5 temporadas): semilla 21 Hierro 7.º → … → Esmeralda en la T5; semilla 7 llega a Esmeralda en la T4 y baja en la T5 (7.º); semilla 3 Plata 3.º en la T4 y Oro en la T5. Pasivo: Hierro → Bronce → Plata en 4 temporadas, sin números rojos. 0 errores.

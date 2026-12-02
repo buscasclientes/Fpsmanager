@@ -188,7 +188,7 @@
     var u = { id: CM.uid('t'), name: name || 'Mi Clan', tag: (tag || 'CLAN').toUpperCase().slice(0, 5), color: color || '#f0a830', user: true, players: [], lineup: [], div: div };
     S.teams[u.id] = u; S.userId = u.id;
     var ages = [17, 19, 21, 23, 25, 28];
-    ages.forEach(function (a, i) { var p = CM.genPlayer(S, L - 2 + (i === 2 ? 4 : 0), a, { fame: 0 }); p.teamId = u.id; u.players.push(p.id); K().forEach(function (k) { p.revealed[k] = 1; }); });
+    ages.forEach(function (a, i) { var p = CM.genPlayer(S, L - 2 + (i === 2 ? 4 : 0), a, { fame: 0 }); p.teamId = u.id; p.ctr = 1 + i % 3; u.players.push(p.id); K().forEach(function (k) { p.revealed[k] = 1; }); });
     u.lineup = u.players.slice().sort(function (a, b) { return CM.totalSkill(S.players[b]) - CM.totalSkill(S.players[a]); }).slice(0, 5);
     var ids = [u.id]; for (var i = 0; i < 7; i++) ids.push(genTeam(S, div, freshName(S)).id);
     makeLeague(S, div, ids);
@@ -448,6 +448,7 @@
     redDay(S);
     aiPcws(S);
     S.day++;
+    if (S.day === SEASON_DAYS - 6) contractsWarn(S);
     if (S.day > SEASON_DAYS) endSeason(S);
     startCup(S);
     return report;
@@ -463,6 +464,43 @@
       var w = CM.genPlayer(S, CM.DIVS[S.league.div].lvl - 10, CM.ri(18, 22)); w.teamId = t.id; t.players.push(w.id); K().forEach(function (k) { w.revealed[k] = 1; });
       msg(S, 'Refuerzo de emergencia', 'Con menos de 5 jugadores, se ha unido ' + w.nick + ' (nivel bajo).');
     }
+  }
+  // ------------------------------------------------------------------ contratos (solo tu equipo)
+  // p.ctr = última temporada del contrato. En esa temporada se puede renovar 2 más pagando una prima; si no, al acabarla
+  // el jugador se va libre (salvo que te quedes con menos de 5: entonces renueva 1 temporada y cobra la prima igual).
+  CM.CTR = { years: 2, weeks: 2 };
+  CM.ctrEnd = function (S, p) { return typeof p.ctr === 'number' ? p.ctr : S.season + 1; };
+  CM.ctrExpiring = function (S, p) { return !!p && p.teamId === S.userId && !p.academy && CM.ctrEnd(S, p) <= S.season; };
+  // prima de renovación: 2 semanas de sueldo (media temporada), más si el jugador está muy por encima de tu división (pide más)
+  CM.renewCost = function (S, p) {
+    var over = Math.max(0, (CM.avgSkill(p) - CM.DIVS[S.league.div].lvl) / 25);
+    return Math.round(CM.salaryOf(S, p) * CM.CTR.weeks * (1 + over) / 100) * 100;
+  };
+  CM.renewPlayer = function (S, pid) {
+    var p = S.players[pid];
+    if (!p || p.teamId !== S.userId || p.academy) return 'Solo puedes renovar a jugadores de tu primer equipo.';
+    if (!CM.ctrExpiring(S, p)) return 'Su contrato aún no acaba: se renueva en su última temporada.';
+    if (S.money < 0) return 'Estás en números rojos.';
+    var c = CM.renewCost(S, p); if (CM.freeMoney(S) < c) return 'Necesitas ' + CM.money(c) + ' libres para la prima de renovación.';
+    expense(S, 'Renovaciones', c); p.ctr = S.season + CM.CTR.years;
+    msg(S, 'Renovación', p.nick + ' renueva hasta el final de la temporada ' + p.ctr + ' (prima de ' + CM.money(c) + ').');
+    return null;
+  };
+  function contractsEnd(S) {
+    var fp = CM.teamPlayers(S, S.userId).filter(function (p) { return !p.academy; });
+    var exp = fp.filter(function (p) { return CM.ctrExpiring(S, p); }).sort(function (a, b) { return CM.avgSkill(b) - CM.avgSkill(a); });
+    var left = fp.length, gone = [], kept = [];
+    exp.forEach(function (p) {
+      if (left - 1 < 5) { var c = CM.renewCost(S, p); expense(S, 'Renovaciones', c); p.ctr = S.season + CM.CTR.years; kept.push(p.nick + ' (' + CM.money(c) + ')'); return; }
+      left--; gone.push(p.nick); removeFromTeam(S, p); delete S.players[p.id];
+      if (S.sess) delete S.sess[p.id]; S.trans = (S.trans || []).filter(function (a) { return a.pid !== p.id; }); if (S.analysis && S.analysis.pid === p.id) S.analysis = null;
+    });
+    if (gone.length) msg(S, 'Fin de contrato', gone.join(', ') + (gone.length > 1 ? ' se van' : ' se va') + ' libre' + (gone.length > 1 ? 's' : '') + ': no renovaste a tiempo.');
+    if (kept.length) msg(S, 'Renovación obligada', 'Para no quedarte sin 5 jugadores renuevan ' + CM.CTR.years + ' temporadas cobrando la prima: ' + kept.join(', ') + '.');
+  }
+  function contractsWarn(S) {
+    var exp = CM.teamPlayers(S, S.userId).filter(function (p) { return CM.ctrExpiring(S, p); });
+    if (exp.length) msg(S, 'Contratos que acaban', exp.map(function (p) { return p.nick + ' (' + CM.money(CM.renewCost(S, p)) + ')'; }).join(', ') + ': renuévalos desde su ficha antes del día ' + SEASON_DAYS + ' o se irán libres.');
   }
   function removeFromTeam(S, p) {
     var t = S.teams[p.teamId]; if (!t) return;
@@ -661,7 +699,7 @@
       }
       if (a.bidder === 'user') {
         if (S.money < a.bid) { msg(S, 'Fichaje fallido', 'Ganaste la subasta de ' + p.nick + ' con ' + CM.money(a.bid) + ', pero al cerrar solo tenías ' + CM.money(S.money) + '. El jugador se va a otro equipo. Consejo: el dinero de las pujas que vas ganando queda reservado; no lo gastes en otra cosa.'); delete S.players[p.id]; return; }
-        expense(S, 'Fichajes', a.bid); p.teamId = S.userId; p.pp = 0; S.teams[S.userId].players.push(p.id);
+        expense(S, 'Fichajes', a.bid); p.teamId = S.userId; p.pp = 0; p.ctr = S.season + 2; S.teams[S.userId].players.push(p.id);
         msg(S, 'Fichaje cerrado', p.nick + ' se une al equipo por ' + CM.money(a.bid) + '. Salario: ' + CM.money(CM.salaryOf(S, p)) + '/semana.');
       } else delete S.players[p.id];
     });
@@ -730,7 +768,7 @@
   CM.promote = function (S, pid) {
     var p = S.players[pid]; if (!p || !p.academy) return 'No es de la academia.';
     if (CM.teamPlayers(S, S.userId).filter(function (x) { return !x.academy; }).length >= 10) return 'Primer equipo lleno (10).';
-    p.academy = false; p.gradDeadline = null; msg(S, 'Promoción', p.nick + ' sube al primer equipo.'); return null;
+    p.academy = false; p.gradDeadline = null; p.ctr = S.season + 2; msg(S, 'Promoción', p.nick + ' sube al primer equipo.'); return null;
   };
   CM.assignLimit = function (S, pid, k) { var p = S.players[pid]; if (!p || !(p.limPts > 0) || p.lim[k] >= 100) return; p.lim[k]++; p.limPts--; };
 
@@ -789,10 +827,12 @@
   CM.weekday = function (day) { return (day - 1) % 7; };
   // f: premio del campeón en victorias de liga de tu división; guests: invitados de la división superior
   CM.CUPS = {
-    wed: { wd: 2, n: 'Copa del Miércoles', h: '16:00', f: 1.5, guests: 0 },
+    wed: { wd: 2, n: 'Copa del Miércoles', h: '16:00', f: 1.5, guests: 1 },
     sat: { wd: 5, n: 'Torneo del Sábado', h: '18:00', f: 3, guests: 3 },
     sun: { wd: 6, n: 'Open del Domingo', h: '18:00', f: 3, guests: 3 }
   };
+  // en Hierro, Bronce y Plata los torneos eran un paseo (auditoría: ~68 % de partidos ganados): un invitado más de arriba
+  CM.cupGuests = function (S, k) { return CM.CUPS[k].guests + (S.league.div >= 5 ? 1 : 0); };
   CM.CUP_ROUNDS = ['Cuartos de final', 'Semifinal', 'Final'];
   CM.cupOn = function (day) { var wd = CM.weekday(day); for (var k in CM.CUPS) if (CM.CUPS[k].wd === wd) return k; return null; };
   CM.cupId = function (S, day) { return 's' + S.season + 'd' + day; };
@@ -816,7 +856,7 @@
     var k = CM.cupOn(day); if (!k) return [];
     var rng = seedRng('cup|' + S.created + '|' + S.season + '|' + day), ids = S.league.teams.filter(function (t) { return t !== S.userId; }), i, j, t;
     for (i = ids.length - 1; i > 0; i--) { j = Math.floor(rng() * (i + 1)); t = ids[i]; ids[i] = ids[j]; ids[j] = t; }
-    return ids.slice(0, 7 - CM.CUPS[k].guests);
+    return ids.slice(0, 7 - CM.cupGuests(S, k));
   };
   function cupName(S, tid) { var t = S.teams[tid]; return { n: t ? t.name : '?', t: t ? t.tag : '?' }; }
   // empieza el torneo del día si estás inscrito (se llama al empezar cada día)
@@ -825,7 +865,8 @@
     if (!k || !(S.cupReg || {})[id]) return;
     delete S.cupReg[id];
     var C = CM.CUPS[k], rivals = CM.cupEntrants(S, S.day).filter(function (t) { return S.teams[t]; }), guests = [];
-    for (var i = 0; i < C.guests; i++) guests.push(genTeam(S, Math.max(1, S.league.div - 1), freshName(S)).id);
+    // el primer invitado de los torneos del fin de semana en Hierro/Bronce/Plata viene de dos divisiones más arriba (cabeza de serie)
+    for (var i = 0, ng = CM.cupGuests(S, k); i < ng; i++) guests.push(genTeam(S, Math.max(1, S.league.div - (i === 0 && C.guests >= 3 && S.league.div >= 5 ? 2 : 1)), freshName(S)).id);
     var ids = CM.shuffle([S.userId].concat(rivals, guests)), names = {};
     ids.forEach(function (t) { names[t] = cupName(S, t); });
     var r0 = []; for (i = 0; i < 8; i += 2) r0.push({ a: ids[i], b: ids[i + 1] });
@@ -897,6 +938,9 @@
     if (pos <= 2 && div > 1) newDiv = div - 1; else if (pos >= 7 && div < 7) newDiv = div + 1;
     if (pos === 1) S.trophies.push({ s: S.season, n: 'Campeón de ' + D.n });
     msg(S, 'Fin de la temporada ' + S.season, 'Has terminado ' + pos + 'º en ' + D.n + '. Premio: ' + CM.money(D.prize * mult) + '. ' + (newDiv < div ? '¡ASCENSO a ' + CM.DIVS[newDiv].n + '!' : newDiv > div ? 'Descenso a ' + CM.DIVS[newDiv].n + '.' : 'Sigues en ' + D.n + '.'));
+    // contratos que acaban y vacaciones: todos empiezan la temporada nueva descansados (antes llegaban agotados)
+    contractsEnd(S);
+    CM.teamPlayers(S, S.userId).forEach(function (p) { p.en = 100; if (p.inj) p.inj = 0; });
     // estadísticas de temporada → carrera
     for (var id in S.players) { var p = S.players[id]; if (p.ss.m) p.car.seasons++; p.ss = { m: 0, k: 0, d: 0, a: 0, rt: 0, mvp: 0 }; }
     // nueva liga
@@ -910,7 +954,7 @@
     shiftDeadlines(S, function () { return true; });
     S.season++; S.day = 1; S.sponsors = []; S.analysisUsed = {}; S.cupReg = {};
     makeLeague(S, newDiv, ids); refreshOffers(S, 0); newMissionsWeek(S);
-    msg(S, 'Temporada ' + S.season, 'Comienza la temporada en ' + CM.DIVS[newDiv].n + '. Los contratos de patrocinio han terminado: firma nuevos.');
+    msg(S, 'Temporada ' + S.season, 'Comienza la temporada en ' + CM.DIVS[newDiv].n + '. Los contratos de patrocinio han terminado: firma nuevos. Tus jugadores vuelven de vacaciones con la energía al máximo.');
   }
   CM.endSeason = endSeason;
 
@@ -953,7 +997,7 @@
         return o;
       });
     });
-    var guests = (Array.isArray(c.guests) ? c.guests : []).filter(team).slice(0, 3);
+    var guests = (Array.isArray(c.guests) ? c.guests : []).filter(team).slice(0, 4);
     if (!c.done && !rounds.every(function (ms) { return ms.every(function (m) { return team(m.a) && team(m.b); }); })) ok = false;
     rounds.forEach(function (ms) { ms.forEach(function (m) { [m.a, m.b].forEach(function (t) { var x = (c.names || {})[t] || {}, tm = d.teams[t]; names[t] = { n: String(x.n || (tm && tm.name) || '?').slice(0, 40), t: String(x.t || (tm && tm.tag) || '?').slice(0, 6) }; }); }); });
     if (!ok) return null;
@@ -982,6 +1026,7 @@
       p.traits = Array.isArray(p.traits) ? p.traits.filter(function (s) { return CM.TRAITS[s]; }).slice(0, 3) : CM.genTraits(p);
       if (!p.traits.length) p.traits = CM.genTraits(p);
       p.face = CM.cleanFace(p.face, p);
+      if (p.ctr != null) p.ctr = CM.clamp(Math.round(+p.ctr) || 1, 1, 999); if (p.teamId === d.userId && !p.academy && p.ctr == null) p.ctr = (Math.round(+d.season) || 1) + 1;
       var tal = {}; Object.keys(p.talents || {}).forEach(function (k) { if (CM.TALENTS[k]) tal[k] = CM.clamp(Math.round(+p.talents[k] || 0), 0, CM.TALENTS[k].max); }); p.talents = tal;
     });
     // jugadores sueltos (sin equipo ni subasta, prueba o entrevista): basura de versiones anteriores

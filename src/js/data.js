@@ -158,10 +158,10 @@
   CM.DIVS = {
     7: { n: 'Hierro', lvl: 34, sponsor: 1, win: 1300, prize: 9000 },
     6: { n: 'Bronce', lvl: 40, sponsor: 1.2, win: 1900, prize: 15000 },
-    5: { n: 'Plata', lvl: 46, sponsor: 1.45, win: 2600, prize: 24000 },
-    4: { n: 'Oro', lvl: 53, sponsor: 1.75, win: 3500, prize: 36000 },
-    3: { n: 'Esmeralda', lvl: 61, sponsor: 2.1, win: 4600, prize: 55000 },
-    2: { n: 'Diamante', lvl: 70, sponsor: 2.6, win: 6200, prize: 85000 },
+    5: { n: 'Plata', lvl: 47, sponsor: 1.45, win: 2600, prize: 24000 },
+    4: { n: 'Oro', lvl: 54, sponsor: 1.75, win: 3500, prize: 36000 },
+    3: { n: 'Esmeralda', lvl: 62, sponsor: 2.1, win: 4600, prize: 55000 },
+    2: { n: 'Diamante', lvl: 71, sponsor: 2.6, win: 6200, prize: 85000 },
     1: { n: 'Master', lvl: 80, sponsor: 3.2, win: 8500, prize: 130000 }
   };
 

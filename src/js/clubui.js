@@ -23,6 +23,7 @@
     var en = Math.round(CM.enOf(p)), fm = Math.round(CM.fmOf(p));
     return '<div class="cond"><label title="Energía: ' + CM.enLabel(en) + '"><small>Energía <b style="color:' + enCol(en) + '">' + en + '</b></small>' + bar(en, enCol(en)) + '</label><label title="Forma: ' + CM.formLabel(fm) + '"><small>Forma <b style="color:' + fmCol(fm) + '">' + fm + '</b></small>' + bar(fm, fmCol(fm)) + '</label></div>';
   };
+  CU.ctrTag = function (p) { return CM.ctrExpiring(S(), p) ? ' <span class="tag bad">fin de contrato</span>' : ''; };
   CU.injTag = function (p) { return p.inj > 0 && p.teamId === S().userId ? ' <span class="tag bad">Sobrecarga ' + p.inj + ' d</span>' : ''; };
 
   // ------------------------------------------------------------------ plano del club (SVG)
@@ -386,6 +387,8 @@
       var en = Math.round(CM.enOf(p)), fm = Math.round(CM.fmOf(p));
       h += '<div class="pm-cond"><div><span><b>Energía</b><em style="color:' + enCol(en) + '">' + en + ' · ' + CM.enLabel(en) + '</em></span>' + bar(en, enCol(en)) + '</div><div><span><b>Forma</b><em style="color:' + fmCol(fm) + '">' + fm + ' · ' + CM.formLabel(fm) + '</em></span>' + bar(fm, fmCol(fm)) + '</div></div>';
       h += '<p class="tiny muted">Con menos de 50 de energía rindes peor en los partidos y entrenas menos; descansar la recupera. La forma sube con buenas actuaciones y baja con malas.</p>';
+      var ce = CM.ctrEnd(s, p);
+      h += CM.ctrExpiring(s, p) ? '<p class="warn">Su contrato acaba esta temporada: renuévalo antes del día ' + CM.SEASON_DAYS + ' o se irá libre.</p>' : '<p class="tiny muted">Contrato hasta el final de la temporada ' + ce + '.</p>';
       if (p.inj > 0) h += '<p class="warn">Sobrecarga: ' + p.inj + ' d de descanso obligatorio. No entrena hasta recuperarse.</p>';
     }
     return h;
@@ -429,6 +432,7 @@
     var id = p.id, sal = CM.salaryOf(s, p), an = s.analysis && s.analysis.pid === id, used = s.analysisUsed[s.season + ':' + id] || 0;
     var h = '';
     h += '<div class="aitem"><div class="rn-row"><input id="rn-' + id + '" maxlength="16" value="' + CM.esc(p.nick) + '" aria-label="Nuevo nombre"><button data-act="rename" data-id="' + id + '">' + CM.ic('text') + 'Cambiar nombre</button></div><p class="hint">Entre 2 y 16 caracteres: letras, números, espacio, _ - . Tiene que ser distinto del de tus otros jugadores.</p></div>';
+    if (CM.ctrExpiring(s, p)) h += item('<button data-act="renew" data-id="' + id + '">' + CM.ic('edit') + 'Renovar ' + CM.CTR.years + ' temporadas · ' + CM.money(CM.renewCost(s, p)) + '</button>', 'Prima de ' + CM.CTR.weeks + ' semanas de sueldo (más si está muy por encima de tu división). Sin renovar, al acabar la temporada se va libre.');
     h += item(inLu >= 0 ? '<button data-act="lu-out" data-id="' + id + '">Quitar de la alineación</button>' : '<button data-act="lu-in" data-id="' + id + '">Meter en la alineación</button>',
       inLu >= 0 ? 'Dejará de jugar los partidos oficiales y de scrim; entra el siguiente jugador del banquillo. Sigue entrenando y cobrando.' : 'Jugará los partidos oficiales y scrims. Sale el último de la alineación (son 5 titulares).');
     if (canLead && inLu > 0) h += item('<button data-act="lu-lead" data-id="' + id + '">' + CM.ic('star') + 'Hacer líder</button>', 'La posición 1 es el líder: gana experiencia de liderazgo y sus rasgos de mando afectan al equipo.');

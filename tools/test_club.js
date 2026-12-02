@@ -182,7 +182,7 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   t('Torneos: no se puede inscribir el mismo día ni un día sin torneo', CM.cupRegister(S, 1) && CM.cupRegister(S, 4) && !CM.cupRegister(S, 3));
   const teams0 = Object.keys(S.teams).length, players0 = Object.keys(S.players).length;
   S.day = 6; S.cupReg[CM.cupId(S, 6)] = true; CM._startCup(S);
-  t('Torneo del sábado: 8 equipos con 3 invitados', S.cup && S.cup.rounds[0].length === 4 && S.cup.guests.length === 3 && Object.keys(S.teams).length === teams0 + 3);
+  t('Torneo del sábado: 8 equipos con 4 invitados en Hierro', S.cup && S.cup.rounds[0].length === 4 && S.cup.guests.length === 4 && Object.keys(S.teams).length === teams0 + 4);
   const m0 = (S.wkFin.inc || {})['Torneos'] || 0; let guard = 0;
   while (CM.cupMatch(S) && guard++ < 5) { const cm = CM.cupMatch(S), M = CM.createMatch(S, cm.h, cm.a); M.simulateRest(); CM.recordCupMatch(S, M); CM.applyMatch(S, M, 'cup'); }
   const c = S.cup, pz = c.prizes;
@@ -203,7 +203,7 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   let days = 0; for (let d = 1; d <= 28; d++) if (JSON.stringify(CM.pcwBoard(S, d)) !== JSON.stringify(b1)) days++;
   t('PCW: cada día se anotan otros equipos', days >= 20, days + ' días distintos');
   const ent = CM.cupEntrants(S, 6);
-  t('Torneos: los equipos de la IA se inscriben solos (4 + 3 invitados el sábado, 7 el miércoles)', ent.length === 4 && CM.cupEntrants(S, 3).length === 7 && !CM.cupEntrants(S, 4).length && ent.indexOf(S.userId) < 0);
+  t('Torneos: los equipos de la IA se inscriben solos en Hierro (3 + 4 invitados el sábado, 5 + 2 el miércoles)', ent.length === 3 && CM.cupEntrants(S, 3).length === 5 && !CM.cupEntrants(S, 4).length && ent.indexOf(S.userId) < 0);
   S.day = 6; S.cupReg[CM.cupId(S, 6)] = true; CM._startCup(S);
   const ids = S.cup.rounds[0].flatMap(m => [m.a, m.b]);
   t('El torneo se juega con los inscritos que se veían antes', ent.every(x => ids.indexOf(x) >= 0));
@@ -306,6 +306,32 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   const ai = CM.lineupPlayers(S, S.league.teams.find(x => x !== S.userId))[0]; S.day = 1; S.boot = { s: S.season, until: 7 };
   const aiB = CM.trainPoints(S, ai, 'aim'); S.boot = null;
   t('Concentración: no afecta a la IA', CM.trainPoints(S, ai, 'aim') === aiB);
+}
+// auditoría 5–8: torneos con más invitados abajo, contratos que vencen, vacaciones entre temporadas
+{
+  const S = fresh();
+  t('Torneos: en Hierro la copa del miércoles tiene 2 invitados y los del fin de semana 4', CM.cupGuests(S, 'wed') === 2 && CM.cupGuests(S, 'sat') === 4 && CM.cupEntrants(S, 3).length === 5, CM.cupGuests(S, 'wed') + '/' + CM.cupGuests(S, 'sat'));
+  S.league.div = 4; t('Torneos: en Oro, 1 y 3 invitados', CM.cupGuests(S, 'wed') === 1 && CM.cupGuests(S, 'sun') === 3); S.league.div = 7;
+  const P = CM.teamPlayers(S, S.userId).filter(p => !p.academy);
+  t('Contratos: al empezar, unos acaban en la T1 y otros más tarde', P.some(p => CM.ctrEnd(S, p) === 1) && P.some(p => CM.ctrEnd(S, p) > 1), JSON.stringify(P.map(p => p.ctr)));
+  const a = P.filter(p => CM.ctrExpiring(S, p)), b = P.find(p => !CM.ctrExpiring(S, p));
+  t('Contratos: no se renueva antes de la última temporada', !!CM.renewPlayer(S, b.id));
+  const m0 = S.money, c = CM.renewCost(S, a[0]);
+  t('Contratos: renovar cobra la prima y alarga 2 temporadas', CM.renewPlayer(S, a[0].id) === null && S.money === m0 - c && a[0].ctr === 3 && c > 0, c);
+  // fichamos uno más para que el que no renueva pueda irse sin dejar menos de 5
+  const extra = CM.genPlayer(S, 34, 22); extra.teamId = S.userId; extra.ctr = 3; S.teams[S.userId].players.push(extra.id);
+  const leaver = a[1]; P.forEach(p => { p.en = 20; });
+  S.day = CM.SEASON_DAYS; CM.endSeason(S);
+  t('Contratos: quien no renueva se va libre al acabar la temporada', !S.players[leaver.id]);
+  t('Contratos: el renovado sigue', S.players[a[0].id] && S.players[a[0].id].teamId === S.userId);
+  t('Vacaciones: la temporada nueva empieza con la energía al máximo', CM.teamPlayers(S, S.userId).every(p => CM.enOf(p) === 100));
+  // con solo 5, el que acaba contrato renueva a la fuerza
+  const S2 = fresh(), Q = CM.teamPlayers(S2, S2.userId).filter(p => !p.academy);
+  while (Q.length > 5) { const x = Q.pop(); CM.removeFromTeam(S2, x); delete S2.players[x.id]; }
+  Q.forEach(p => { p.ctr = 1; }); S2.day = CM.SEASON_DAYS; CM.endSeason(S2);
+  t('Contratos: nunca te deja con menos de 5 (renovación obligada)', CM.teamPlayers(S2, S2.userId).filter(p => !p.academy).length === 5 && Q.every(p => p.ctr === 3));
+  const d = JSON.parse(JSON.stringify(S2)); Object.values(d.players).forEach(p => { if (p.teamId === d.userId) delete p.ctr; });
+  const L = CM.sanitizeSave(d); t('Guardado antiguo: los contratos sin fecha acaban la temporada siguiente', Object.values(L.players).filter(p => p.teamId === L.userId && !p.academy).every(p => p.ctr === L.season + 1));
 }
 console.log('\n' + ok + ' bien, ' + bad + ' mal');
 process.exit(bad ? 1 : 0);
