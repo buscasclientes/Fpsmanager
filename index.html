@@ -463,7 +463,7 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
 .il-pos{width:20px;text-align:center;font:700 15px var(--fd);flex:none;color:var(--sand2)}.il-pos .ic{width:16px;height:16px;margin:0}
 .il-avs{display:flex;flex:none}.il-avs .avatar{width:28px;height:28px;border-radius:50%;margin-right:-6px;border:2px solid var(--s1)}
 .il-n{flex:1;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:8px}.il-r{text-align:right;flex:none}.il-r b{font:700 15px var(--fd);display:block}.il-r small{font-size:11px;color:var(--mut)}
-.il-g{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;font-size:13px;padding:5px 2px;border-top:1px solid var(--line);align-items:center}.il-g span:last-child{text-align:right}.il-g span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut)}.il-g span.w{color:var(--tx);font-weight:600}.il-g b{font:700 15px var(--fd)}
+.il-map{margin:10px 0 8px}.il-map>small{display:block;margin:4px 0}.il-g.see{grid-template-columns:1fr auto 1fr auto}.il-g .mini{padding:3px 8px}.il-g{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;font-size:13px;padding:5px 2px;border-top:1px solid var(--line);align-items:center}.il-g span:last-child{text-align:right}.il-g span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut)}.il-g span.w{color:var(--tx);font-weight:600}.il-g b{font:700 15px var(--fd)}
 .il-t td:nth-child(2),.il-t th:nth-child(2){text-align:left}.il-pn{display:flex;align-items:center;gap:7px}.il-pn .avatar{width:22px;height:22px;border-radius:50%}
 .tbl.il-t td:first-child{width:22px}
 /* scrim y aviso */
@@ -1243,6 +1243,262 @@ body.ss-dragging{cursor:grabbing}
     ]
   };
 
+  // ---------------------------------------------------------------- mapas de la liga interna (diseño propio)
+  // Arena: mapa de puntería para 1v1 y 2v2. Sin bomba ni compras (rifle, chaleco y deagle para todos), rondas cortas.
+  CM.MAPS.aim = {
+    id: 'aim', name: 'Arena (puntería)', w: 32, h: 40, mode: 'aim', mr: 4, rt: 60, small: true,
+    theme: { bg: '#141008', floor: '#c9a96b', floor2: '#b8955a', wall: '#3a2c18', edge: '#7a5f37', siteA: 'rgba(255,90,60,.18)', siteB: 'rgba(255,90,60,.18)' },
+    grid: [
+      '################################',
+      '################################',
+      '##............................##',
+      '##............................##',
+      '##............................##',
+      '##............................##',
+      '##............................##',
+      '##............................##',
+      '##............................##',
+      '##............................##',
+      '##............................##',
+      '##........##........##........##',
+      '##........##........##........##',
+      '##........##........##........##',
+      '##........##........##........##',
+      '##........##........##........##',
+      '##........##........##........##',
+      '##............................##',
+      '#####......................#####',
+      '#####......................#####',
+      '#####......................#####',
+      '#####......................#####',
+      '##............................##',
+      '##........##........##........##',
+      '##........##........##........##',
+      '##........##........##........##',
+      '##........##........##........##',
+      '##........##........##........##',
+      '##........##........##........##',
+      '##............................##',
+      '##............................##',
+      '##............................##',
+      '##............................##',
+      '##............................##',
+      '##............................##',
+      '##............................##',
+      '##............................##',
+      '##............................##',
+      '################################',
+      '################################'
+    ],
+    blocks: [
+      [15, 14, 2, 1], [15, 25, 2, 1], [13, 19, 1, 2], [18, 19, 1, 2],   // centro
+      [6, 13, 1, 1], [25, 13, 1, 1], [6, 26, 1, 1], [25, 26, 1, 1]       // carriles
+    ],
+    sites: {},
+    spawnT: [8, 34, 16, 3], spawnCT: [8, 3, 16, 3],
+    pts: {
+      tSpawn: [16, 35], ctSpawn: [16, 4], A: [25, 20], B: [6, 20],
+      tL: [6, 30], midL: [6, 20], ctL: [6, 8], tC: [16, 30], mid: [16, 20], ctC: [16, 8], tR: [25, 30], midR: [25, 20], ctR: [25, 8]
+    },
+    lanes: [['tL', 'midL', 'ctL'], ['tC', 'mid', 'ctC'], ['tR', 'midR', 'ctR']],
+    labels: [['Salida T', 16, 37], ['Salida CT', 16, 2], ['Izquierda', 6, 17], ['Centro', 16, 17], ['Derecha', 25, 17]]
+  };
+
+  // Patio: mapa de bomba pequeño para 3v3. Dos sitios arriba (B izquierda, A derecha), base CT entre ambos, base T abajo,
+  // un pasillo hacia cada sitio (en zigzag, para que el CT no domine una línea larga: T 45 → 48 %) y un medio con conectores que suben a los dos sitios.
+  CM.MAPS.patio = {
+    id: 'patio', name: 'Patio (bomba)', w: 48, h: 48, mr: 6, small: true,
+    theme: { bg: '#141008', floor: '#c9a96b', floor2: '#b8955a', wall: '#3a2c18', edge: '#7a5f37', siteA: 'rgba(255,90,60,.18)', siteB: 'rgba(255,90,60,.18)' },
+    grid: [
+      '################################################',
+      '################################################',
+      '####################........####################',
+      '####################........####################',
+      '####..........######........######..........####',
+      '####........................................####',
+      '####........................................####',
+      '####........................................####',
+      '####..........######........######..........####',
+      '####..........########....########..........####',
+      '####..........########....########..........####',
+      '####..........########....########..........####',
+      '####..........########....########..........####',
+      '####..........########....########..........####',
+      '####.....#...#########....#########...#.....####',
+      '####.....#...#########....#########...#.....####',
+      '####.....#...#########....#########...#.....####',
+      '####.....#...#########....#########...#.....####',
+      '####.....#............................#.....####',
+      '####.....#............................#.....####',
+      '#######..#............................#..#######',
+      '#######..#############....#############..#######',
+      '####.....#############....#############.....####',
+      '####.....#############....#############.....####',
+      '####.....#############....#############.....####',
+      '####.....#############....#############.....####',
+      '####.....###############..#############.....####',
+      '####.....###############..#############.....####',
+      '####.....###############..#############.....####',
+      '####.....#############....#############.....####',
+      '####..################....################..####',
+      '####..################....################..####',
+      '####.....#############....#############.....####',
+      '####.....#############....#############.....####',
+      '####.....#############....#############.....####',
+      '####.....#############....#############.....####',
+      '####.....#############....#############.....####',
+      '####.....#############....#############.....####',
+      '####............######....######............####',
+      '####............######....######............####',
+      '####........................................####',
+      '####........................................####',
+      '################................################',
+      '################................################',
+      '################................################',
+      '################################################',
+      '################################################',
+      '################################################'
+    ],
+    blocks: [
+      [7, 8, 1, 2], [10, 10, 2, 1], [40, 8, 1, 2], [36, 10, 2, 1],   // cajas de los sitios
+      [23, 15, 1, 1], [24, 32, 1, 1],                               // medio
+      [5, 30, 1, 1], [42, 30, 1, 1]                                 // pasillos
+    ],
+    sites: { A: [35, 5, 8, 8], B: [5, 5, 8, 8] },
+    spawnT: [17, 41, 14, 3], spawnCT: [21, 3, 6, 3],
+    pts: {
+      A: [39, 9], B: [8, 9], tSpawn: [24, 42],
+      bLower: [6, 39], bMain: [6, 27], bEntry: [6, 15], aLower: [41, 39], aMain: [41, 27], aEntry: [41, 15],
+      midLow: [23, 36], mid: [24, 21], midTop: [24, 11],
+      bConn: [15, 19], bRamp: [11, 15], aConn: [32, 19], aRamp: [36, 15],
+      ctMid: [24, 7], aBack: [42, 5], aCorner: [36, 6], bBack: [5, 5], bCorner: [11, 6],
+      pushA: [41, 22], pushB: [6, 22], pushMid: [24, 24]
+    },
+    routes: {
+      A: [['aLower', 'aMain', 'aEntry', 'A'], ['midLow', 'mid', 'aConn', 'aRamp', 'A']],
+      B: [['bLower', 'bMain', 'bEntry', 'B'], ['midLow', 'mid', 'bConn', 'bRamp', 'B']]
+    },
+    tDefault: ['aLower', 'midLow', 'bLower'],
+    postplant: { A: ['aEntry', 'aRamp', 'aBack', 'A'], B: ['bEntry', 'bRamp', 'bBack', 'B'] },
+    ct: {
+      A: [['aCorner', 'aEntry'], ['aBack', 'aRamp'], ['A', 'aEntry']],
+      B: [['bCorner', 'bEntry'], ['bBack', 'bRamp'], ['B', 'bEntry']],
+      mid: [['ctMid', 'midTop']],
+      push: { A: ['pushA', 'aMain'], B: ['pushB', 'bMain'], mid: ['pushMid', 'midLow'] }
+    },
+    smokes: { A: [[41, 14], [36, 14]], B: [[6, 14], [11, 14]] },
+    labels: [['Base T', 24, 43], ['Base CT', 24, 3], ['A', 39, 9, 1], ['B', 8, 9, 1], ['Pasillo B', 6, 33], ['Pasillo A', 41, 33], ['Medio', 24, 30],
+      ['Conector B', 16, 21], ['Conector A', 32, 21], ['Entrada B', 6, 17], ['Entrada A', 41, 17]]
+  };
+
+  // Plaza: segundo mapa de puntería (1v1 y 2v2). Patio abierto con cajas en el centro y dos pasarelas en L
+  // (arriba-izquierda y abajo-derecha) separadas por muretes con huecos; las salidas están en esquinas opuestas.
+  // Plaza: patio de arena tipo aim_map (imagen del usuario). Pasarela elevada arriba con rampa al patio,
+  // plataformas laterales con borde escalonado, torre y caseta en las otras esquinas, grupos de cajas (verdes y de madera).
+  // Simetría central: lo de arriba a la izquierda (salida CT) es lo de abajo a la derecha (salida T) girado 180°.
+  CM.MAPS.plaza = {
+    id: 'plaza', name: 'Plaza (puntería)', w: 40, h: 40, mode: 'aim', mr: 4, rt: 60, small: true, eye: 2.5,
+    theme: { bg: '#141008', floor: '#c9a96b', floor2: '#b8955a', wall: '#3a2c18', edge: '#7a5f37', siteA: 'rgba(255,90,60,.18)', siteB: 'rgba(255,90,60,.18)' },
+    grid: [
+      '########################################',
+      '########################################',
+      '##.....................#################',
+      '##.....................#################',
+      '##.....................#################',
+      '##.....................#################',
+      '##.......###########...........#########',
+      '##.............................#########',
+      '##....................................##',
+      '##....................................##',
+      '##....................................##',
+      '##....................................##',
+      '##....................................##',
+      '##....................................##',
+      '##....................................##',
+      '##....................................##',
+      '##....................................##',
+      '##....................................##',
+      '##....................................##',
+      '##....................................##',
+      '##....................................##',
+      '##....................................##',
+      '##....................................##',
+      '##....................................##',
+      '##....................................##',
+      '##....................................##',
+      '##....................................##',
+      '##....................................##',
+      '##....................................##',
+      '##....................................##',
+      '##....................................##',
+      '##....................................##',
+      '#########.............................##',
+      '#########...........###########.......##',
+      '#################.....................##',
+      '#################.....................##',
+      '#################.....................##',
+      '#################.....................##',
+      '########################################',
+      '########################################'
+    ],
+    alt: [
+      '########################################',
+      '########################################',
+      '##222222222222222222222#################',
+      '##222222222222222222222#################',
+      '##222222222222222222222#################',
+      '##222222222222222222222#################',
+      '##2222222###########11100000000#########',
+      '##22222222000000000011100000000#########',
+      '##222222220000000000000000000022222222##',
+      '##222222220000000000000000000022222222##',
+      '##222222220000000000000000000022222222##',
+      '##222222210000000000000000000012222222##',
+      '##222222210000000000000000000012222222##',
+      '##222222220000000000000000000022222222##',
+      '##222222222200000000000000000022222222##',
+      '##222222222200000000000000000022222222##',
+      '##222222222200000000000000002222222222##',
+      '##222222222200000000000000002222222222##',
+      '##222222222200000000000000002222222222##',
+      '##222222222100000000000000001222222222##',
+      '##222222222100000000000000001222222222##',
+      '##222222222200000000000000002222222222##',
+      '##222222222200000000000000002222222222##',
+      '##222222222200000000000000002222222222##',
+      '##222222220000000000000000002222222222##',
+      '##222222220000000000000000002222222222##',
+      '##222222220000000000000000000022222222##',
+      '##222222210000000000000000000012222222##',
+      '##222222210000000000000000000012222222##',
+      '##222222220000000000000000000022222222##',
+      '##222222220000000000000000000022222222##',
+      '##222222220000000000000000000022222222##',
+      '#########00000000111000000000022222222##',
+      '#########00000000111###########2222222##',
+      '#################222222222222222222222##',
+      '#################222222222222222222222##',
+      '#################222222222222222222222##',
+      '#################222222222222222222222##',
+      '########################################',
+      '########################################'
+    ],
+    blocks: [[22, 9, 2, 2, 'green'],  [16, 29, 2, 2, 'green'],  [19, 12, 1, 1],  [20, 27, 1, 1],  [16, 13, 2, 2, 'green'],  [22, 25, 2, 2, 'green'],  [14, 16, 1, 1],  [25, 23, 1, 1],  [13, 20, 1, 1],  [26, 19, 1, 1],  [24, 13, 1, 1],  [15, 26, 1, 1],  [13, 3, 1, 1],  [26, 36, 1, 1],  [3, 13, 2, 2],  [35, 25, 2, 2],  [6, 24, 1, 1],  [33, 15, 1, 1],  [19, 19, 1, 1],  [20, 20, 1, 1],  [18, 13, 1, 1],  [21, 26, 1, 1]],
+    low: [{ r: [9, 7, 1, 4] }, { r: [30, 29, 1, 4] }, { r: [9, 13, 1, 2] }, { r: [30, 25, 1, 2] }, { r: [9, 14, 3, 1] }, { r: [28, 25, 3, 1] }, { r: [11, 15, 1, 4] }, { r: [28, 21, 1, 4] }, { r: [11, 21, 1, 2] }, { r: [28, 17, 1, 2] }, { r: [9, 23, 3, 1] }, { r: [28, 16, 3, 1] }, { r: [9, 24, 1, 3] }, { r: [30, 13, 1, 3] }, { r: [9, 29, 1, 3] }, { r: [30, 8, 1, 3] }],
+    stairs: [{ r: [20, 6, 3, 2], dir: 'v' }, { r: [17, 32, 3, 2], dir: 'v' }, { r: [9, 11, 1, 2], dir: 'h' }, { r: [30, 27, 1, 2], dir: 'h' }, { r: [11, 19, 1, 2], dir: 'h' }, { r: [28, 19, 1, 2], dir: 'h' }, { r: [9, 27, 1, 2], dir: 'h' }, { r: [30, 11, 1, 2], dir: 'h' }],
+    materials: [{ r: [2, 2, 21, 4], m: 'stone' }, { r: [2, 2, 7, 30], m: 'stone' }, { r: [9, 15, 2, 8], m: 'stone' }, { r: [17, 34, 21, 4], m: 'stone' }, { r: [31, 8, 7, 30], m: 'stone' }, { r: [29, 17, 2, 8], m: 'stone' }],
+    sites: {},
+    spawnT: [24, 28, 6, 5], spawnCT: [10, 7, 6, 5],
+    pts: {
+      tSpawn: [27, 30], ctSpawn: [12, 9], A: [26, 30], B: [13, 9],
+      cBot: [20, 30], lGap: [10, 27], lPlat: [5, 20], lTop: [5, 10],
+      cLow: [23, 24], center: [20, 19], cHigh: [16, 15],
+      rLow: [34, 29], rPlat: [34, 19], rGap: [29, 12], cTop: [19, 9]
+    },
+    lanes: [['cBot', 'lGap', 'lPlat', 'lTop'], ['cLow', 'center', 'cHigh'], ['rLow', 'rPlat', 'rGap', 'cTop']],
+    labels: [['Salida CT', 12, 12], ['Salida T', 27, 27], ['Pasarela', 12, 3], ['Pasarela', 27, 36], ['Plataforma', 4, 18], ['Plataforma', 35, 21], ['Patio', 20, 16], ['Torre', 34, 4], ['Caseta', 5, 35]]
+  };
+
   CM.MAP_POOL = ['dust2']; // de momento un solo mapa hasta pulirlo
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -1444,15 +1700,15 @@ body.ss-dragging{cursor:grabbing}
   CM.roleOf = function (p) { var r = (p && p.traits || []).filter(function (k) { return CM.TRAITS[k] && CM.TRAITS[k].role; }); return r[0] || null; };
   // huecos de un plan T predefinido según el rol (slot -> índice de jugador). Presets: huecos 0-2 por la ruta principal (0 abre, 1 flashea), 3-4 por la secundaria.
   // Las tácticas propias no se tocan: cada hueco es el jugador que elegiste en el editor.
-  CM.roleOrderT = function (players, eco) {
-    var order = [null, null, null, null, null], used = {};
-    function put(slot, i) { if (i >= 0 && order[slot] == null && !used[i]) { order[slot] = i; used[i] = 1; } }
+  CM.roleOrderT = function (players, eco, n) {
+    n = n || 5; var order = [], used = {}; for (var o0 = 0; o0 < n; o0++) order.push(null);
+    function put(slot, i) { if (slot === 4 && n < 5) slot = n >= 4 ? n - 1 : -1; if (slot < 0 || slot >= n) return; if (i >= 0 && order[slot] == null && !used[i]) { order[slot] = i; used[i] = 1; } }
     function find(fn) { for (var i = 0; i < players.length; i++) if (!used[i] && fn(players[i], i)) return i; return -1; }
     put(0, find(function (p) { return CM.roleOf(p) === 'entry'; }));
     put(4, find(function (p) { return CM.roleOf(p) === 'lurker'; }));
     put(2, find(function (p, i) { return CM.roleOf(p) === 'awper' || (eco && eco[i] && eco[i].prim === 'awp'); }));
     put(1, find(function (p) { return CM.roleOf(p) === 'support'; }));
-    for (var s = 0, i = 0; s < 5; s++) if (order[s] == null) { while (used[i]) i++; order[s] = i; used[i] = 1; }
+    for (var s = 0, i = 0; s < n; s++) if (order[s] == null) { while (used[i]) i++; order[s] = i; used[i] = 1; }
     return order;
   };
   // tras plantar (T): 'map' posiciones post-plant del mapa · 'bomb' fuego cruzado pegados a la bomba · 'own' tus puntos finales (tácticas propias)
@@ -1461,8 +1717,11 @@ body.ss-dragging{cursor:grabbing}
   CM.RETAKE = { rush: 'Cada uno a la bomba', group: 'Reagrupar y entrar juntos', save: 'Salvar si van perdiendo' };
   CM.postOf = function (plan) { return CM.POSTPLANT[plan && plan.post] ? plan.post : (plan && plan.custom ? 'own' : 'map'); };
   CM.retakeOf = function (plan) { return CM.RETAKE[plan && plan.retake] ? plan.retake : 'rush'; };
-  CM.presetPlans = function (def) {
+  CM.presetPlans = function (def, n) {
+    n = n || 5; if (def.mode === 'aim') return aimPlans(def);
     var P = def.pts, T = [], C = [];
+    // con equipos pequeños (2v2, 3v3) se reparte igual: la mayoría por la ruta principal y el resto por la secundaria
+    var nMain = n >= 5 ? 3 : Math.max(1, Math.round(n * 0.6)), nRush = n >= 5 ? 4 : Math.max(1, n - 1), nSplit = n >= 5 ? 2 : Math.max(1, Math.round(n * 0.4));
     function wp(name, k, extra) { var o = { p: P[name].slice(), k: k || 'move' }; if (extra) for (var e in extra) o[e] = extra[e]; return o; }
     function routeWps(route, syncIdx, waitUntil) {
       return route.map(function (n, i) {
@@ -1479,7 +1738,7 @@ body.ss-dragging{cursor:grabbing}
       // Ejecución: 3 por la ruta principal, 2 por la secundaria, se sincronizan antes de entrar
       var ex = { id: 'exec' + s, name: 'Ejecución ' + s, side: 'T', buy: 'full', site: s, w: 1, players: [] };
       for (var i = 0; i < 5; i++) {
-        var r = rt(i < 3 ? 0 : 1), w = routeWps(r, r.length - 2);
+        var r = rt(i < nMain ? 0 : 1), w = routeWps(r, r.length - 2);
         var syn = w[r.length - 2];
         if (i === 0) syn.nade = { k: 'smoke', p: def.smokes[s][0].slice() };
         if (i === 3) syn.nade = { k: 'smoke', p: def.smokes[s][1 % def.smokes[s].length].slice() };
@@ -1491,11 +1750,11 @@ body.ss-dragging{cursor:grabbing}
       if (def.midSmoke) ex.players.some(function (pl) { var w = pl.wps.filter(function (q) { return q.p[0] === P[def.midSmoke.at][0] && q.p[1] === P[def.midSmoke.at][1] && q.k === 'move'; })[0]; if (w && !w.nade) { w.nade = { k: 'smoke', p: def.midSmoke.p.slice() }; return true; } });
       T.push(ex);
       var rush = { id: 'rush' + s, name: 'Rush ' + s, side: 'T', buy: 'any', site: s, w: 0.6, players: [] };
-      for (i = 0; i < 5; i++) { r = rt(i < 4 ? 0 : 1); rush.players.push({ wps: routeWps(r, -1) }); }
+      for (i = 0; i < 5; i++) { r = rt(i < nRush ? 0 : 1); rush.players.push({ wps: routeWps(r, -1) }); }
       T.push(rush);
       var sp = { id: 'split' + s, name: 'Split ' + s, side: 'T', buy: 'full', site: s, w: 0.8, players: [] };
       for (i = 0; i < 5; i++) {
-        r = rt(i < 2 ? 0 : 1); w = routeWps(r, r.length - 2, 28 + i);
+        r = rt(i < nSplit ? 0 : 1); w = routeWps(r, r.length - 2, 28 + i);
         if (i === 0 || i === 2) w[r.length - 2].nade = { k: 'smoke', p: def.smokes[s][i === 0 ? 0 : 1 % def.smokes[s].length].slice() };
         sp.players.push({ wps: w });
       }
@@ -1515,12 +1774,38 @@ body.ss-dragging{cursor:grabbing}
       });
       C.push({ id: id, name: name, side: 'CT', buy: 'any', w: w, players: pl });
     }
-    setup('standard', 'Estándar 2-1-2', [ct.A[0], ct.A[1], ct.mid[0], ct.B[0], ct.B[1]], 1.5);
-    setup('stackA', 'Cargar A 3-1-1', [ct.A[0], ct.A[1], ct.A[2] || ct.A[0], ct.mid[0], ct.B[0]], 0.7);
-    setup('stackB', 'Cargar B 1-1-3', [ct.A[0], ct.mid[0], ct.B[0], ct.B[1], ct.B[2] || ct.B[0]], 0.7);
-    setup('aggro', 'Agresiva', [{ pp: ct.push.A, fb: ct.A[0] }, ct.A[1], { pp: ct.push.mid, fb: ct.mid[0] }, { pp: ct.push.B, fb: ct.B[0] }, ct.B[1]], 0.6);
+    if (n >= 5) {
+      setup('standard', 'Estándar 2-1-2', [ct.A[0], ct.A[1], ct.mid[0], ct.B[0], ct.B[1]], 1.5);
+      setup('stackA', 'Cargar A 3-1-1', [ct.A[0], ct.A[1], ct.A[2] || ct.A[0], ct.mid[0], ct.B[0]], 0.7);
+      setup('stackB', 'Cargar B 1-1-3', [ct.A[0], ct.mid[0], ct.B[0], ct.B[1], ct.B[2] || ct.B[0]], 0.7);
+      setup('aggro', 'Agresiva', [{ pp: ct.push.A, fb: ct.A[0] }, ct.A[1], { pp: ct.push.mid, fb: ct.mid[0] }, { pp: ct.push.B, fb: ct.B[0] }, ct.B[1]], 0.6);
+    } else { // equipos pequeños: los primeros huecos cubren A, B y medio
+      setup('standard', 'Estándar', [ct.A[0], ct.B[0], ct.mid[0], ct.A[1], ct.B[1]], 1.5);
+      setup('stackA', 'Cargar A', [ct.A[0], ct.A[1], ct.B[0], ct.mid[0], ct.B[1]], 0.6);
+      setup('stackB', 'Cargar B', [ct.B[0], ct.B[1], ct.A[0], ct.mid[0], ct.A[1]], 0.6);
+      setup('aggro', 'Agresiva', [{ pp: ct.push.A, fb: ct.A[0] }, { pp: ct.push.B, fb: ct.B[0] }, { pp: ct.push.mid, fb: ct.mid[0] }, ct.A[1], ct.B[1]], 0.5);
+    }
     return { T: T, CT: C };
   };
+
+  // mapas de puntería (aim): sin bomba ni compras; cada uno avanza por un carril hasta la salida rival y pelea lo que encuentre
+  function aimPlans(def) {
+    var P = def.pts, lanes = def.lanes;
+    function mk(id, name, side, from, to, off) {
+      var pl = [];
+      for (var i = 0; i < 5; i++) {
+        var lane = lanes[(i + off) % lanes.length], pts = side === 'T' ? lane.slice() : lane.slice().reverse();
+        var w = pts.map(function (nm) { return { p: P[nm].slice(), k: 'move' }; });
+        w.unshift({ p: P[from].slice(), k: 'wait', t: 1 + i * 0.6 });
+        w.push({ p: P[to].slice(), k: 'hold', look: P[from].slice() });
+        pl.push({ wps: w });
+      }
+      return { id: id, name: name, side: side, buy: 'any', w: 1, players: pl };
+    }
+    var T = [], C = [], nm = ['izquierda', 'centro', 'derecha'];
+    lanes.forEach(function (l, k) { T.push(mk('aimT' + k, 'Cazar por ' + (nm[k] || k), 'T', 'tSpawn', 'ctSpawn', k)); C.push(mk('aimC' + k, 'Cazar por ' + (nm[k] || k), 'CT', 'ctSpawn', 'tSpawn', k)); });
+    return { T: T, CT: C };
+  }
 
   // ------------------------------------------------------------------ skills efectivas
   CM.effSkills = function (p, ctx) {
@@ -1583,7 +1868,7 @@ body.ss-dragging{cursor:grabbing}
     if (this.teams[ti].user) return;
     if (this.lossStreak[ti] >= 3 && CM.rnd() < 0.5) this.coach[ti] = CM.pick(['calm', 'trade', 'util', 'aggr', 'focus']);
     else if (this.lossStreak[1 - ti] >= 3 && CM.rnd() < 0.2) this.coach[ti] = 'normal';
-    if (r === ENG.MR + 1 && CM.rnd() < 0.3) this.coach[ti] = CM.pick(['normal', 'calm', 'trade', 'aggr']);
+    if (r === this.mr + 1 && CM.rnd() < 0.3) this.coach[ti] = CM.pick(['normal', 'calm', 'trade', 'aggr']);
   };
 
   // ------------------------------------------------------------------ Partido
@@ -1591,7 +1876,9 @@ body.ss-dragging{cursor:grabbing}
     // repetición: copia de los equipos tal como empiezan (los jugadores cambian después del partido)
     if (o.replay !== false) this.rep = { map: o.map.id, teams: JSON.parse(JSON.stringify(o.teams.map(function (t) { return { id: t.id, name: t.name, tag: t.tag, color: t.color, user: !!t.user, players: t.players }; }))), tacs: [], rounds: [] };
     this.def = o.map; this.m = CM.compileMap(o.map); this.teams = o.teams;
-    this.round = 0; this.score = [0, 0]; this.target = ENG.MR + 1; this.over = false; this.winner = -1;
+    this.n = Math.min(5, o.teams[0].players.length, o.teams[1].players.length); // tamaño de equipo (5v5, o 1v1/2v2/3v3 en la liga interna)
+    this.mr = o.mr || o.map.mr || ENG.MR; // rondas por mitad
+    this.round = 0; this.score = [0, 0]; this.target = this.mr + 1; this.over = false; this.winner = -1;
     this.lossStreak = [0, 0]; this.history = []; this.stats = {}; this.timeouts = [4, 4]; this.coach = ['normal', 'normal']; this.coachSite = [null, null];
     this.form = {}; this.teamDay = {}; this.eco = [[], []]; this.planStats = [{}, {}]; this.lastTSite = [[], []]; this.streakTox = [0, 0];
     var self = this;
@@ -1603,14 +1890,14 @@ body.ss-dragging{cursor:grabbing}
       var lead = t.players[0];
       t._eff = t.players.map(function (p) { return CM.effSkills(p, { mapId: o.map.id, leadLvl: (lead.leadLvl || 0) }); });
       if (!t.tac) t.tac = {};
-      if (!t.tac.T || !t.tac.T.length || !t.tac.CT || !t.tac.CT.length) { var pr = CM.presetPlans(o.map); t.tac.T = t.tac.T && t.tac.T.length ? t.tac.T : pr.T; t.tac.CT = t.tac.CT && t.tac.CT.length ? t.tac.CT : pr.CT; }
+      if (!t.tac.T || !t.tac.T.length || !t.tac.CT || !t.tac.CT.length) { var pr = CM.presetPlans(o.map, self.n); t.tac.T = t.tac.T && t.tac.T.length ? t.tac.T : pr.T; t.tac.CT = t.tac.CT && t.tac.CT.length ? t.tac.CT : pr.CT; }
       if (!t.tac.eco) t.tac.eco = 'normal';
     });
   }
   CM.Match = Match;
 
   Match.prototype.sideOf = function (ti, r) {
-    var mr = ENG.MR;
+    var mr = this.mr || ENG.MR;
     if (r <= mr) return ti === 0 ? 'T' : 'CT';
     if (r <= mr * 2) return ti === 0 ? 'CT' : 'T';
     var o = (r - mr * 2 - 1) % 6;
@@ -1618,12 +1905,16 @@ body.ss-dragging{cursor:grabbing}
   };
 
   Match.prototype.resetMoney = function (amount) {
-    for (var t = 0; t < 2; t++) for (var i = 0; i < 5; i++) this.eco[t][i] = { money: amount, prim: null, pist: null, arm: 0, kit: false, nades: {} };
+    for (var t = 0; t < 2; t++) for (var i = 0; i < this.n; i++) this.eco[t][i] = { money: amount, prim: null, pist: null, arm: 0, kit: false, nades: {} };
     this.lossStreak = [0, 0];
   };
 
   Match.prototype.buy = function (ti, side, kind) {
     var E = this.eco[ti], pl = this.teams[ti].players, self = this;
+    if (this.def.mode === 'aim') { // mapa de puntería: todos con rifle, chaleco y deagle, sin granadas
+      E.forEach(function (e) { e.prim = side === 'T' ? 'ak47' : 'm4a1'; e.pist = 'deagle'; e.arm = 2; e.kit = false; e.nades = {}; e.money = 800; });
+      return;
+    }
     var rifle = side === 'T' ? 'ak47' : 'm4a1', cheapRifle = side === 'T' ? 'galil' : 'famas', smg = side === 'T' ? 'mac10' : 'mp9';
     var W = CM.WEAPONS;
     function spend(e, n) { if (e.money >= n) { e.money -= n; return true; } return false; }
@@ -1664,7 +1955,8 @@ body.ss-dragging{cursor:grabbing}
   };
 
   Match.prototype.buyKind = function (ti, side, r) {
-    var mr = ENG.MR;
+    var mr = this.mr;
+    if (this.def.mode === 'aim') return 'full';
     if (r === 1 || r === mr + 1) return 'pistol';
     if (r > mr * 2) return 'full';
     var E = this.eco[ti], pol = this.teams[ti].tac.eco || 'normal', W = CM.WEAPONS;
@@ -1673,17 +1965,17 @@ body.ss-dragging{cursor:grabbing}
       var need = (e.prim && W[e.prim].c !== 'smg' ? 0 : rifle) + (e.arm === 2 ? 0 : 1000);
       if (e.money >= need) afford++; sum += e.money;
     });
-    var avg = sum / 5, opp = 1 - ti, half = r <= mr ? r : r - mr;
+    var nP = E.length || 5, avg = sum / nP, opp = 1 - ti, half = r <= mr ? r : r - mr;
     var critical = this.score[opp] >= this.target - 2 || this.score[ti] >= this.target - 2;
     // umbrales propios: cuántos deben poder comprar rifle+chaleco para ir a compra completa, dinero medio para forzar y si se fuerza en rondas decisivas
     if (pol === 'custom') {
-      var th = this.teams[ti].tac.ecoTh || {}, nFull = CM.clamp(Math.round(+th.full) || 4, 1, 5), fAt = CM.clamp(Math.round(+th.force) || 0, 0, 10000);
+      var th = this.teams[ti].tac.ecoTh || {}, nFull = Math.min(nP, CM.clamp(Math.round(+th.full) || 4, 1, 5)), fAt = CM.clamp(Math.round(+th.force) || 0, 0, 10000);
       if (afford >= nFull) return 'full';
       if (fAt > 0 && avg >= fAt) return 'force';
       if (th.crit !== false && critical && avg >= 1400) return 'force';
       return 'eco';
     }
-    if (afford >= (pol === 'force' ? 3 : 4)) return 'full';
+    if (afford >= Math.ceil((pol === 'force' ? 3 : 4) * nP / 5)) return 'full';
     if (pol === 'save') return avg >= 4500 ? 'full' : 'eco';
     if (pol === 'force' && avg >= 1400) return 'force';
     var wonPistol = half === 2 && this.lossStreak[ti] === 0;
@@ -1731,13 +2023,13 @@ body.ss-dragging{cursor:grabbing}
   };
   Match.prototype.playRound = function (record) {
     if (this.over) return null;
-    var seed = this._seed != null ? this._seed : (Math.random() * 4294967296) >>> 0, rnd0 = CM.rnd;
+    var seed = this._seed != null ? this._seed : this._seeds && this._seeds[this.round] != null ? this._seeds[this.round] : (Math.random() * 4294967296) >>> 0, rnd0 = CM.rnd;
     if (this.rep && this._seed == null) this.rep.rounds.push({ seed: seed, st: this.roundState() });
     CM.rnd = CM.seeded(seed);
     try { return this._playRound(record); } finally { CM.rnd = rnd0; }
   };
   Match.prototype._playRound = function (record) {
-    var r = ++this.round, mr = ENG.MR;
+    var r = ++this.round, mr = this.mr;
     if (r === 1 || r === mr + 1) this.resetMoney(800);
     else if (r > mr * 2 && (r - mr * 2 - 1) % 3 === 0) this.resetMoney(10000);
     var tI = this.sideOf(0, r) === 'T' ? 0 : 1, cI = 1 - tI;
@@ -1755,7 +2047,7 @@ body.ss-dragging{cursor:grabbing}
   };
 
   Match.prototype.afterRound = function (res) {
-    var w = res.winTeam, l = 1 - w, self = this, mr = ENG.MR;
+    var w = res.winTeam, l = 1 - w, self = this, mr = this.mr;
     this.score[w]++;
     var winReward = (res.reason === 'bomb' || res.reason === 'defuse') ? 3500 : 3250;
     this.lossStreak[w] = 0; this.lossStreak[l] = Math.min(this.lossStreak[l] + 1, 5);
@@ -1792,6 +2084,12 @@ body.ss-dragging{cursor:grabbing}
     M._seed = R.seed; M.replayOf = n;
     return M;
   };
+  // repetición del partido entero (desde la ronda 1 con las semillas guardadas: sale idéntico)
+  CM.replayFull = function (rep) {
+    var M = CM.replayMatch(rep, 1); if (!M) return null;
+    M._seed = null; M._seeds = rep.rounds.map(function (r) { return r.seed; }); M.replayOf = null;
+    return M;
+  };
   Match.prototype.simulateRest = function () { while (!this.over) this.playRound(false); };
 
   Match.prototype.rating = function (pid) {
@@ -1803,7 +2101,7 @@ body.ss-dragging{cursor:grabbing}
 
   // ------------------------------------------------------------------ simulación de una ronda
   function simRound(M, tI, cI, planT, planC, record) {
-    var m = M.m, def = M.def, P = def.pts, W = CM.WEAPONS;
+    var m = M.m, def = M.def, P = def.pts, W = CM.WEAPONS, N = M.n || 5, RT = def.rt || ENG.RT;
     var t = 0, ag = [], frames = record ? [] : null, ev = [], smokes = [], projs = [];
     var tCells = CM.shuffle(floorCellsIn(m, def.spawnT)), cCells = CM.shuffle(floorCellsIn(m, def.spawnCT));
     var dynPlanT = planT.dyn === 'default';
@@ -1850,8 +2148,8 @@ body.ss-dragging{cursor:grabbing}
       a.w = a.prim || a.pist; a.money0 = e.money; a.w0 = a.w; a.arm0 = a.arm;
       return a;
     }
-    var tOrder = planT.custom ? [0, 1, 2, 3, 4] : CM.roleOrderT(M.teams[tI].players, M.eco[tI]);
-    for (var i = 0; i < 5; i++) {
+    var tOrder = planT.custom ? [0, 1, 2, 3, 4] : CM.roleOrderT(M.teams[tI].players, M.eco[tI], N);
+    for (var i = 0; i < N; i++) {
       var aT = mk(tI, 'T', tOrder[i], tCells[i % tCells.length], { players: [planT.players[i] || planT.players[0]], custom: planT.custom });
       aT.role = CM.roleOf(aT.p);
       // lurker (táctica predefinida con ejecución): sale unos segundos tarde, no cuenta para la sincronización y espera en su punto
@@ -1862,23 +2160,23 @@ body.ss-dragging{cursor:grabbing}
       ag.push(aT);
     }
     // CT: el francotirador favorito ocupa el primer hueco (ángulo largo)
-    var ctOrder = [0, 1, 2, 3, 4], awpIdx = -1;
+    var ctOrder = [0, 1, 2, 3, 4].slice(0, N), awpIdx = -1;
     M.teams[cI].players.forEach(function (p, j) { if (M.eco[cI][j].prim === 'awp' && awpIdx < 0) awpIdx = j; });
     if (awpIdx > 0) { ctOrder[0] = awpIdx; ctOrder[awpIdx] = 0; }
     if (!planC.custom) {
       var anc = -1; M.teams[cI].players.forEach(function (p, j) { if (anc < 0 && j !== awpIdx && CM.roleOf(p) === 'anchor') anc = j; });
-      var at = ctOrder.indexOf(anc); if (anc >= 0 && at !== 0 && at !== 4) { ctOrder[at] = ctOrder[4]; ctOrder[4] = anc; }
+      var at = ctOrder.indexOf(anc), lastS = N - 1; if (anc >= 0 && at > 0 && at !== lastS) { ctOrder[at] = ctOrder[lastS]; ctOrder[lastS] = anc; }
     }
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i < N; i++) {
       var a = mk(cI, 'CT', ctOrder[i], cCells[i % cCells.length], { players: [planC.players[i]], custom: planC.custom });
       a.role = CM.roleOf(a.p);
       ag.push(a);
     }
-    ag.slice(5).forEach(function (a, j) {
+    ag.slice(N).forEach(function (a, j) {
       a.wps = (planC.players[j].wps).map(function (w) { var o = {}; for (var k in w) o[k] = w[k]; o.p = (w.k === 'hold' && !planC.custom) ? jitter(m, w.p, 1) : w.p.slice(); if (!fl(m, o.p[0], o.p[1])) o.p = w.p.slice(); return o; });
       var last = a.wps[a.wps.length - 1].p; a.zone = CM.siteOfPoint(def, last[0], last[1]) || zoneOf(last[0], last[1]) || 'mid';
     });
-    var Ts = ag.slice(0, 5), Cs = ag.slice(5), fires = [];
+    var Ts = ag.slice(0, N), Cs = ag.slice(N), fires = [];
     var spawnC = { T: [def.spawnT[0] + (def.spawnT[2] >> 1), def.spawnT[1] + (def.spawnT[3] >> 1)], CT: [def.spawnCT[0] + (def.spawnCT[2] >> 1), def.spawnCT[1] + (def.spawnCT[3] >> 1)] };
 
     // bomba: la lleva un T que vaya al sitio del plan (no el AWPer si se puede)
@@ -1886,7 +2184,7 @@ body.ss-dragging{cursor:grabbing}
     var carriers = Ts.filter(function (a) { var l = a.wps[a.wps.length - 1].p; return CM.siteOfPoint(def, l[0], l[1]); });
     if (!carriers.length) carriers = Ts.slice();
     var nonAwp = carriers.filter(function (a) { return a.w !== 'awp'; });
-    var bomb = { st: 'carried', car: CM.pick(nonAwp.length ? nonAwp : carriers).id, x: 0, y: 0, left: BT, site: null, planter: -1, defuser: -1 };
+    var bomb = { st: def.mode === 'aim' ? 'none' : 'carried', car: CM.pick(nonAwp.length ? nonAwp : carriers).id, x: 0, y: 0, left: BT, site: null, planter: -1, defuser: -1 };
     var cMem = { A: {}, B: {}, rot: null, rotAt: 0, done: false }, tInfo = { A: 0, B: 0 };
     var decideAt = dynPlanT ? 38 + CM.rf(0, 16) : 999, decided = !dynPlanT, chosenSite = siteGoal;
     if (dynPlanT && Ts.some(function (a) { return a.role === 'igl'; })) decideAt -= 6; // con un Cerebro el Default se decide antes
@@ -2237,6 +2535,7 @@ body.ss-dragging{cursor:grabbing}
     }
 
     function saveLogic() {
+      if (def.mode === 'aim') return; // en puntería no se salva: se pelea hasta el final
       var tA = aliveOf('T'), cA = aliveOf('CT');
       // T: ronda perdida sin plantar
       if (!planted && t > RT - 22 && tA.length <= 2 && cA.length >= tA.length + 2) {
@@ -2302,7 +2601,7 @@ body.ss-dragging{cursor:grabbing}
     }
 
     function ctRotation() {
-      if (cMem.done) return;
+      if (cMem.done || def.mode === 'aim') return;
       if (!cMem.rot) {
         ['A', 'B'].forEach(function (z) { if (!cMem.rot && Object.keys(cMem[z]).length >= 2) { cMem.rot = z; var gs = 0; Cs.forEach(function (c) { gs += c.sk.gs; }); cMem.rotAt = t + Math.max(0.5, 3.2 - gs / 5 * 0.025); } });
         return;
@@ -2495,7 +2794,7 @@ body.ss-dragging{cursor:grabbing}
         f[i * 6] = Math.round(a.x * 100) / 100; f[i * 6 + 1] = Math.round(a.y * 100) / 100; f[i * 6 + 2] = Math.round(a.ang * 100) / 100;
         f[i * 6 + 3] = Math.max(0, Math.round(a.hp)); f[i * 6 + 4] = fl2; f[i * 6 + 5] = a.w;
       }
-      frames.push({ t: Math.round(t * 10) / 10, a: f, b: [bomb.st === 'carried' ? 0 : bomb.st === 'dropped' ? 1 : 2, Math.round(bomb.x * 100) / 100, Math.round(bomb.y * 100) / 100, Math.round(bomb.left * 10) / 10, bomb.car], e: curEv });
+      frames.push({ t: Math.round(t * 10) / 10, a: f, b: [bomb.st === 'carried' ? 0 : bomb.st === 'dropped' ? 1 : bomb.st === 'none' ? 3 : 2, Math.round(bomb.x * 100) / 100, Math.round(bomb.y * 100) / 100, Math.round(bomb.left * 10) / 10, bomb.car], e: curEv });
       curEv = [];
     }
 
@@ -3888,15 +4187,18 @@ body.ss-dragging{cursor:grabbing}
 
   // ------------------------------------------------------------------ ligas internas 1vs1 / 2vs2 / 3vs3
   // Duelo rápido entre jugadores del propio club. Una vez al día. Gasta energía, da experiencia y un poco de skill.
+  // 1v1 y 2v2 se juegan en el mapa de puntería «Arena» (rifle para todos, sin bomba); 3v3 en «Patio», con bomba y dos sitios
   CM.ILEAGUE = {
-    1: { n: '1 contra 1', sk: ['aim', 'quick'], w: { aim: 0.3, quick: 0.2, hand: 0.14, mov: 0.13, det: 0.11, awa: 0.06, gs: 0.06, tp: 0 } },
-    2: { n: '2 contra 2', sk: ['hand', 'awa'], w: { aim: 0.24, quick: 0.15, hand: 0.13, mov: 0.1, det: 0.08, awa: 0.1, gs: 0.1, tp: 0.1 } },
-    3: { n: '3 contra 3', sk: ['tp', 'gs'], w: { aim: 0.2, quick: 0.12, hand: 0.12, mov: 0.08, det: 0.08, awa: 0.12, gs: 0.13, tp: 0.15 } }
+    1: { n: '1 contra 1', sk: ['aim', 'quick'], map: 'aim' },
+    2: { n: '2 contra 2', sk: ['hand', 'awa'], map: 'aim' },
+    3: { n: '3 contra 3', sk: ['tp', 'gs'], map: 'patio' }
   };
-  function duelRating(p, w) { var e = CM.effSkills(p, {}), m = 1 + CM.condMult(p), s = 0; for (var k in w) s += (e[k] || 0) * w[k]; return s * m; }
+  CM.IL_AIM_MAPS = ['aim', 'plaza']; // mapas de puntería que se pueden elegir para 1v1 y 2v2
+  CM._ilReps = []; // repeticiones de los partidos de la última liga interna (solo en memoria; no van al guardado)
   CM.ileagueAvailable = function (S) { return S.il && S.il.day === S.season * 100 + S.day ? 'Ya habéis jugado la liga interna hoy.' : null; };
-  CM.playInternal = function (S, mode) {
+  CM.playInternal = function (S, mode, mapId) {
     mode = +mode; var L = CM.ILEAGUE[mode]; if (!L) return { err: 'Modo no válido.' };
+    var map = mode < 3 && CM.IL_AIM_MAPS.indexOf(mapId) >= 0 ? mapId : L.map;
     var why = CM.ileagueAvailable(S); if (why) return { err: why };
     var pool = CM.teamPlayers(S, S.userId).filter(function (p) { return !p.academy && !p.inj && CM.enOf(p) >= 15; });
     if (pool.length < mode * 2) return { err: 'Necesitas al menos ' + mode * 2 + ' jugadores con energía (15+) y sin sobrecarga.' };
@@ -3904,15 +4206,15 @@ body.ss-dragging{cursor:grabbing}
     for (var i = 0; i < nT; i++) teams.push(pool.slice(i * mode, i * mode + mode));
     var tbl = teams.map(function () { return { w: 0, l: 0, rf: 0, ra: 0 }; }), games = [];
     // todos contra todos al mejor de 9 rondas (gana quien llega a 5)
+    var reps = [];
+    function side(ti) { return { id: 'il' + ti, name: teams[ti].map(function (p) { return p.nick; }).join(' + '), tag: 'E' + (ti + 1), color: ['#e8b04a', '#4aa3e8', '#e85a4a', '#5ad17a', '#b07ae8', '#e87ac8'][ti % 6], players: teams[ti] }; }
     for (var a = 0; a < teams.length; a++) for (var b = a + 1; b < teams.length; b++) {
-      var ra = 0, rb = 0;
-      teams[a].forEach(function (p) { ra += duelRating(p, L.w); }); teams[b].forEach(function (p) { rb += duelRating(p, L.w); });
-      ra /= mode; rb /= mode;
-      var pr = 1 / (1 + Math.exp(-(ra - rb) / 5)), sa = 0, sb = 0;
-      while (sa < 5 && sb < 5) { if (CM.rnd() < pr) sa++; else sb++; }
+      // partido de verdad con el motor en el mapa del modo (al mejor de 9 en Arena, al mejor de 11 en Patio)
+      var M = new CM.Match({ map: CM.MAPS[map], teams: [side(a), side(b)] }); M.simulateRest();
+      var sa = M.score[0], sb = M.score[1]; reps.push(M.rep);
       tbl[a].rf += sa; tbl[a].ra += sb; tbl[b].rf += sb; tbl[b].ra += sa;
       if (sa > sb) { tbl[a].w++; tbl[b].l++; } else { tbl[b].w++; tbl[a].l++; }
-      games.push({ a: a, b: b, sa: sa, sb: sb });
+      games.push({ a: a, b: b, sa: sa, sb: sb, rep: reps.length - 1 });
     }
     var order = teams.map(function (t, i) { return i; }).sort(function (x, y) { return tbl[y].w - tbl[x].w || (tbl[y].rf - tbl[y].ra) - (tbl[x].rf - tbl[x].ra); });
     // efectos y clasificación de la temporada
@@ -3930,7 +4232,8 @@ body.ss-dragging{cursor:grabbing}
         var sk = CM.pick(L.sk); if (p.sk[sk] < p.lim[sk]) CM._addSP(p, sk, 20 + (pos === 0 ? 10 : 0));
       });
     });
-    var res = { mode: mode, teams: teams.map(function (t) { return t.map(function (p) { return p.id; }); }), tbl: tbl, games: games, order: order };
+    CM._ilReps = reps; CM._ilRepsKey = S.il.day + ':' + mode;
+    var res = { mode: mode, map: map, teams: teams.map(function (t) { return t.map(function (p) { return p.id; }); }), tbl: tbl, games: games, order: order };
     S.il.last = res;
     var champ = teams[order[0]].map(function (p) { return p.nick; }).join(' y ');
     CM.msg(S, 'Liga interna ' + L.n, 'Gana ' + champ + ' (' + tbl[order[0]].w + ' victorias). Todos ganan experiencia; cuesta algo de energía.');
@@ -4238,7 +4541,7 @@ body.ss-dragging{cursor:grabbing}
     }
     // ---- 3. sitios (cuadro rojo) y bases (rectángulo verde) sobre el suelo
     function zoneRect(r, fill, line) { var X0 = r[0] * px, Y0 = r[1] * px, w = r[2] * px, h = r[3] * px; g.fillStyle = fill; g.fillRect(X0, Y0, w, h); g.strokeStyle = line; g.lineWidth = px * 0.22; g.strokeRect(X0 + px * 0.11, Y0 + px * 0.11, w - px * 0.22, h - px * 0.22); }
-    ['A', 'B'].forEach(function (s) {
+    (def.mode === 'aim' ? [] : ['A', 'B']).forEach(function (s) {
       var p0 = def.pts[s], r = [p0[0] - 3, p0[1] - 3, 7, 7];
       zoneRect(r, 'rgba(196,58,44,.62)', 'rgba(120,24,16,.8)');
       g.font = '900 ' + px * 4.4 + 'px "Barlow Condensed",Impact,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -4276,9 +4579,10 @@ body.ss-dragging{cursor:grabbing}
       if (r[4] === 'wall' || r[4] === 'car') return; // tramo de muro: se pinta como tejado; los coches se pintan aparte
       var X0 = r[0] * px, Y0 = r[1] * px, w = r[2] * px, h = r[3] * px;
       g.fillStyle = 'rgba(40,28,15,.4)'; g.fillRect(X0 + px * 0.4, Y0 + px * 0.5, w, h);
-      g.fillStyle = '#9b7a4f'; g.fillRect(X0, Y0, w, h);
-      g.strokeStyle = '#6d5232'; g.lineWidth = px * 0.12; g.strokeRect(X0 + px * 0.06, Y0 + px * 0.06, w - px * 0.12, h - px * 0.12);
-      g.strokeStyle = 'rgba(80,58,32,.6)'; g.lineWidth = px * 0.06; for (var t = 1; t < r[3] * 2; t++) { g.beginPath(); g.moveTo(X0, Y0 + t * px / 2); g.lineTo(X0 + w, Y0 + t * px / 2); g.stroke(); }
+      var gr = r[4] === 'green'; // caja militar verde (como las del aim_map de la imagen)
+      g.fillStyle = gr ? '#5f7a4a' : '#9b7a4f'; g.fillRect(X0, Y0, w, h);
+      g.strokeStyle = gr ? '#3e5230' : '#6d5232'; g.lineWidth = px * 0.12; g.strokeRect(X0 + px * 0.06, Y0 + px * 0.06, w - px * 0.12, h - px * 0.12);
+      g.strokeStyle = gr ? 'rgba(40,55,30,.7)' : 'rgba(80,58,32,.6)'; g.lineWidth = px * 0.06; for (var t = 1; t < r[3] * 2; t++) { g.beginPath(); g.moveTo(X0, Y0 + t * px / 2); g.lineTo(X0 + w, Y0 + t * px / 2); g.stroke(); }
       g.fillStyle = 'rgba(255,240,210,.25)'; g.fillRect(X0, Y0, w, px * 0.1); g.fillRect(X0, Y0, px * 0.1, h);
     });
     // ---- 5a. coches vistos desde arriba (capó, parabrisas, techo, luna trasera y ruedas)
@@ -4682,7 +4986,7 @@ body.ss-dragging{cursor:grabbing}
       if (mineC !== this._lastCoach || call) this.addFeed('<b class="' + side + '">Coach</b> <i>' + (call ? (side === 'T' ? '¡Vamos a ' + call + '!' : '¡Reforzad ' + call + '!') : '') + (mineC !== this._lastCoach ? (call ? ' · ' : '') + CM.esc(CM.COACH[mineC].n) : '') + '</i>');
       this._lastCoach = mineC; this.updateCoachBtn();
     }
-    if (r.r === CM.ENG.MR + 1) this.showBanner('Cambio de lado', 'Descanso');
+    if (r.r === ((this.M && this.M.mr) || CM.ENG.MR) + 1) this.showBanner('Cambio de lado', 'Descanso');
     this.updateFollowChip && this.updateFollowChip();
     this.updateScore(); this.dirty = true;
   };
@@ -4890,6 +5194,21 @@ body.ss-dragging{cursor:grabbing}
       else { c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.75)'; c.strokeText(t, sx, sy - 3); c.fillStyle = '#fff'; c.fillText(t, sx, sy - 3); }
       c.restore();
     }
+    // bocadillo de lo que dice un jugador: arriba a la derecha, en diagonal, con un piquito hacia él (no tapa el nombre ni la vida)
+    function bubbleText(t, wx, wy, rad) {
+      c.save(); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var sx = wx * s + cam.ox, sy = wy * s + cam.oy, r = Math.max(5, rad * s);
+      c.font = '700 11px system-ui,-apple-system,sans-serif'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+      var tw = c.measureText(t).width, h = 15, bw = tw + 10, by = sy - r - 26; // by = borde inferior del bocadillo
+      // en diagonal arriba a la derecha; si no cabe en pantalla, arriba a la izquierda
+      var left = sx + r + 12 + bw > c.canvas.width / dpr - 2, bx = left ? sx - r - 12 - bw : sx + r + 12;
+      var tx = left ? bx + bw - 3 : bx + 3, tipx = left ? sx - r * 0.7 - 2 : sx + r * 0.7 + 2;
+      c.fillStyle = 'rgba(255,255,255,.93)'; c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1;
+      c.beginPath(); if (c.roundRect) c.roundRect(bx, by - h, bw, h, 4); else c.rect(bx, by - h, bw, h); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(tx, by - 1); c.lineTo(left ? tx - 8 : tx + 8, by - 1); c.lineTo(tipx, sy - r * 0.7 - 2); c.closePath(); c.fill(); // piquito
+      c.fillStyle = '#111'; c.fillText(t, bx + 5, by - 4);
+      c.restore();
+    }
     if (this.zones) { // nombres de zonas: texto fino en pantalla (se pueden ocultar con el botón del mapa)
       c.save(); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
       var zpx = Math.round(CM.clamp(7 + cam.z * 1.6, 8, 13));
@@ -4918,7 +5237,7 @@ body.ss-dragging{cursor:grabbing}
       var call = this.calls[i];
       if (call && this.t - call.t < 1.8) {
         var txt = { trade: '¡Voy!', fallback: '¡Atrás!', peek: 'Asomo', retreat: 'Herido', save: 'Salvo', go: '¡Que desactiva!', rotate: 'Roto', retake: '¡Entramos!', grab: 'Recojo' }[call.c] || '';
-        screenText(txt, p.x, p.y - 1.45 * u, 11, true);
+        bubbleText(txt, p.x, p.y, 0.62 * u);
       }
       // nombre y, justo debajo, la barra de vida (en píxeles de pantalla, por encima del jugador para no tapar el arma)
       var hx = p.x * s + cam.ox, hy = (p.y - 0.78 * u) * s + cam.oy;
@@ -4930,7 +5249,7 @@ body.ss-dragging{cursor:grabbing}
     }
     c.globalAlpha = 1;
     // reloj
-    var tl = bs[0] === 2 ? bs[3] : Math.max(0, CM.ENG.RT - fa.t), mm = Math.floor(tl / 60), ss = Math.floor(tl % 60);
+    var tl = bs[0] === 2 ? bs[3] : Math.max(0, ((this.M && this.M.def && this.M.def.rt) || CM.ENG.RT) - fa.t), mm = Math.floor(tl / 60), ss = Math.floor(tl % 60);
     this.el.clock.innerHTML = (bs[0] === 2 ? '<b class="bomb">' + CM.ic('bomb', 'sm') : '<b>') + mm + ':' + (ss < 10 ? '0' : '') + ss + '</b>';
   };
 
@@ -6283,17 +6602,18 @@ body.ss-dragging{cursor:grabbing}
   };
 
   // ------------------------------------------------------------------ liga interna
-  var ilMode = 1, ilAll = false;
+  var ilMode = 1, ilAll = false, ilMap = 'aim';
   function pNick(s, id) { var p = s.players[id]; return p ? p.nick : '?'; }
   function teamAvs(s, ids, size) { return '<span class="il-avs">' + ids.map(function (id) { var p = s.players[id]; return p ? X().av(p, size) : ''; }).join('') + '</span>'; }
   CU.ileagueCard = function (s) {
-    var why = CM.ileagueAvailable(s), h = '<section class="card"><div class="ch"><b>' + CM.ic('games') + 'Liga interna</b><small>Duelos entre tus propios jugadores. Una vez al día; cada uno gasta 6 de energía y gana experiencia y un poco de skill.</small></div>';
+    var why = CM.ileagueAvailable(s), h = '<section class="card"><div class="ch"><b>' + CM.ic('games') + 'Liga interna</b><small>Duelos entre tus propios jugadores: 1v1 y 2v2 en el mapa de puntería Arena, 3v3 con bomba en Patio. Una vez al día; cada uno gasta 6 de energía y gana experiencia y un poco de skill.</small></div>';
+    h += '<div class="il-map"><small>Mapa para 1v1 y 2v2</small><div class="seg seg2 sm">' + CM.IL_AIM_MAPS.map(function (k) { return '<button data-act="cilmap" data-k="' + k + '" class="' + (ilMap === k ? 'on' : '') + '">' + E(CM.MAPS[k].name.replace(/ \(.*\)/, '')) + '</button>'; }).join('') + '</div><small class="muted">El 3v3 se juega siempre en Patio (con bomba).</small></div>';
     h += '<div class="row3">' + [1, 2, 3].map(function (m) { return '<button data-act="cil" data-m="' + m + '"' + (why ? ' disabled' : '') + '>' + CM.ILEAGUE[m].n + '</button>'; }).join('') + '</div>';
     if (why) h += '<p class="tiny muted">' + E(why) + ' Avanza al día siguiente para volver a jugar.</p>';
     var L = s.il && s.il.last;
     if (L && L.teams) {
       var champ = L.order[0];
-      h += '<div class="ch il-h"><b>Último resultado · ' + CM.ILEAGUE[L.mode].n + '</b></div><div class="il-tbl">';
+      h += '<div class="ch il-h"><b>Último resultado · ' + CM.ILEAGUE[L.mode].n + (CM.MAPS[L.map] ? ' · ' + E(CM.MAPS[L.map].name.replace(/ \(.*\)/, '')) : '') + '</b></div><div class="il-tbl">';
       L.order.forEach(function (ti, pos) {
         var t = L.tbl[ti];
         h += '<div class="il-row' + (pos === 0 ? ' win' : '') + '"><span class="il-pos">' + (pos === 0 ? CM.ic('trophy', 'sm') : pos + 1) + '</span>' + teamAvs(s, L.teams[ti], 28) + '<span class="il-n">' + L.teams[ti].map(function (id) { return E(pNick(s, id)); }).join(' + ') + '</span><span class="il-r"><b>' + t.w + '–' + t.l + '</b><small>' + t.rf + ':' + t.ra + '</small></span></div>';
@@ -6303,7 +6623,8 @@ body.ss-dragging{cursor:grabbing}
       h += '<div class="ch il-h"><b>' + (ilAll ? 'Todos los partidos' : 'Partidos del ganador') + '</b><span><button class="mini" data-act="cilall">' + (ilAll ? 'Solo del ganador' : 'Ver todos (' + L.games.length + ')') + '</button></span></div>';
       h += games.map(function (g) {
         var A = L.teams[g.a].map(function (id) { return E(pNick(s, id)); }).join('+'), B = L.teams[g.b].map(function (id) { return E(pNick(s, id)); }).join('+');
-        return '<div class="il-g"><span class="' + (g.sa > g.sb ? 'w' : '') + '">' + A + '</span><b>' + g.sa + ' – ' + g.sb + '</b><span class="' + (g.sb > g.sa ? 'w' : '') + '">' + B + '</span></div>';
+        var canSee = CM._ilRepsKey === s.il.day + ':' + L.mode && CM._ilReps[g.rep];
+        return '<div class="il-g' + (canSee ? ' see' : '') + '"><span class="' + (g.sa > g.sb ? 'w' : '') + '">' + A + '</span><b>' + g.sa + ' – ' + g.sb + '</b><span class="' + (g.sb > g.sa ? 'w' : '') + '">' + B + '</span>' + (canSee ? '<button class="mini" data-act="cilsee" data-g="' + g.rep + '" aria-label="Ver el partido">' + CM.ic('play', 'sm') + 'Ver</button>' : '') + '</div>';
       }).join('');
     }
     h += '<div class="seg seg3 sm" style="margin-top:14px">' + [1, 2, 3].map(function (m) { return '<button data-act="cilm" data-m="' + m + '" class="' + (ilMode === m ? 'on' : '') + '">Ranking ' + m + 'v' + m + '</button>'; }).join('') + '</div>';
@@ -6313,11 +6634,19 @@ body.ss-dragging{cursor:grabbing}
     return h + '</section>';
   };
   UIX.cil = function (el) {
-    var s = S(), m = +el.dataset.m, res = CM.playInternal(s, m);
+    var s = S(), m = +el.dataset.m, res = CM.playInternal(s, m, ilMap);
     if (res.err) { CM.toast(res.err); return; }
     ilMode = m; ilAll = false; X().save(); X().render();
     CM.toast('Liga interna ' + CM.ILEAGUE[m].n + ': gana ' + res.teams[res.order[0]].map(function (id) { return pNick(s, id); }).join(' y '));
   };
+  // ver un partido de la última liga interna (repetición exacta, en el mapa del modo)
+  UIX.cilsee = function (el) {
+    var rep = CM._ilReps[+el.dataset.g], M = rep && CM.replayFull(rep);
+    if (!M) { CM.toast('Este partido ya no se puede ver (solo los de la última liga interna, hasta recargar).'); return; }
+    var layer = document.createElement('div'); layer.id = 'replay'; layer.innerHTML = '<div class="ov-host"></div>'; document.body.appendChild(layer);
+    var v = new CM.Viewer(layer.firstChild, M, { onEnd: function () { v.destroy(); layer.remove(); } });
+  };
+  UIX.cilmap = function (el) { if (CM.IL_AIM_MAPS.indexOf(el.dataset.k) >= 0) ilMap = el.dataset.k; X().render(); };
   UIX.cilm = function (el) { ilMode = +el.dataset.m; X().render(); };
   UIX.cilall = function () { ilAll = !ilAll; X().render(); };
 
@@ -6658,13 +6987,15 @@ body.ss-dragging{cursor:grabbing}
   topic('liga-interna', 'Tu club', 'Liga interna 1v1 / 2v2 / 3v3', 'games', 'Duelos entre tus propios jugadores para ganar experiencia y skill.', 'liga interna 1v1 2v2 3v3 duelos ranking entrenamiento interno', function () {
     var L = CM.ILEAGUE;
     return p('En Club → Liga interna pulsas <b>1 contra 1</b>, <b>2 contra 2</b> o <b>3 contra 3</b>. <b>Se puede jugar una vez al día</b>.') +
-      ul(['Participan los jugadores del primer equipo sin sobrecarga y con <b>15 o más de energía</b>. Necesitas al menos el doble de jugadores que el tamaño del equipo (4 para 2v2, 6 para 3v3).', 'Los equipos se forman <b>al azar</b>. Si sobra gente, esa no juega.', 'Se juega una liguilla todos contra todos; cada partido es al <b>mejor de 9 rondas</b> (gana quien llega a 5).', 'Gana quien tiene más victorias; desempata la diferencia de rondas.']) +
+      ul(['Participan los jugadores del primer equipo sin sobrecarga y con <b>15 o más de energía</b>. Necesitas al menos el doble de jugadores que el tamaño del equipo (4 para 2v2, 6 para 3v3).', 'Los equipos se forman <b>al azar</b>. Si sobra gente, esa no juega.', 'Se juega una liguilla todos contra todos con <b>partidos de verdad</b> (el mismo motor que la liga): en Arena gana quien llega a 5 rondas y en Patio quien llega a 7, con cambio de lado a mitad y prórroga si empatan.', 'Gana quien tiene más victorias; desempata la diferencia de rondas.']) +
       h4('Qué reciben los jugadores') +
       ul(['<b>−6 de energía</b> a cada participante.', '<b>+5 de experiencia</b> a cada uno.', '<b>Una skill al azar</b> de las 2 del modo sube ≈0,2 (≈0,3 los ganadores). Es un complemento para los suplentes: un partido oficial hace progresar bastante más.', '<b>Forma:</b> +3 al equipo campeón, −1,5 al último y +0,5 al resto.']) +
-      tbl(['Modo', 'Entrena', 'Pesa más'], [1, 2, 3].map(function (m) {
-        var w = L[m].w, top = Object.keys(w).sort(function (a, b) { return w[b] - w[a]; }).slice(0, 3);
-        return ['<b>' + E(L[m].n) + '</b>', L[m].sk.map(function (q) { return sk(q).s; }).join(' + '), top.slice(0, 2).map(function (q) { return sk(q).s + ' ' + Math.round(w[q] * 100) + '%'; }).join(', ')];
+      tbl(['Modo', 'Mapa', 'Entrena'], [1, 2, 3].map(function (m) {
+        return ['<b>' + E(L[m].n) + '</b>', E(CM.MAPS[L[m].map].name), L[m].sk.map(function (q) { return sk(q).s; }).join(' + ')];
       })) +
+      h4('Los mapas') +
+      ul(['Para 1v1 y 2v2 eliges el mapa de puntería (Arena o Plaza) encima de los botones; el 3v3 siempre es en Patio.', '<b>Arena (puntería)</b>, para 1v1 y 2v2: una sala rectangular con tres carriles (izquierda, centro y derecha), muros cortos y cajas. Sin bomba ni compras: todos salen con rifle, chaleco y deagle, y cada uno avanza por un carril hasta encontrar al rival. Rondas de 1 minuto: gana quien elimina al otro equipo. Premia la puntería y la rapidez.', '<b>Plaza (puntería)</b>, para 1v1 y 2v2: un patio de arena con grupos de cajas (de madera y militares verdes) y dos pasarelas de piedra elevadas en forma de L: arriba a la izquierda (pasarela del fondo con escalera al patio y plataforma con borde escalonado) y su copia girada abajo a la derecha. Los CT salen en el rincón de arriba a la izquierda y los T en el de abajo a la derecha; en las otras esquinas están la torre y la caseta. Desde lo alto se ve el patio, pero el borde tapa a quien está justo debajo. Mismas reglas que Arena: rifle para todos y sin bomba.', '<b>Patio (bomba)</b>, para 3v3: un mapa pequeño con dos sitios arriba (B a la izquierda, A a la derecha), la base CT entre los dos, un pasillo largo hacia cada sitio y un medio con conectores que suben a ambos. Se compra como en un partido normal y se planta la bomba. Premia el juego en equipo.']) +
+      p('Tras jugar, en la lista de partidos hay un botón <b>Ver</b> para ver cualquiera de ellos en el visor (es la repetición exacta). Se pueden ver los de la última liga interna hasta que recargues el juego.') +
       p('Cuenta tu <b>energía y forma</b>: un jugador cansado rinde peor en los duelos.') +
       h4('Ranking de la temporada') +
       p('Cada modo tiene su ranking de jugadores que se reinicia cada temporada: puntos = (equipos − posición) × 2 + victorias, sumados partida a partida. Se muestran V, D y títulos (veces campeón).') +
@@ -6864,7 +7195,7 @@ body.ss-dragging{cursor:grabbing}
       ['Sitio A (arriba a la derecha)', [40, 0, 64, 22], 'Sitio de bomba A.'],
       ['Larga (derecha)', [40, 22, 64, 64], 'El pasillo de la derecha, que lleva hacia A.']
     ];
-    var s = p('<b>Dust II</b> es el único mapa jugable ahora mismo. Los ' + E('T') + ' aparecen abajo y los CT arriba. Hay <b>dos sitios de bomba</b>: <b>A</b> (arriba a la derecha) y <b>B</b> (arriba a la izquierda). Los nombres que ves aquí son los mismos que se pintan en el mapa durante el partido.') +
+    var s = p('<b>Dust II</b> es el mapa de la liga, los torneos y los PCW (la ' + lnk('liga-interna', 'liga interna') + ' usa tres mapas pequeños propios: Arena, Plaza y Patio). Los ' + E('T') + ' aparecen abajo y los CT arriba. Hay <b>dos sitios de bomba</b>: <b>A</b> (arriba a la derecha) y <b>B</b> (arriba a la izquierda). Los nombres que ves aquí son los mismos que se pintan en el mapa durante el partido.') +
       p('Hay tres caminos clásicos: por la <b>izquierda (túneles)</b> hacia B, por el <b>centro (medio)</b> hacia cualquiera, y por la <b>derecha (larga)</b> hacia A.');
     Z.forEach(function (z) {
       var r = z[1], list = labels.filter(function (l) { return !l[3] && l[1] >= r[0] && l[1] < r[2] && l[2] >= r[1] && l[2] < r[3]; }).sort(function (a, b) { return a[2] - b[2]; }).map(function (l) { return l[0]; });
@@ -7451,7 +7782,7 @@ body.ss-dragging{cursor:grabbing}
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = '36b3a5fdb1';
+  CM.BUILD = '24d9c9e27e';
   function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
