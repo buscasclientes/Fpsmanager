@@ -637,3 +637,10 @@ body.ss-dragging{cursor:grabbing}
 .swap-o b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 .swap-o em{font-style:normal;font:700 15px var(--fd);min-width:28px;text-align:right}.swap-o em.dn{color:#e8605a}.swap-o em.up{color:#47d18c}
 .swap-auto{width:100%;margin-top:10px}
+/* agenda del día y selector de hora */
+.agenda{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 6px}.agenda>small{width:100%;color:var(--mut)}
+.agenda span{font-size:12px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--ink)}.agenda span b{font:700 12px var(--fd);color:var(--sand);margin-right:3px}
+.hsel{display:flex;align-items:center;gap:10px;margin:8px 0}.hsel span{display:flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
+.hsel select{flex:1;min-height:42px;padding:6px 10px;border-radius:10px;background:var(--ink);color:var(--tx);border:1px solid var(--line2);font-size:15px}
+.il-g .gh{font:700 11px var(--fd);color:var(--sand)}
+.pcw-h{display:block;margin:6px 2px 0}

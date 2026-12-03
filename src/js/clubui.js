@@ -542,23 +542,43 @@
     } catch (e) {}
   }
   CU.ilStore = ilStore;
+  // selector de hora: las ocupadas salen desactivadas con lo que hay a esa hora; 'skip' = horas reservadas en la jornada que preparas
+  var ilHour = null, cHour = null;
+  function hourSel(s, ch, cur, skip) {
+    var free = CM.freeHours(s).filter(function (h) { return !(skip && skip.indexOf(h) >= 0); });
+    if (cur == null || free.indexOf(cur) < 0) cur = free[0];
+    var opts = '';
+    for (var h = CM.AGENDA.from; h <= CM.AGENDA.to; h++) {
+      var b = CM.slotAt(s, h), used = skip && skip.indexOf(h) >= 0;
+      opts += '<option value="' + h + '"' + (h === cur ? ' selected' : '') + (b || used ? ' disabled' : '') + '>' + CM.hh(h) + (b ? ' · ' + E(b.n) : used ? ' · otro partido de la jornada' : '') + '</option>';
+    }
+    return { cur: cur == null ? null : cur, html: '<label class="hsel"><span>' + CM.ic('clock', 'sm') + 'Hora</span><select data-ch="' + ch + '"' + (free.length ? '' : ' disabled') + '>' + opts + '</select></label>' };
+  }
+  function agendaHtml(s) {
+    var b = CM.dayBusy(s);
+    return '<div class="agenda"><small>Agenda de hoy</small>' + (b.length ? b.map(function (x) { return '<span><b>' + CM.hh(x.h) + (x.dur > 1 ? '–' + CM.hh(x.h + x.dur) : '') + '</b> ' + E(x.n) + '</span>'; }).join('') : '<span class="muted">Nada todavía: todas las horas libres.</span>') + '</div>';
+  }
+  UIX['ch-ilh'] = function (t) { ilHour = +t.value; };
+  UIX['ch-ilch'] = function (t) { cHour = +t.value; };
   CU.ileagueCard = function (s) {
     ilLoad(s);
     var why = CM.ileagueAvailable(s), h = '<section class="card"><div class="ch"><b>' + CM.ic('games') + 'Liga interna</b><small>Duelos entre tus propios jugadores: 1v1 y 2v2 en el mapa de puntería Arena, 3v3 con bomba en Patio. Una vez al día; cada uno gasta 6 de energía y gana experiencia y un poco de skill.</small></div>';
     h += '<div class="il-map"><small>Mapa para 1v1 y 2v2</small><div class="seg seg2 sm">' + CM.IL_AIM_MAPS.map(function (k) { return '<button data-act="cilmap" data-k="' + k + '" class="' + (ilMap === k ? 'on' : '') + '">' + E(CM.MAPS[k].name.replace(/ \(.*\)/, '')) + '</button>'; }).join('') + '</div><small class="muted">El 3v3 se juega siempre en Patio (con bomba).</small></div>';
+    var HS = hourSel(s, 'ilh', ilHour); ilHour = HS.cur;
+    h += agendaHtml(s) + (why ? '' : HS.html);
     h += '<div class="row3">' + [1, 2, 3].map(function (m) { return '<button data-act="cil" data-m="' + m + '"' + (why ? ' disabled' : '') + '>' + CM.ILEAGUE[m].n + '</button>'; }).join('') + '</div>';
     if (why) h += '<p class="tiny muted">' + E(why) + ' Avanza al día siguiente para volver a jugar.</p>';
     h += '<button class="ilc-new" data-act="ilc-open">' + CM.ic('games', 'sm') + 'Crear partidos: tú eliges quién juega</button><p class="tiny muted">Los botones de arriba sortean los equipos. Aquí programas tú los enfrentamientos de la jornada (cuentan para el ranking) o montas amistosos de 1 contra 1 a 5 contra 5 (' + CM.CUSTOM.max + ' al día).</p>';
     if (s.ilc) {
       var C = s.ilc, nA = C.a.map(function (id) { return E(pNick(s, id)); }).join('+'), nB = C.b.map(function (id) { return E(pNick(s, id)); }).join('+'), cSee = !!CM._ilcRep;
-      h += '<div class="ch il-h"><b>Último partido a medida · ' + C.a.length + 'v' + C.b.length + ' · ' + E(CM.MAPS[C.map].name.replace(/ \(.*\)/, '')) + '</b></div>';
+      h += '<div class="ch il-h"><b>Último amistoso' + (C.h != null ? ' · ' + CM.hh(C.h) : '') + ' · ' + C.a.length + 'v' + C.b.length + ' · ' + E(CM.MAPS[C.map].name.replace(/ \(.*\)/, '')) + '</b></div>';
       h += '<div class="il-g' + (cSee ? ' see' : '') + '"><span class="' + (C.sa > C.sb ? 'w' : '') + '">' + nA + '</span><b>' + C.sa + ' – ' + C.sb + '</b><span class="' + (C.sb > C.sa ? 'w' : '') + '">' + nB + '</span>' + (cSee ? '<button class="mini" data-act="ilc-see" aria-label="Ver el partido">' + CM.ic('play', 'sm') + 'Ver</button>' : '') + '</div>';
     }
     var L = s.il && s.il.last;
     if (L && L.teams) {
       var champ = L.order[0];
       var canDay = CM._ilRepsKey === s.il.day + ':' + L.mode && L.games.length && CM._ilReps[L.games[0].rep];
-      h += '<div class="ch il-h"><b>Último resultado · ' + CM.ILEAGUE[L.mode].n + (L.plan ? ' · programada' : '') + (CM.MAPS[L.map] ? ' · ' + E(CM.MAPS[L.map].name.replace(/ \(.*\)/, '')) : '') + '</b>' + (canDay ? '<span><button class="mini" data-act="il-watch">' + CM.ic('play', 'sm') + 'Ver la jornada</button></span>' : '') + '</div><div class="il-tbl">';
+      h += '<div class="ch il-h"><b>Último resultado · ' + CM.ILEAGUE[L.mode].n + (L.h != null ? ' · ' + CM.hh(L.h) : '') + (L.plan ? ' · programada' : '') + (CM.MAPS[L.map] ? ' · ' + E(CM.MAPS[L.map].name.replace(/ \(.*\)/, '')) : '') + '</b>' + (canDay ? '<span><button class="mini" data-act="il-watch">' + CM.ic('play', 'sm') + 'Ver la jornada</button></span>' : '') + '</div><div class="il-tbl">';
       L.order.forEach(function (ti, pos) {
         var t = L.tbl[ti];
         h += '<div class="il-row' + (pos === 0 ? ' win' : '') + '"><span class="il-pos">' + (pos === 0 ? CM.ic('trophy', 'sm') : pos + 1) + '</span>' + teamAvs(s, L.teams[ti], 28) + '<span class="il-n">' + L.teams[ti].map(function (id) { return E(pNick(s, id)); }).join(' + ') + '</span><span class="il-r"><b>' + t.w + '–' + t.l + '</b><small>' + t.rf + ':' + t.ra + '</small></span></div>';
@@ -569,7 +589,7 @@
       h += games.map(function (g) {
         var A = L.teams[g.a].map(function (id) { return E(pNick(s, id)); }).join('+'), B = L.teams[g.b].map(function (id) { return E(pNick(s, id)); }).join('+');
         var canSee = CM._ilRepsKey === s.il.day + ':' + L.mode && CM._ilReps[g.rep];
-        return '<div class="il-g' + (canSee ? ' see' : '') + '"><span class="' + (g.sa > g.sb ? 'w' : '') + '">' + A + '</span><b>' + g.sa + ' – ' + g.sb + '</b><span class="' + (g.sb > g.sa ? 'w' : '') + '">' + B + '</span>' + (canSee ? '<button class="mini" data-act="cilsee" data-g="' + g.rep + '" aria-label="Ver el partido">' + CM.ic('play', 'sm') + 'Ver</button>' : '') + '</div>';
+        return '<div class="il-g' + (canSee ? ' see' : '') + '"><span class="' + (g.sa > g.sb ? 'w' : '') + '">' + (g.h != null ? '<small class="gh">' + CM.hh(g.h) + '</small> ' : '') + A + '</span><b>' + g.sa + ' – ' + g.sb + '</b><span class="' + (g.sb > g.sa ? 'w' : '') + '">' + B + '</span>' + (canSee ? '<button class="mini" data-act="cilsee" data-g="' + g.rep + '" aria-label="Ver el partido">' + CM.ic('play', 'sm') + 'Ver</button>' : '') + '</div>';
       }).join('');
     }
     h += '<div class="seg seg3 sm" style="margin-top:14px">' + [1, 2, 3].map(function (m) { return '<button data-act="cilm" data-m="' + m + '" class="' + (ilMode === m ? 'on' : '') + '">Ranking ' + m + 'v' + m + '</button>'; }).join('') + '</div>';
@@ -579,7 +599,7 @@
     return h + '</section>';
   };
   UIX.cil = function (el) {
-    var s = S(), m = +el.dataset.m, res = CM.playInternal(s, m, ilMap);
+    var s = S(), m = +el.dataset.m, res = CM.playInternal(s, m, ilMap, ilHour);
     if (res.err) { CM.toast(res.err); return; }
     ilMode = m; ilAll = true; ilStore(); X().save(); X().render();
     CM.toast('Liga interna ' + CM.ILEAGUE[m].n + ': gana ' + res.teams[res.order[0]].map(function (id) { return pNick(s, id); }).join(' y '));
@@ -618,13 +638,15 @@
     }).join('') + '</div>';
     var out = CM.teamPlayers(s, s.userId).filter(function (p) { return !(league && p.academy); }).length - pool.length;
     if (out) h += '<p class="tiny muted">' + out + ' jugador' + (out > 1 ? 'es no aparecen' : ' no aparece') + ': con sobrecarga o con menos de ' + (league ? 15 : CM.CUSTOM.minEn) + ' de energía.' + (league ? ' La academia solo juega amistosos.' : '') + '</p>';
+    var used = league ? cPlan.map(function (g) { return g.h; }) : null, CH = hourSel(s, 'ilch', cHour, used); cHour = CH.cur;
+    h += CH.html;
     h += '<small class="muted">Mapa</small><div class="seg sm ilc-maps">' + maps.map(function (k) { return '<button data-act="ilc-map" data-k="' + k + '" class="' + (cMap === k ? 'on' : '') + '">' + E(CM.MAPS[k].name.replace(/ \(.*\)/, '')) + '</button>'; }).join('') + '</div>';
     if (league) {
       var perr = CM.ilPairCheck(s, cMode, cA, cB), full = cPlan.length >= CM.IL_PLAN_MAX;
       h += '<button class="ilc-add" data-act="ilc-add"' + (perr || full ? ' disabled' : '') + '>' + CM.ic('plus', 'sm') + 'Añadir este partido a la jornada</button>';
       if ((cA.length || cB.length) && perr) h += '<p class="tiny muted">' + E(perr) + '</p>';
       h += '<div class="ch il-h"><b>Jornada programada · ' + cPlan.length + '/' + CM.IL_PLAN_MAX + '</b></div>';
-      h += cPlan.length ? cPlan.map(function (g, i) { return '<div class="il-g see"><span>' + nicks(s, g.a, '+') + '</span><b>vs</b><span>' + nicks(s, g.b, '+') + '</span><button class="mini" data-act="ilc-del" data-i="' + i + '" aria-label="Quitar el partido">' + CM.ic('close', 'sm') + '</button></div>'; }).join('') : '<p class="tiny muted">Aún no hay partidos. Pon a los jugadores en A y B y pulsa «Añadir».</p>';
+      h += cPlan.length ? cPlan.map(function (g, i) { return '<div class="il-g see"><span><small class="gh">' + CM.hh(g.h) + '</small> ' + nicks(s, g.a, '+') + '</span><b>vs</b><span>' + nicks(s, g.b, '+') + '</span><button class="mini" data-act="ilc-del" data-i="' + i + '" aria-label="Quitar el partido">' + CM.ic('close', 'sm') + '</button></div>'; }).join('') : '<p class="tiny muted">Aún no hay partidos. Pon a los jugadores en A y B y pulsa «Añadir».</p>';
       var gerr = why || (!cPlan.length ? 'Añade al menos un partido.' : null);
       h += '<div class="row2"><button data-act="ilc-auto">Equilibrar por nivel</button><button class="primary" data-act="ilc-go"' + (gerr ? ' disabled' : '') + '>' + CM.ic('play', 'sm') + 'Jugar y ver (' + cPlan.length + ')</button></div>';
     } else {
@@ -652,7 +674,10 @@
   UIX['ilc-add'] = function () {
     var e = CM.ilPairCheck(S(), cMode, cA, cB); if (e) { CM.toast(e); return; }
     if (cPlan.length >= CM.IL_PLAN_MAX) return;
-    cPlan.push({ a: cA.slice(), b: cB.slice() }); cA = []; cB = []; ilcModal();
+    if (cHour == null) { CM.toast('No quedan horas libres hoy.'); return; }
+    if (cPlan.some(function (g) { return g.h === cHour; })) { CM.toast('Ya hay un partido a las ' + CM.hh(cHour) + ' en la jornada.'); return; }
+    var hc = CM.slotClash(S(), cHour); if (hc) { CM.toast(hc); return; }
+    cPlan.push({ a: cA.slice(), b: cB.slice(), h: cHour }); cPlan.sort(function (x, y) { return x.h - y.h; }); cA = []; cB = []; cHour = null; ilcModal();
   };
   UIX['ilc-del'] = function (el) { cPlan.splice(+el.dataset.i, 1); ilcModal(); };
   // reparto equilibrado en serpiente por nivel con los marcados (o con el primer equipo si no hay nadie marcado)
@@ -693,7 +718,7 @@
       cPlan = []; cA = []; cB = []; ilMode = res.mode; ilAll = true; ilStore();
       X().closeModal(); X().save(); X().render(); watchDay(0); return;
     }
-    res = CM.playCustom(s, cA, cB, cMap);
+    res = CM.playCustom(s, cA, cB, cMap, cHour);
     if (res.err) { CM.toast(res.err); return; }
     ilStore(); X().closeModal(); X().save(); X().render(); ilcWatch();
   };
@@ -716,6 +741,8 @@
   CU.scrimPicker = function (s) {
     var sel = CU.scrimTarget(s), order = CM.sortedTable(s), board = CM.pcwBoard(s), on = function (id) { return board.some(function (x) { return x.t === id; }) ? 0 : 1; };
     var h = '<div class="scrim-pick"><small class="lbl">Rival del PCW · ' + board.length + (board.length === 1 ? ' equipo anotado' : ' equipos anotados') + ' hoy (aceptan al momento)</small>' + oppRow(s, sel, order, true, false, board);
+    var ph = CM.pcwHour(s, sel), pc = CM.slotClash(s, ph);
+    h += '<small class="' + (pc ? 'warn' : 'muted') + ' pcw-h">' + (pc ? 'El PCW sería a las ' + CM.hh(ph) + ' y a esa hora ya tienes ' + E(CM.slotAt(s, ph).n) + ': elige otro rival.' : 'Se juega a las ' + CM.hh(ph) + '.') + '</small>';
     if (scrimOpen) h += '<div class="opp-list">' + s.league.teams.filter(function (id) { return id !== s.userId; }).sort(function (a, b) { return on(a) - on(b) || order.indexOf(a) - order.indexOf(b); }).map(function (id) { return oppRow(s, id, order, id === sel, true, board); }).join('') + '</div>';
     return h + '</div>';
   };

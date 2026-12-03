@@ -329,6 +329,28 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   S.day++; const r3 = CM.playInternalPlan(S, 3, 'aim', [{ a: ids.slice(0, 3), b: ids.slice(3, 6) }]);
   t('Jornada programada 3v3: siempre en Patio', !r3.err && r3.map === 'patio');
 }
+// agenda del día: cada partido a su hora, sin coincidir con liga, torneos ni PCW
+{
+  const S = fresh(), P = mine(S); P.forEach(p => { p.en = 100; }); const ids = P.map(p => p.id);
+  S.day = 2; // día de liga
+  t('Agenda: el partido de liga ocupa las 22:00', /Partido de liga/.test(CM.slotClash(S, 22) || ''));
+  t('Agenda: la liga interna no puede ser a la hora de la liga', !!CM.playInternal(S, 1, 'aim', 22).err);
+  const r = CM.playInternal(S, 1, 'aim', 18);
+  t('Agenda: liga interna a la hora elegida y queda reservada', !r.err && r.h === 18 && /Liga interna/.test(CM.slotClash(S, 18) || ''));
+  t('Agenda: un amistoso no puede ir a la misma hora que la liga interna', !!CM.playCustom(S, [ids[0]], [ids[1]], 'aim', 18).err && !CM.playCustom(S, [ids[0]], [ids[1]], 'aim', 19).err);
+  t('Agenda: sin hora se coge la primera libre', CM.playCustom(S, [ids[0]], [ids[1]], 'aim').h === 9);
+  S.day = 3; S.agenda = null;
+  const plan = [{ a: [ids[0]], b: [ids[1]], h: 20 }, { a: [ids[2]], b: [ids[3]], h: 20 }];
+  t('Jornada programada: dos partidos a la misma hora no valen', /misma|dos partidos/i.test(CM.playInternalPlan(S, 1, 'aim', plan).err || ''));
+  plan[1].h = 12; const rp = CM.playInternalPlan(S, 1, 'aim', plan);
+  t('Jornada programada: se juega por orden de hora y reserva cada hora', !rp.err && rp.games[0].h === 12 && rp.games[1].h === 20 && !!CM.slotClash(S, 12) && !!CM.slotClash(S, 20));
+  // torneo de hoy: ocupa 3 horas desde su hora
+  const S2 = fresh(); S2.day = 5; CM.cupRegister(S2, 6, true); S2.day = 6; CM._startCup(S2);
+  t('Agenda: el torneo ocupa sus 3 horas', !!CM.slotClash(S2, 18) && !!CM.slotClash(S2, 20) && !CM.slotClash(S2, 21) && /Torneo/.test(CM.slotClash(S2, 19)));
+  t('Agenda: la liga interna no puede ir durante el torneo', !!CM.playInternal(S2, 1, 'aim', 19).err);
+  S2.scrimDay = S2.season * 100 + S2.day; S2.scrimH = 15;
+  t('Agenda: el PCW jugado ocupa su hora', /PCW/.test(CM.slotClash(S2, 15) || ''));
+}
 // auditoría: mercado con más jóvenes, la IA puja menos, divisiones más cercanas y concentración
 {
   const S = fresh(); S.trans = []; CM.refreshTransfers(S);

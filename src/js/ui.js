@@ -72,7 +72,7 @@
     var fx = CM.userFixture(S), pend = CM.matchPending(S), h = '';
     if (pend) {
       var oid = fx.h === S.userId ? fx.a : fx.h, o = S.teams[oid], pos = CM.sortedTable(S).indexOf(oid) + 1;
-      h += '<section class="hero match"><canvas class="hero-map" width="400" height="400"></canvas><div class="hero-in"><p class="hero-k">Partido de hoy · jornada ' + (fx.md + 1) + ' de ' + S.league.fixtures.length + '</p>' +
+      h += '<section class="hero match"><canvas class="hero-map" width="400" height="400"></canvas><div class="hero-in"><p class="hero-k">Partido de hoy · ' + CM.hh(CM.AGENDA.league) + ' · jornada ' + (fx.md + 1) + ' de ' + S.league.fixtures.length + '</p>' +
         '<div class="vs"><div>' + crest(S.teams[S.userId], 'xl') + '<b>' + E(S.teams[S.userId].name) + '</b><small>Nivel medio ' + teamAvg(S.userId) + '</small></div><em>vs</em><div>' + crest(o, 'xl') + '<b>' + E(o.name) + '</b><small>' + pos + 'º · nivel ' + teamAvg(oid) + '</small></div></div>' +
         '<p class="hero-map-n">Dust II</p><div class="row2"><button class="primary" data-act="play" data-mode="live">' + CM.ic('play') + 'Ver en directo</button><button data-act="play" data-mode="quick">' + CM.ic('bolt') + 'Resultado rápido</button></div></div></section>';
     } else if (CM.cupMatch(S)) {
@@ -81,7 +81,7 @@
         '<div class="vs"><div>' + crest(S.teams[S.userId], 'xl') + '<b>' + E(S.teams[S.userId].name) + '</b><small>Nivel medio ' + teamAvg(S.userId) + '</small></div><em>vs</em><div>' + crest(oc, 'xl') + '<b>' + E(oc.name) + '</b><small>' + (S.cup.guests.indexOf(cm.opp) >= 0 ? 'Invitado · ' : '') + 'nivel ' + teamAvg(cm.opp) + '</small></div></div>' +
         '<p class="hero-map-n">Dust II · premios ' + S.cup.prizes.map(function (v) { return CM.money(v); }).join(' / ') + '</p><div class="row2"><button class="primary" data-act="cup-play" data-mode="live">' + CM.ic('play') + 'Ver en directo</button><button data-act="cup-play" data-mode="quick">' + CM.ic('bolt') + 'Resultado rápido</button></div></div></section>';
     } else {
-      var nd = S.day % 2 === 0 ? S.day + 2 : S.day + 1, next = nd <= CM.SEASON_DAYS ? 'Próximo partido de liga: día ' + nd : 'Último día de la temporada';
+      var nd = S.day % 2 === 0 ? S.day + 2 : S.day + 1, next = nd <= CM.SEASON_DAYS ? 'Próximo partido de liga: día ' + nd + ' a las ' + CM.hh(CM.AGENDA.league) : 'Último día de la temporada';
       h += '<section class="hero day"><canvas class="hero-map" width="400" height="400"></canvas><div class="hero-in"><p class="hero-k">Día ' + S.day + ' de ' + CM.SEASON_DAYS + '</p><p class="hero-t">' + (S.day === CM.SEASON_DAYS && !pend ? 'Al avanzar termina la temporada: ascensos, premios y nueva liga.' : next + '.') + '</p>' +
         '<button class="primary big" data-act="advance">' + (S.day >= CM.SEASON_DAYS ? 'Terminar la temporada' : 'Avanzar al día ' + (S.day + 1)) + CM.ic('chevR') + '</button></div></section>';
     }
@@ -468,11 +468,15 @@
     var cm = kind === 'cup' ? CM.cupMatch(S) : null; if (kind === 'cup' && !cm) return;
     if (kind === 'league') { fx = CM.userFixture(S); oppId = fx.h === S.userId ? fx.a : fx.h; }
     else if (cm) { fx = cm; oppId = cm.opp; }
-    else oppId = CM.scrimOpponent(S, CM.clubUI ? CM.clubUI.scrimPick : null);
+    else {
+      oppId = CM.scrimOpponent(S, CM.clubUI ? CM.clubUI.scrimPick : null);
+      var pcwH = CM.pcwHour ? CM.pcwHour(S, oppId) : null, pcwClash = pcwH != null && CM.slotClash(S, pcwH);
+      if (pcwClash) { CM.toast('El PCW con ' + S.teams[oppId].name + ' es a las ' + CM.hh(pcwH) + ': ' + pcwClash.replace(/^A las [0-9:]+ ya tienes /, 'a esa hora ya tienes ').replace('. Elige otra hora.', '. Elige otro rival.'), 5000); return; }
+    }
     var home = fx ? fx.h : S.userId, away = fx ? fx.a : oppId;
     var M = CM.createMatch(S, home, away, 'dust2');
     function done(M2) {
-      if (kind === 'league') CM.recordLeagueMatch(S, fx, M2); else if (kind === 'cup') CM.recordCupMatch(S, M2); else S.scrimDay = S.season * 100 + S.day;
+      if (kind === 'league') CM.recordLeagueMatch(S, fx, M2); else if (kind === 'cup') CM.recordCupMatch(S, M2); else { S.scrimDay = S.season * 100 + S.day; if (CM.pcwHour) S.scrimH = CM.pcwHour(S, oppId); }
       var snap = CM.progSnap ? CM.progSnap(S) : null;
       var res = CM.applyMatch(S, M2, kind);
       UI._pg = snap ? { rows: CM.progDiff(S, snap), kind: kind } : null; save();
@@ -506,6 +510,7 @@
   // ------------------------------------------------------------------ eventos
   function onChange(e) {
     var t = e.target;
+    if (t.dataset.ch && CM.UIX['ch-' + t.dataset.ch]) { CM.UIX['ch-' + t.dataset.ch](t); return; } // selectores de otros módulos (p. ej. la hora de la liga interna)
     if (t.dataset.ch === 'eco') { S.tac.dust2.eco = t.value; if (t.value === 'custom' && !S.tac.dust2.ecoTh) S.tac.dust2.ecoTh = { full: 4, force: 0, crit: true }; save(); render(); CM.toast('Política económica actualizada'); }
     if (t.dataset.ch === 'afterplant') {
       var pl = S.tac.dust2[t.dataset.side][+t.dataset.i]; if (!pl) return;
