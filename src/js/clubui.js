@@ -592,6 +592,10 @@
   if (typeof window !== 'undefined') setInterval(function () {
     try { if (CM.UI && CM.UI.x && S()) { live(false); document.querySelectorAll('.sch-c[data-at]').forEach(function (el) { el.textContent = 'empieza en ' + untilTxt(+el.dataset.at); }); } } catch (e) {}
   }, 5000);
+  // al volver a la app (iPhone pausa los temporizadores en segundo plano): mirar al momento si ya toca un partido
+  if (typeof document !== 'undefined') ['visibilitychange', 'pageshow', 'focus'].forEach(function (ev) {
+    (ev === 'visibilitychange' ? document : window).addEventListener(ev, function () { try { if (document.visibilityState === 'visible' && CM.UI && CM.UI.x && S()) live(false); } catch (e) {} });
+  });
   CU.ileagueCard = function (s) {
     ilLoad(s);
     var why = CM.ileagueAvailable(s), h = '<section class="card"><div class="ch"><b>' + CM.ic('games') + 'Liga interna</b><small>Duelos entre tus propios jugadores: 1v1 y 2v2 en el mapa de puntería Arena, 3v3 con bomba en Patio. Una vez al día; cada uno gasta 6 de energía y gana experiencia y un poco de skill.</small></div>';
