@@ -48,7 +48,7 @@
       else if (b.dataset.pl != null) { self.pickPlayer(+b.dataset.pl); }
       else if (b.dataset.wp != null) { self.sel = +b.dataset.wp === self.sel ? null : +b.dataset.wp; self.refresh(); }
       else if (b.dataset.z) { var c = self.cam, w = self.cv.clientWidth / 2, h = self.cv.clientHeight / 2; if (b.dataset.z === 'in') c.zoomAt(w, h, 1.5); else if (b.dataset.z === 'out') c.zoomAt(w, h, 1 / 1.5); else c.reset(); c.clamp(); self.draw(); }
-      else if (b.dataset.e) self.action(b.dataset.e);
+      else if (b.dataset.e) self.action(b.dataset.e, b);
     });
     this.refresh();
   };
@@ -96,7 +96,7 @@
       ctx += '<span class="sp"></span>';
       if (w.k !== 'hold') ctx += '<button data-e="tohold" title="Hacer posición final">' + CM.ic('pin') + '</button>';
       if (w.look) ctx += '<button data-e="nolook" class="tagb">' + CM.ic('eye') + CM.ic('close') + '</button>';
-      if (w.nade) ctx += '<button data-e="nonade" class="tagb">' + CM.NADES[w.nade.k].n + ' ' + CM.ic('close') + '</button>';
+      CM.wpNades(w).forEach(function (n) { if (CM.NADES[n.k]) ctx += '<button data-e="nonade" data-k="' + n.k + '" class="tagb">' + CM.NADES[n.k].n + ' ' + CM.ic('close') + '</button>'; });
       ctx += '<button data-e="delpt" class="danger" aria-label="Borrar punto">' + CM.ic('trash') + '</button>';
     } else ctx = '<span class="muted">Toca el mapa para trazar la ruta de ' + CM.esc(this.slotName(this.cur)) + '.</span>';
     host.querySelector('.ed-ctx').innerHTML = ctx;
@@ -117,6 +117,7 @@
     });
     return best;
   };
+  function setNades(w, list) { delete w.nade; delete w.more; if (list[0]) w.nade = list[0]; if (list.length > 1) w.more = list.slice(1); }
   EP.tap = function (sx, sy) {
     var isAct = MODES.some(function (m) { return m[0] === this.mode && m[3] === 'a'; }, this);
     var h = isAct ? null : this.hit(sx, sy);
@@ -130,7 +131,16 @@
       if (many) { var any = false; this.grp.forEach(function (gi) { var ww = self.plan.players[gi].wps; if (ww.length) { ww[gi === self.cur ? t : ww.length - 1].look = [x, y]; any = true; } }); if (!any) { this.hist.pop(); return CM.toast('Primero añade un punto'); } }
       else { if (!tw) { this.hist.pop(); return CM.toast('Primero añade un punto'); } tw.look = [x, y]; }
     }
-    else if (isAct) { if (!tw) { this.hist.pop(); return CM.toast('Primero añade un punto'); } tw.nade = { k: this.mode, p: [x, y] }; }
+    else if (isAct) {
+      if (!tw) { this.hist.pop(); return CM.toast('Primero añade un punto'); }
+      // se añade a las del punto (una de cada tipo: si ya había de ese tipo, se cambia de sitio)
+      var list = CM.wpNades(tw), k0 = this.mode, had = list.some(function (n) { return n.k === k0; });
+      list = list.filter(function (n) { return n.k !== k0; }); list.push({ k: k0, p: [x, y] }); setNades(tw, list);
+      var used = {}, tot = 0; pl.wps.forEach(function (q) { CM.wpNades(q).forEach(function (n) { used[n.k] = (used[n.k] || 0) + 1; tot++; }); });
+      if (used[k0] > 1) CM.toast('Ojo: ' + CM.NADES[k0].n + ' en ' + used[k0] + ' puntos. Cada jugador compra solo una de cada tipo, así que solo tirará la primera.', 4200);
+      else if (tot > 4) CM.toast('Ojo: un jugador lleva como mucho 4 granadas (humo, flash, HE y molotov).', 4200);
+      else if (list.length > 1 && !had) CM.toast(list.map(function (n) { return CM.NADES[n.k].n; }).join(' + ') + ' desde este punto (las tira seguidas)');
+    }
     else {
       var cells = this.spread(x, y, this.grp.length);
       this.grp.forEach(function (gi, k) {
@@ -147,7 +157,7 @@
     }
     this.refresh();
   };
-  EP.action = function (a) {
+  EP.action = function (a, el) {
     var pl = this.plan.players[this.cur], t = this.target(), w = pl.wps[t], self = this;
     if (a === 'undo') { if (!this.hist.length) return CM.toast('Nada que deshacer'); this.plan.players = JSON.parse(this.hist.pop()); this.sel = null; }
     else if (a === 'multi') { this.multi = !this.multi; if (!this.multi) this.grp = [this.cur]; else CM.toast('Toca jugadores para añadirlos o quitarlos del grupo'); }
@@ -163,7 +173,7 @@
     else if (a === 'delpt') { if (!w) return; this.snap(); pl.wps.splice(t, 1); this.sel = pl.wps.length ? Math.min(t, pl.wps.length - 1) : null; if (this.sel === pl.wps.length - 1) this.sel = null; }
     else if (a === 'tohold') { if (!w) return; this.snap(); w.k = 'hold'; delete w.walk; delete w.t; if (CM.siteOfPoint(this.def, w.p[0], w.p[1])) w.site = 1; }
     else if (a === 'nolook') { this.snap(); delete w.look; }
-    else if (a === 'nonade') { this.snap(); delete w.nade; }
+    else if (a === 'nonade') { if (!w) return; this.snap(); var dk = el && el.dataset ? el.dataset.k : null; setNades(w, dk ? CM.wpNades(w).filter(function (n) { return n.k !== dk; }) : []); }
     else if (a === 'wm' || a === 'wp') { if (w && w.k === 'wait') { this.snap(); if (w.until != null) w.until = Math.max(1, w.until + (a === 'wp' ? 1 : -1)); else w.t = CM.clamp((w.t || 5) + (a === 'wp' ? 1 : -1), 1, 60); } }
     else if (a === 'cancel') { this.close(); this.opts.onCancel && this.opts.onCancel(); return; }
     else if (a === 'save' || a === 'test' || a === 'watch') {
@@ -216,7 +226,7 @@
       pl.wps.forEach(function (w, j) {
         var x = w.p[0] + 0.5, y = w.p[1] + 0.5, r = (on ? 0.72 : 0.5) * u;
         if (w.look) { c.strokeStyle = PCOL[i]; c.lineWidth = 0.12 * u; c.setLineDash([0.4, 0.3]); c.beginPath(); c.moveTo(x, y); c.lineTo(w.look[0] + 0.5, w.look[1] + 0.5); c.stroke(); c.setLineDash([]); }
-        if (w.nade) { var nx = w.nade.p[0] + 0.5, ny = w.nade.p[1] + 0.5; c.strokeStyle = '#ddd'; c.lineWidth = 0.1 * u; c.setLineDash([0.3, 0.3]); c.beginPath(); c.moveTo(x, y); c.lineTo(nx, ny); c.stroke(); c.setLineDash([]); c.fillStyle = w.nade.k === 'smoke' ? 'rgba(220,224,230,.7)' : w.nade.k === 'flash' ? 'rgba(255,255,255,.9)' : w.nade.k === 'molo' ? 'rgba(255,120,0,.55)' : 'rgba(120,210,130,.85)'; c.beginPath(); c.arc(nx, ny, w.nade.k === 'smoke' ? 3.2 : w.nade.k === 'molo' ? 2.4 : 0.8 * u, 0, 7); c.fill(); }
+        CM.wpNades(w).forEach(function (nd) { var nx = nd.p[0] + 0.5, ny = nd.p[1] + 0.5; c.strokeStyle = '#ddd'; c.lineWidth = 0.1 * u; c.setLineDash([0.3, 0.3]); c.beginPath(); c.moveTo(x, y); c.lineTo(nx, ny); c.stroke(); c.setLineDash([]); c.fillStyle = nd.k === 'smoke' ? 'rgba(220,224,230,.7)' : nd.k === 'flash' ? 'rgba(255,255,255,.9)' : nd.k === 'molo' ? 'rgba(255,120,0,.55)' : 'rgba(120,210,130,.85)'; c.beginPath(); c.arc(nx, ny, nd.k === 'smoke' ? 3.2 : nd.k === 'molo' ? 2.4 : 0.8 * u, 0, 7); c.fill(); });
         if (on && j === self.sel) { c.strokeStyle = '#fff'; c.lineWidth = 0.16 * u; c.beginPath(); c.arc(x, y, r + 0.35 * u, 0, 7); c.stroke(); }
         c.fillStyle = PCOL[i]; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
         if (w.k === 'hold') { c.strokeStyle = '#10151d'; c.lineWidth = 0.12 * u; c.beginPath(); c.arc(x, y, r * 0.6, 0, 7); c.stroke(); }

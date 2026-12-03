@@ -1956,6 +1956,8 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     });
   }
   CM.Match = Match;
+  // granadas de un punto de ruta: la primera en wp.nade y el resto en wp.more (una de cada tipo como mucho)
+  CM.wpNades = function (w) { var out = w && w.nade && w.nade.k ? [w.nade] : []; if (w && Array.isArray(w.more)) w.more.forEach(function (n) { if (n && n.k && n.p) out.push(n); }); return out; };
 
   Match.prototype.sideOf = function (ti, r) {
     var mr = this.mr || ENG.MR;
@@ -2216,7 +2218,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       // lurker (táctica predefinida con ejecución): sale unos segundos tarde, no cuenta para la sincronización y espera en su punto
       // a que el grupo entre; entonces llega por el flanco
       if (aT.role === 'lurker' && !planT.custom && !dynPlanT) {
-        aT.wps = [{ p: [aT.x | 0, aT.y | 0], k: 'wait', t: CM.rf(2, 4) }].concat(aT.wps.map(function (w) { if (w.k !== 'sync') return w; var o = {}; for (var k in w) o[k] = w[k]; o.k = 'wait'; o.lurk = 1; delete o.nade; return o; }));
+        aT.wps = [{ p: [aT.x | 0, aT.y | 0], k: 'wait', t: CM.rf(2, 4) }].concat(aT.wps.map(function (w) { if (w.k !== 'sync') return w; var o = {}; for (var k in w) o[k] = w[k]; o.k = 'wait'; o.lurk = 1; delete o.nade; delete o.more; return o; }));
       }
       ag.push(aT);
     }
@@ -2260,6 +2262,10 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     function push(e) { e.t = Math.round(t * 10) / 10; ev.push(e); if (frames) curEv.push(e); }
     var curEv = [];
 
+    // todas las granadas del punto: la primera ya y las demás seguidas (una cada 0,8 s), como quien lanza humo y luego molotov
+    function throwAll(a, wp) {
+      CM.wpNades(wp).forEach(function (nd, i) { if (!i) throwNade(a, nd); else (a.nq = a.nq || []).push({ nd: nd, at: t + 0.8 * i }); });
+    }
     function throwNade(a, nd) {
       if (!nd || !(a.nades[nd.k] > 0)) return;
       a.nades[nd.k]--;
@@ -2525,7 +2531,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 
     function advance(a) {
       var wp = a.wps[a.wi];
-      if (wp && wp.nade && (wp.k === 'sync' || wp.k === 'wait')) throwNade(a, wp.nade);
+      if (wp && (wp.k === 'sync' || wp.k === 'wait')) throwAll(a, wp);
       a.wi++; a.atSync = false; a.waitUntil = -1;
     }
 
@@ -2568,7 +2574,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       if (wp.detour && wp.k === 'move') { a.wi++; return; }
       // en el waypoint
       if (wp.pickup) { a.wi++; return; }
-      if (wp.k === 'move') { if (wp.nade) throwNade(a, wp.nade); a.wi++; return; }
+      if (wp.k === 'move') { throwAll(a, wp); a.wi++; return; }
       if (wp.k === 'wait') {
         if (wp.lurk) { // lurker: sale 1-3 s después de que el grupo entre (o si ya no queda nadie esperando, o tarde en la ronda)
           var grp = Ts.some(function (o) { if (!o.alive || o === a) return false; if (o.atSync) return true; for (var q = o.wi; q < o.wps.length; q++) if (o.wps[q].k === 'sync') return true; return false; });
@@ -2871,6 +2877,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       ctRotation();
       saveLogic();
       retakeLogic();
+      for (i = 0; i < ag.length; i++) { var qa = ag[i]; if (qa.nq && qa.nq.length && qa.alive && t >= qa.nq[0].at) throwNade(qa, qa.nq.shift().nd); }
       for (i = 0; i < ag.length; i++) movement(ag[i]);
       hearing();
       gearLogic();
@@ -4794,7 +4801,10 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
         var wps = (x && Array.isArray(x.wps) ? x.wps : []).filter(function (w) { return w && typeof w === 'object'; }).map(function (w) {
           var p = pt(w.p); if (!p) return null; w.p = p;
           if (w.look != null) { w.look = pt(w.look); if (!w.look) delete w.look; }
-          if (w.nade != null) { var np = w.nade && pt(w.nade.p); if (np && typeof w.nade.k === 'string') w.nade.p = np; else delete w.nade; }
+          // granadas: una de cada tipo como mucho (wp.nade + wp.more)
+          var nl = [w.nade].concat(Array.isArray(w.more) ? w.more : []).map(function (n) { var np = n && pt(n.p); return np && typeof n.k === 'string' && own(CM.NADES, n.k) ? { k: n.k, p: np } : null; }).filter(Boolean), seenK = {};
+          nl = nl.filter(function (n) { if (seenK[n.k]) return false; seenK[n.k] = 1; return true; });
+          delete w.nade; delete w.more; if (nl[0]) w.nade = nl[0]; if (nl.length > 1) w.more = nl.slice(1);
           return w;
         }).filter(Boolean);
         if (!wps.length && x && Array.isArray(x.wps) && x.wps.length) good = false; // tenía recorrido pero era inválido
@@ -5903,7 +5913,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       else if (b.dataset.pl != null) { self.pickPlayer(+b.dataset.pl); }
       else if (b.dataset.wp != null) { self.sel = +b.dataset.wp === self.sel ? null : +b.dataset.wp; self.refresh(); }
       else if (b.dataset.z) { var c = self.cam, w = self.cv.clientWidth / 2, h = self.cv.clientHeight / 2; if (b.dataset.z === 'in') c.zoomAt(w, h, 1.5); else if (b.dataset.z === 'out') c.zoomAt(w, h, 1 / 1.5); else c.reset(); c.clamp(); self.draw(); }
-      else if (b.dataset.e) self.action(b.dataset.e);
+      else if (b.dataset.e) self.action(b.dataset.e, b);
     });
     this.refresh();
   };
@@ -5951,7 +5961,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       ctx += '<span class="sp"></span>';
       if (w.k !== 'hold') ctx += '<button data-e="tohold" title="Hacer posición final">' + CM.ic('pin') + '</button>';
       if (w.look) ctx += '<button data-e="nolook" class="tagb">' + CM.ic('eye') + CM.ic('close') + '</button>';
-      if (w.nade) ctx += '<button data-e="nonade" class="tagb">' + CM.NADES[w.nade.k].n + ' ' + CM.ic('close') + '</button>';
+      CM.wpNades(w).forEach(function (n) { if (CM.NADES[n.k]) ctx += '<button data-e="nonade" data-k="' + n.k + '" class="tagb">' + CM.NADES[n.k].n + ' ' + CM.ic('close') + '</button>'; });
       ctx += '<button data-e="delpt" class="danger" aria-label="Borrar punto">' + CM.ic('trash') + '</button>';
     } else ctx = '<span class="muted">Toca el mapa para trazar la ruta de ' + CM.esc(this.slotName(this.cur)) + '.</span>';
     host.querySelector('.ed-ctx').innerHTML = ctx;
@@ -5972,6 +5982,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     });
     return best;
   };
+  function setNades(w, list) { delete w.nade; delete w.more; if (list[0]) w.nade = list[0]; if (list.length > 1) w.more = list.slice(1); }
   EP.tap = function (sx, sy) {
     var isAct = MODES.some(function (m) { return m[0] === this.mode && m[3] === 'a'; }, this);
     var h = isAct ? null : this.hit(sx, sy);
@@ -5985,7 +5996,16 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       if (many) { var any = false; this.grp.forEach(function (gi) { var ww = self.plan.players[gi].wps; if (ww.length) { ww[gi === self.cur ? t : ww.length - 1].look = [x, y]; any = true; } }); if (!any) { this.hist.pop(); return CM.toast('Primero añade un punto'); } }
       else { if (!tw) { this.hist.pop(); return CM.toast('Primero añade un punto'); } tw.look = [x, y]; }
     }
-    else if (isAct) { if (!tw) { this.hist.pop(); return CM.toast('Primero añade un punto'); } tw.nade = { k: this.mode, p: [x, y] }; }
+    else if (isAct) {
+      if (!tw) { this.hist.pop(); return CM.toast('Primero añade un punto'); }
+      // se añade a las del punto (una de cada tipo: si ya había de ese tipo, se cambia de sitio)
+      var list = CM.wpNades(tw), k0 = this.mode, had = list.some(function (n) { return n.k === k0; });
+      list = list.filter(function (n) { return n.k !== k0; }); list.push({ k: k0, p: [x, y] }); setNades(tw, list);
+      var used = {}, tot = 0; pl.wps.forEach(function (q) { CM.wpNades(q).forEach(function (n) { used[n.k] = (used[n.k] || 0) + 1; tot++; }); });
+      if (used[k0] > 1) CM.toast('Ojo: ' + CM.NADES[k0].n + ' en ' + used[k0] + ' puntos. Cada jugador compra solo una de cada tipo, así que solo tirará la primera.', 4200);
+      else if (tot > 4) CM.toast('Ojo: un jugador lleva como mucho 4 granadas (humo, flash, HE y molotov).', 4200);
+      else if (list.length > 1 && !had) CM.toast(list.map(function (n) { return CM.NADES[n.k].n; }).join(' + ') + ' desde este punto (las tira seguidas)');
+    }
     else {
       var cells = this.spread(x, y, this.grp.length);
       this.grp.forEach(function (gi, k) {
@@ -6002,7 +6022,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     }
     this.refresh();
   };
-  EP.action = function (a) {
+  EP.action = function (a, el) {
     var pl = this.plan.players[this.cur], t = this.target(), w = pl.wps[t], self = this;
     if (a === 'undo') { if (!this.hist.length) return CM.toast('Nada que deshacer'); this.plan.players = JSON.parse(this.hist.pop()); this.sel = null; }
     else if (a === 'multi') { this.multi = !this.multi; if (!this.multi) this.grp = [this.cur]; else CM.toast('Toca jugadores para añadirlos o quitarlos del grupo'); }
@@ -6018,7 +6038,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     else if (a === 'delpt') { if (!w) return; this.snap(); pl.wps.splice(t, 1); this.sel = pl.wps.length ? Math.min(t, pl.wps.length - 1) : null; if (this.sel === pl.wps.length - 1) this.sel = null; }
     else if (a === 'tohold') { if (!w) return; this.snap(); w.k = 'hold'; delete w.walk; delete w.t; if (CM.siteOfPoint(this.def, w.p[0], w.p[1])) w.site = 1; }
     else if (a === 'nolook') { this.snap(); delete w.look; }
-    else if (a === 'nonade') { this.snap(); delete w.nade; }
+    else if (a === 'nonade') { if (!w) return; this.snap(); var dk = el && el.dataset ? el.dataset.k : null; setNades(w, dk ? CM.wpNades(w).filter(function (n) { return n.k !== dk; }) : []); }
     else if (a === 'wm' || a === 'wp') { if (w && w.k === 'wait') { this.snap(); if (w.until != null) w.until = Math.max(1, w.until + (a === 'wp' ? 1 : -1)); else w.t = CM.clamp((w.t || 5) + (a === 'wp' ? 1 : -1), 1, 60); } }
     else if (a === 'cancel') { this.close(); this.opts.onCancel && this.opts.onCancel(); return; }
     else if (a === 'save' || a === 'test' || a === 'watch') {
@@ -6071,7 +6091,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       pl.wps.forEach(function (w, j) {
         var x = w.p[0] + 0.5, y = w.p[1] + 0.5, r = (on ? 0.72 : 0.5) * u;
         if (w.look) { c.strokeStyle = PCOL[i]; c.lineWidth = 0.12 * u; c.setLineDash([0.4, 0.3]); c.beginPath(); c.moveTo(x, y); c.lineTo(w.look[0] + 0.5, w.look[1] + 0.5); c.stroke(); c.setLineDash([]); }
-        if (w.nade) { var nx = w.nade.p[0] + 0.5, ny = w.nade.p[1] + 0.5; c.strokeStyle = '#ddd'; c.lineWidth = 0.1 * u; c.setLineDash([0.3, 0.3]); c.beginPath(); c.moveTo(x, y); c.lineTo(nx, ny); c.stroke(); c.setLineDash([]); c.fillStyle = w.nade.k === 'smoke' ? 'rgba(220,224,230,.7)' : w.nade.k === 'flash' ? 'rgba(255,255,255,.9)' : w.nade.k === 'molo' ? 'rgba(255,120,0,.55)' : 'rgba(120,210,130,.85)'; c.beginPath(); c.arc(nx, ny, w.nade.k === 'smoke' ? 3.2 : w.nade.k === 'molo' ? 2.4 : 0.8 * u, 0, 7); c.fill(); }
+        CM.wpNades(w).forEach(function (nd) { var nx = nd.p[0] + 0.5, ny = nd.p[1] + 0.5; c.strokeStyle = '#ddd'; c.lineWidth = 0.1 * u; c.setLineDash([0.3, 0.3]); c.beginPath(); c.moveTo(x, y); c.lineTo(nx, ny); c.stroke(); c.setLineDash([]); c.fillStyle = nd.k === 'smoke' ? 'rgba(220,224,230,.7)' : nd.k === 'flash' ? 'rgba(255,255,255,.9)' : nd.k === 'molo' ? 'rgba(255,120,0,.55)' : 'rgba(120,210,130,.85)'; c.beginPath(); c.arc(nx, ny, nd.k === 'smoke' ? 3.2 : nd.k === 'molo' ? 2.4 : 0.8 * u, 0, 7); c.fill(); });
         if (on && j === self.sel) { c.strokeStyle = '#fff'; c.lineWidth = 0.16 * u; c.beginPath(); c.arc(x, y, r + 0.35 * u, 0, 7); c.stroke(); }
         c.fillStyle = PCOL[i]; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
         if (w.k === 'hold') { c.strokeStyle = '#10151d'; c.lineWidth = 0.12 * u; c.beginPath(); c.arc(x, y, r * 0.6, 0, 7); c.stroke(); }
@@ -8195,7 +8215,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
         ['<b>Ir</b>', 'Corre hasta el punto.'], ['<b>Sigilo</b>', 'Llega andando, sin hacer ruido (no lo oyen).'], ['<b>Esperar</b>', 'Se queda en el punto N segundos (ajustas con − y +).'],
         ['<b>Sincro</b>', 'Espera ahí hasta que los demás jugadores que también tengan Sincro lleguen a la suya (o 14 s como máximo). Sirve para entrar todos a la vez.'],
         ['<b>Posición</b>', 'Es la posición final. Si está en A o B, el T que llegue <b>planta</b> la bomba allí.'], ['<b>Mirar</b>', 'Toca hacia dónde mira desde el punto elegido.'],
-        ['<b>Humo / Flash / HE / Molotov</b>', 'Lanza esa granada desde el punto elegido hacia donde toques. El humo dura 17 s; el molotov bloquea la zona 7 s.']]) +
+        ['<b>Humo / Flash / HE / Molotov</b>', 'Lanza esa granada desde el punto elegido hacia donde toques. El humo dura 17 s; el molotov bloquea la zona 7 s. Desde un mismo punto puede tirar varias (humo, flash, HE y molotov, una de cada): las lanza seguidas y cada una tiene su X para quitarla. Compra una de cada, así que no le pongas dos del mismo tipo.']]) +
       ul(['<b>Varios:</b> activa la edición de grupo; toca jugadores para añadirlos o quitarlos y todo lo que hagas se aplica a los elegidos.', '<b>Todos (5):</b> cada punto que añadas se crea en los 5 jugadores a la vez.', '<b>Deshacer</b> revierte el último cambio. Los botones + / − / ver todo del mapa controlan el zoom.', 'Bajo el mapa está la lista de puntos del jugador: toca uno para ajustarlo (segundos de espera, granada, mirada), convertirlo en posición final o borrarlo.', '<b>Ver</b> juega 5 rondas de prueba en directo; el matraz <b>simula 20 rondas</b> y te dice cuántas ganas y, en ataque, cuántas veces plantas.', 'Al guardar, todos los jugadores deben tener ruta. En ataque, si nadie termina en A o B, se avisa: la bomba se llevará al final.']) +
       tip('Una táctica propia se ejecuta tal cual la dibujas (con tus tiempos). Empieza copiando una de fábrica y cambia solo un jugador o una granada.');
   });
@@ -8827,7 +8847,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = '6ceebe5402';
+  CM.BUILD = 'a745abe978';
   function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); if (CM.shareUI) CM.shareUI.boot(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;

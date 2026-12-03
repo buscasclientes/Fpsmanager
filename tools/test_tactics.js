@@ -145,5 +145,23 @@ function playUser(S, kind) { const f = CM.userFixture(S); const opp = f ? (f.h =
   t('Repetición: no depende de lo que pase fuera de la ronda', R1.dur === R2.dur && R1.winSide === R2.winSide);
 }
 
+// ---------------------------------------------------------------- varias granadas desde el mismo punto
+{
+  const S = fresh(); S.tac.dust2 = CM.defaultTac();
+  const pl = JSON.parse(JSON.stringify(S.tac.dust2.T.find(p => p.id === 'execA'))); pl.id = 'todas'; pl.custom = true; pl.name = 'Todas';
+  const w = pl.players[0].wps.find(q => q.nade); w.more = [{ k: 'molo', p: [52, 10] }, { k: 'flash', p: [53, 12] }, { k: 'he', p: [54, 11] }];
+  t('Varias granadas: CM.wpNades las lista en orden', CM.wpNades(w).map(n => n.k).join() === 'smoke,molo,flash,he');
+  S.tac.dust2.T = [pl]; const opp = Object.keys(S.teams).find(id => id !== S.userId);
+  let best = [];
+  for (let k = 0; k < 8 && best.length < 4; k++) {
+    const M = CM.createMatch(S, S.userId, opp); M.round = M.sideOf(0, 2) === 'T' ? 1 : M.mr + 1; M.resetMoney(16000);
+    const res = M.playRound(true), me = res.agents.find(a => a.ti === 0 && a.pi === 0);
+    const th = res.events.filter(e => e.k === 'throw' && e.a === me.id);
+    if (th.length > best.length) best = th;
+  }
+  t('Varias granadas: un jugador tira humo, molotov, flash y HE desde el mismo punto', best.map(e => e.n).join() === 'smoke,molo,flash,he', best.map(e => e.n + '@' + e.t).join(' '));
+  t('Varias granadas: las tira seguidas, no a la vez', best.length === 4 && best.every((e, i) => !i || e.t > best[i - 1].t));
+}
+
 console.log('\nsemilla ' + SEED + ' · ' + ok + '/' + (ok + bad) + (bad ? ' — HAY FALLOS' : ''));
 process.exit(bad ? 1 : 0);

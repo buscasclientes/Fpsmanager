@@ -389,6 +389,8 @@
     });
   }
   CM.Match = Match;
+  // granadas de un punto de ruta: la primera en wp.nade y el resto en wp.more (una de cada tipo como mucho)
+  CM.wpNades = function (w) { var out = w && w.nade && w.nade.k ? [w.nade] : []; if (w && Array.isArray(w.more)) w.more.forEach(function (n) { if (n && n.k && n.p) out.push(n); }); return out; };
 
   Match.prototype.sideOf = function (ti, r) {
     var mr = this.mr || ENG.MR;
@@ -649,7 +651,7 @@
       // lurker (táctica predefinida con ejecución): sale unos segundos tarde, no cuenta para la sincronización y espera en su punto
       // a que el grupo entre; entonces llega por el flanco
       if (aT.role === 'lurker' && !planT.custom && !dynPlanT) {
-        aT.wps = [{ p: [aT.x | 0, aT.y | 0], k: 'wait', t: CM.rf(2, 4) }].concat(aT.wps.map(function (w) { if (w.k !== 'sync') return w; var o = {}; for (var k in w) o[k] = w[k]; o.k = 'wait'; o.lurk = 1; delete o.nade; return o; }));
+        aT.wps = [{ p: [aT.x | 0, aT.y | 0], k: 'wait', t: CM.rf(2, 4) }].concat(aT.wps.map(function (w) { if (w.k !== 'sync') return w; var o = {}; for (var k in w) o[k] = w[k]; o.k = 'wait'; o.lurk = 1; delete o.nade; delete o.more; return o; }));
       }
       ag.push(aT);
     }
@@ -693,6 +695,10 @@
     function push(e) { e.t = Math.round(t * 10) / 10; ev.push(e); if (frames) curEv.push(e); }
     var curEv = [];
 
+    // todas las granadas del punto: la primera ya y las demás seguidas (una cada 0,8 s), como quien lanza humo y luego molotov
+    function throwAll(a, wp) {
+      CM.wpNades(wp).forEach(function (nd, i) { if (!i) throwNade(a, nd); else (a.nq = a.nq || []).push({ nd: nd, at: t + 0.8 * i }); });
+    }
     function throwNade(a, nd) {
       if (!nd || !(a.nades[nd.k] > 0)) return;
       a.nades[nd.k]--;
@@ -958,7 +964,7 @@
 
     function advance(a) {
       var wp = a.wps[a.wi];
-      if (wp && wp.nade && (wp.k === 'sync' || wp.k === 'wait')) throwNade(a, wp.nade);
+      if (wp && (wp.k === 'sync' || wp.k === 'wait')) throwAll(a, wp);
       a.wi++; a.atSync = false; a.waitUntil = -1;
     }
 
@@ -1001,7 +1007,7 @@
       if (wp.detour && wp.k === 'move') { a.wi++; return; }
       // en el waypoint
       if (wp.pickup) { a.wi++; return; }
-      if (wp.k === 'move') { if (wp.nade) throwNade(a, wp.nade); a.wi++; return; }
+      if (wp.k === 'move') { throwAll(a, wp); a.wi++; return; }
       if (wp.k === 'wait') {
         if (wp.lurk) { // lurker: sale 1-3 s después de que el grupo entre (o si ya no queda nadie esperando, o tarde en la ronda)
           var grp = Ts.some(function (o) { if (!o.alive || o === a) return false; if (o.atSync) return true; for (var q = o.wi; q < o.wps.length; q++) if (o.wps[q].k === 'sync') return true; return false; });
@@ -1304,6 +1310,7 @@
       ctRotation();
       saveLogic();
       retakeLogic();
+      for (i = 0; i < ag.length; i++) { var qa = ag[i]; if (qa.nq && qa.nq.length && qa.alive && t >= qa.nq[0].at) throwNade(qa, qa.nq.shift().nd); }
       for (i = 0; i < ag.length; i++) movement(ag[i]);
       hearing();
       gearLogic();

@@ -63,7 +63,10 @@
         var wps = (x && Array.isArray(x.wps) ? x.wps : []).filter(function (w) { return w && typeof w === 'object'; }).map(function (w) {
           var p = pt(w.p); if (!p) return null; w.p = p;
           if (w.look != null) { w.look = pt(w.look); if (!w.look) delete w.look; }
-          if (w.nade != null) { var np = w.nade && pt(w.nade.p); if (np && typeof w.nade.k === 'string') w.nade.p = np; else delete w.nade; }
+          // granadas: una de cada tipo como mucho (wp.nade + wp.more)
+          var nl = [w.nade].concat(Array.isArray(w.more) ? w.more : []).map(function (n) { var np = n && pt(n.p); return np && typeof n.k === 'string' && own(CM.NADES, n.k) ? { k: n.k, p: np } : null; }).filter(Boolean), seenK = {};
+          nl = nl.filter(function (n) { if (seenK[n.k]) return false; seenK[n.k] = 1; return true; });
+          delete w.nade; delete w.more; if (nl[0]) w.nade = nl[0]; if (nl.length > 1) w.more = nl.slice(1);
           return w;
         }).filter(Boolean);
         if (!wps.length && x && Array.isArray(x.wps) && x.wps.length) good = false; // tenía recorrido pero era inválido
