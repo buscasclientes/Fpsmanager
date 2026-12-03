@@ -247,6 +247,25 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   const c = CM.sanitizeSave(d).trans[0].hist;
   t('Subastas: el historial se limpia al cargar', c.length === 2 && c[0].n.length === 40 && c[0].v === 0 && c[1].by === 'user');
 }
+// trayectoria: temporadas anteriores, títulos y debut
+{
+  const S = fresh(), ps = Object.values(S.players), acad = ps.filter(p => p.academy);
+  t('Trayectoria: los jugadores traen temporadas anteriores con equipo, puesto y partidos', ps.filter(p => p.hist.length).length > ps.length / 2 && ps.every(p => p.hist.every(e => e.s < S.season && e.t && e.dv >= 1 && e.dv <= 7 && e.pos >= 1 && e.w + e.l === 14)));
+  t('Trayectoria: la carrera suma las temporadas anteriores', ps.every(p => p.car.m === p.hist.reduce((x, e) => x + e.m, 0) && p.car.titles === p.hist.reduce((x, e) => x + e.ti.length, 0)));
+  t('Trayectoria: hay jóvenes sin debutar y los canteranos no han debutado', ps.some(p => !CM.debuted(p) && !p.academy) && acad.every(p => !CM.debuted(p)), ps.filter(p => !CM.debuted(p)).length + ' sin debutar');
+  t('Trayectoria: los campeones llevan su título', ps.every(p => p.hist.every(e => (e.pos === 1) === e.ti.some(x => /^Campeón de /.test(x)))));
+  const r0 = CM.rnd; let calls = 0; CM.rnd = () => { calls++; return r0(); }; const h2 = CM._genBackground(S, ps.find(p => p.hist.length), null, true); CM.rnd = r0;
+  t('Trayectoria: no consume el azar del juego (las simulaciones no cambian)', calls === 0 && h2.length > 0);
+  const tab = S.league.table; S.league.teams.forEach((id, i) => { tab[id].w = 14 - i; tab[id].l = i; tab[id].pts = (14 - i) * 3; });
+  const u = mine(S); u[0].ss.m = 9; u[0].ss.k = 120; u[0].ss.d = 100; const champ = CM.sortedTable(S)[0], cp = CM.lineupPlayers(S, champ)[0];
+  CM.endSeason(S);
+  const last = u[0].hist[u[0].hist.length - 1];
+  t('Trayectoria: al cerrar la temporada se apunta el equipo, el puesto y el balance', last.s === 1 && last.me === 1 && last.m === 9 && last.k === 120 && last.pos >= 1 && last.w + last.l === 14, JSON.stringify(last));
+  t('Trayectoria: el campeón de liga gana el título', champ !== S.userId ? !S.players[cp.id] || S.players[cp.id].hist.slice(-1)[0].ti[0] === 'Campeón de Hierro' : true);
+  const d = JSON.parse(JSON.stringify(S)); Object.values(d.players).forEach(p => delete p.hist); const k0 = Object.keys(d.players)[0]; d.players[k0].hist = [{ s: 'x', t: '<b>', ti: [1] }, null];
+  const r = CM.sanitizeSave(d);
+  t('Trayectoria: partidas antiguas reciben pasado y se limpia lo raro', Object.values(r.players).every(p => Array.isArray(p.hist)) && r.players[k0].hist.length === 1 && r.players[k0].hist[0].s === 0);
+}
 // auditoría: prospectos caducados, jugadores sueltos e instalaciones trucadas
 {
   const S = fresh(); const n0 = Object.keys(S.players).length;

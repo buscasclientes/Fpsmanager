@@ -35,8 +35,41 @@
     if (o.monster) { K().forEach(function (k) { p.lim[k] = Math.min(100, p.lim[k] + CM.ri(8, 18)); }); }
     p.traits = CM.genTraits(p); p.face = CM.genFace(p);
     S.players[p.id] = p;
+    p.hist = o.academy ? [] : genBackground(S, p);
     return p;
   };
+  // ---------- Trayectoria: temporadas anteriores (equipo, división, puesto, balance del equipo, partidos y títulos).
+  // Las de antes de llegar a tu partida se inventan con un generador propio sembrado con el id del jugador: no gasta
+  // CM.rnd, así las simulaciones y repeticiones no cambian. Las reales se apuntan al cerrar cada temporada.
+  // Entrada: {s temporada, a edad, t equipo, dv división, pos puesto, w/l victorias/derrotas del equipo, m partidos
+  // jugados por él, k/d bajas/muertes, ti [títulos]}.
+  CM.HIST_MAX = 10;
+  function seeded(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619) >>> 0; return function () { h = (h + 0x6D2B79F5) >>> 0; var t = Math.imul(h ^ (h >>> 15), 1 | h); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function divFor(lv) { var best = 7, bd = 1e9; for (var d = 1; d <= 7; d++) { var x = Math.abs(CM.DIVS[d].lvl - lv); if (x < bd) { bd = x; best = d; } } return best; }
+  // endS = última temporada inventada (por defecto la anterior a la actual); noCar = no sumar a la carrera
+  function genBackground(S, p, endS, noCar) {
+    if (endS == null) endS = S.season - 1;
+    var R = seeded(p.id + p.nick), lv = CM.avgSkill(p), debut = 17 + Math.floor(R() * 3) + (lv < 40 ? 1 : 0) - (lv > 60 ? 1 : 0), age0 = p.age - (S.season - endS) + 1;
+    var n = Math.min(CM.HIST_MAX, Math.max(0, age0 - debut)), out = [], team = null, stay = 0, cupN = ['Copa del Miércoles', 'Torneo del Sábado', 'Open del Domingo'];
+    if (age0 <= 19 && R() < 0.45) n = 0; // muchos jóvenes aún no han jugado como profesionales
+    for (var i = n; i >= 1; i--) {
+      var age = age0 - i, sk = lv - Math.max(0, 24 - age) * 1.6 + (R() - 0.5) * 6, dv = divFor(sk);
+      if (!team || stay <= 0) { team = CM.TEAM_NAMES[Math.floor(R() * CM.TEAM_NAMES.length)]; stay = 1 + Math.floor(R() * 3); } stay--;
+      var pos = 1 + Math.floor(R() * 8), w = CM.clamp(Math.round((8 - pos) / 7 * 14 + (R() - 0.5) * 3), 0, 14), m = Math.round((i === n && R() < 0.4 ? 6 : 12) + R() * 6);
+      var kf = 1 + (sk - CM.DIVS[dv].lvl) / 40 + (R() - 0.5) * 0.3, k = Math.round(m * 11.6 * Math.max(0.5, kf)), d = Math.round(m * 11.6 * Math.max(0.6, 1 - (sk - CM.DIVS[dv].lvl) / 60 + (R() - 0.5) * 0.2)), ti = []; // ≈11,6 bajas y muertes por partido
+      if (pos === 1) ti.push('Campeón de ' + CM.DIVS[dv].n);
+      if (R() < 0.09) ti.push(cupN[Math.floor(R() * 3)]);
+      out.push({ s: endS + 1 - i, a: age, t: team, dv: dv, pos: pos, w: w, l: 14 - w, m: m, k: k, d: Math.max(1, d), ti: ti });
+    }
+    if (!noCar) out.forEach(function (e) { p.car.m += e.m; p.car.k += e.k; p.car.d += e.d; p.car.seasons++; p.car.titles += e.ti.length; });
+    return out;
+  }
+  CM._genBackground = genBackground;
+  // ¿ha jugado alguna vez un partido oficial?
+  CM.debuted = function (p) { return (p.car && p.car.m > 0) || (p.hist || []).some(function (e) { return e.m > 0; }); };
+  // último equipo en el que jugó (para «Viene de…»)
+  CM.lastClub = function (p) { var h = p.hist || []; return h.length ? h[h.length - 1] : null; };
+  CM.titlesOf = function (p) { var t = []; (p.hist || []).forEach(function (e) { (e.ti || []).forEach(function (x) { t.push({ n: x, s: e.s, a: e.a }); }); }); (p.tiS || []).forEach(function (x) { t.push({ n: x, s: null, a: p.age }); }); return t; };
   function autoTalents(p, pts) {
     var order = ['calm', 'resilient', 'focus', 'runner', 'pistols', 'smgs', 'rifles', 'sniper', 'lone', 'hawk', 'trade', 'clutch', 'opening'];
     for (var i = 0; i < pts; i++) {
@@ -335,7 +368,7 @@
       S.league.results[md][i] = { h: f[0], a: f[1], sh: sc[0], sa: sc[1], map: 'dust2' };
       tableAdd(S, f[0], f[1], sc[0], sc[1]);
       // XP y corazones para la IA
-      [f[0], f[1]].forEach(function (tid, j) { var won = (sc[0] > sc[1]) === (j === 0); CM.lineupPlayers(S, tid).forEach(function (p) { gainXP(S, p, p.age < 25 ? 30 : 24); p.pp += 10; p.ss.m++; aiMatchSP(S, p, true, won); }); });
+      [f[0], f[1]].forEach(function (tid, j) { var won = (sc[0] > sc[1]) === (j === 0); CM.lineupPlayers(S, tid).forEach(function (p) { gainXP(S, p, p.age < 25 ? 30 : 24); p.pp += 10; p.ss.m++; p.car.m++; aiMatchSP(S, p, true, won); }); });
     });
   }
 
@@ -949,6 +982,7 @@
   function finishCup(S, first, second, third) {
     var c = S.cup, C = CM.CUPS[c.k], u = S.userId, place = u === first ? 1 : u === second ? 2 : u === third ? 3 : 0;
     c.done = true; c.place = place; c.podium = [first, second, third];
+    CM.lineupPlayers(S, first).forEach(function (q) { (q.tiS = q.tiS || []).push(C.n); });
     if (place) {
       income(S, 'Torneos', c.prizes[place - 1]); S.mp += [0, 4, 2, 1][place];
       if (place === 1) S.trophies.push({ s: S.season, n: C.n + ' (día ' + c.day + ')' });
@@ -979,8 +1013,18 @@
     // contratos que acaban y vacaciones: todos empiezan la temporada nueva descansados (antes llegaban agotados)
     contractsEnd(S);
     CM.teamPlayers(S, S.userId).forEach(function (p) { p.en = 100; if (p.inj) p.inj = 0; });
-    // estadísticas de temporada → carrera
-    for (var id in S.players) { var p = S.players[id]; if (p.ss.m) p.car.seasons++; p.ss = { m: 0, k: 0, d: 0, a: 0, rt: 0, mvp: 0 }; }
+    // campeón de liga: título para su plantilla
+    var champ = S.teams[order[0]]; if (champ) champ.players.forEach(function (pid) { var q = S.players[pid]; if (q && !q.academy) { (q.tiS = q.tiS || []).push('Campeón de ' + D.n); } });
+    // estadísticas de temporada → carrera y trayectoria (equipo, puesto y balance del equipo)
+    for (var id in S.players) {
+      var p = S.players[id], tm = S.teams[p.teamId], row = tm && S.league.table[tm.id];
+      if (p.ss.m) p.car.seasons++;
+      if (tm && !p.academy) {
+        var ti = (p.tiS || []).slice(0, 6); p.car.titles = (p.car.titles || 0) + ti.length;
+        p.hist = (p.hist || []).concat([{ s: S.season, a: p.age, t: tm.name, dv: div, pos: row ? order.indexOf(tm.id) + 1 : 0, w: row ? row.w : 0, l: row ? row.l : 0, m: p.ss.m, k: p.ss.k, d: p.ss.d, ti: ti, me: tm.user ? 1 : 0 }]).slice(-CM.HIST_MAX);
+      }
+      p.tiS = []; p.ss = { m: 0, k: 0, d: 0, a: 0, rt: 0, mvp: 0 };
+    }
     // nueva liga
     var keep = [];
     if (newDiv === div) keep = order.filter(function (id, i) { return id !== S.userId && i >= 2 && i <= 5; });
@@ -1066,6 +1110,17 @@
       p.face = CM.cleanFace(p.face, p);
       if (p.ctr != null) p.ctr = CM.clamp(Math.round(+p.ctr) || 1, 1, 999); if (p.teamId === d.userId && !p.academy && p.ctr == null) p.ctr = (Math.round(+d.season) || 1) + 1;
       var tal = {}; Object.keys(p.talents || {}).forEach(function (k) { if (CM.TALENTS[k]) tal[k] = CM.clamp(Math.round(+p.talents[k] || 0), 0, CM.TALENTS[k].max); }); p.talents = tal;
+    });
+    // trayectoria de los jugadores (partidas de antes: se inventa hasta la temporada 0 sin tocar la carrera)
+    Object.keys(d.players).forEach(function (id) {
+      var p = d.players[id]; if (!p || typeof p !== 'object') return;
+      p.car = p.car && typeof p.car === 'object' ? p.car : { m: 0, k: 0, d: 0, seasons: 0, titles: 0 };
+      p.tiS = Array.isArray(p.tiS) ? p.tiS.slice(0, 6).map(function (x) { return String(x).slice(0, 40); }) : [];
+      if (!Array.isArray(p.hist)) { p.hist = p.academy ? [] : genBackground(d, p, Math.min((+d.season || 1) - 1, 0), true); return; }
+      p.hist = p.hist.filter(function (e) { return e && typeof e === 'object'; }).slice(-CM.HIST_MAX).map(function (e) {
+        var n = function (v, a, b) { return CM.clamp(Math.round(+v || 0), a, b); };
+        return { s: n(e.s, -40, 999), a: n(e.a, 10, 60), t: String(e.t || '?').slice(0, 40), dv: n(e.dv, 1, 7), pos: n(e.pos, 0, 8), w: n(e.w, 0, 99), l: n(e.l, 0, 99), m: n(e.m, 0, 999), k: n(e.k, 0, 99999), d: n(e.d, 0, 99999), ti: Array.isArray(e.ti) ? e.ti.slice(0, 6).map(function (x) { return String(x).slice(0, 40); }) : [], me: e.me ? 1 : 0 };
+      });
     });
     // subastas: historial de las 3 últimas pujas
     (d.trans || []).forEach(function (a) {

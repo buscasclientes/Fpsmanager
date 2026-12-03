@@ -159,6 +159,20 @@
     }).join('') + '</div><div class="miniic">' + CM.SKILL_KEYS.map(function (k) { return '<span class="' + (best.indexOf(k) >= 0 ? 'top' : '') + '">' + CM.ic(sk(k).ic) + '</span>'; }).join('') + '</div>';
   }
 
+  // trayectoria: títulos y temporadas anteriores (la más reciente arriba)
+  function careerHtml(p) {
+    var hs = (p.hist || []).slice().reverse(), tit = CM.titlesOf(p), t = S.teams[p.teamId];
+    var h = '<div class="career"><small>Trayectoria</small>';
+    if (tit.length) h += '<div class="car-tit">' + tit.map(function (x) { return '<span class="chip gold">' + CM.ic('trophy', 'sm') + E(x.n) + (x.s == null ? ' (esta temporada)' : ' (' + x.a + ' años)') + '</span>'; }).join('') + '</div>';
+    else h += '<p class="tiny muted">' + (CM.debuted(p) ? 'Todavía no ha ganado ningún título.' : '') + '</p>';
+    if (!CM.debuted(p)) h += '<p class="car-nd">' + CM.ic('clock', 'sm') + (p.academy ? 'Canterano: aún no ha debutado como profesional.' : 'Aún no ha debutado: nunca ha jugado un partido oficial.') + (t && p.ss.m === 0 && !p.academy ? ' Este año está en ' + E(t.name) + '.' : '') + '</p>';
+    if (t && !p.academy && p.ss.m) h += '<div class="car-row now"><b>Ahora · ' + E(t.name) + '</b><small>' + CM.DIVS[t.div || S.league.div].n + ' · ' + p.ss.m + ' PJ · ' + p.ss.k + '/' + p.ss.d + '</small></div>';
+    h += hs.map(function (e) {
+      var champ = e.pos === 1;
+      return '<div class="car-row' + (champ ? ' champ' : '') + '"><b>' + (e.s >= 1 ? 'T' + e.s + ' · ' : '') + e.a + ' años · ' + E(e.t) + (e.me ? ' <span class="tag">TU CLUB</span>' : '') + '</b><small>' + CM.DIVS[e.dv].n + (e.pos ? ' · ' + e.pos + '.º (' + e.w + 'V-' + e.l + 'D)' : '') + ' · ' + (e.m ? e.m + ' PJ · ' + e.k + '/' + e.d : 'no jugó') + '</small>' + (e.ti && e.ti.length ? '<small class="gold">' + CM.ic('trophy', 'sm') + e.ti.map(E).join(', ') + '</small>' : '') + '</div>';
+    }).join('');
+    return h + '</div>';
+  }
   function playerModal(id, ro) {
     var p = S.players[id]; if (!p) return;
     var mine = p.teamId === S.userId, heart = CM.heartOf(p.pp), u = S.teams[S.userId];
@@ -173,7 +187,7 @@
     h += '<div class="kv"><span>Salario</span><b>' + CM.money(CM.salaryOf(S, p)) + '/sem</b><span>Valor</span><b>' + CM.money(CM.valueOf(p)) + '</b></div>';
     var st = function (ic, v, l) { return '<div class="stat"><i>' + CM.ic(ic) + '</i><b>' + v + '</b><small>' + l + '</small></div>'; };
     h += '<div class="statg"><small>Temporada</small><div class="stats">' + st('games', p.ss.m, 'partidos') + st('scope', p.ss.k, 'bajas') + st('skull', p.ss.d, 'muertes') + st('assist', p.ss.a || 0, 'asist.') + st('star', p.ss.m ? (p.ss.rt / p.ss.m).toFixed(2) : '–', 'rating') + st('trophy', p.ss.mvp || 0, 'MVP') + '</div>' +
-      '<small>Carrera</small><div class="stats">' + st('games', p.car.m, 'partidos') + st('scope', p.car.k, 'bajas') + st('skull', p.car.d || 0, 'muertes') + st('flame', p.car.k && p.car.d ? (p.car.k / p.car.d).toFixed(2) : '–', 'K/D') + st('trophy', p.car.titles || 0, 'títulos') + st('clock', p.car.seasons || 0, 'temp.') + '</div></div>';
+      '<small>Carrera</small><div class="stats">' + st('games', p.car.m, 'partidos') + st('scope', p.car.k, 'bajas') + st('skull', p.car.d || 0, 'muertes') + st('flame', p.car.k && p.car.d ? (p.car.k / p.car.d).toFixed(2) : '–', 'K/D') + st('trophy', p.car.titles || 0, 'títulos') + st('clock', p.car.seasons || 0, 'temp.') + '</div></div>' + careerHtml(p);
     if (CM.wiki) h += '<div class="wk-skl"><small>Skills</small>' + CM.wiki.link('skills', 'Qué hace cada skill') + '</div>';
     h += '<div class="skills">' + CM.SKILLS.map(function (s) {
       var v = p.sk[s.k], rev = p.revealed && p.revealed[s.k], l = p.lim[s.k], pr = p.prog[s.k] || 0, isF = p.focus === s.k;
@@ -275,6 +289,11 @@
       return '<span class="' + (me ? 'me' : '') + (i === 0 ? ' top' : '') + '">' + (me ? 'Tú' : E(x.n || 'Otro clan')) + ' ' + CM.money(x.v) + ' <em>' + CM.aucWhen(S, x) + '</em></span>';
     }).join(' ') + '</div>';
   }
+  // de dónde viene: último club y títulos, o si aún no ha debutado
+  function aucFrom(p) {
+    var lc = CM.lastClub(p), tit = CM.titlesOf(p).length;
+    return '<small class="aucF">' + (!CM.debuted(p) ? 'Sin debutar como profesional' : lc ? 'Viene de <b>' + E(lc.t) + '</b> (' + CM.DIVS[lc.dv].n + (lc.pos ? ', ' + lc.pos + '.º' : '') + ')' : '') + (tit ? ' · ' + CM.ic('trophy', 'sm') + tit + (tit === 1 ? ' título' : ' títulos') : '') + '</small>';
+  }
   // cuándo termina, cuántas pujas lleva y el precio de salida
   function aucInfo(a, mine) {
     return '<div class="aucI">' + CM.ic('clock', 'sm') + ' Termina: <b>' + CM.aucEnds(S, a) + '</b><br>' + (a.nb ? a.nb + (a.nb === 1 ? ' puja' : ' pujas') : 'Sin pujas') + ' · salida ' + CM.money(a.start) + (a.bid && !mine ? ' · siguiente puja ' + CM.money(CM.minBid(a)) : '') + '</div>';
@@ -288,7 +307,7 @@
         var p = S.players[a.pid]; if (!p) return '';
         var pot = 0; CM.SKILL_KEYS.forEach(function (k) { pot += p.lim[k]; });
         var mine = a.seller === 'user', lead = a.bidder === 'user', left = a.end - S.day;
-        return '<div class="prow">' + av(p, 44) + '<div class="pinfo" data-act="player" data-id="' + p.id + '"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (mine ? ' <span class="tag">TUYO</span>' : '') + '</b><small>' + p.age + ' años · Potencial ' + Math.round(pot / 8) + ' · ' + CM.money(CM.salaryOf(S, p)) + '/sem</small>' + skBars(p) + aucHist(a) + aucInfo(a, mine) + '</div>' +
+        return '<div class="prow">' + av(p, 44) + '<div class="pinfo" data-act="player" data-id="' + p.id + '"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (mine ? ' <span class="tag">TUYO</span>' : '') + '</b><small>' + p.age + ' años · Potencial ' + Math.round(pot / 8) + ' · ' + CM.money(CM.salaryOf(S, p)) + '/sem</small>' + aucFrom(p) + skBars(p) + aucHist(a) + aucInfo(a, mine) + '</div>' +
           '<div class="bid"><b class="ts" style="color:' + skColor(avg(p)) + '">' + avg(p) + '</b>' + (CM.clubUI ? CM.clubUI.starsFor(p) : '') + '<small>' + (a.bid ? CM.money(a.bid) + (lead ? ' · tú' : ' · ' + E(CM.aucLeader(S, a))) : 'Salida ' + CM.money(a.start)) + '</small><small class="' + (left <= 0 ? 'neg' : '') + '">' + (left <= 0 ? 'Cierra hoy' : left === 1 ? 'Cierra mañana' : 'Cierra en ' + left + ' d') + '</small>' +
           (mine ? '' : '<button class="mini ' + (lead ? '' : 'primary') + '" data-act="bid" data-id="' + a.id + '">' + (lead ? 'Ganando' : 'Pujar ' + CM.money(CM.minBid(a))) + '</button>') + '</div></div>';
       }).join('') + '</section>';

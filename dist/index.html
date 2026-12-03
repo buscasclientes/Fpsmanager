@@ -140,6 +140,7 @@ label.inline.pp{margin:4px 0;gap:6px}label.inline.pp select{min-height:34px;padd
 .tag{font:600 11px/1 var(--fb);background:var(--s3);padding:3px 7px;border-radius:999px;color:#cdd8e6;vertical-align:2px;white-space:nowrap}
 .tag.gold{background:#4a3a17;color:var(--sand2)}
 .heart{color:#ff7a93}
+.career{margin-top:10px}.career>small{display:block;margin-bottom:4px}.car-tit{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}.car-row{padding:5px 8px;border-left:3px solid rgba(255,255,255,.12);margin:3px 0;background:rgba(255,255,255,.03);border-radius:0 6px 6px 0}.car-row b{display:block;font-size:13px}.car-row small{display:block;font-size:11.5px}.car-row.champ{border-left-color:#e8b84a}.car-row.now{border-left-color:#7fe0a0}.car-row .gold,.aucF b{color:#e8b84a}.car-nd{font-size:12.5px;color:var(--mut);margin:4px 0}.aucF{display:block;font-size:11.5px;margin:1px 0 3px}.pinfo small.aucF{white-space:normal;overflow:visible;text-overflow:clip}
 .aucH{display:flex;flex-wrap:wrap;gap:3px 5px;align-items:center;margin-top:4px;font-size:11.5px}.aucH span{padding:1px 6px;border-radius:8px;background:rgba(255,255,255,.07);color:var(--mut);white-space:nowrap}.aucH span.me{background:rgba(80,200,120,.16);color:#7fe0a0}.aucH em{font-style:normal;opacity:.65;font-size:10.5px}.aucI{margin-top:5px;font-size:11.5px;color:var(--mut);line-height:1.35}.aucI b{color:var(--tx);font-weight:600}.aucH span.top{font-weight:700;color:var(--tx)}
 .bid{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;min-width:104px;text-align:right}
 .bid .ts b{font-size:26px}
@@ -3013,8 +3014,41 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     if (o.monster) { K().forEach(function (k) { p.lim[k] = Math.min(100, p.lim[k] + CM.ri(8, 18)); }); }
     p.traits = CM.genTraits(p); p.face = CM.genFace(p);
     S.players[p.id] = p;
+    p.hist = o.academy ? [] : genBackground(S, p);
     return p;
   };
+  // ---------- Trayectoria: temporadas anteriores (equipo, división, puesto, balance del equipo, partidos y títulos).
+  // Las de antes de llegar a tu partida se inventan con un generador propio sembrado con el id del jugador: no gasta
+  // CM.rnd, así las simulaciones y repeticiones no cambian. Las reales se apuntan al cerrar cada temporada.
+  // Entrada: {s temporada, a edad, t equipo, dv división, pos puesto, w/l victorias/derrotas del equipo, m partidos
+  // jugados por él, k/d bajas/muertes, ti [títulos]}.
+  CM.HIST_MAX = 10;
+  function seeded(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619) >>> 0; return function () { h = (h + 0x6D2B79F5) >>> 0; var t = Math.imul(h ^ (h >>> 15), 1 | h); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function divFor(lv) { var best = 7, bd = 1e9; for (var d = 1; d <= 7; d++) { var x = Math.abs(CM.DIVS[d].lvl - lv); if (x < bd) { bd = x; best = d; } } return best; }
+  // endS = última temporada inventada (por defecto la anterior a la actual); noCar = no sumar a la carrera
+  function genBackground(S, p, endS, noCar) {
+    if (endS == null) endS = S.season - 1;
+    var R = seeded(p.id + p.nick), lv = CM.avgSkill(p), debut = 17 + Math.floor(R() * 3) + (lv < 40 ? 1 : 0) - (lv > 60 ? 1 : 0), age0 = p.age - (S.season - endS) + 1;
+    var n = Math.min(CM.HIST_MAX, Math.max(0, age0 - debut)), out = [], team = null, stay = 0, cupN = ['Copa del Miércoles', 'Torneo del Sábado', 'Open del Domingo'];
+    if (age0 <= 19 && R() < 0.45) n = 0; // muchos jóvenes aún no han jugado como profesionales
+    for (var i = n; i >= 1; i--) {
+      var age = age0 - i, sk = lv - Math.max(0, 24 - age) * 1.6 + (R() - 0.5) * 6, dv = divFor(sk);
+      if (!team || stay <= 0) { team = CM.TEAM_NAMES[Math.floor(R() * CM.TEAM_NAMES.length)]; stay = 1 + Math.floor(R() * 3); } stay--;
+      var pos = 1 + Math.floor(R() * 8), w = CM.clamp(Math.round((8 - pos) / 7 * 14 + (R() - 0.5) * 3), 0, 14), m = Math.round((i === n && R() < 0.4 ? 6 : 12) + R() * 6);
+      var kf = 1 + (sk - CM.DIVS[dv].lvl) / 40 + (R() - 0.5) * 0.3, k = Math.round(m * 11.6 * Math.max(0.5, kf)), d = Math.round(m * 11.6 * Math.max(0.6, 1 - (sk - CM.DIVS[dv].lvl) / 60 + (R() - 0.5) * 0.2)), ti = []; // ≈11,6 bajas y muertes por partido
+      if (pos === 1) ti.push('Campeón de ' + CM.DIVS[dv].n);
+      if (R() < 0.09) ti.push(cupN[Math.floor(R() * 3)]);
+      out.push({ s: endS + 1 - i, a: age, t: team, dv: dv, pos: pos, w: w, l: 14 - w, m: m, k: k, d: Math.max(1, d), ti: ti });
+    }
+    if (!noCar) out.forEach(function (e) { p.car.m += e.m; p.car.k += e.k; p.car.d += e.d; p.car.seasons++; p.car.titles += e.ti.length; });
+    return out;
+  }
+  CM._genBackground = genBackground;
+  // ¿ha jugado alguna vez un partido oficial?
+  CM.debuted = function (p) { return (p.car && p.car.m > 0) || (p.hist || []).some(function (e) { return e.m > 0; }); };
+  // último equipo en el que jugó (para «Viene de…»)
+  CM.lastClub = function (p) { var h = p.hist || []; return h.length ? h[h.length - 1] : null; };
+  CM.titlesOf = function (p) { var t = []; (p.hist || []).forEach(function (e) { (e.ti || []).forEach(function (x) { t.push({ n: x, s: e.s, a: e.a }); }); }); (p.tiS || []).forEach(function (x) { t.push({ n: x, s: null, a: p.age }); }); return t; };
   function autoTalents(p, pts) {
     var order = ['calm', 'resilient', 'focus', 'runner', 'pistols', 'smgs', 'rifles', 'sniper', 'lone', 'hawk', 'trade', 'clutch', 'opening'];
     for (var i = 0; i < pts; i++) {
@@ -3313,7 +3347,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       S.league.results[md][i] = { h: f[0], a: f[1], sh: sc[0], sa: sc[1], map: 'dust2' };
       tableAdd(S, f[0], f[1], sc[0], sc[1]);
       // XP y corazones para la IA
-      [f[0], f[1]].forEach(function (tid, j) { var won = (sc[0] > sc[1]) === (j === 0); CM.lineupPlayers(S, tid).forEach(function (p) { gainXP(S, p, p.age < 25 ? 30 : 24); p.pp += 10; p.ss.m++; aiMatchSP(S, p, true, won); }); });
+      [f[0], f[1]].forEach(function (tid, j) { var won = (sc[0] > sc[1]) === (j === 0); CM.lineupPlayers(S, tid).forEach(function (p) { gainXP(S, p, p.age < 25 ? 30 : 24); p.pp += 10; p.ss.m++; p.car.m++; aiMatchSP(S, p, true, won); }); });
     });
   }
 
@@ -3927,6 +3961,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
   function finishCup(S, first, second, third) {
     var c = S.cup, C = CM.CUPS[c.k], u = S.userId, place = u === first ? 1 : u === second ? 2 : u === third ? 3 : 0;
     c.done = true; c.place = place; c.podium = [first, second, third];
+    CM.lineupPlayers(S, first).forEach(function (q) { (q.tiS = q.tiS || []).push(C.n); });
     if (place) {
       income(S, 'Torneos', c.prizes[place - 1]); S.mp += [0, 4, 2, 1][place];
       if (place === 1) S.trophies.push({ s: S.season, n: C.n + ' (día ' + c.day + ')' });
@@ -3957,8 +3992,18 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     // contratos que acaban y vacaciones: todos empiezan la temporada nueva descansados (antes llegaban agotados)
     contractsEnd(S);
     CM.teamPlayers(S, S.userId).forEach(function (p) { p.en = 100; if (p.inj) p.inj = 0; });
-    // estadísticas de temporada → carrera
-    for (var id in S.players) { var p = S.players[id]; if (p.ss.m) p.car.seasons++; p.ss = { m: 0, k: 0, d: 0, a: 0, rt: 0, mvp: 0 }; }
+    // campeón de liga: título para su plantilla
+    var champ = S.teams[order[0]]; if (champ) champ.players.forEach(function (pid) { var q = S.players[pid]; if (q && !q.academy) { (q.tiS = q.tiS || []).push('Campeón de ' + D.n); } });
+    // estadísticas de temporada → carrera y trayectoria (equipo, puesto y balance del equipo)
+    for (var id in S.players) {
+      var p = S.players[id], tm = S.teams[p.teamId], row = tm && S.league.table[tm.id];
+      if (p.ss.m) p.car.seasons++;
+      if (tm && !p.academy) {
+        var ti = (p.tiS || []).slice(0, 6); p.car.titles = (p.car.titles || 0) + ti.length;
+        p.hist = (p.hist || []).concat([{ s: S.season, a: p.age, t: tm.name, dv: div, pos: row ? order.indexOf(tm.id) + 1 : 0, w: row ? row.w : 0, l: row ? row.l : 0, m: p.ss.m, k: p.ss.k, d: p.ss.d, ti: ti, me: tm.user ? 1 : 0 }]).slice(-CM.HIST_MAX);
+      }
+      p.tiS = []; p.ss = { m: 0, k: 0, d: 0, a: 0, rt: 0, mvp: 0 };
+    }
     // nueva liga
     var keep = [];
     if (newDiv === div) keep = order.filter(function (id, i) { return id !== S.userId && i >= 2 && i <= 5; });
@@ -4044,6 +4089,17 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       p.face = CM.cleanFace(p.face, p);
       if (p.ctr != null) p.ctr = CM.clamp(Math.round(+p.ctr) || 1, 1, 999); if (p.teamId === d.userId && !p.academy && p.ctr == null) p.ctr = (Math.round(+d.season) || 1) + 1;
       var tal = {}; Object.keys(p.talents || {}).forEach(function (k) { if (CM.TALENTS[k]) tal[k] = CM.clamp(Math.round(+p.talents[k] || 0), 0, CM.TALENTS[k].max); }); p.talents = tal;
+    });
+    // trayectoria de los jugadores (partidas de antes: se inventa hasta la temporada 0 sin tocar la carrera)
+    Object.keys(d.players).forEach(function (id) {
+      var p = d.players[id]; if (!p || typeof p !== 'object') return;
+      p.car = p.car && typeof p.car === 'object' ? p.car : { m: 0, k: 0, d: 0, seasons: 0, titles: 0 };
+      p.tiS = Array.isArray(p.tiS) ? p.tiS.slice(0, 6).map(function (x) { return String(x).slice(0, 40); }) : [];
+      if (!Array.isArray(p.hist)) { p.hist = p.academy ? [] : genBackground(d, p, Math.min((+d.season || 1) - 1, 0), true); return; }
+      p.hist = p.hist.filter(function (e) { return e && typeof e === 'object'; }).slice(-CM.HIST_MAX).map(function (e) {
+        var n = function (v, a, b) { return CM.clamp(Math.round(+v || 0), a, b); };
+        return { s: n(e.s, -40, 999), a: n(e.a, 10, 60), t: String(e.t || '?').slice(0, 40), dv: n(e.dv, 1, 7), pos: n(e.pos, 0, 8), w: n(e.w, 0, 99), l: n(e.l, 0, 99), m: n(e.m, 0, 999), k: n(e.k, 0, 99999), d: n(e.d, 0, 99999), ti: Array.isArray(e.ti) ? e.ti.slice(0, 6).map(function (x) { return String(x).slice(0, 40); }) : [], me: e.me ? 1 : 0 };
+      });
     });
     // subastas: historial de las 3 últimas pujas
     (d.trans || []).forEach(function (a) {
@@ -6390,6 +6446,20 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     }).join('') + '</div><div class="miniic">' + CM.SKILL_KEYS.map(function (k) { return '<span class="' + (best.indexOf(k) >= 0 ? 'top' : '') + '">' + CM.ic(sk(k).ic) + '</span>'; }).join('') + '</div>';
   }
 
+  // trayectoria: títulos y temporadas anteriores (la más reciente arriba)
+  function careerHtml(p) {
+    var hs = (p.hist || []).slice().reverse(), tit = CM.titlesOf(p), t = S.teams[p.teamId];
+    var h = '<div class="career"><small>Trayectoria</small>';
+    if (tit.length) h += '<div class="car-tit">' + tit.map(function (x) { return '<span class="chip gold">' + CM.ic('trophy', 'sm') + E(x.n) + (x.s == null ? ' (esta temporada)' : ' (' + x.a + ' años)') + '</span>'; }).join('') + '</div>';
+    else h += '<p class="tiny muted">' + (CM.debuted(p) ? 'Todavía no ha ganado ningún título.' : '') + '</p>';
+    if (!CM.debuted(p)) h += '<p class="car-nd">' + CM.ic('clock', 'sm') + (p.academy ? 'Canterano: aún no ha debutado como profesional.' : 'Aún no ha debutado: nunca ha jugado un partido oficial.') + (t && p.ss.m === 0 && !p.academy ? ' Este año está en ' + E(t.name) + '.' : '') + '</p>';
+    if (t && !p.academy && p.ss.m) h += '<div class="car-row now"><b>Ahora · ' + E(t.name) + '</b><small>' + CM.DIVS[t.div || S.league.div].n + ' · ' + p.ss.m + ' PJ · ' + p.ss.k + '/' + p.ss.d + '</small></div>';
+    h += hs.map(function (e) {
+      var champ = e.pos === 1;
+      return '<div class="car-row' + (champ ? ' champ' : '') + '"><b>' + (e.s >= 1 ? 'T' + e.s + ' · ' : '') + e.a + ' años · ' + E(e.t) + (e.me ? ' <span class="tag">TU CLUB</span>' : '') + '</b><small>' + CM.DIVS[e.dv].n + (e.pos ? ' · ' + e.pos + '.º (' + e.w + 'V-' + e.l + 'D)' : '') + ' · ' + (e.m ? e.m + ' PJ · ' + e.k + '/' + e.d : 'no jugó') + '</small>' + (e.ti && e.ti.length ? '<small class="gold">' + CM.ic('trophy', 'sm') + e.ti.map(E).join(', ') + '</small>' : '') + '</div>';
+    }).join('');
+    return h + '</div>';
+  }
   function playerModal(id, ro) {
     var p = S.players[id]; if (!p) return;
     var mine = p.teamId === S.userId, heart = CM.heartOf(p.pp), u = S.teams[S.userId];
@@ -6404,7 +6474,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     h += '<div class="kv"><span>Salario</span><b>' + CM.money(CM.salaryOf(S, p)) + '/sem</b><span>Valor</span><b>' + CM.money(CM.valueOf(p)) + '</b></div>';
     var st = function (ic, v, l) { return '<div class="stat"><i>' + CM.ic(ic) + '</i><b>' + v + '</b><small>' + l + '</small></div>'; };
     h += '<div class="statg"><small>Temporada</small><div class="stats">' + st('games', p.ss.m, 'partidos') + st('scope', p.ss.k, 'bajas') + st('skull', p.ss.d, 'muertes') + st('assist', p.ss.a || 0, 'asist.') + st('star', p.ss.m ? (p.ss.rt / p.ss.m).toFixed(2) : '–', 'rating') + st('trophy', p.ss.mvp || 0, 'MVP') + '</div>' +
-      '<small>Carrera</small><div class="stats">' + st('games', p.car.m, 'partidos') + st('scope', p.car.k, 'bajas') + st('skull', p.car.d || 0, 'muertes') + st('flame', p.car.k && p.car.d ? (p.car.k / p.car.d).toFixed(2) : '–', 'K/D') + st('trophy', p.car.titles || 0, 'títulos') + st('clock', p.car.seasons || 0, 'temp.') + '</div></div>';
+      '<small>Carrera</small><div class="stats">' + st('games', p.car.m, 'partidos') + st('scope', p.car.k, 'bajas') + st('skull', p.car.d || 0, 'muertes') + st('flame', p.car.k && p.car.d ? (p.car.k / p.car.d).toFixed(2) : '–', 'K/D') + st('trophy', p.car.titles || 0, 'títulos') + st('clock', p.car.seasons || 0, 'temp.') + '</div></div>' + careerHtml(p);
     if (CM.wiki) h += '<div class="wk-skl"><small>Skills</small>' + CM.wiki.link('skills', 'Qué hace cada skill') + '</div>';
     h += '<div class="skills">' + CM.SKILLS.map(function (s) {
       var v = p.sk[s.k], rev = p.revealed && p.revealed[s.k], l = p.lim[s.k], pr = p.prog[s.k] || 0, isF = p.focus === s.k;
@@ -6506,6 +6576,11 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       return '<span class="' + (me ? 'me' : '') + (i === 0 ? ' top' : '') + '">' + (me ? 'Tú' : E(x.n || 'Otro clan')) + ' ' + CM.money(x.v) + ' <em>' + CM.aucWhen(S, x) + '</em></span>';
     }).join(' ') + '</div>';
   }
+  // de dónde viene: último club y títulos, o si aún no ha debutado
+  function aucFrom(p) {
+    var lc = CM.lastClub(p), tit = CM.titlesOf(p).length;
+    return '<small class="aucF">' + (!CM.debuted(p) ? 'Sin debutar como profesional' : lc ? 'Viene de <b>' + E(lc.t) + '</b> (' + CM.DIVS[lc.dv].n + (lc.pos ? ', ' + lc.pos + '.º' : '') + ')' : '') + (tit ? ' · ' + CM.ic('trophy', 'sm') + tit + (tit === 1 ? ' título' : ' títulos') : '') + '</small>';
+  }
   // cuándo termina, cuántas pujas lleva y el precio de salida
   function aucInfo(a, mine) {
     return '<div class="aucI">' + CM.ic('clock', 'sm') + ' Termina: <b>' + CM.aucEnds(S, a) + '</b><br>' + (a.nb ? a.nb + (a.nb === 1 ? ' puja' : ' pujas') : 'Sin pujas') + ' · salida ' + CM.money(a.start) + (a.bid && !mine ? ' · siguiente puja ' + CM.money(CM.minBid(a)) : '') + '</div>';
@@ -6519,7 +6594,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
         var p = S.players[a.pid]; if (!p) return '';
         var pot = 0; CM.SKILL_KEYS.forEach(function (k) { pot += p.lim[k]; });
         var mine = a.seller === 'user', lead = a.bidder === 'user', left = a.end - S.day;
-        return '<div class="prow">' + av(p, 44) + '<div class="pinfo" data-act="player" data-id="' + p.id + '"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (mine ? ' <span class="tag">TUYO</span>' : '') + '</b><small>' + p.age + ' años · Potencial ' + Math.round(pot / 8) + ' · ' + CM.money(CM.salaryOf(S, p)) + '/sem</small>' + skBars(p) + aucHist(a) + aucInfo(a, mine) + '</div>' +
+        return '<div class="prow">' + av(p, 44) + '<div class="pinfo" data-act="player" data-id="' + p.id + '"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (mine ? ' <span class="tag">TUYO</span>' : '') + '</b><small>' + p.age + ' años · Potencial ' + Math.round(pot / 8) + ' · ' + CM.money(CM.salaryOf(S, p)) + '/sem</small>' + aucFrom(p) + skBars(p) + aucHist(a) + aucInfo(a, mine) + '</div>' +
           '<div class="bid"><b class="ts" style="color:' + skColor(avg(p)) + '">' + avg(p) + '</b>' + (CM.clubUI ? CM.clubUI.starsFor(p) : '') + '<small>' + (a.bid ? CM.money(a.bid) + (lead ? ' · tú' : ' · ' + E(CM.aucLeader(S, a))) : 'Salida ' + CM.money(a.start)) + '</small><small class="' + (left <= 0 ? 'neg' : '') + '">' + (left <= 0 ? 'Cierra hoy' : left === 1 ? 'Cierra mañana' : 'Cierra en ' + left + ' d') + '</small>' +
           (mine ? '' : '<button class="mini ' + (lead ? '' : 'primary') + '" data-act="bid" data-id="' + a.id + '">' + (lead ? 'Ganando' : 'Pujar ' + CM.money(CM.minBid(a))) + '</button>') + '</div></div>';
       }).join('') + '</section>';
@@ -8263,7 +8338,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       h4('Mercado renovado cada 12 horas') +
       ul(['Cada <b>12 horas reales</b>, al abrir el juego, las subastas en las que <b>nadie ha pujado</b> se cambian por jugadores nuevos con otras edades y estadísticas. La lista de transferibles muestra cuánto falta («Jugadores nuevos en 5 h 20 min»).', 'Las subastas con pujas (tuyas o de la IA) y tus jugadores a la venta <b>se quedan</b>: no pierdes un fichaje a medias.', 'En Noticias sale un aviso con el mejor jugador nuevo.', 'Además, al cerrar cada semana se repone la lista, y cuando quedan menos de 8 subastas entran jugadores nuevos.', 'Cambiar la hora del dispositivo no adelanta nada: si el reloj va hacia atrás se reinicia la cuenta, y esperar varios días da una sola renovación.']) +
       h4('Pujar') +
-      ul(['Salida: el 45% del valor del jugador. Cada puja debe superar la anterior en un 5% (mínimo 500 €).', 'Los clanes de la IA <b>pueden pujar contra ti</b>, en el momento (≈30 %) o al final del día (≈30 % cada día), pero cada uno tiene un tope entre la mitad y 1,1 veces el valor del jugador: si pujas hasta su valor y vuelves a pujar cuando te superan, sueles ganarlo. Debajo de cada jugador ves <b>cuándo termina</b> la subasta (se cierra al cerrar ese día), cuántas pujas lleva, la salida, la siguiente puja mínima y las <b>3 últimas pujas</b> con su hora y qué club las hizo: por cada subasta compiten hasta 3 clubes de tu división, que se turnan. Si pujaste y otro club se lo lleva, te avisa en Noticias. Si lideras al acabar, <b>pagas la puja</b> y el jugador entra en tu equipo (si no tienes el dinero, lo pierdes).', 'En la lista ves sus 8 límites (potencial) y el salario que cobraría.', 'Máximo <b>10 jugadores</b> en total (contando la academia) para pujar; el primer equipo admite hasta 10.', '<b>Dinero reservado:</b> lo que pujas en las subastas que vas ganando queda reservado hasta que cierran: no puedes usarlo para otras pujas, salas ni personal. Si aun así al cerrar no te llega (por salarios o gastos de la semana), te avisamos el día antes y, si no pagas, el fichaje se cae.']) +
+      ul(['Salida: el 45% del valor del jugador. Cada puja debe superar la anterior en un 5% (mínimo 500 €).', 'Los clanes de la IA <b>pueden pujar contra ti</b>, en el momento (≈30 %) o al final del día (≈30 % cada día), pero cada uno tiene un tope entre la mitad y 1,1 veces el valor del jugador: si pujas hasta su valor y vuelves a pujar cuando te superan, sueles ganarlo. Debajo de cada jugador ves <b>cuándo termina</b> la subasta (se cierra al cerrar ese día), cuántas pujas lleva, la salida, la siguiente puja mínima y las <b>3 últimas pujas</b> con su hora y qué club las hizo: por cada subasta compiten hasta 3 clubes de tu división, que se turnan. Si pujaste y otro club se lo lleva, te avisa en Noticias. Si lideras al acabar, <b>pagas la puja</b> y el jugador entra en tu equipo (si no tienes el dinero, lo pierdes).', 'En la lista ves sus 8 límites (potencial), el salario que cobraría y <b>de dónde viene</b> (último club, división y puesto, títulos) o si aún no ha debutado.', 'En su ficha, <b>Trayectoria</b>: títulos (ligas y torneos) y cada temporada anterior con su edad, equipo, división, puesto y balance del equipo (victorias-derrotas), partidos que jugó y bajas/muertes. Al cerrar cada temporada se apunta la nueva; las de tu club llevan «TU CLUB».', 'Máximo <b>10 jugadores</b> en total (contando la academia) para pujar; el primer equipo admite hasta 10.', '<b>Dinero reservado:</b> lo que pujas en las subastas que vas ganando queda reservado hasta que cierran: no puedes usarlo para otras pujas, salas ni personal. Si aun así al cerrar no te llega (por salarios o gastos de la semana), te avisamos el día antes y, si no pagas, el fichaje se cae.']) +
       h4('Vender') +
       p('En la ficha de un jugador, «Poner en venta»: sale <b>3 días</b> en la lista con salida del 60% de su valor. Si alguien puja, se vende al final; si no, se queda. Necesitas <b>al menos 5 jugadores</b> en el primer equipo.') +
       h4('Contratos') +
@@ -8962,7 +9037,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = 'da93c42edc';
+  CM.BUILD = '436104f107';
   function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); if (CM.shareUI) CM.shareUI.boot(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
