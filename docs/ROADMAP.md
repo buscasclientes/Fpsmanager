@@ -32,7 +32,11 @@
 - [ ] Gear (equipamiento con desgaste)
 - [ ] Perks de liderazgo
 
-## v1.0 — Online
-- [ ] Servidor (cuentas, mundo persistente, subastas entre humanos, ligas reales)
+## v1.0 — Online (plan en `docs/ONLINE.md`)
+- [x] Retos entre amigos por enlace, sin servidor (`share.js`): el retado juega y devuelve el resultado; los dos ven el mismo partido
+- [ ] Supabase: cuentas, subir el club, retos con enlace corto y marcador calculado en el servidor (Edge Function con `engine.js`)
+- [ ] Ligas privadas entre amigos con jornadas a horas fijas
+- [ ] Emparejamiento con desconocidos (ELO), ranking global y moderación
+- [ ] Servidor dueño del club (mundo persistente, subastas entre humanos)
 - [ ] PWA → Android/iOS (Capacitor) → Steam → YouTube Playables
 - [ ] Port a Roblox (Luau)

@@ -2,6 +2,7 @@
 
 ## Ya aplicado en el código
 - **Sin servidor, cuentas ni pagos:** no hay base de datos que atacar; cada partida vive en el dispositivo del jugador.
+- **Enlaces de reto (`#reto=`, `#res=`):** todo lo que llega se limpia en `CM.share.clean` antes de usarse (lista blanca de caracteres en textos, números acotados, solo rasgos/talentos/armas/mapas existentes, tácticas con claves simples y puntos dentro del mapa, tamaño máximo) y se pinta con `CM.esc`. No toca la partida (exhibición). Pruebas con enlaces manipulados en `tools/test_share.js`.
 - **Política de seguridad de contenido (CSP):** la página solo ejecuta su propio código y solo carga fuentes de Google. Bloquea scripts de otros sitios, `<object>`, cambios de `<base>` y envío de formularios.
 - **Partidas importadas validadas:** se limpian claves peligrosas (`__proto__`, `constructor`), se limitan tamaños y se validan colores, nombres, skills, armas, rasgos y talentos. Todo texto se muestra escapado. Se ha probado con una partida manipulada con código en el color, el nombre y el nick: no se ejecutó nada.
 - **Publicación automática segura:** las acciones de GitHub están fijadas por SHA exacto (no por etiqueta), usan permisos mínimos y no hay secretos ni dependencias externas. Dependabot avisa de versiones nuevas.

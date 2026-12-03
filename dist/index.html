@@ -663,6 +663,28 @@ body.ss-dragging{cursor:grabbing}
 .il-g .gh{font:700 11px var(--fd);color:var(--sand)}
 .pcw-h{display:block;margin:6px 2px 0}
 
+/* ---------- retos entre amigos ---------- */
+.sh-card .row2{margin-bottom:8px}
+.sh-rec{margin:6px 0}.sh-rec b{font:700 17px var(--fd);color:var(--sand)}
+.sh-list{display:grid;gap:6px;margin-bottom:6px}
+.sh-it{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;text-align:left;padding:8px 10px;min-height:52px}
+.sh-it i{font:700 14px var(--fd);font-style:normal;width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:var(--s3)}
+.sh-it i.w{background:color-mix(in srgb,var(--good) 30%,var(--s2));color:var(--good)}.sh-it i.l{background:color-mix(in srgb,var(--bad) 25%,var(--s2));color:var(--bad)}
+.sh-it b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sh-it small{display:block}
+.sh-it em{font-style:normal;font:700 18px var(--fd)}
+.sh-roster{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:8px 0}
+.sh-roster span{background:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 4px;text-align:center;overflow:hidden}
+.sh-roster b{display:block;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sh-roster small{font:700 15px var(--fd);color:var(--sand)}
+.sh-vs{text-align:center;color:var(--mut);margin:8px 0 0;font-size:13px}
+.shm .ch .crest{width:28px;height:28px;font-size:12px;vertical-align:middle}
+.sh-score{display:flex;align-items:center;justify-content:center;gap:12px;margin:14px 0 4px}
+.sh-score b{font:700 44px/1 var(--fd)}.sh-score span{color:var(--mut);font-size:24px}
+.sh-names{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mut);margin:0 0 12px}
+.sh-share{display:grid;gap:8px;margin-top:10px}
+.sh-share input{width:100%;font-size:13px}
+a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);background:#1f8f4e;color:#fff;font-weight:600;text-decoration:none}
+.shm>button:not(.x),.shm .big{width:100%;margin-top:8px}
+
 </style>
 </head>
 <body>
@@ -4591,6 +4613,196 @@ body.ss-dragging{cursor:grabbing}
 
 </script>
 <script>
+/* Retos entre amigos (sin servidor): tu equipo viaja dentro de un enlace.
+   Formatos (versión 1), pensados para guardarse tal cual en Supabase más adelante (ver docs/ONLINE.md):
+   - tarjeta de equipo: { n nombre, g tag, c color, d división, p [5 jugadores], tc tácticas de Dust II }
+   - jugador: { n, c país, a edad, s [8 skills ×10, en el orden de CM.SKILL_KEYS], sp, f arma, m mapa, tr rasgos, ta talentos, pp, l líder, e energía, o forma, j sobrecarga, fa cara }
+   - reto:      { k 'r', v, id, s semilla, m mapa, t fecha, o club de origen, a tarjeta del retador }
+   - resultado: { k 'x', v, id, s, m, t, o, a tarjeta del retador, b tarjeta del retado, sc [a, b] marcador visto por quien jugó }
+   El partido sale de (a, b, mapa, semilla): cualquiera que abra el resultado lo vuelve a simular igual y lo puede ver. */
+(function (G) {
+  var CM = G.CM, SH = CM.share = {};
+  SH.V = 1;
+  SH.MAPS = ['dust2', 'patio', 'plaza', 'aim'];
+  SH.HIST_MAX = 15;
+  var HEX = /^#[0-9a-fA-F]{6}$/, KEY = /^[A-Za-z]{1,12}$/;
+
+  function txt(v, n) { return String(v == null ? '' : v).replace(/[^0-9A-Za-zÀ-ÖØ-öø-ÿ _.,()·:+\-]/g, '').replace(/\s+/g, ' ').trim().slice(0, n); }
+  function num(v, a, b, d) { v = +v; return isFinite(v) ? CM.clamp(v, a, b) : d; }
+  function int(v, a, b, d) { return Math.round(num(v, a, b, d)); }
+  function own(o, k) { return o && Object.prototype.hasOwnProperty.call(o, k); }
+  SH.mapName = function (id) { return (CM.MAPS[id] && CM.MAPS[id].name) || id; };
+
+  // identificador anónimo del club (para reconocer tus propios retos); no contiene datos personales
+  SH.clubId = function (S) {
+    if (!/^[a-z0-9]{6,16}$/.test(S.shareId || '')) S.shareId = (Math.floor(Math.random() * 2176782336)).toString(36) + Date.now().toString(36).slice(-4);
+    return S.shareId;
+  };
+
+  // ------------------------------------------------------------------ tarjetas
+  function slimPlayer(p) {
+    var o = { n: p.nick, c: p.country, a: p.age, s: CM.SKILL_KEYS.map(function (k) { return Math.round((+p.sk[k] || 1) * 10); }) };
+    if (p.specials && p.specials.length) o.sp = p.specials.slice(0, 4);
+    if (p.favW) o.f = p.favW; if (p.favMap) o.m = p.favMap;
+    if (p.traits && p.traits.length) o.tr = p.traits.slice(0, 4);
+    if (p.talents && Object.keys(p.talents).length) o.ta = p.talents;
+    if (p.pp) o.pp = Math.round(p.pp);
+    if (p.leadLvl) o.l = p.leadLvl;
+    o.e = Math.round(CM.enOf ? CM.enOf(p) : 100); o.o = Math.round(CM.fmOf ? CM.fmOf(p) : 50); if (p.inj) o.j = 1;
+    if (p.face) o.fa = p.face;
+    return o;
+  }
+  SH.card = function (S) {
+    var u = S.teams[S.userId], pl = CM.lineupPlayers(S, S.userId);
+    var tac = S.tac && S.tac.dust2 ? S.tac.dust2 : CM.defaultTac();
+    return { n: u.name, g: u.tag, c: u.color, d: (S.league && S.league.div) || 7, p: pl.map(slimPlayer), tc: JSON.parse(JSON.stringify({ T: tac.T, CT: tac.CT, eco: tac.eco, ecoTh: tac.ecoTh })) };
+  };
+
+  // árbol genérico de tácticas: solo claves simples, números finitos, textos limpios y tamaños acotados
+  function cleanTac(v, d) {
+    if (d > 7) return null;
+    if (Array.isArray(v)) return v.slice(0, 40).map(function (x) { return cleanTac(x, d + 1); });
+    if (v && typeof v === 'object') { var o = {}; Object.keys(v).slice(0, 30).forEach(function (k) { if (KEY.test(k)) o[k] = cleanTac(v[k], d + 1); }); return o; }
+    if (typeof v === 'string') return txt(v, 40);
+    if (typeof v === 'number') return isFinite(v) ? CM.clamp(v, -100000, 100000) : 0;
+    if (typeof v === 'boolean') return v;
+    return null;
+  }
+  function pt(v) { return Array.isArray(v) && v.length === 2 && isFinite(+v[0]) && isFinite(+v[1]) ? [CM.clamp(+v[0], 0, 63), CM.clamp(+v[1], 0, 63)] : null; }
+  // un plan solo vale con 5 jugadores y puntos dentro del mapa (un jugador sin recorrido, como en el editor, se permite); si un bando se queda sin planes, el motor usa los de serie
+  function cleanPlans(list) {
+    return (Array.isArray(list) ? list : []).slice(0, 16).map(function (pl) {
+      if (!pl || typeof pl !== 'object' || !Array.isArray(pl.players) || pl.players.length !== 5) return null;
+      pl = cleanTac(pl, 0); var good = true;
+      pl.players = pl.players.map(function (x) {
+        var wps = (x && Array.isArray(x.wps) ? x.wps : []).filter(function (w) { return w && typeof w === 'object'; }).map(function (w) {
+          var p = pt(w.p); if (!p) return null; w.p = p;
+          if (w.look != null) { w.look = pt(w.look); if (!w.look) delete w.look; }
+          if (w.nade != null) { var np = w.nade && pt(w.nade.p); if (np && typeof w.nade.k === 'string') w.nade.p = np; else delete w.nade; }
+          return w;
+        }).filter(Boolean);
+        if (!wps.length && x && Array.isArray(x.wps) && x.wps.length) good = false; // tenía recorrido pero era inválido
+        return { wps: wps };
+      });
+      return good ? pl : null;
+    }).filter(Boolean);
+  }
+  function cleanPlayer(o) {
+    if (!o || typeof o !== 'object' || !Array.isArray(o.s)) return null;
+    var p = { n: CM.cleanNick(o.n) || 'jugador', c: /^[A-Z]{2}$/.test(o.c) ? o.c : 'ES', a: int(o.a, 14, 50, 20), s: CM.SKILL_KEYS.map(function (k, i) { return int(o.s[i], 10, 1100, 300); }) };
+    var sp = (Array.isArray(o.sp) ? o.sp : []).filter(function (k) { return typeof k === 'string' && own(CM.SPECIALS, k); }).slice(0, 4); if (sp.length) p.sp = sp;
+    if (typeof o.f === 'string' && own(CM.WEAPONS, o.f)) p.f = o.f;
+    if (typeof o.m === 'string' && own(CM.MAPS, o.m)) p.m = o.m;
+    var tr = (Array.isArray(o.tr) ? o.tr : []).filter(function (k) { return typeof k === 'string' && own(CM.TRAITS, k); }).slice(0, 4); if (tr.length) p.tr = tr;
+    if (o.ta && typeof o.ta === 'object') { var ta = {}; Object.keys(o.ta).forEach(function (k) { if (own(CM.TALENTS, k)) ta[k] = int(o.ta[k], 0, CM.TALENTS[k].max, 0); }); if (Object.keys(ta).length) p.ta = ta; }
+    if (o.pp) p.pp = int(o.pp, 0, 100000, 0);
+    if (o.l) p.l = int(o.l, 0, 20, 0);
+    p.e = int(o.e, 0, 100, 100); p.o = int(o.o, 0, 100, 50); if (o.j) p.j = 1;
+    if (o.fa && typeof o.fa === 'object') { var fa = {}; Object.keys(o.fa).slice(0, 16).forEach(function (k) { if (KEY.test(k)) fa[k] = int(o.fa[k], 0, 40, 0); }); p.fa = fa; }
+    return p;
+  }
+  SH.cleanCard = function (c) {
+    if (!c || typeof c !== 'object' || !Array.isArray(c.p)) return null;
+    var p = c.p.slice(0, 5).map(cleanPlayer).filter(Boolean); if (p.length !== 5) return null;
+    var tc = c.tc && typeof c.tc === 'object' ? c.tc : {}, eco = txt(tc.eco, 12);
+    var out = { n: txt(c.n, 22) || 'Clan', g: txt(c.g, 5).toUpperCase().replace(/[^0-9A-Z]/g, '') || 'CLAN', c: HEX.test(c.c) ? c.c : '#888888', d: int(c.d, 1, 7, 7), p: p, tc: { T: cleanPlans(tc.T), CT: cleanPlans(tc.CT), eco: eco || 'normal' } };
+    if (tc.ecoTh && typeof tc.ecoTh === 'object') out.tc.ecoTh = cleanTac(tc.ecoTh, 5);
+    return out;
+  };
+  SH.cardAvg = function (c) { var s = 0; c.p.forEach(function (p) { p.s.forEach(function (v) { s += v / 10; }); }); return Math.round(s / (c.p.length * CM.SKILL_KEYS.length)); };
+
+  // ------------------------------------------------------------------ partido
+  function matchTeam(c, side, mapId, withTac) {
+    return {
+      id: 'duel' + side, name: c.n, tag: c.g, color: c.c, user: false,
+      players: c.p.map(function (o, i) {
+        var sk = {}; CM.SKILL_KEYS.forEach(function (k, j) { sk[k] = o.s[j] / 10; });
+        return { id: side + i, nick: o.n, country: o.c, age: o.a, sk: sk, specials: (o.sp || []).slice(), favW: o.f || null, favMap: o.m || null, traits: (o.tr || []).slice(), talents: JSON.parse(JSON.stringify(o.ta || {})), pp: o.pp || 0, leadLvl: o.l || 0, en: o.e, fm: o.o, inj: o.j ? 1 : 0, face: o.fa || null };
+      }),
+      tac: withTac && mapId === 'dust2' ? JSON.parse(JSON.stringify(c.tc)) : {}
+    };
+  }
+  function seeds(seed) { var r = CM.seeded(seed), out = []; for (var i = 0; i < 240; i++) out.push((r() * 4294967296) >>> 0); return out; }
+  // crea el partido (a = retador, b = retado). Si las tácticas enviadas no funcionan, se juega con las de serie.
+  SH.match = function (d, plainTac) {
+    var mapId = SH.MAPS.indexOf(d.m) >= 0 ? d.m : 'dust2';
+    var M = new CM.Match({ map: CM.MAPS[mapId], teams: [matchTeam(d.a, 'A', mapId, !plainTac), matchTeam(d.b, 'B', mapId, !plainTac)], replay: false });
+    M._seeds = seeds(d.s);
+    return M;
+  };
+  SH.play = function (d) {
+    var M, plain = false;
+    try { M = SH.match(d); M.simulateRest(); }
+    catch (e) { plain = true; M = SH.match(d, true); M.simulateRest(); }
+    return { sc: M.score.slice(), plain: plain, M: M };
+  };
+
+  // ------------------------------------------------------------------ crear / aceptar
+  SH.newChallenge = function (S, mapId) {
+    return { k: 'r', v: SH.V, id: (Math.floor(Math.random() * 2176782336)).toString(36) + Date.now().toString(36), s: (Math.random() * 4294967296) >>> 0, m: SH.MAPS.indexOf(mapId) >= 0 ? mapId : 'dust2', t: Date.now(), o: SH.clubId(S), a: SH.card(S) };
+  };
+  // el retado juega con su alineación de ahora; devuelve el resultado listo para enviar
+  SH.accept = function (S, r) {
+    var d = { k: 'x', v: SH.V, id: r.id, s: r.s, m: r.m, t: Date.now(), o: r.o, a: r.a, b: SH.cleanCard(SH.card(S)) };
+    var res = SH.play(d); d.sc = res.sc;
+    return { d: d, plain: res.plain };
+  };
+  // valida lo que llega por un enlace (nunca se confía en él)
+  SH.clean = function (d) {
+    if (!d || typeof d !== 'object' || (d.k !== 'r' && d.k !== 'x') || +d.v !== SH.V) return null;
+    var o = { k: d.k, v: SH.V, id: txt(d.id, 24).replace(/[^0-9a-z]/g, ''), s: int(d.s, 0, 4294967295, 0), m: SH.MAPS.indexOf(d.m) >= 0 ? d.m : 'dust2', t: int(d.t, 0, 9e15, 0), o: txt(d.o, 16).replace(/[^0-9a-z]/g, ''), a: SH.cleanCard(d.a) };
+    if (!o.id || !o.a) return null;
+    if (d.k === 'x') { o.b = SH.cleanCard(d.b); if (!o.b) return null; o.sc = Array.isArray(d.sc) ? [int(d.sc[0], 0, 99, 0), int(d.sc[1], 0, 99, 0)] : null; }
+    return o;
+  };
+
+  // ------------------------------------------------------------------ enlace: JSON → deflate (si el navegador puede) → base64url
+  function b64u(bytes) { var s = ''; for (var i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function unb64u(str) { var s = atob(str.replace(/-/g, '+').replace(/_/g, '/')), b = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
+  function pipe(bytes, Stream, mode) { return new Response(new Blob([bytes]).stream().pipeThrough(new Stream(mode))).arrayBuffer().then(function (b) { return new Uint8Array(b); }); }
+  SH.encode = function (d) {
+    var raw = new TextEncoder().encode(JSON.stringify(d));
+    if (typeof CompressionStream === 'undefined') return Promise.resolve('j' + b64u(raw));
+    return pipe(raw, CompressionStream, 'deflate-raw').then(function (z) { return 'z' + b64u(z); }, function () { return 'j' + b64u(raw); });
+  };
+  SH.decode = function (code) {
+    return Promise.resolve().then(function () {
+      code = String(code || '').trim(); if (code.length > 60000) throw new Error('largo');
+      var f = code[0], body = code.slice(1).replace(/[^A-Za-z0-9_-]/g, ''), bytes = unb64u(body);
+      if (f === 'j') return bytes;
+      if (f === 'z' && typeof DecompressionStream !== 'undefined') return pipe(bytes, DecompressionStream, 'deflate-raw');
+      throw new Error('formato');
+    }).then(function (bytes) {
+      if (bytes.length > 400000) throw new Error('largo');
+      return SH.clean(JSON.parse(new TextDecoder().decode(bytes)));
+    }).catch(function () { return null; });
+  };
+  // extrae el código de un enlace (…#reto=… o …#res=…) o de un código pegado tal cual
+  SH.parseLink = function (s) {
+    s = String(s || '').trim(); var m = /[#&?](reto|res)=([A-Za-z0-9_-]+)/.exec(s);
+    if (m) return { kind: m[1], code: m[2] };
+    if (/^[zj][A-Za-z0-9_-]{20,}$/.test(s)) return { kind: '', code: s };
+    return null;
+  };
+  SH.linkFor = function (d, code, base) { return (base || '') + '#' + (d.k === 'r' ? 'reto' : 'res') + '=' + code; };
+
+  // ------------------------------------------------------------------ historial (fuera de la partida, en este dispositivo)
+  var HK = 'fpsmanager_duels_v1';
+  SH.history = function () {
+    try { var h = JSON.parse(localStorage.getItem(HK) || '[]'); return Array.isArray(h) ? h.map(function (x) { var d = SH.clean(x && x.d); return d && d.k === 'x' ? { d: d, me: x.me === 'a' ? 'a' : 'b', sc: d.sc || [0, 0] } : null; }).filter(Boolean) : []; }
+    catch (e) { return []; }
+  };
+  SH.remember = function (d, me) {
+    var h = SH.history().filter(function (x) { return x.d.id !== d.id; });
+    h.unshift({ d: d, me: me }); h = h.slice(0, SH.HIST_MAX);
+    try { localStorage.setItem(HK, JSON.stringify(h)); return true; } catch (e) { return false; }
+  };
+  SH.find = function (id) { return SH.history().filter(function (x) { return x.d.id === id; })[0] || null; };
+  SH.record = function () { var w = 0, l = 0; SH.history().forEach(function (x) { var mine = x.me === 'a' ? 0 : 1; if (x.sc[mine] > x.sc[1 - mine]) w++; else l++; }); return { w: w, l: l }; };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 /* Marcas de patrocinio (todas ficticias): ficha comercial y logotipo SVG generado de forma determinista a partir del nombre. */
 (function (G) {
   var CM = G.CM = G.CM || {};
@@ -6133,6 +6345,7 @@ body.ss-dragging{cursor:grabbing}
     if (cds.length) h += '<p class="muted">Sin negociar contigo: ' + cds.map(function (n) { return E(n) + ' (' + CM.sponsorCooldown(S, n) + ' d)'; }).join(', ') + '.</p>';
     h += '</section>';
     h += CM.clubUI ? CM.clubUI.staffCard(S) + CM.clubUI.bootCard(S) + CM.clubUI.ileagueCard(S) : '';
+    h += CM.shareUI ? CM.shareUI.card(S) : '';
     h += '<section class="card"><div class="ch"><b>Partida</b></div><div class="row2"><button data-act="export">Exportar partida</button><button data-act="import">Importar</button></div><button data-act="tut-restart">Repetir el tutorial</button><button class="danger" data-act="reset">Borrar partida y empezar de cero</button><p class="tiny muted">FPSManager · prototipo v0.3 · Guardado automático en este dispositivo.</p></section>';
     return h;
   }
@@ -6323,7 +6536,7 @@ body.ss-dragging{cursor:grabbing}
       case 'ngcolor': document.querySelectorAll('.colors button').forEach(function (b) { b.classList.remove('on'); }); el.classList.add('on'); break;
       case 'newgame': {
         var c = $('.colors button.on'); S = CM.S = CM.newGame($('#ng-name').value.trim() || 'Mi Clan', $('#ng-tag').value.trim() || 'CLAN', c ? c.dataset.c : '#f0a830');
-        S.tac.dust2 = CM.defaultTac(); save(); tab = 'home'; $('#app').innerHTML = ''; render(); if (CM.tutStart) CM.tutStart(); break;
+        S.tac.dust2 = CM.defaultTac(); save(); tab = 'home'; $('#app').innerHTML = ''; render(); if (CM.tutStart) CM.tutStart(); if (CM.shareUI) CM.shareUI.pending(); break;
       }
       case 'close': closeModal(); if (UI._co) { var cc = UI._co; UI._co = null; cc.cancel(); } break;
       case 'ask-yes': { var fy = UI._yes; UI._yes = null; closeModal(); fy && fy(); break; }
@@ -7157,6 +7370,181 @@ body.ss-dragging{cursor:grabbing}
 
 </script>
 <script>
+/* Interfaz de los retos entre amigos: tarjeta en Club, ventana para crear y compartir el enlace,
+   aceptar un reto que llega por enlace y ver el resultado (y el partido). La lógica vive en share.js. */
+(function (G) {
+  var CM = G.CM, E = CM.esc, SH = CM.share, SU = CM.shareUI = {};
+  CM.UIX = CM.UIX || {};
+  var UIX = CM.UIX;
+  function X() { return CM.UI.x; }
+  function S() { return X().S(); }
+  var newMap = 'dust2', cur = null; // cur = { d, link, text } del enlace preparado para compartir
+
+  function base() { return location.origin + location.pathname; }
+  function crest(c) { return '<span class="crest" style="--tc:' + E(c.c) + '">' + E((c.g || '?').slice(0, 3)) + '</span>'; }
+  function roster(c) {
+    return '<div class="sh-roster">' + c.p.map(function (p) { var s = 0; p.s.forEach(function (v) { s += v / 10; }); return '<span><b>' + E(p.n) + '</b><small>' + Math.round(s / p.s.length) + '</small></span>'; }).join('') + '</div>';
+  }
+  function dateTxt(t) { try { return new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }); } catch (e) { return ''; } }
+
+  // ------------------------------------------------------------------ tarjeta en Club
+  SU.card = function (s) {
+    var h = '<section class="card sh-card"><div class="ch"><b>' + CM.ic('games') + 'Retos entre amigos</b><small>Manda un enlace: tu amigo juega con su equipo contra tu alineación y tu táctica, y te devuelve el resultado para que veas el partido.</small></div>';
+    h += '<div class="row2"><button class="primary" data-act="sh-new">' + CM.ic('mega', 'sm') + 'Retar a un amigo</button><button data-act="sh-paste">Tengo un enlace</button></div>';
+    var hist = SH.history();
+    if (hist.length) {
+      var r = SH.record();
+      h += '<p class="sh-rec">Contra amigos: <b>' + r.w + '</b> ' + (r.w === 1 ? 'victoria' : 'victorias') + ' y <b>' + r.l + '</b> ' + (r.l === 1 ? 'derrota' : 'derrotas') + '</p><div class="sh-list">';
+      h += hist.slice(0, 6).map(function (x) {
+        var d = x.d, mi = x.me === 'a' ? 0 : 1, opp = mi ? d.a : d.b, won = x.sc[mi] > x.sc[1 - mi];
+        return '<button class="sh-it" data-act="sh-show" data-id="' + E(d.id) + '"><i class="' + (won ? 'w' : 'l') + '">' + (won ? 'V' : 'D') + '</i><span><b>' + E(opp.g) + ' ' + E(opp.n) + '</b><small>' + E(SH.mapName(d.m)) + ' · ' + (x.me === 'a' ? 'tu reto' : 'te retó') + ' · ' + dateTxt(d.t) + '</small></span><em>' + x.sc[mi] + '–' + x.sc[1 - mi] + '</em></button>';
+      }).join('') + '</div>';
+    }
+    h += '<p class="tiny muted">Es un partido de exhibición: no gasta energía ni da dinero ni experiencia. Se juega con la alineación y la forma de cada uno en el momento del reto.</p></section>';
+    return h;
+  };
+
+  // ------------------------------------------------------------------ crear un reto y compartirlo
+  function newModal() {
+    var s = S(), c = SH.card(s);
+    var h = '<div class="ch"><b>' + CM.ic('mega') + 'Retar a un amigo</b><small>Se envía tu alineación de ahora (media ' + SH.cardAvg(c) + ')' + (newMap === 'dust2' ? ' y tu táctica de Dust II' : '') + '.</small></div>';
+    h += roster(c);
+    h += '<label class="tiny muted">Mapa</label><div class="seg">' + SH.MAPS.map(function (k) { return '<button data-act="sh-map" data-k="' + k + '" class="' + (k === newMap ? 'on' : '') + '">' + E(SH.mapName(k)) + '</button>'; }).join('') + '</div>';
+    h += '<button class="primary big" data-act="sh-make">Crear el enlace</button><div id="sh-out"></div>';
+    X().modal(h, 'shm');
+  }
+  function shareBlock(text, link) {
+    return '<div class="sh-share"><input id="sh-link" readonly value="' + E(link) + '"><div class="row2">' +
+      (navigator.share ? '<button class="primary" data-act="sh-send">Compartir</button>' : '') +
+      '<button data-act="sh-copy">Copiar el enlace</button></div>' +
+      '<a class="btn sh-wa" target="_blank" rel="noopener" href="https://wa.me/?text=' + E(encodeURIComponent(text + ' ' + link)) + '">Enviar por WhatsApp</a></div>';
+  }
+  function prepare(d, text, el) {
+    if (el) el.innerHTML = '<p class="hint">Preparando el enlace…</p>';
+    return SH.encode(d).then(function (code) {
+      var link = SH.linkFor(d, code, base()); cur = { d: d, link: link, text: text };
+      var box = document.getElementById(el ? el.id : 'sh-out'); if (box) box.innerHTML = shareBlock(text, link);
+    });
+  }
+  UIX['sh-new'] = function () { newModal(); };
+  UIX['sh-map'] = function (el) { if (SH.MAPS.indexOf(el.dataset.k) >= 0) newMap = el.dataset.k; newModal(); };
+  UIX['sh-make'] = function (el) {
+    var s = S(), d = SH.newChallenge(s, newMap), u = s.teams[s.userId];
+    el.disabled = true;
+    prepare(d, u.tag + ' te reta a un partido en FPSManager (' + SH.mapName(d.m) + '). ¿Le ganas?', document.getElementById('sh-out'));
+  };
+  UIX['sh-send'] = function () {
+    if (!cur) return;
+    try { navigator.share({ title: 'FPSManager', text: cur.text, url: cur.link }).catch(function () {}); } catch (e) { UIX['sh-copy'](); }
+  };
+  UIX['sh-copy'] = function () {
+    if (!cur) return; var ok = function () { CM.toast('Enlace copiado: pégalo en el chat con tu amigo'); };
+    var fb = function () { var i = document.getElementById('sh-link'); if (i) { i.select(); try { document.execCommand('copy'); } catch (e) {} } ok(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cur.link).then(ok, fb); else fb();
+  };
+
+  // ------------------------------------------------------------------ abrir un enlace (al abrir la web o pegándolo)
+  UIX['sh-paste'] = function () {
+    X().modal('<div class="ch"><b>Abrir un reto</b><small>Pega aquí el enlace que te ha mandado tu amigo (reto o resultado).</small></div><textarea id="sh-in" rows="4" placeholder="https://…#reto=…"></textarea><button class="primary big" data-act="sh-paste-go">Abrir</button>');
+  };
+  UIX['sh-paste-go'] = function () { var t = document.getElementById('sh-in'); SU.open(t ? t.value : ''); };
+  SU.open = function (str) {
+    var L = SH.parseLink(str); if (!L) { CM.toast('Ese enlace no es un reto de FPSManager.'); return Promise.resolve(false); }
+    return SH.decode(L.code).then(function (d) {
+      if (!d) { CM.toast('El enlace está incompleto o no es válido. Pide a tu amigo que te lo vuelva a mandar.', 4000); return false; }
+      if (d.k === 'r') challengeModal(d); else resultIn(d);
+      return true;
+    });
+  };
+  function challengeModal(r) {
+    var s = S(), mine = SH.card(s), played = SH.find(r.id);
+    if (played) return resultModal(played.d, played.me, null, 'Ya jugaste este reto. Este fue el resultado:');
+    if (r.o === SH.clubId(s)) {
+      X().modal('<div class="ch"><b>Este reto es tuyo</b><small>Mándaselo a un amigo: cuando lo juegue te devolverá el resultado.</small></div><div id="sh-own"></div>', 'shm');
+      prepare(r, s.teams[s.userId].tag + ' te reta a un partido en FPSManager (' + SH.mapName(r.m) + '). ¿Le ganas?', document.getElementById('sh-own'));
+      return;
+    }
+    SU._r = r;
+    var h = '<div class="ch"><b>' + crest(r.a) + ' ' + E(r.a.n) + ' te reta</b><small>' + E(SH.mapName(r.m)) + ' · ' + E(CM.DIVS[r.a.d] ? CM.DIVS[r.a.d].n : '') + ' · media ' + SH.cardAvg(r.a) + '</small></div>';
+    h += roster(r.a);
+    h += '<p class="sh-vs">contra tu alineación (media ' + SH.cardAvg(mine) + ')</p>' + roster(mine);
+    h += '<p class="tiny muted">Juegas con tu alineación y tu forma de ahora; si quieres cambiar a alguien, hazlo en Equipo y vuelve a abrir el enlace. Solo se puede jugar una vez.</p>';
+    h += '<button class="primary big" data-act="sh-play">' + CM.ic('play', 'sm') + 'Jugar el reto</button>';
+    X().modal(h, 'shm');
+  }
+  UIX['sh-play'] = function (el) {
+    var r = SU._r; if (!r) return; el.disabled = true; el.textContent = 'Jugando…';
+    setTimeout(function () {
+      var s = S(), res = SH.accept(s, r);
+      SH.remember(res.d, 'b'); X().render();
+      resultModal(res.d, 'b', res.plain, null, true);
+    }, 30);
+  };
+  // llega un resultado: si el reto era tuyo se vuelve a simular aquí (el marcador lo pone tu móvil)
+  function resultIn(d) {
+    var s = S(), seen = SH.find(d.id);
+    if (seen) return resultModal(seen.d, seen.me);
+    var me = d.o === SH.clubId(s) ? 'a' : null, claimed = d.sc, res = SH.play(d);
+    d.sc = res.sc;
+    var note = claimed && (claimed[0] !== d.sc[0] || claimed[1] !== d.sc[1]) ? 'En el móvil de tu amigo salió ' + claimed[0] + '–' + claimed[1] + '; la simulación puede variar un poco entre dispositivos.' : null;
+    if (me) { SH.remember(d, 'a'); X().render(); }
+    resultModal(d, me, res.plain, note);
+  }
+  function resultModal(d, me, plain, note, send) {
+    var mi = me === 'b' ? 1 : 0, won = d.sc[mi] > d.sc[1 - mi];
+    var head = me ? (won ? '¡Has ganado!' : 'Has perdido') : 'Resultado del reto';
+    var h = '<div class="ch"><b>' + CM.ic('trophy') + E(head) + '</b><small>' + E(SH.mapName(d.m)) + ' · ' + (me === 'a' ? 'tu reto a ' + E(d.b.n) : me === 'b' ? 'reto de ' + E(d.a.n) : E(d.a.n) + ' contra ' + E(d.b.n)) + '</small></div>';
+    if (note) h += '<p class="hint">' + E(note) + '</p>';
+    h += '<div class="sh-score">' + crest(d.a) + '<b>' + d.sc[0] + '</b><span>–</span><b>' + d.sc[1] + '</b>' + crest(d.b) + '</div>';
+    h += '<div class="sh-names"><span>' + E(d.a.n) + '</span><span>' + E(d.b.n) + '</span></div>';
+    if (plain) h += '<p class="tiny muted">La táctica recibida no se pudo usar: se jugó con las tácticas de serie.</p>';
+    SU._d = d; SU._plain = !!plain;
+    h += '<button class="primary big" data-act="sh-watch">' + CM.ic('play', 'sm') + 'Ver el partido</button>';
+    if (me === 'b') h += '<button data-act="sh-back">' + CM.ic('mega', 'sm') + 'Enviar el resultado a ' + E(d.a.n) + '</button>';
+    if (me) h += '<button data-act="sh-new">Revancha: crear un reto nuevo</button>';
+    h += '<div id="sh-out"></div>';
+    X().modal(h, 'shm');
+    if (send) UIX['sh-back']();
+  }
+  UIX['sh-back'] = function () {
+    var d = SU._d; if (!d) return; var mi = 1, won = d.sc[mi] > d.sc[0];
+    prepare(d, d.b.g + ' ha jugado tu reto en FPSManager: ' + d.sc[0] + '–' + d.sc[1] + (won ? '. ¡Te he ganado!' : '. Me has ganado… esta vez.') + ' Mira el partido:', document.getElementById('sh-out'));
+  };
+  UIX['sh-show'] = function (el) { var x = SH.find(el.dataset.id); if (x) { SU._d = x.d; resultModal(x.d, x.me); } };
+  UIX['sh-watch'] = function () {
+    var d = SU._d; if (!d) return;
+    var M = SH.match(d, SU._plain);
+    X().closeModal();
+    var layer = document.createElement('div'); layer.id = 'replay'; layer.innerHTML = '<div class="ov-host"></div>'; document.body.appendChild(layer);
+    var v = new CM.Viewer(layer.firstChild, M, { onEnd: function () { v.destroy(); layer.remove(); } });
+  };
+
+  // al abrir la web con #reto=… o #res=…: si ya hay club se abre al momento; si no, se guarda hasta fundarlo
+  var PK = 'fpsmanager_pending_link';
+  SU.boot = function () {
+    var L = SH.parseLink(location.hash);
+    if (L) {
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      try { sessionStorage.setItem(PK, '#' + (L.kind || 'reto') + '=' + L.code); } catch (e) {}
+    }
+    SU.pending();
+  };
+  SU.pending = function () {
+    var p = null; try { p = sessionStorage.getItem(PK); } catch (e) {}
+    if (!p) return;
+    if (!S()) {
+      var app = document.querySelector('.intro-card');
+      if (app && !document.getElementById('sh-intro')) { var n = document.createElement('p'); n.id = 'sh-intro'; n.className = 'hint'; n.textContent = 'Te han mandado un reto. Funda tu clan y se abrirá. Si ya tienes tu club en la app instalada, copia el enlace y pégalo allí en Club → Retos entre amigos → Tengo un enlace.'; app.insertBefore(n, app.firstChild.nextSibling); }
+      return;
+    }
+    try { sessionStorage.removeItem(PK); } catch (e) {}
+    SU.open(p);
+  };
+  window.addEventListener('hashchange', function () { if (SH.parseLink(location.hash)) SU.boot(); });
+})(window);
+
+</script>
+<script>
 /* Wiki del juego: ayuda dentro de la app para que cualquiera entienda cómo funciona FPSManager.
    - CM.wiki.open(temaId?) abre una ventana a pantalla completa con buscador, índice y temas.
    - Los números salen del propio código (CM.SKILLS, CM.WEAPONS, CM.TROOMS, CM.STAFF, CM.DIVS…): si cambian los datos, la wiki se actualiza sola.
@@ -7479,6 +7867,19 @@ body.ss-dragging{cursor:grabbing}
       tip('Es una forma barata de dar experiencia y algo de skill a los suplentes, a costa de un poco de energía.');
   });
 
+  topic('amigos', 'Tu club', 'Retos entre amigos', 'games', 'Reta a tus amigos con un enlace y mira el partido los dos.', 'amigos reto retos retar enlace compartir whatsapp online exhibicion revancha resultado multijugador', function () {
+    return p('En <b>Club → Retos entre amigos</b> puedes retar a cualquier amigo que tenga FPSManager. No hace falta cuenta ni servidor: tu equipo viaja dentro del enlace.') +
+      h4('Cómo funciona') +
+      ul(['<b>Retar a un amigo</b>: eliges el mapa (Dust II, Patio, Plaza o Arena) y se crea un enlace con tu alineación de ahora (skills, forma y energía) y tu táctica de Dust II. Compártelo por WhatsApp, cópialo o usa el botón Compartir del móvil.',
+        'Tu amigo abre el enlace, ve tus 5 jugadores contra los suyos y pulsa <b>Jugar el reto</b>. Se juega una sola vez: si vuelve a abrirlo, ve el mismo resultado.',
+        'Al acabar le sale el marcador, <b>Ver el partido</b> y <b>Enviar el resultado</b>. Cuando te llega ese enlace, tu móvil vuelve a simular el partido con los mismos datos: veis exactamente el mismo partido, ronda a ronda.',
+        'Si alguien abre un enlace que no es suyo ni para él, solo ve el resultado (como espectador).']) +
+      h4('Qué cuenta y qué no') +
+      ul(['Es una <b>exhibición</b>: no gasta energía ni ocupa hora en la agenda, y no da dinero, experiencia ni puntos de skill.',
+        'En la tarjeta ves tu balance contra amigos y los últimos retos (se guardan en este dispositivo, fuera de la partida).',
+        'Si la táctica que llega no se puede usar, el partido se juega con las tácticas de serie (te lo avisa).']) +
+      tip('En iPhone, la app instalada en la pantalla de inicio guarda su partida aparte de Safari. Si el enlace se abre en Safari, cópialo y pégalo en la app: <b>Club → Retos entre amigos → Tengo un enlace</b>.');
+  });
   topic('torneos', 'Tu club', 'Torneos semanales', 'trophy', 'Copa del Miércoles, Torneo del Sábado y Open del Domingo: inscripción, cuadro y premios.', 'torneo torneos copa open miercoles sabado domingo inscripcion inscribirse premio cuadro cuartos semifinal final tercer puesto invitados', function () {
     var rows = [7, 6, 5, 4, 3, 2, 1].map(function (d) {
       return ['<b>' + E(CM.DIVS[d].n) + '</b>'].concat(Object.keys(CM.CUPS).map(function (k) { var b = CM.DIVS[d].win * CM.CUPS[k].f; return [1, 0.5, 0.25].map(function (x) { return CM.fmt(Math.round(b * x / 50) * 50); }).join(' / '); }));
@@ -7859,7 +8260,7 @@ body.ss-dragging{cursor:grabbing}
   // ------------------------------------------------------------------ enlaces contextuales «?»
   // Se añaden solos junto a los títulos de tarjeta (.ch > b) cuyo texto empieza por lo indicado. No hace falta tocar ui.js para cada pantalla.
   var CTX = [
-    ['Finanzas', 'economia'], ['Medios', 'economia'], ['Patrocinadores', 'patrocinadores'], ['Personal del club', 'staff'], ['Liga interna', 'liga-interna'],
+    ['Finanzas', 'economia'], ['Medios', 'economia'], ['Patrocinadores', 'patrocinadores'], ['Personal del club', 'staff'], ['Liga interna', 'liga-interna'], ['Retos entre amigos', 'amigos'],
     ['Instalaciones del club', 'salas'], ['PCW del día', 'scrims'], ['Torneos', 'torneos'], ['Alineación', 'progresion'], ['Academia', 'fichajes'], ['Lista de transferibles', 'fichajes'],
     ['Prospectos', 'fichajes'], ['Talentos', 'talentos'], ['Dust II', 'tacticas'], ['Sala de entrenamiento', 'actividades'], ['Candidatos', 'staff']
   ];
@@ -8261,8 +8662,8 @@ body.ss-dragging{cursor:grabbing}
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = '7942ea18db';
-  function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); setTimeout(checkUpdate, 2500); }
+  CM.BUILD = 'ebf529a366';
+  function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); if (CM.shareUI) CM.shareUI.boot(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
   function checkUpdate() {

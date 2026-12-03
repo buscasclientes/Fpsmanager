@@ -7,8 +7,8 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - `src/js/engine.js` — motor del partido: pathfinding, visión, combate, granadas, bomba, economía.
 - `src/js/game.js` — gestión (plantilla, liga, entrenamiento, staff), guardado/carga en `localStorage` con `CM.sanitizeSave`.
 - `src/js/ui.js` / `clubui.js` — interfaz; `viewer.js` — visor en directo; `editor.js` — editor de tácticas por waypoints.
-- `src/js/maps.js` (Dust II 64x64), `data.js`, `wiki.js` (27 temas y ayudas «?»).
-- Documentación: `docs/GDD.md`, `docs/ROADMAP.md` (hoja de ruta con casillas), `docs/FUNCIONES.md`, `docs/PLATAFORMAS.md`, `docs/SEGURIDAD.md`.
+- `src/js/maps.js` (Dust II 64x64), `data.js`, `wiki.js` (28 temas y ayudas «?»), `share.js`/`shareui.js` (retos entre amigos).
+- Documentación: `docs/GDD.md`, `docs/ROADMAP.md` (hoja de ruta con casillas), `docs/FUNCIONES.md`, `docs/PLATAFORMAS.md`, `docs/SEGURIDAD.md`, `docs/ONLINE.md` (plan online con Supabase).
 
 ## Construir y probar
 - `npm run build` → `dist/index.html`. **Reconstruir y commitear `dist/` en cada commit que toque `src/`** (estuvo desfasado desde `f7f45e4`).
@@ -79,6 +79,7 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - **Repeticiones de la liga interna guardadas** (`CU.ilStore`/`ilLoad`, `localStorage` `clanmanager_ilreps_v1`, fuera de la partida, ligado al nombre del equipo): «Ver» y «Ver la jornada» siguen funcionando tras cerrar la app (1v1 de 6 jugadores ≈ 200 KB). La lista de partidos sale entera por defecto.
 - **Agenda del día** (noche 18, `club.js`: `CM.AGENDA = {from 9, to 23, league 22, cupDur 3}`, `CM.dayBusy`, `CM.slotAt`, `CM.slotClash`, `CM.freeHours`, `CM.book`, `CM.pickHour`, `CM.pcwHour`, `S.agenda = {d, list:[{h, n}]}`, `S.scrimH`): cada partido ocupa una hora y no puede haber dos a la vez. Liga oficial 22:00, torneos 3 horas desde su hora, PCW a la hora del tablón (si el rival no estaba anotado, primera hora libre desde las 12; `startMatch('scrim')` lo bloquea si choca), liga interna 1 hora (`playInternal(S, modo, mapa, hora)`), cada partido de la jornada programada con su hora (`plan[i].h`, distintas; se juegan en orden de hora) y amistosos 1 hora (`playCustom(..., hora)`). Sin hora se coge la primera libre (las simulaciones siguen igual). Selectores `<select data-ch=ilh|ilch>` vía `CM.UIX['ch-…']` en `onChange`.
 - **Bocadillos** del visor en diagonal arriba a la derecha (no tapan nombre ni vida); si no caben, arriba a la izquierda.
+- **Retos entre amigos** (noche 19, `share.js` + `shareui.js`, Club → «Retos entre amigos», tema de ayuda `amigos`): «Retar a un amigo» crea `…/#reto=<código>` (tarjeta del equipo: 5 titulares + táctica de Dust II, mapa a elegir entre Dust II/Patio/Plaza/Arena, semilla). El amigo lo abre (si no tiene club, se guarda en `sessionStorage` hasta fundarlo), juega una vez y devuelve `#res=` con las dos tarjetas; el retador vuelve a simularlo (`CM.share.play`, semillas por ronda derivadas de la semilla) y ven el mismo partido (`sh-watch` abre el visor). Código = JSON → deflate-raw → base64url (`z…`, ~1,9 KB). Todo lo que llega pasa por `CM.share.clean`. Exhibición: no toca dinero/energía/XP/agenda. Historial en `localStorage` `fpsmanager_duels_v1` (fuera de la partida); `S.shareId` = id anónimo del club para reconocer tus retos. Ambos equipos van con `user:false` para que el coach de la IA consuma el azar igual en los dos móviles. `tools/test_share.js` (24, en `npm test`). Siguiente paso: Supabase (`docs/ONLINE.md`).
 
 ## En curso / pendiente (v0.2, ver `docs/ROADMAP.md`)
 - [ ] Afinar el trazado de Dust II (escala, coberturas, pit, B window). Alturas hechas; posible siguiente paso: caídas de un solo sentido explícitas (corto → medio, largo → fosa) y ventaja leve por altura en los duelos, midiendo el equilibrio con `npm run balance`.
@@ -110,3 +111,4 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - 2026-12-03 (noche, 16) — iPhone: la ventana ya no se mete bajo la barra de estado (X visible) y el gesto de deslizar es más fiable; publicado.
 - 2026-12-03 (noche, 17) — Elegir por quién entra (o quién sale) al cambiar la alineación; los partidos de la liga interna se pueden ver también tras cerrar la app; publicado.
 - 2026-12-03 (noche, 18) — Agenda del día: eliges la hora de la liga interna, de cada partido programado y de los amistosos; nada puede coincidir con la liga, los torneos ni el PCW; publicado.
+- 2026-12-03 (noche, 19) — Retos entre amigos por enlace (sin servidor) y plan online con Supabase en `docs/ONLINE.md`; publicado.

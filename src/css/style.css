@@ -644,3 +644,25 @@ body.ss-dragging{cursor:grabbing}
 .hsel select{flex:1;min-height:42px;padding:6px 10px;border-radius:10px;background:var(--ink);color:var(--tx);border:1px solid var(--line2);font-size:15px}
 .il-g .gh{font:700 11px var(--fd);color:var(--sand)}
 .pcw-h{display:block;margin:6px 2px 0}
+
+/* ---------- retos entre amigos ---------- */
+.sh-card .row2{margin-bottom:8px}
+.sh-rec{margin:6px 0}.sh-rec b{font:700 17px var(--fd);color:var(--sand)}
+.sh-list{display:grid;gap:6px;margin-bottom:6px}
+.sh-it{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;text-align:left;padding:8px 10px;min-height:52px}
+.sh-it i{font:700 14px var(--fd);font-style:normal;width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:var(--s3)}
+.sh-it i.w{background:color-mix(in srgb,var(--good) 30%,var(--s2));color:var(--good)}.sh-it i.l{background:color-mix(in srgb,var(--bad) 25%,var(--s2));color:var(--bad)}
+.sh-it b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sh-it small{display:block}
+.sh-it em{font-style:normal;font:700 18px var(--fd)}
+.sh-roster{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:8px 0}
+.sh-roster span{background:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 4px;text-align:center;overflow:hidden}
+.sh-roster b{display:block;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sh-roster small{font:700 15px var(--fd);color:var(--sand)}
+.sh-vs{text-align:center;color:var(--mut);margin:8px 0 0;font-size:13px}
+.shm .ch .crest{width:28px;height:28px;font-size:12px;vertical-align:middle}
+.sh-score{display:flex;align-items:center;justify-content:center;gap:12px;margin:14px 0 4px}
+.sh-score b{font:700 44px/1 var(--fd)}.sh-score span{color:var(--mut);font-size:24px}
+.sh-names{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mut);margin:0 0 12px}
+.sh-share{display:grid;gap:8px;margin-top:10px}
+.sh-share input{width:100%;font-size:13px}
+a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);background:#1f8f4e;color:#fff;font-weight:600;text-decoration:none}
+.shm>button:not(.x),.shm .big{width:100%;margin-top:8px}

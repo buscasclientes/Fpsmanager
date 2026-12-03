@@ -320,6 +320,19 @@
       tip('Es una forma barata de dar experiencia y algo de skill a los suplentes, a costa de un poco de energía.');
   });
 
+  topic('amigos', 'Tu club', 'Retos entre amigos', 'games', 'Reta a tus amigos con un enlace y mira el partido los dos.', 'amigos reto retos retar enlace compartir whatsapp online exhibicion revancha resultado multijugador', function () {
+    return p('En <b>Club → Retos entre amigos</b> puedes retar a cualquier amigo que tenga FPSManager. No hace falta cuenta ni servidor: tu equipo viaja dentro del enlace.') +
+      h4('Cómo funciona') +
+      ul(['<b>Retar a un amigo</b>: eliges el mapa (Dust II, Patio, Plaza o Arena) y se crea un enlace con tu alineación de ahora (skills, forma y energía) y tu táctica de Dust II. Compártelo por WhatsApp, cópialo o usa el botón Compartir del móvil.',
+        'Tu amigo abre el enlace, ve tus 5 jugadores contra los suyos y pulsa <b>Jugar el reto</b>. Se juega una sola vez: si vuelve a abrirlo, ve el mismo resultado.',
+        'Al acabar le sale el marcador, <b>Ver el partido</b> y <b>Enviar el resultado</b>. Cuando te llega ese enlace, tu móvil vuelve a simular el partido con los mismos datos: veis exactamente el mismo partido, ronda a ronda.',
+        'Si alguien abre un enlace que no es suyo ni para él, solo ve el resultado (como espectador).']) +
+      h4('Qué cuenta y qué no') +
+      ul(['Es una <b>exhibición</b>: no gasta energía ni ocupa hora en la agenda, y no da dinero, experiencia ni puntos de skill.',
+        'En la tarjeta ves tu balance contra amigos y los últimos retos (se guardan en este dispositivo, fuera de la partida).',
+        'Si la táctica que llega no se puede usar, el partido se juega con las tácticas de serie (te lo avisa).']) +
+      tip('En iPhone, la app instalada en la pantalla de inicio guarda su partida aparte de Safari. Si el enlace se abre en Safari, cópialo y pégalo en la app: <b>Club → Retos entre amigos → Tengo un enlace</b>.');
+  });
   topic('torneos', 'Tu club', 'Torneos semanales', 'trophy', 'Copa del Miércoles, Torneo del Sábado y Open del Domingo: inscripción, cuadro y premios.', 'torneo torneos copa open miercoles sabado domingo inscripcion inscribirse premio cuadro cuartos semifinal final tercer puesto invitados', function () {
     var rows = [7, 6, 5, 4, 3, 2, 1].map(function (d) {
       return ['<b>' + E(CM.DIVS[d].n) + '</b>'].concat(Object.keys(CM.CUPS).map(function (k) { var b = CM.DIVS[d].win * CM.CUPS[k].f; return [1, 0.5, 0.25].map(function (x) { return CM.fmt(Math.round(b * x / 50) * 50); }).join(' / '); }));
@@ -700,7 +713,7 @@
   // ------------------------------------------------------------------ enlaces contextuales «?»
   // Se añaden solos junto a los títulos de tarjeta (.ch > b) cuyo texto empieza por lo indicado. No hace falta tocar ui.js para cada pantalla.
   var CTX = [
-    ['Finanzas', 'economia'], ['Medios', 'economia'], ['Patrocinadores', 'patrocinadores'], ['Personal del club', 'staff'], ['Liga interna', 'liga-interna'],
+    ['Finanzas', 'economia'], ['Medios', 'economia'], ['Patrocinadores', 'patrocinadores'], ['Personal del club', 'staff'], ['Liga interna', 'liga-interna'], ['Retos entre amigos', 'amigos'],
     ['Instalaciones del club', 'salas'], ['PCW del día', 'scrims'], ['Torneos', 'torneos'], ['Alineación', 'progresion'], ['Academia', 'fichajes'], ['Lista de transferibles', 'fichajes'],
     ['Prospectos', 'fichajes'], ['Talentos', 'talentos'], ['Dust II', 'tacticas'], ['Sala de entrenamiento', 'actividades'], ['Candidatos', 'staff']
   ];

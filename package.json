@@ -5,7 +5,7 @@
   "description": "Manager táctico de Counter-Strike en 2D (prototipo)",
   "scripts": {
     "build": "node tools/build.js",
-    "test": "node tools/test_engine.js 4 && node tools/test_season.js 1",
+    "test": "node tools/test_engine.js 4 && node tools/test_season.js 1 && node tools/test_share.js",
     "balance": "node tools/stats.js 15 && node tools/sens.js 16"
   }
 }
