@@ -370,26 +370,33 @@
     $('#modal').className = ''; $('#modal').innerHTML = '';
     if (mHist) { mHist = false; mSkipPop = true; try { history.back(); } catch (e) { mSkipPop = false; } }
   }
-  // mantener pulsado y deslizar hacia la derecha cierra la ventana abierta (como la X o «atrás»)
+  // deslizar hacia la derecha (como «atrás» en TikTok o iOS) cierra la ventana abierta, igual que la X
   (function () {
-    var sx = 0, sy = 0, st = 0, on = false;
+    var sx = 0, sy = 0, lx = 0, ly = 0, on = false, lock = '';
     function blocked(t) { return t && t.closest && t.closest('input,textarea,select,canvas,[data-noswipe]'); }
+    function sheet() { return $('#modal .sheet'); }
+    function reset() { var sh = sheet(); if (sh) { sh.style.transition = 'transform .15s, opacity .15s'; sh.style.transform = ''; sh.style.opacity = ''; } }
+    function done() {
+      if (!on) return; on = false;
+      var dx = lx - sx, dy = ly - sy;
+      if (lock === 'x' && dx > 60 && Math.abs(dy) < dx) closeAct(); else reset();
+    }
     document.addEventListener('touchstart', function (e) {
-      on = false; if (e.touches.length !== 1 || $('#modal').className !== 'on' || blocked(e.target) || !e.target.closest('#modal')) return;
-      sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); on = true;
+      on = false; lock = ''; if (e.touches.length !== 1 || $('#modal').className !== 'on' || blocked(e.target) || !(e.target.closest && e.target.closest('#modal'))) return;
+      sx = lx = e.touches[0].clientX; sy = ly = e.touches[0].clientY; on = true;
     }, { passive: true });
     document.addEventListener('touchmove', function (e) {
-      if (!on) return; var dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy, sh = $('#modal .sheet');
-      if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx)) { on = false; if (sh) sh.style.transform = ''; return; } // es scroll vertical
-      if (sh && dx > 0 && Math.abs(dx) > Math.abs(dy)) { sh.style.transition = 'none'; sh.style.transform = 'translateX(' + Math.min(dx, 300) + 'px)'; sh.style.opacity = String(Math.max(0.4, 1 - dx / 400)); }
-    }, { passive: true });
-    document.addEventListener('touchend', function (e) {
-      if (!on) return; on = false;
-      var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy, sh = $('#modal .sheet');
-      if (dx > 80 && Math.abs(dy) < dx * 0.6) { closeAct(); return; }
-      if (sh) { sh.style.transition = 'transform .15s, opacity .15s'; sh.style.transform = ''; sh.style.opacity = ''; }
-    }, { passive: true });
-    document.addEventListener('touchcancel', function () { on = false; var sh = $('#modal .sheet'); if (sh) { sh.style.transform = ''; sh.style.opacity = ''; } }, { passive: true });
+      if (!on) return; lx = e.touches[0].clientX; ly = e.touches[0].clientY;
+      var dx = lx - sx, dy = ly - sy, sh = sheet();
+      if (!lock && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) lock = dx > 0 && Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      if (lock === 'y') { on = false; return; } // es scroll vertical (o hacia la izquierda): no tocamos nada
+      if (lock === 'x') {
+        if (e.cancelable) e.preventDefault(); // que no se mueva la ficha arriba y abajo mientras se arrastra
+        if (sh) { sh.style.transition = 'none'; sh.style.transform = 'translateX(' + Math.max(0, Math.min(dx, 400)) + 'px)'; sh.style.opacity = String(Math.max(0.4, 1 - dx / 450)); }
+      }
+    }, { passive: false });
+    document.addEventListener('touchend', done, { passive: true });
+    document.addEventListener('touchcancel', done, { passive: true });
   })();
   // cerrar como la X (también cancela la instrucción del coach si estaba abierta)
   function closeAct() { closeModal(); if (UI._co) { var cc = UI._co; UI._co = null; cc.cancel(); } }
