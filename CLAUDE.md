@@ -13,6 +13,7 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 ## Construir y probar
 - `npm run build` → `dist/index.html`. **Reconstruir y commitear `dist/` en cada commit que toque `src/`** (estuvo desfasado desde `f7f45e4`).
 - La web pública sale de la rama `gh-pages`; el flujo de Pages es manual.
+- **Enlace del juego: https://buscasclientes.github.io/Fpsmanager/** (con **F mayúscula**: la ruta distingue mayúsculas y con `fpsmanager` da 404). El repositorio se movió a `buscasclientes/Fpsmanager`; `darioselles.github.io/fpsmanager/` ya no existe. Comprobar que `version.json` de esa dirección coincide con lo publicado.
 - `npm test` (motor + temporada), `npm run balance` (`stats.js 15` + `sens.js 16`).
 - Otras pruebas en `tools/`: `test_club`, `test_sponsors`, `test_sessions`, `test_sync`, `test_coach`, `test_traits`, `test_balance_skills`, `test_tactics`, `anomalies.js` (T atascados por plan y punto), `duels.js`, `upsets.js`.
 - Pruebas de interfaz con Playwright (Python): `tools/feature_check.py` (87+ comprobaciones), `ui_test.py`, `playtest.py`, `screens.py`, `play_matches.py`. Necesitan `pip install playwright`. El navegador se localiza con `tools/browser_path.py` (variable `CHROME`, `google-chrome`, `/opt/pw-browsers/chromium` o `chromium`).
@@ -72,7 +73,7 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 
 ## En curso / pendiente (v0.2, ver `docs/ROADMAP.md`)
 - [ ] Afinar el trazado de Dust II (escala, coberturas, pit, B window). Alturas hechas; posible siguiente paso: caídas de un solo sentido explícitas (corto → medio, largo → fosa) y ventaja leve por altura en los duelos, midiendo el equilibrio con `npm run balance`.
-- [x] Publicado en `gh-pages` (2026-12-01, versión 826cfc8552). Para publicar: worktree de `gh-pages` (fetch con refspec explícito `+refs/heads/gh-pages:refs/remotes/origin/gh-pages`), copiar `dist/index.html`, `sw.js` y `version.json`.
+- [x] Publicado en `gh-pages` (2026-12-01, versión 826cfc8552; última 9a8a957ee5). Para publicar: worktree de `gh-pages` (fetch con refspec explícito `+refs/heads/gh-pages:refs/remotes/origin/gh-pages`), copiar `dist/index.html`, `sw.js` y `version.json`.
 - [ ] Revisar o cerrar las PR de Dependabot.
 - Luego v0.3: Mirage, Inferno, Nuke, Overpass, Ancient, Train y veto al mejor de 3.
 
