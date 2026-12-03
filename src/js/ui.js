@@ -267,6 +267,14 @@
   }
 
   // ------------------------------------------------------------------ FICHAJES
+  // las 3 últimas pujas (la más reciente primero)
+  function aucHist(a) {
+    var hs = (a.hist || []).slice().reverse(); if (!hs.length) return '';
+    return '<div class="aucH"><small>Últimas pujas:</small> ' + hs.map(function (x, i) {
+      var me = x.by === 'user';
+      return '<span class="' + (me ? 'me' : '') + (i === 0 ? ' top' : '') + '">' + (me ? 'Tú' : E(x.n || 'Otro clan')) + ' ' + CM.money(x.v) + '</span>';
+    }).join(' ') + '</div>';
+  }
   function market() {
     var st = sub.market || 'auc', h = '<div class="tabs2"><button data-act="sub" data-s="market" data-v="auc" class="' + (st === 'auc' ? 'on' : '') + '">Subastas</button><button data-act="sub" data-s="market" data-v="acad" class="' + (st === 'acad' ? 'on' : '') + '">Academia</button></div>';
     if (st === 'auc') {
@@ -276,8 +284,8 @@
         var p = S.players[a.pid]; if (!p) return '';
         var pot = 0; CM.SKILL_KEYS.forEach(function (k) { pot += p.lim[k]; });
         var mine = a.seller === 'user', lead = a.bidder === 'user', left = a.end - S.day;
-        return '<div class="prow">' + av(p, 44) + '<div class="pinfo" data-act="player" data-id="' + p.id + '"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (mine ? ' <span class="tag">TUYO</span>' : '') + '</b><small>' + p.age + ' años · Potencial ' + Math.round(pot / 8) + ' · ' + CM.money(CM.salaryOf(S, p)) + '/sem</small>' + skBars(p) + '</div>' +
-          '<div class="bid"><b class="ts" style="color:' + skColor(avg(p)) + '">' + avg(p) + '</b>' + (CM.clubUI ? CM.clubUI.starsFor(p) : '') + '<small>' + (a.bid ? CM.money(a.bid) + (lead ? ' · tú' : mine ? '' : ' · IA') : 'Salida ' + CM.money(a.start)) + '</small><small>' + (left <= 0 ? 'Hoy' : left + ' d') + '</small>' +
+        return '<div class="prow">' + av(p, 44) + '<div class="pinfo" data-act="player" data-id="' + p.id + '"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (mine ? ' <span class="tag">TUYO</span>' : '') + '</b><small>' + p.age + ' años · Potencial ' + Math.round(pot / 8) + ' · ' + CM.money(CM.salaryOf(S, p)) + '/sem</small>' + skBars(p) + aucHist(a) + '</div>' +
+          '<div class="bid"><b class="ts" style="color:' + skColor(avg(p)) + '">' + avg(p) + '</b>' + (CM.clubUI ? CM.clubUI.starsFor(p) : '') + '<small>' + (a.bid ? CM.money(a.bid) + (lead ? ' · tú' : ' · ' + E(CM.aucLeader(S, a))) : 'Salida ' + CM.money(a.start)) + '</small><small>' + (left <= 0 ? 'Hoy' : left + ' d') + '</small>' +
           (mine ? '' : '<button class="mini ' + (lead ? '' : 'primary') + '" data-act="bid" data-id="' + a.id + '">' + (lead ? 'Ganando' : 'Pujar ' + CM.money(CM.minBid(a))) + '</button>') + '</div></div>';
       }).join('') + '</section>';
     } else {
@@ -582,7 +590,7 @@
       case 'release': ask('Despedir a ' + S.players[id].nick + '.', function () { err = CM.releasePlayer(S, id); if (err) CM.toast(err); else { save(); render(); } }); break;
       case 'promote': err = CM.promote(S, id); if (err) CM.toast(err); else { save(); closeModal(); render(); } break;
       case 'sub': sub[el.dataset.s] = el.dataset.v; render(); break;
-      case 'bid': { err = CM.placeBid(S, id); keep(); if (err === 'ai') CM.toast('¡Otro clan ha subido la puja!'); else if (err) CM.toast(err); else CM.toast('Puja realizada'); save(); render(); break; }
+      case 'bid': { err = CM.placeBid(S, id); keep(); if (err === 'ai') { var aa = S.trans.filter(function (x) { return x.id === id; })[0]; CM.toast('¡' + (aa ? CM.aucLeader(S, aa) : 'Otro clan') + ' ha subido la puja!'); } else if (err) CM.toast(err); else CM.toast('Puja realizada'); save(); render(); break; }
       case 'interview': err = CM.startInterview(S, id); if (err) CM.toast(err); else { save(); keep(); render(); } break;
       case 'tryout': err = CM.signTryout(S, id); if (err) CM.toast(err); else { save(); keep(); render(); } break;
       case 'md': { var cur = sub.md != null ? sub.md : Math.max(0, Math.floor((S.day - 1) / 2)); sub.md = CM.clamp(cur + (+el.dataset.d), 0, S.league.fixtures.length - 1); keep(); render(); break; }

@@ -231,6 +231,21 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   t('Mercado: una espera de varios días da una sola renovación', CM.marketTick(S, t0 + 100 * H) > 0 && CM.marketTick(S, t0 + 100 * H + 1) === 0);
   t('Copa del miércoles: campeón 1,5 victorias de liga', CM.cupPrizes(S, 'wed')[0] === Math.round(CM.DIVS[S.league.div].win * 1.5 / 50) * 50);
 }
+// subastas: se ve quién pujó las 3 últimas veces (clubes de tu división, no «IA»)
+{
+  const S = fresh(), a = S.trans.find(x => x.seller !== 'user');
+  a.aiMax = 1e7; CM.MKT.aiNow = 1; let n = 0;
+  for (let i = 0; i < 4; i++) if (CM.placeBid(S, a.id) === 'ai') n++;
+  CM.MKT.aiNow = 0.3;
+  const clubs = a.hist.filter(x => x.by !== 'user');
+  t('Subastas: el historial guarda las 3 últimas pujas', a.hist.length === 3 && a.hist[2].v === a.bid && a.hist[1].v < a.hist[2].v, a.hist.map(x => (x.by === 'user' ? 'Tú' : x.n) + ' ' + x.v).join(' > '));
+  t('Subastas: pujan clubes de tu división con nombre', n === 4 && clubs.length && clubs.every(x => S.league.teams.indexOf(x.by) >= 0 && x.n === S.teams[x.by].name) && CM.aucLeader(S, a) === S.teams[a.by].name);
+  const ids = new Set(); S.trans.forEach(b => CM.aucClubs(S, b).forEach(id => ids.add(id)));
+  t('Subastas: cada subasta tiene hasta 3 clubes interesados y cambian entre subastas', CM.aucClubs(S, a).length === 3 && ids.size > 3, ids.size + ' clubes distintos');
+  const d = JSON.parse(JSON.stringify(S)); d.trans[0].hist = [{ by: '<b>', n: 'x'.repeat(99), v: 'z' }, 5, null, { by: 'user', v: 100 }];
+  const c = CM.sanitizeSave(d).trans[0].hist;
+  t('Subastas: el historial se limpia al cargar', c.length === 2 && c[0].n.length === 40 && c[0].v === 0 && c[1].by === 'user');
+}
 // auditoría: prospectos caducados, jugadores sueltos e instalaciones trucadas
 {
   const S = fresh(); const n0 = Object.keys(S.players).length;
