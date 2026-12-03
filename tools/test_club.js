@@ -351,6 +351,38 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   S2.scrimDay = S2.season * 100 + S2.day; S2.scrimH = 15;
   t('Agenda: el PCW jugado ocupa su hora', /PCW/.test(CM.slotClash(S2, 15) || ''));
 }
+// horas con minutos y partidos que esperan su hora real (para verlos en directo)
+{
+  const S = fresh(), P = mine(S); P.forEach(p => { p.en = 100; }); const ids = P.map(p => p.id);
+  S.day = 2; S.agenda = null;
+  t('Hora con minutos: 18:15 se escribe y se lee igual', CM.hh(18.25) === '18:15' && CM.parseHH('18:15') === 18.25 && CM.hh(CM.parseHH('07:05')) === '07:05' && CM.parseHH('25:00') === null);
+  t('Hora con minutos: cualquier hora del día vale (también 00:30 y 23:45)', !CM.slotClash(S, 0.5) && !CM.slotClash(S, 23.75) && !!CM.slotClash(S, 24));
+  t('Hora con minutos: un partido a las 21:30 choca con la liga de las 22:00 (dura una hora)', /Partido de liga/.test(CM.slotClash(S, 21.5) || '') && !CM.slotClash(S, 21) && !CM.slotClash(S, 23));
+  const base = new Date(2026, 11, 3, 18, 0, 0).getTime(); // las 18:00 en el reloj del móvil
+  t('Hora real: realAt da el momento de hoy', CM.realAt(18.25, base) === base + 15 * 60000);
+  const w = CM.schedCustom(S, [ids[0]], [ids[1]], 'aim', 18.25, base);
+  t('Programar: un amistoso a las 18:15 espera y ocupa su hora', !w.err && w.at === base + 15 * 60000 && /Amistoso/.test(CM.slotClash(S, 18.5) || '') && CM.customLeft(S) === CM.CUSTOM.max - 1);
+  t('Programar: antes de su hora no se juega', CM.schedTick(S, base + 14 * 60000).length === 0 && !S.ilc && S.sched.length === 1);
+  const e1 = CM.schedTick(S, base + 15 * 60000);
+  t('Programar: a su hora se juega (para verlo en directo)', e1.length === 1 && e1[0].k === 'ilc' && e1[0].res && S.ilc && S.ilc.h === 18.25 && !S.sched.length && /Amistoso/.test(CM.slotClash(S, 18.25) || ''));
+  const wl = CM.schedIL(S, 1, 'aim', 17, base);
+  t('Programar: una hora que ya pasó se juega al momento', !wl.err && CM.schedTick(S, base)[0].k === 'il' && !!S.il.last && S.il.last.h === 17);
+  S.day = 3; S.agenda = null; S.sched = [];
+  const run = CM.ilPlanStart(S, 1, 'aim', [{ a: [ids[0]], b: [ids[1]], h: 18.5 }, { a: [ids[2]], b: [ids[3]], h: 20.75 }], base);
+  t('Jornada a su hora: empieza sin jugar nada y bloquea otra liga interna', !run.err && S.il.run && S.il.last.games.length === 0 && S.il.last.live && !!CM.ileagueAvailable(S));
+  const e2 = CM.schedTick(S, base + 31 * 60000);
+  t('Jornada a su hora: a las 18:30 solo se juega el primer partido', e2.length === 1 && e2[0].k === 'plan' && S.il.last.games.length === 1 && S.il.run.todo.length === 1);
+  const sv = CM.sanitizeSave(JSON.parse(JSON.stringify(S)));
+  t('Jornada a su hora: sobrevive al guardado', sv.il.run && sv.il.run.todo.length === 1 && sv.agenda.list.some(x => x.wait));
+  CM.schedNow(S, 'plan0', base + 32 * 60000);
+  const e3 = CM.schedTick(S, base + 32 * 60000);
+  t('Jugar ya: adelanta lo que queda de la jornada y la cierra', e3.length === 1 && e3[0].done && !S.il.run && S.il.last.games.length === 2 && !S.il.last.live);
+  const c = CM.schedCustom(S, [ids[4]], [ids[5]], 'aim', 22.5, base);
+  t('Cancelar: quita el partido y libera la hora', !c.err && CM.schedCancel(S, c.id) && !CM.slotClash(S, 22.5) && !S.sched.length);
+  CM.schedCustom(S, [ids[4]], [ids[5]], 'aim', 23, base);
+  const st = CM.advanceDay(S);
+  t('Avanzar de día juega lo que esperaba su hora', !st.blocked && !S.sched.length && S.ilc && S.ilc.h === 23);
+}
 // auditoría: mercado con más jóvenes, la IA puja menos, divisiones más cercanas y concentración
 {
   const S = fresh(); S.trans = []; CM.refreshTransfers(S);

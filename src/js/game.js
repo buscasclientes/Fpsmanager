@@ -375,6 +375,7 @@
 
   CM.advanceDay = function (S) {
     if (CM.matchPending(S)) return { blocked: 'Juega primero el partido de hoy.' };
+    if (CM.schedTick) CM.schedTick(S, Infinity); // lo programado para hoy que aún esperaba su hora se juega al cerrar el día
     var md = CM.matchdayOfDay(S.day);
     if (md >= 0) simOtherMatches(S, md);
     autoCup(S);

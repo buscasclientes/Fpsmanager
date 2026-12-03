@@ -666,3 +666,12 @@ body.ss-dragging{cursor:grabbing}
 .sh-share input{width:100%;font-size:13px}
 a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);background:#1f8f4e;color:#fff;font-weight:600;text-decoration:none}
 .shm>button:not(.x),.shm .big{width:100%;margin-top:8px}
+/* hora con minutos y partidos programados */
+.hsel input[type=time]{min-width:120px;font:600 16px var(--fb);color:var(--tx);background:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;color-scheme:dark}
+.hsel-w{margin:4px 0 8px}
+.agenda span.wait{border-style:dashed;border-color:var(--sand)}
+.il-g.sch{border:1px dashed color-mix(in srgb,var(--sand) 55%,var(--line))}
+.il-g.sch .sch-c{display:block;color:var(--sand);font-size:11.5px}
+.il-g.sch .mini+.mini{margin-left:4px}
+.il-g.sch-p{grid-template-columns:1fr auto auto;gap:6px}
+.il-g.sch>.sch-c{grid-column:1/-1;text-align:center}

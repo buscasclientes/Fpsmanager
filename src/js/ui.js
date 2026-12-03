@@ -549,6 +549,7 @@
       case 'advance': {
         var snap0 = CM.progSnap ? CM.progSnap(S) : null;
         var r = CM.advanceDay(S); if (r.blocked) { CM.toast(r.blocked); break; }
+        if (CM.clubUI && CM.clubUI.ilStore) CM.clubUI.ilStore(); // lo programado se ha jugado al cerrar el día
         var pg = snap0 ? CM.progDiff(S, snap0) : null;
         save(); render();
         if (pg && CM.progModal(S, pg, 'Progreso del día', 'Entrenamiento, descanso y energía de tu plantilla.')) break;
