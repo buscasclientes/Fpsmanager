@@ -114,3 +114,4 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - 2026-12-03 (noche, 18) — Agenda del día: eliges la hora de la liga interna, de cada partido programado y de los amistosos; nada puede coincidir con la liga, los torneos ni el PCW; publicado.
 - 2026-12-03 (noche, 19) — Retos entre amigos por enlace (sin servidor) y plan online con Supabase en `docs/ONLINE.md`; publicado.
 - 2026-12-03 (noche, 20) — Hora con minutos (cualquier hora del día) y partidos de la liga interna/amistosos que esperan a la hora real y se abren en directo; publicado.
+- 2026-12-03 (noche, 21) — Editor de tácticas en iPhone: el nombre del jugador se salía de su caja negra (Safari sube el texto con `textBaseline 'bottom'`); ahora caja y texto centrados con `'middle'`. Regla: en canvas, etiquetas con fondo siempre con `textBaseline 'middle'`; publicado.
