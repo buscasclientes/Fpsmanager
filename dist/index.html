@@ -589,6 +589,7 @@ body.ss-dragging{cursor:grabbing}
 .rs-r.w{border-left:3px solid #47d18c}.rs-r.l{border-left:3px solid #ff6b6b}
 .rs-rw{font-weight:700}.rs-rw small{opacity:.7;font-weight:600}.rs-rr small{display:block;font-size:11px;color:var(--mut,#9aa7b8);margin-top:2px}
 .lm-btn{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;margin-bottom:12px;text-align:left}.lm-btn span{flex:1}.lm-btn small{color:#d9b26f}
+.lm-btn.win b{color:#7fe0a0}.lm-btn.loss b{color:#ff9d9d}
 .rsm .res .final{font-size:.85em}
 /* repeticiones */
 #replay{position:fixed;inset:0;background:var(--ink);z-index:60}
@@ -6375,7 +6376,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     if (CM.clubUI) h += CM.clubUI.lineupWarn(S);
     h += cupsCard();
     h += pcwCard();
-    if (S.lastMatch) { var L = S.lastMatch; h += '<section class="card"><div class="ch"><b>Último partido</b></div><p class="big-res ' + (L.us > L.them ? 'win' : 'loss') + '">' + L.us + ' – ' + L.them + ' <small>vs ' + E(L.opp) + ' · ' + L.map + '</small></p>' + (S.lastRes && CM.resultsHtml ? '<button data-act="last-match">' + CM.ic('team') + 'Ver estadísticas de los dos equipos</button>' : '') + (CM.listReplays && CM.listReplays().length ? '<button data-act="replays">' + CM.ic('play') + 'Repeticiones de rondas</button>' : '') + '</section>'; }
+    if (S.lastMatch) { var L = S.lastMatch; h += '<section class="card"><div class="ch"><b>Último partido</b></div><p class="big-res ' + (L.us > L.them ? 'win' : 'loss') + '">' + L.us + ' – ' + L.them + ' <small>vs ' + E(L.opp) + ' · ' + L.map + '</small></p>' + (S.lastLeagueRes && CM.resultsHtml ? '<button data-act="last-match" data-k="league">' + CM.ic('team') + 'Ver estadísticas de los dos equipos</button>' : '') + (CM.listReplays && CM.listReplays().length ? '<button data-act="replays">' + CM.ic('play') + 'Repeticiones de rondas</button>' : '') + '</section>'; }
     var pos2 = CM.sortedTable(S).indexOf(S.userId) + 1, T = S.league.table[S.userId];
     h += '<section class="mini-stats"><div><b>' + pos2 + 'º</b><small>en ' + divName() + '</small></div><div><b>' + T.w + '–' + T.l + '</b><small>victorias y derrotas</small></div><div><b>' + CM.MEDIA[CM.mediaLevel(S)].n + '</b><small>en los medios</small></div></section>';
     h += '<section class="card"><div class="ch"><b>Noticias</b></div>' + S.inbox.slice(0, 10).map(function (m) { return '<div class="news"><small>Temporada ' + m.s + ', día ' + m.d + '</small><b>' + E(m.t) + '</b><p>' + E(m.x) + '</p></div>'; }).join('') + '</section>';
@@ -6614,7 +6615,8 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
   // ------------------------------------------------------------------ LIGA
   function league() {
     var order = CM.sortedTable(S), T = S.league.table, md = sub.md != null ? sub.md : Math.max(0, Math.min(S.league.fixtures.length - 1, Math.floor((S.day - 1) / 2)));
-    var h = (S.lastRes && CM.resultsHtml ? '<button class="lm-btn" data-act="last-match">' + CM.ic('trophy') + '<span>Último partido: <b>' + E(S.lastRes.teams[0].tag) + ' ' + S.lastRes.score[0] + '–' + S.lastRes.score[1] + ' ' + E(S.lastRes.teams[1].tag) + '</b></span><small>Ver estadísticas</small></button>' : '') + '<section class="card"><div class="ch"><b>' + divName() + ' · Temporada ' + S.season + '</b><small>Suben los 2 primeros · bajan los 2 últimos</small></div><table class="tbl"><tr><th>#</th><th>Equipo</th><th>P</th><th>V</th><th>D</th><th>±</th><th>Pts</th></tr>' +
+    var LR = S.lastLeagueRes, LM = S.lastMatch && S.lastMatch.s === S.season ? S.lastMatch : null;
+    var h = (LM ? '<button class="lm-btn ' + (LM.us > LM.them ? 'win' : 'loss') + '"' + (LR && CM.resultsHtml ? ' data-act="last-match" data-k="league"' : '') + '>' + CM.ic('trophy') + '<span>Último partido de liga: <b>' + (LM.us > LM.them ? 'Victoria' : 'Derrota') + ' ' + LM.us + '–' + LM.them + '</b> vs ' + E(LM.opp) + '</span>' + (LR && CM.resultsHtml ? '<small>Ver estadísticas</small>' : '') + '</button>' : '') + '<section class="card"><div class="ch"><b>' + divName() + ' · Temporada ' + S.season + '</b><small>Suben los 2 primeros · bajan los 2 últimos</small></div><table class="tbl"><tr><th>#</th><th>Equipo</th><th>P</th><th>V</th><th>D</th><th>±</th><th>Pts</th></tr>' +
       order.map(function (id, i) {
         var t = S.teams[id], r = T[id], cls = (i < 2 && S.league.div > 1 ? 'up' : '') + (i >= 6 && S.league.div < 7 ? ' down' : '') + (id === S.userId ? ' me' : '');
         return '<tr class="' + cls + '" data-act="team" data-id="' + id + '"><td>' + (i + 1) + '</td><td><i class="dot" style="background:' + t.color + '"></i>' + E(t.name) + '</td><td>' + r.p + '</td><td>' + r.w + '</td><td>' + r.l + '</td><td>' + (r.rf - r.ra) + '</td><td><b>' + r.pts + '</b></td></tr>';
@@ -6808,7 +6810,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
   function showResult(M, res, kind) {
     var ov = $('#overlay'); ov.className = 'on';
     if (CM.resultsHtml) {
-      var D = CM.matchSummary(M, res, kind); if (CM.storeReplay) CM.storeReplay(M, D); S.lastRes = D; save(); CM.resultsReset(D);
+      var D = CM.matchSummary(M, res, kind); if (CM.storeReplay) CM.storeReplay(M, D); S.lastRes = D; if (kind === 'league') S.lastLeagueRes = D; save(); CM.resultsReset(D);
       ov.innerHTML = '<div class="ov-host scroll">' + CM.resultsHtml(D).replace(/<\/div>$/, '<button class="primary big" data-act="res-ok">Continuar</button></div>') + '</div>';
       return;
     }
@@ -8917,7 +8919,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       };
     } catch (e) { return null; }
   };
-  var san = CM.sanitizeSave; if (san) CM.sanitizeSave = function (d) { d = san(d); d.lastRes = CM.cleanSummary(d.lastRes); return d; };
+  var san = CM.sanitizeSave; if (san) CM.sanitizeSave = function (d) { d = san(d); d.lastRes = CM.cleanSummary(d.lastRes); d.lastLeagueRes = CM.cleanSummary(d.lastLeagueRes); if (d.lastLeagueRes) d.lastLeagueRes.kind = 'league'; else if (d.lastRes && d.lastRes.kind === 'league') d.lastLeagueRes = d.lastRes; return d; };
 
   // acciones de la pantalla
   var view = { tab: 'players', open: null };
@@ -8931,11 +8933,15 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
   CM.UIX = CM.UIX || {};
   CM.UIX['rs-tab'] = function (el) { view.tab = el.dataset.v; view.open = null; redraw(); };
   CM.UIX['rs-pl'] = function (el, id) { view.open = view.open === id ? null : id; redraw(); };
-  CM.UIX['last-match'] = function () {
-    var S = CM.UI.x.S(); if (!S.lastRes) { CM.toast('Aún no has jugado ningún partido.'); return; }
-    CM._resView = null; view.tab = 'players'; view.open = null;
-    CM.UI.x.modal('<div class="rs-wrap">' + CM.resultsHtml(S.lastRes, 'players') + '</div>', 'rsm');
+  // data-k="league": el último partido de LIGA (no el último PCW o torneo)
+  CM.UIX['last-match'] = function (el) {
+    var S = CM.UI.x.S(), D = el && el.dataset && el.dataset.k === 'league' ? S.lastLeagueRes : S.lastRes;
+    if (!D) { CM.toast('Aún no has jugado ningún partido.'); return; }
+    CM._resView = D; view.tab = 'players'; view.open = null;
+    CM.UI.x.modal('<div class="rs-wrap">' + CM.resultsHtml(D, 'players') + '</div>', 'rsm');
   };
+  // tipo de partido para los rótulos
+  CM.kindName = function (k) { return k === 'league' ? 'Liga' : k === 'cup' ? 'Torneo' : 'PCW'; };
   // ------------------------------------------------------------------ repeticiones (últimos partidos, fuera de la partida guardada)
   // Se guarda la semilla y el estado de cada ronda (Match.rep): la ronda se vuelve a simular idéntica al verla.
   var RKEY = 'clanmanager_replays_v1', RMAX = 5, rcache = null;
@@ -9037,7 +9043,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = '436104f107';
+  CM.BUILD = '6416342ddb';
   function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); if (CM.shareUI) CM.shareUI.boot(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;

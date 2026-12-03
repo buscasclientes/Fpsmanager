@@ -571,6 +571,7 @@ body.ss-dragging{cursor:grabbing}
 .rs-r.w{border-left:3px solid #47d18c}.rs-r.l{border-left:3px solid #ff6b6b}
 .rs-rw{font-weight:700}.rs-rw small{opacity:.7;font-weight:600}.rs-rr small{display:block;font-size:11px;color:var(--mut,#9aa7b8);margin-top:2px}
 .lm-btn{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;margin-bottom:12px;text-align:left}.lm-btn span{flex:1}.lm-btn small{color:#d9b26f}
+.lm-btn.win b{color:#7fe0a0}.lm-btn.loss b{color:#ff9d9d}
 .rsm .res .final{font-size:.85em}
 /* repeticiones */
 #replay{position:fixed;inset:0;background:var(--ink);z-index:60}

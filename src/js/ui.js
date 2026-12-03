@@ -88,7 +88,7 @@
     if (CM.clubUI) h += CM.clubUI.lineupWarn(S);
     h += cupsCard();
     h += pcwCard();
-    if (S.lastMatch) { var L = S.lastMatch; h += '<section class="card"><div class="ch"><b>Último partido</b></div><p class="big-res ' + (L.us > L.them ? 'win' : 'loss') + '">' + L.us + ' – ' + L.them + ' <small>vs ' + E(L.opp) + ' · ' + L.map + '</small></p>' + (S.lastRes && CM.resultsHtml ? '<button data-act="last-match">' + CM.ic('team') + 'Ver estadísticas de los dos equipos</button>' : '') + (CM.listReplays && CM.listReplays().length ? '<button data-act="replays">' + CM.ic('play') + 'Repeticiones de rondas</button>' : '') + '</section>'; }
+    if (S.lastMatch) { var L = S.lastMatch; h += '<section class="card"><div class="ch"><b>Último partido</b></div><p class="big-res ' + (L.us > L.them ? 'win' : 'loss') + '">' + L.us + ' – ' + L.them + ' <small>vs ' + E(L.opp) + ' · ' + L.map + '</small></p>' + (S.lastLeagueRes && CM.resultsHtml ? '<button data-act="last-match" data-k="league">' + CM.ic('team') + 'Ver estadísticas de los dos equipos</button>' : '') + (CM.listReplays && CM.listReplays().length ? '<button data-act="replays">' + CM.ic('play') + 'Repeticiones de rondas</button>' : '') + '</section>'; }
     var pos2 = CM.sortedTable(S).indexOf(S.userId) + 1, T = S.league.table[S.userId];
     h += '<section class="mini-stats"><div><b>' + pos2 + 'º</b><small>en ' + divName() + '</small></div><div><b>' + T.w + '–' + T.l + '</b><small>victorias y derrotas</small></div><div><b>' + CM.MEDIA[CM.mediaLevel(S)].n + '</b><small>en los medios</small></div></section>';
     h += '<section class="card"><div class="ch"><b>Noticias</b></div>' + S.inbox.slice(0, 10).map(function (m) { return '<div class="news"><small>Temporada ' + m.s + ', día ' + m.d + '</small><b>' + E(m.t) + '</b><p>' + E(m.x) + '</p></div>'; }).join('') + '</section>';
@@ -327,7 +327,8 @@
   // ------------------------------------------------------------------ LIGA
   function league() {
     var order = CM.sortedTable(S), T = S.league.table, md = sub.md != null ? sub.md : Math.max(0, Math.min(S.league.fixtures.length - 1, Math.floor((S.day - 1) / 2)));
-    var h = (S.lastRes && CM.resultsHtml ? '<button class="lm-btn" data-act="last-match">' + CM.ic('trophy') + '<span>Último partido: <b>' + E(S.lastRes.teams[0].tag) + ' ' + S.lastRes.score[0] + '–' + S.lastRes.score[1] + ' ' + E(S.lastRes.teams[1].tag) + '</b></span><small>Ver estadísticas</small></button>' : '') + '<section class="card"><div class="ch"><b>' + divName() + ' · Temporada ' + S.season + '</b><small>Suben los 2 primeros · bajan los 2 últimos</small></div><table class="tbl"><tr><th>#</th><th>Equipo</th><th>P</th><th>V</th><th>D</th><th>±</th><th>Pts</th></tr>' +
+    var LR = S.lastLeagueRes, LM = S.lastMatch && S.lastMatch.s === S.season ? S.lastMatch : null;
+    var h = (LM ? '<button class="lm-btn ' + (LM.us > LM.them ? 'win' : 'loss') + '"' + (LR && CM.resultsHtml ? ' data-act="last-match" data-k="league"' : '') + '>' + CM.ic('trophy') + '<span>Último partido de liga: <b>' + (LM.us > LM.them ? 'Victoria' : 'Derrota') + ' ' + LM.us + '–' + LM.them + '</b> vs ' + E(LM.opp) + '</span>' + (LR && CM.resultsHtml ? '<small>Ver estadísticas</small>' : '') + '</button>' : '') + '<section class="card"><div class="ch"><b>' + divName() + ' · Temporada ' + S.season + '</b><small>Suben los 2 primeros · bajan los 2 últimos</small></div><table class="tbl"><tr><th>#</th><th>Equipo</th><th>P</th><th>V</th><th>D</th><th>±</th><th>Pts</th></tr>' +
       order.map(function (id, i) {
         var t = S.teams[id], r = T[id], cls = (i < 2 && S.league.div > 1 ? 'up' : '') + (i >= 6 && S.league.div < 7 ? ' down' : '') + (id === S.userId ? ' me' : '');
         return '<tr class="' + cls + '" data-act="team" data-id="' + id + '"><td>' + (i + 1) + '</td><td><i class="dot" style="background:' + t.color + '"></i>' + E(t.name) + '</td><td>' + r.p + '</td><td>' + r.w + '</td><td>' + r.l + '</td><td>' + (r.rf - r.ra) + '</td><td><b>' + r.pts + '</b></td></tr>';
@@ -521,7 +522,7 @@
   function showResult(M, res, kind) {
     var ov = $('#overlay'); ov.className = 'on';
     if (CM.resultsHtml) {
-      var D = CM.matchSummary(M, res, kind); if (CM.storeReplay) CM.storeReplay(M, D); S.lastRes = D; save(); CM.resultsReset(D);
+      var D = CM.matchSummary(M, res, kind); if (CM.storeReplay) CM.storeReplay(M, D); S.lastRes = D; if (kind === 'league') S.lastLeagueRes = D; save(); CM.resultsReset(D);
       ov.innerHTML = '<div class="ov-host scroll">' + CM.resultsHtml(D).replace(/<\/div>$/, '<button class="primary big" data-act="res-ok">Continuar</button></div>') + '</div>';
       return;
     }

@@ -109,7 +109,7 @@
       };
     } catch (e) { return null; }
   };
-  var san = CM.sanitizeSave; if (san) CM.sanitizeSave = function (d) { d = san(d); d.lastRes = CM.cleanSummary(d.lastRes); return d; };
+  var san = CM.sanitizeSave; if (san) CM.sanitizeSave = function (d) { d = san(d); d.lastRes = CM.cleanSummary(d.lastRes); d.lastLeagueRes = CM.cleanSummary(d.lastLeagueRes); if (d.lastLeagueRes) d.lastLeagueRes.kind = 'league'; else if (d.lastRes && d.lastRes.kind === 'league') d.lastLeagueRes = d.lastRes; return d; };
 
   // acciones de la pantalla
   var view = { tab: 'players', open: null };
@@ -123,11 +123,15 @@
   CM.UIX = CM.UIX || {};
   CM.UIX['rs-tab'] = function (el) { view.tab = el.dataset.v; view.open = null; redraw(); };
   CM.UIX['rs-pl'] = function (el, id) { view.open = view.open === id ? null : id; redraw(); };
-  CM.UIX['last-match'] = function () {
-    var S = CM.UI.x.S(); if (!S.lastRes) { CM.toast('Aún no has jugado ningún partido.'); return; }
-    CM._resView = null; view.tab = 'players'; view.open = null;
-    CM.UI.x.modal('<div class="rs-wrap">' + CM.resultsHtml(S.lastRes, 'players') + '</div>', 'rsm');
+  // data-k="league": el último partido de LIGA (no el último PCW o torneo)
+  CM.UIX['last-match'] = function (el) {
+    var S = CM.UI.x.S(), D = el && el.dataset && el.dataset.k === 'league' ? S.lastLeagueRes : S.lastRes;
+    if (!D) { CM.toast('Aún no has jugado ningún partido.'); return; }
+    CM._resView = D; view.tab = 'players'; view.open = null;
+    CM.UI.x.modal('<div class="rs-wrap">' + CM.resultsHtml(D, 'players') + '</div>', 'rsm');
   };
+  // tipo de partido para los rótulos
+  CM.kindName = function (k) { return k === 'league' ? 'Liga' : k === 'cup' ? 'Torneo' : 'PCW'; };
   // ------------------------------------------------------------------ repeticiones (últimos partidos, fuera de la partida guardada)
   // Se guarda la semilla y el estado de cada ronda (Match.rep): la ronda se vuelve a simular idéntica al verla.
   var RKEY = 'clanmanager_replays_v1', RMAX = 5, rcache = null;
