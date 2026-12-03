@@ -293,7 +293,7 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
 // partido a medida: tú eliges equipos y mapa
 {
   const S = fresh(), P = mine(S); P.forEach(p => { p.en = 100; });
-  const ids = P.map(p => p.id), xp0 = P.map(p => p.xp), sk0 = P.map(p => CM.totalSkill(p));
+  const ids = P.map(p => p.id), xp0 = P.map(p => p.xp), sk0 = P.map(p => CM.totalSkill(p)); const m0 = S.money;
   t('Partido a medida: equipos desiguales no valen', !!CM.playCustom(S, ids.slice(0, 2), ids.slice(2, 3), 'aim').err);
   t('Partido a medida: el mismo jugador en los dos equipos no vale', !!CM.playCustom(S, [ids[0]], [ids[0]], 'aim').err);
   t('Partido a medida: Dust II solo en 5 contra 5', !!CM.playCustom(S, ids.slice(0, 3), ids.slice(3, 6), 'dust2').err && CM.customMaps(5).indexOf('dust2') >= 0);
@@ -301,9 +301,11 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   t('Partido a medida 3v3 en Patio con los equipos elegidos', !r.err && r.map === 'patio' && Math.max(r.sa, r.sb) >= 7 && CM._ilcRep && CM._ilcRep.teams[0].players.map(p => p.id).join() === ids.slice(0, 3).join(), r.err || r.sa + '-' + r.sb);
   const M = CM.replayFull(CM._ilcRep); M.simulateRest();
   t('Partido a medida: la repetición sale idéntica', M.score[0] === r.sa && M.score[1] === r.sb);
-  t('Partido a medida: cuesta energía y no da experiencia ni skill', P.every((p, i) => p.en === 100 - CM.CUSTOM.en && p.xp === xp0[i] && CM.totalSkill(p) === sk0[i]));
+  t('Amistoso: 75 % menos de energía y 25 % menos de experiencia que la liga interna, sin skill ni dinero', CM.CUSTOM.en === 1.5 && CM.CUSTOM.xp === 3.75 && P.every((p, i) => p.en === 98.5 && CM.totalSkill(p) === sk0[i]) && P.every((p, i) => p.xp !== xp0[i]) && S.money === m0, P.map(p => p.en).join(','));
   const r2 = CM.playCustom(S, [ids[0]], [ids[1]], 'plaza');
-  t('Partido a medida: se puede repetir el mismo día y no gasta la liga interna', !r2.err && !CM.ileagueAvailable(S));
+  t('Amistoso: se puede repetir el mismo día y no gasta la liga interna', !r2.err && !CM.ileagueAvailable(S));
+  t('Amistoso: como mucho 3 al día', CM.customLeft(S) === 1 && !CM.playCustom(S, [ids[0]], [ids[1]], 'aim').err && /3 amistosos/.test(CM.playCustom(S, [ids[0]], [ids[1]], 'aim').err || ''));
+  S.day++; t('Amistoso: al día siguiente vuelven a ser 3', CM.customLeft(S) === 3);
   P[2].en = 5; t('Partido a medida: sin energía no puede jugar', !!CM.playCustom(S, [ids[2]], [ids[3]], 'aim').err);
   S.ilc.a = ['nadie']; const S2 = CM.sanitizeSave(S); t('Guardado: un partido a medida con jugadores borrados se descarta', !S2.ilc);
 }

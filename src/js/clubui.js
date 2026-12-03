@@ -532,7 +532,7 @@
     h += '<div class="il-map"><small>Mapa para 1v1 y 2v2</small><div class="seg seg2 sm">' + CM.IL_AIM_MAPS.map(function (k) { return '<button data-act="cilmap" data-k="' + k + '" class="' + (ilMap === k ? 'on' : '') + '">' + E(CM.MAPS[k].name.replace(/ \(.*\)/, '')) + '</button>'; }).join('') + '</div><small class="muted">El 3v3 se juega siempre en Patio (con bomba).</small></div>';
     h += '<div class="row3">' + [1, 2, 3].map(function (m) { return '<button data-act="cil" data-m="' + m + '"' + (why ? ' disabled' : '') + '>' + CM.ILEAGUE[m].n + '</button>'; }).join('') + '</div>';
     if (why) h += '<p class="tiny muted">' + E(why) + ' Avanza al día siguiente para volver a jugar.</p>';
-    h += '<button class="ilc-new" data-act="ilc-open">' + CM.ic('games', 'sm') + 'Crear partidos: tú eliges quién juega</button><p class="tiny muted">Los botones de arriba sortean los equipos. Aquí programas tú los enfrentamientos de la jornada (cuentan para el ranking) o montas amistosos de 1 contra 1 a 5 contra 5, las veces que quieras.</p>';
+    h += '<button class="ilc-new" data-act="ilc-open">' + CM.ic('games', 'sm') + 'Crear partidos: tú eliges quién juega</button><p class="tiny muted">Los botones de arriba sortean los equipos. Aquí programas tú los enfrentamientos de la jornada (cuentan para el ranking) o montas amistosos de 1 contra 1 a 5 contra 5 (' + CM.CUSTOM.max + ' al día).</p>';
     if (s.ilc) {
       var C = s.ilc, nA = C.a.map(function (id) { return E(pNick(s, id)); }).join('+'), nB = C.b.map(function (id) { return E(pNick(s, id)); }).join('+'), cSee = !!CM._ilcRep;
       h += '<div class="ch il-h"><b>Último partido a medida · ' + C.a.length + 'v' + C.b.length + ' · ' + E(CM.MAPS[C.map].name.replace(/ \(.*\)/, '')) + '</b></div>';
@@ -588,7 +588,7 @@
     cA = cA.filter(function (id) { return ids.indexOf(id) >= 0; }); cB = cB.filter(function (id) { return ids.indexOf(id) >= 0; });
     var n = league ? cMode : Math.max(cA.length, cB.length, 1), maps = league ? CM.ilMaps(cMode) : CM.customMaps(n);
     if (maps.indexOf(cMap) < 0) cMap = maps[0];
-    var h = '<div class="ch"><b>' + CM.ic('games') + 'Crear partidos</b><small>' + (league ? 'Programa tú los enfrentamientos de la liga interna de hoy: cuentan para el ranking y dan experiencia y skill.' : 'Amistoso entre tus jugadores: las veces que quieras, solo cuesta ' + CM.CUSTOM.en + ' de energía (no da experiencia ni puntos).') + '</small></div>';
+    var h = '<div class="ch"><b>' + CM.ic('games') + 'Crear partidos</b><small>' + (league ? 'Programa tú los enfrentamientos de la liga interna de hoy: cuentan para el ranking y dan experiencia y skill.' : 'Amistoso entre tus jugadores: hasta ' + CM.CUSTOM.max + ' al día, aparte de la liga (te quedan ' + Math.max(0, CM.customLeft(s)) + '). Cuesta ' + CM.fmt1(CM.CUSTOM.en) + ' de energía y da ' + CM.fmt1(CM.CUSTOM.xp) + ' de experiencia; no da skill, dinero ni puntos.') + '</small></div>';
     h += '<div class="seg seg2 sm ilc-kind"><button data-act="ilc-kind" data-k="league" class="' + (league ? 'on' : '') + '">Jornada de liga</button><button data-act="ilc-kind" data-k="free" class="' + (!league ? 'on' : '') + '">Amistoso</button></div>';
     var why = league && CM.ileagueAvailable(s);
     if (why) h += '<p class="hint warn">' + E(why) + ' Puedes jugar un amistoso o volver mañana.</p>';

@@ -370,6 +370,29 @@
     $('#modal').className = ''; $('#modal').innerHTML = '';
     if (mHist) { mHist = false; mSkipPop = true; try { history.back(); } catch (e) { mSkipPop = false; } }
   }
+  // mantener pulsado y deslizar hacia la derecha cierra la ventana abierta (como la X o «atrás»)
+  (function () {
+    var sx = 0, sy = 0, st = 0, on = false;
+    function blocked(t) { return t && t.closest && t.closest('input,textarea,select,canvas,[data-noswipe]'); }
+    document.addEventListener('touchstart', function (e) {
+      on = false; if (e.touches.length !== 1 || $('#modal').className !== 'on' || blocked(e.target) || !e.target.closest('#modal')) return;
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); on = true;
+    }, { passive: true });
+    document.addEventListener('touchmove', function (e) {
+      if (!on) return; var dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy, sh = $('#modal .sheet');
+      if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx)) { on = false; if (sh) sh.style.transform = ''; return; } // es scroll vertical
+      if (sh && dx > 0 && Math.abs(dx) > Math.abs(dy)) { sh.style.transition = 'none'; sh.style.transform = 'translateX(' + Math.min(dx, 300) + 'px)'; sh.style.opacity = String(Math.max(0.4, 1 - dx / 400)); }
+    }, { passive: true });
+    document.addEventListener('touchend', function (e) {
+      if (!on) return; on = false;
+      var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy, sh = $('#modal .sheet');
+      if (dx > 80 && Math.abs(dy) < dx * 0.6) { closeAct(); return; }
+      if (sh) { sh.style.transition = 'transform .15s, opacity .15s'; sh.style.transform = ''; sh.style.opacity = ''; }
+    }, { passive: true });
+    document.addEventListener('touchcancel', function () { on = false; var sh = $('#modal .sheet'); if (sh) { sh.style.transform = ''; sh.style.opacity = ''; } }, { passive: true });
+  })();
+  // cerrar como la X (también cancela la instrucción del coach si estaba abierta)
+  function closeAct() { closeModal(); if (UI._co) { var cc = UI._co; UI._co = null; cc.cancel(); } }
   window.addEventListener('popstate', function () {
     var open = $('#modal').className === 'on';
     if (mSkipPop) { mSkipPop = false; if (open && !mHist) { try { history.pushState({ cmModal: 1 }, ''); mHist = true; } catch (e) {} } return; }

@@ -31,6 +31,7 @@
     n = Math.round(n); var s = Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
     return (n < 0 ? '-' : '') + s;
   };
+  CM.fmt1 = function (n) { n = Math.round(n * 100) / 100; return String(n).replace('.', ','); }; // decimales con coma, sin ceros sobrantes
   CM.money = function (n) { return CM.fmt(n) + ' €'; };
   var idc = 0;
   CM.uid = function (p) { idc++; return (p || 'i') + Date.now().toString(36).slice(-5) + idc.toString(36) + Math.floor(CM.rnd() * 1296).toString(36); };

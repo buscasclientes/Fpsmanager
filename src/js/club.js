@@ -337,14 +337,17 @@
   };
 
   // ------------------------------------------------------------------ partido a medida entre tus jugadores
-  // Tú eliges los equipos (1 a 5 por lado, también de la academia) y el mapa. Se puede jugar las veces que quieras:
-  // solo cuesta energía (no da experiencia, skill ni puntos de ranking, para que no sustituya a la liga interna).
-  CM.CUSTOM = { en: 4, minEn: 15 };
+  // Tú eliges los equipos (1 a 5 por lado, también de la academia) y el mapa. Hasta CUSTOM.max al día, aparte de la liga interna.
+  // Frente a la liga interna (6 de energía, 5 de experiencia): un 75 % menos de energía y un 25 % menos de experiencia.
+  // No da skill, forma, dinero ni puntos de ranking.
+  CM.CUSTOM = { max: 3, en: 6 * 0.25, xp: 5 * 0.75, minEn: 15 };
+  CM.customLeft = function (S) { var d = S.season * 100 + S.day; return CM.CUSTOM.max - (S.ilcDay && S.ilcDay.d === d ? S.ilcDay.n : 0); };
   CM.customMaps = function (n) { return n >= 5 ? ['aim', 'plaza', 'patio', 'dust2'] : n >= 2 ? ['aim', 'plaza', 'patio'] : ['aim', 'plaza']; };
   CM.customPool = function (S) { return CM.teamPlayers(S, S.userId).filter(function (p) { return !p.inj && CM.enOf(p) >= CM.CUSTOM.minEn; }); };
   CM._ilcRep = null; // repetición del último partido a medida (solo en memoria)
   CM.customCheck = function (S, a, b, mapId) {
     a = Array.isArray(a) ? a : []; b = Array.isArray(b) ? b : [];
+    if (CM.customLeft(S) <= 0) return 'Ya habéis jugado los ' + CM.CUSTOM.max + ' amistosos de hoy. Avanza al día siguiente.';
     if (!a.length || !b.length) return 'Pon al menos un jugador en cada equipo.';
     if (a.length !== b.length) return 'Los dos equipos deben tener los mismos jugadores (' + a.length + ' contra ' + b.length + ').';
     if (a.length > 5) return 'Como mucho 5 por equipo.';
@@ -358,7 +361,8 @@
     var why = CM.customCheck(S, a, b, mapId); if (why) return { err: why };
     function side(ids, k) { var ps = ids.map(function (id) { return S.players[id]; }); return { id: 'ilc' + k, name: ps.map(function (p) { return p.nick; }).join(' + '), tag: k ? 'B' : 'A', color: k ? '#4aa3e8' : '#e8b04a', players: ps }; }
     var M = new CM.Match({ map: CM.MAPS[mapId], teams: [side(a, 0), side(b, 1)] }); M.simulateRest();
-    a.concat(b).forEach(function (id) { var p = S.players[id]; fixPlayer(p); p.en = CM.clamp(p.en - CM.CUSTOM.en, 0, 100); });
+    a.concat(b).forEach(function (id) { var p = S.players[id]; fixPlayer(p); p.en = CM.clamp(Math.round((p.en - CM.CUSTOM.en) * 10) / 10, 0, 100); CM._gainXP && CM._gainXP(S, p, CM.CUSTOM.xp); });
+    var day = S.season * 100 + S.day; S.ilcDay = { d: day, n: (S.ilcDay && S.ilcDay.d === day ? S.ilcDay.n : 0) + 1 };
     CM._ilcRep = M.rep;
     var res = { a: a.slice(), b: b.slice(), map: mapId, sa: M.score[0], sb: M.score[1] };
     S.ilc = res;
@@ -406,6 +410,7 @@
     });
     if (S.ilc && !(typeof S.ilc === 'object' && Array.isArray(S.ilc.a) && Array.isArray(S.ilc.b) && CM.MAPS[S.ilc.map] && S.ilc.a.concat(S.ilc.b).every(function (id) { return S.players[id]; }))) delete S.ilc;
     if (S.ilc) { S.ilc.sa = +S.ilc.sa || 0; S.ilc.sb = +S.ilc.sb || 0; }
+    if (S.ilcDay) S.ilcDay = { d: +S.ilcDay.d || 0, n: CM.clamp(Math.round(+S.ilcDay.n || 0), 0, CM.CUSTOM.max) };
     if (S.il && typeof S.il === 'object') { S.il.day = +S.il.day || 0; S.il.season = +S.il.season || 0; if (!S.il.rank || typeof S.il.rank !== 'object') S.il.rank = { 1: {}, 2: {}, 3: {} }; }
     return S;
   };
