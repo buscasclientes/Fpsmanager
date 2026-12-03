@@ -532,6 +532,12 @@
     h += '<div class="il-map"><small>Mapa para 1v1 y 2v2</small><div class="seg seg2 sm">' + CM.IL_AIM_MAPS.map(function (k) { return '<button data-act="cilmap" data-k="' + k + '" class="' + (ilMap === k ? 'on' : '') + '">' + E(CM.MAPS[k].name.replace(/ \(.*\)/, '')) + '</button>'; }).join('') + '</div><small class="muted">El 3v3 se juega siempre en Patio (con bomba).</small></div>';
     h += '<div class="row3">' + [1, 2, 3].map(function (m) { return '<button data-act="cil" data-m="' + m + '"' + (why ? ' disabled' : '') + '>' + CM.ILEAGUE[m].n + '</button>'; }).join('') + '</div>';
     if (why) h += '<p class="tiny muted">' + E(why) + ' Avanza al día siguiente para volver a jugar.</p>';
+    h += '<button class="ilc-new" data-act="ilc-open">' + CM.ic('games', 'sm') + 'Crear partido a medida</button><p class="tiny muted">Eliges tú los equipos y el mapa (de 1 contra 1 a 5 contra 5, también con la academia). Las veces que quieras: cuesta ' + CM.CUSTOM.en + ' de energía y no da experiencia ni puntos.</p>';
+    if (s.ilc) {
+      var C = s.ilc, nA = C.a.map(function (id) { return E(pNick(s, id)); }).join('+'), nB = C.b.map(function (id) { return E(pNick(s, id)); }).join('+'), cSee = !!CM._ilcRep;
+      h += '<div class="ch il-h"><b>Último partido a medida · ' + C.a.length + 'v' + C.b.length + ' · ' + E(CM.MAPS[C.map].name.replace(/ \(.*\)/, '')) + '</b></div>';
+      h += '<div class="il-g' + (cSee ? ' see' : '') + '"><span class="' + (C.sa > C.sb ? 'w' : '') + '">' + nA + '</span><b>' + C.sa + ' – ' + C.sb + '</b><span class="' + (C.sb > C.sa ? 'w' : '') + '">' + nB + '</span>' + (cSee ? '<button class="mini" data-act="ilc-see" aria-label="Ver el partido">' + CM.ic('play', 'sm') + 'Ver</button>' : '') + '</div>';
+    }
     var L = s.il && s.il.last;
     if (L && L.teams) {
       var champ = L.order[0];
@@ -571,6 +577,64 @@
   UIX.cilmap = function (el) { if (CM.IL_AIM_MAPS.indexOf(el.dataset.k) >= 0) ilMap = el.dataset.k; X().render(); };
   UIX.cilm = function (el) { ilMode = +el.dataset.m; X().render(); };
   UIX.cilall = function () { ilAll = !ilAll; X().render(); };
+
+  // ------------------------------------------------------------------ partido a medida: alineación de los dos equipos
+  var cA = [], cB = [], cMap = 'aim';
+  function ilcModal() {
+    var s = S(), pool = CM.customPool(s), ids = pool.map(function (p) { return p.id; });
+    cA = cA.filter(function (id) { return ids.indexOf(id) >= 0; }); cB = cB.filter(function (id) { return ids.indexOf(id) >= 0; });
+    var n = Math.max(cA.length, cB.length, 1), maps = CM.customMaps(n);
+    if (maps.indexOf(cMap) < 0) cMap = maps[0];
+    var h = '<div class="ch"><b>' + CM.ic('games') + 'Partido a medida</b><small>Pon a cada jugador en el equipo A o B (los dos con los mismos). El equipo A empieza atacando.</small></div>';
+    function head(t, arr, cls) { return '<div class="ilc-team ' + cls + '"><b>Equipo ' + t + ' · ' + arr.length + '</b><span>' + (arr.length ? arr.map(function (id) { return E(pNick(s, id)); }).join(', ') : '<i>vacío</i>') + '</span></div>'; }
+    h += '<div class="ilc-heads">' + head('A', cA, 'a') + head('B', cB, 'b') + '</div>';
+    h += '<div class="ilc-list">' + pool.map(function (p) {
+      var t = cA.indexOf(p.id) >= 0 ? 'A' : cB.indexOf(p.id) >= 0 ? 'B' : '';
+      return '<div class="ilc-p">' + X().av(p, 28) + '<span class="ilc-n">' + E(p.nick) + '<small>' + (p.academy ? 'Academia · ' : '') + 'nivel ' + Math.round(CM.avgSkill(p)) + ' · energía ' + Math.round(CM.enOf(p)) + '</small></span><span class="seg ilc-seg">' +
+        ['A', '', 'B'].map(function (k) { return '<button class="' + (t === k ? 'on' : '') + (k ? ' t' + k.toLowerCase() : '') + '" data-act="ilc-set" data-id="' + E(p.id) + '" data-t="' + k + '" aria-label="' + (k ? 'Equipo ' + k : 'Fuera') + '">' + (k || '–') + '</button>'; }).join('') + '</span></div>';
+    }).join('') + '</div>';
+    var out = CM.teamPlayers(s, s.userId).length - pool.length;
+    if (out) h += '<p class="tiny muted">' + out + ' jugador' + (out > 1 ? 'es no aparecen' : ' no aparece') + ': con sobrecarga o con menos de ' + CM.CUSTOM.minEn + ' de energía.</p>';
+    h += '<small class="muted">Mapa</small><div class="seg sm ilc-maps">' + maps.map(function (k) { return '<button data-act="ilc-map" data-k="' + k + '" class="' + (cMap === k ? 'on' : '') + '">' + E(CM.MAPS[k].name.replace(/ \(.*\)/, '')) + '</button>'; }).join('') + '</div>';
+    h += '<p class="tiny muted">Arena y Plaza: solo puntería, sin bomba. Patio: con bomba, desde 2 contra 2. Dust II: solo 5 contra 5.</p>';
+    var err = CM.customCheck(s, cA, cB, cMap);
+    if (err) h += '<p class="hint warn">' + E(err) + '</p>';
+    h += '<div class="row2"><button data-act="ilc-auto">Repartir por nivel</button><button class="primary" data-act="ilc-go"' + (err ? ' disabled' : '') + '>' + CM.ic('play', 'sm') + 'Jugar y ver</button></div>';
+    // si ya está abierto, se actualiza en el sitio (sin repetir la animación ni volver arriba)
+    var sh = document.querySelector('#modal.on .sheet.ilcm');
+    if (sh) { var top = sh.scrollTop; sh.innerHTML = '<button class="x" aria-label="Cerrar" data-act="close">' + CM.ic('close') + '</button>' + h; sh.scrollTop = top; }
+    else X().modal(h, 'ilcm');
+  }
+  CU.ilcModal = ilcModal;
+  UIX['ilc-open'] = function () { ilcModal(); };
+  UIX['ilc-set'] = function (el) {
+    var id = el.dataset.id, t = el.dataset.t;
+    cA = cA.filter(function (x) { return x !== id; }); cB = cB.filter(function (x) { return x !== id; });
+    if (t === 'A') cA.push(id); else if (t === 'B') cB.push(id);
+    ilcModal();
+  };
+  UIX['ilc-map'] = function (el) { cMap = el.dataset.k; ilcModal(); };
+  // reparto equilibrado: los elegidos (o, si no hay, todos) en serpiente por nivel; si son impares sobra el más flojo
+  UIX['ilc-auto'] = function () {
+    var s = S(), pool = CM.customPool(s), sel = cA.concat(cB);
+    var ps = (sel.length >= 2 ? pool.filter(function (p) { return sel.indexOf(p.id) >= 0; }) : pool.filter(function (p) { return !p.academy; })).sort(function (x, y) { return CM.avgSkill(y) - CM.avgSkill(x); });
+    ps = ps.slice(0, Math.min(10, ps.length - ps.length % 2));
+    cA = []; cB = [];
+    ps.forEach(function (p, i) { var k = i % 4; (k === 0 || k === 3 ? cA : cB).push(p.id); });
+    ilcModal();
+  };
+  function ilcWatch() {
+    var M = CM._ilcRep && CM.replayFull(CM._ilcRep);
+    if (!M) { CM.toast('Este partido ya no se puede ver (solo el último, hasta recargar).'); return; }
+    var layer = document.createElement('div'); layer.id = 'replay'; layer.innerHTML = '<div class="ov-host"></div>'; document.body.appendChild(layer);
+    var v = new CM.Viewer(layer.firstChild, M, { onEnd: function () { v.destroy(); layer.remove(); } });
+  }
+  UIX['ilc-go'] = function () {
+    var s = S(), res = CM.playCustom(s, cA, cB, cMap);
+    if (res.err) { CM.toast(res.err); return; }
+    X().closeModal(); X().save(); X().render(); ilcWatch();
+  };
+  UIX['ilc-see'] = function () { ilcWatch(); };
 
   // ------------------------------------------------------------------ scrim: rival elegible
   var scrimPick = null, scrimOpen = false, scrimPickDay = 0;

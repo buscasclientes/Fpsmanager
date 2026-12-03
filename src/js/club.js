@@ -281,6 +281,35 @@
     return res;
   };
 
+  // ------------------------------------------------------------------ partido a medida entre tus jugadores
+  // Tú eliges los equipos (1 a 5 por lado, también de la academia) y el mapa. Se puede jugar las veces que quieras:
+  // solo cuesta energía (no da experiencia, skill ni puntos de ranking, para que no sustituya a la liga interna).
+  CM.CUSTOM = { en: 4, minEn: 15 };
+  CM.customMaps = function (n) { return n >= 5 ? ['aim', 'plaza', 'patio', 'dust2'] : n >= 2 ? ['aim', 'plaza', 'patio'] : ['aim', 'plaza']; };
+  CM.customPool = function (S) { return CM.teamPlayers(S, S.userId).filter(function (p) { return !p.inj && CM.enOf(p) >= CM.CUSTOM.minEn; }); };
+  CM._ilcRep = null; // repetición del último partido a medida (solo en memoria)
+  CM.customCheck = function (S, a, b, mapId) {
+    a = Array.isArray(a) ? a : []; b = Array.isArray(b) ? b : [];
+    if (!a.length || !b.length) return 'Pon al menos un jugador en cada equipo.';
+    if (a.length !== b.length) return 'Los dos equipos deben tener los mismos jugadores (' + a.length + ' contra ' + b.length + ').';
+    if (a.length > 5) return 'Como mucho 5 por equipo.';
+    var seen = {}, ok = true;
+    a.concat(b).forEach(function (id) { var p = S.players[id]; if (seen[id] || !p || S.teams[S.userId].players.indexOf(id) < 0 || p.inj || CM.enOf(p) < CM.CUSTOM.minEn) ok = false; seen[id] = 1; });
+    if (!ok) return 'Solo jugadores de tu club, sin sobrecarga y con ' + CM.CUSTOM.minEn + ' de energía o más, cada uno en un solo equipo.';
+    if (CM.customMaps(a.length).indexOf(mapId) < 0) return 'Ese mapa no está disponible para ' + a.length + ' contra ' + a.length + '.';
+    return null;
+  };
+  CM.playCustom = function (S, a, b, mapId) {
+    var why = CM.customCheck(S, a, b, mapId); if (why) return { err: why };
+    function side(ids, k) { var ps = ids.map(function (id) { return S.players[id]; }); return { id: 'ilc' + k, name: ps.map(function (p) { return p.nick; }).join(' + '), tag: k ? 'B' : 'A', color: k ? '#4aa3e8' : '#e8b04a', players: ps }; }
+    var M = new CM.Match({ map: CM.MAPS[mapId], teams: [side(a, 0), side(b, 1)] }); M.simulateRest();
+    a.concat(b).forEach(function (id) { var p = S.players[id]; fixPlayer(p); p.en = CM.clamp(p.en - CM.CUSTOM.en, 0, 100); });
+    CM._ilcRep = M.rep;
+    var res = { a: a.slice(), b: b.slice(), map: mapId, sa: M.score[0], sb: M.score[1] };
+    S.ilc = res;
+    return res;
+  };
+
   // ------------------------------------------------------------------ estado del club (alta y saneado)
   function fixPlayer(p) {
     p.en = CM.clamp(isFinite(+p.en) && p.en !== null ? +p.en : 100, 0, 100);
@@ -320,6 +349,8 @@
       if (p.academy) return;
       if (p.act === 'train' && !p.room) { var k = CM.roomOfSkill(p.focus); if (!k || !CM.roomLvl(S, k) || CM.roomUsers(S, k).length >= CM.roomCap(S, k)) k = CM.TROOM_KEYS.filter(function (q) { return CM.TROOMS[q].sk.length && CM.roomLvl(S, q) && CM.roomUsers(S, q).length < CM.roomCap(S, q); })[0]; if (k) { p.room = k; if (CM.TROOMS[k].sk.indexOf(p.focus) < 0) p.focus = CM.TROOMS[k].sk[0]; } else p.act = 'rest'; }
     });
+    if (S.ilc && !(typeof S.ilc === 'object' && Array.isArray(S.ilc.a) && Array.isArray(S.ilc.b) && CM.MAPS[S.ilc.map] && S.ilc.a.concat(S.ilc.b).every(function (id) { return S.players[id]; }))) delete S.ilc;
+    if (S.ilc) { S.ilc.sa = +S.ilc.sa || 0; S.ilc.sb = +S.ilc.sb || 0; }
     if (S.il && typeof S.il === 'object') { S.il.day = +S.il.day || 0; S.il.season = +S.il.season || 0; if (!S.il.rank || typeof S.il.rank !== 'object') S.il.rank = { 1: {}, 2: {}, 3: {} }; }
     return S;
   };

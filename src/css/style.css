@@ -615,3 +615,14 @@ body.ss-dragging{cursor:grabbing}
 .rs-th .mini{margin-right:6px}
 .ra-v{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;margin-left:auto;margin-right:6px;white-space:nowrap}
 .rs-det .rs-sk span{flex-direction:row;padding:0;background:none;border-radius:0}
+/* partido a medida (liga interna) */
+.ilc-new{width:100%;margin-top:10px;min-height:46px;font:700 15px var(--fd);display:flex;align-items:center;justify-content:center;gap:6px}
+.ilc-heads{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.ilc-team{border:1px solid var(--line);border-radius:10px;padding:8px;min-width:0}.ilc-team b{display:block;font:700 14px var(--fd)}.ilc-team span{font-size:12px;color:var(--mut);overflow-wrap:anywhere}
+.ilc-team.a{border-color:#e8b04a88}.ilc-team.a b{color:#e8b04a}.ilc-team.b{border-color:#4aa3e888}.ilc-team.b b{color:#4aa3e8}
+.ilc-list{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
+.ilc-p{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}
+.ilc-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.ilc-n small{display:block;font-weight:400;color:var(--mut);font-size:11px}
+.seg.ilc-seg{margin:0;padding:3px;width:132px}.seg.ilc-seg button{min-height:36px;padding:4px 0;font-weight:700}
+.seg.ilc-seg button.ta.on{background:#e8b04a;color:#1a1408}.seg.ilc-seg button.tb.on{background:#4aa3e8;color:#08131a}
+.seg.ilc-maps{grid-template-columns:repeat(auto-fit,minmax(70px,1fr))}

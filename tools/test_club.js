@@ -290,6 +290,23 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   t('Liga interna 1v1: se puede elegir el mapa Plaza', !r4.err && r4.map === 'plaza' && CM._ilReps.every(r => r.map === 'plaza'));
   t('3v3: la defensa estándar cubre A y B con los 3 primeros', n0.indexOf('A') >= 0 && n0.indexOf('B') >= 0, JSON.stringify(n0));
 }
+// partido a medida: tú eliges equipos y mapa
+{
+  const S = fresh(), P = mine(S); P.forEach(p => { p.en = 100; });
+  const ids = P.map(p => p.id), xp0 = P.map(p => p.xp), sk0 = P.map(p => CM.totalSkill(p));
+  t('Partido a medida: equipos desiguales no valen', !!CM.playCustom(S, ids.slice(0, 2), ids.slice(2, 3), 'aim').err);
+  t('Partido a medida: el mismo jugador en los dos equipos no vale', !!CM.playCustom(S, [ids[0]], [ids[0]], 'aim').err);
+  t('Partido a medida: Dust II solo en 5 contra 5', !!CM.playCustom(S, ids.slice(0, 3), ids.slice(3, 6), 'dust2').err && CM.customMaps(5).indexOf('dust2') >= 0);
+  const r = CM.playCustom(S, ids.slice(0, 3), ids.slice(3, 6), 'patio');
+  t('Partido a medida 3v3 en Patio con los equipos elegidos', !r.err && r.map === 'patio' && Math.max(r.sa, r.sb) >= 7 && CM._ilcRep && CM._ilcRep.teams[0].players.map(p => p.id).join() === ids.slice(0, 3).join(), r.err || r.sa + '-' + r.sb);
+  const M = CM.replayFull(CM._ilcRep); M.simulateRest();
+  t('Partido a medida: la repetición sale idéntica', M.score[0] === r.sa && M.score[1] === r.sb);
+  t('Partido a medida: cuesta energía y no da experiencia ni skill', P.every((p, i) => p.en === 100 - CM.CUSTOM.en && p.xp === xp0[i] && CM.totalSkill(p) === sk0[i]));
+  const r2 = CM.playCustom(S, [ids[0]], [ids[1]], 'plaza');
+  t('Partido a medida: se puede repetir el mismo día y no gasta la liga interna', !r2.err && !CM.ileagueAvailable(S));
+  P[2].en = 5; t('Partido a medida: sin energía no puede jugar', !!CM.playCustom(S, [ids[2]], [ids[3]], 'aim').err);
+  S.ilc.a = ['nadie']; const S2 = CM.sanitizeSave(S); t('Guardado: un partido a medida con jugadores borrados se descarta', !S2.ilc);
+}
 // auditoría: mercado con más jóvenes, la IA puja menos, divisiones más cercanas y concentración
 {
   const S = fresh(); S.trans = []; CM.refreshTransfers(S);
