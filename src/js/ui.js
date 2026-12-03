@@ -272,8 +272,12 @@
     var hs = (a.hist || []).slice().reverse(); if (!hs.length) return '';
     return '<div class="aucH"><small>Últimas pujas:</small> ' + hs.map(function (x, i) {
       var me = x.by === 'user';
-      return '<span class="' + (me ? 'me' : '') + (i === 0 ? ' top' : '') + '">' + (me ? 'Tú' : E(x.n || 'Otro clan')) + ' ' + CM.money(x.v) + '</span>';
+      return '<span class="' + (me ? 'me' : '') + (i === 0 ? ' top' : '') + '">' + (me ? 'Tú' : E(x.n || 'Otro clan')) + ' ' + CM.money(x.v) + ' <em>' + CM.aucWhen(S, x) + '</em></span>';
     }).join(' ') + '</div>';
+  }
+  // cuándo termina, cuántas pujas lleva y el precio de salida
+  function aucInfo(a, mine) {
+    return '<div class="aucI">' + CM.ic('clock', 'sm') + ' Termina: <b>' + CM.aucEnds(S, a) + '</b><br>' + (a.nb ? a.nb + (a.nb === 1 ? ' puja' : ' pujas') : 'Sin pujas') + ' · salida ' + CM.money(a.start) + (a.bid && !mine ? ' · siguiente puja ' + CM.money(CM.minBid(a)) : '') + '</div>';
   }
   function market() {
     var st = sub.market || 'auc', h = '<div class="tabs2"><button data-act="sub" data-s="market" data-v="auc" class="' + (st === 'auc' ? 'on' : '') + '">Subastas</button><button data-act="sub" data-s="market" data-v="acad" class="' + (st === 'acad' ? 'on' : '') + '">Academia</button></div>';
@@ -284,8 +288,8 @@
         var p = S.players[a.pid]; if (!p) return '';
         var pot = 0; CM.SKILL_KEYS.forEach(function (k) { pot += p.lim[k]; });
         var mine = a.seller === 'user', lead = a.bidder === 'user', left = a.end - S.day;
-        return '<div class="prow">' + av(p, 44) + '<div class="pinfo" data-act="player" data-id="' + p.id + '"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (mine ? ' <span class="tag">TUYO</span>' : '') + '</b><small>' + p.age + ' años · Potencial ' + Math.round(pot / 8) + ' · ' + CM.money(CM.salaryOf(S, p)) + '/sem</small>' + skBars(p) + aucHist(a) + '</div>' +
-          '<div class="bid"><b class="ts" style="color:' + skColor(avg(p)) + '">' + avg(p) + '</b>' + (CM.clubUI ? CM.clubUI.starsFor(p) : '') + '<small>' + (a.bid ? CM.money(a.bid) + (lead ? ' · tú' : ' · ' + E(CM.aucLeader(S, a))) : 'Salida ' + CM.money(a.start)) + '</small><small>' + (left <= 0 ? 'Hoy' : left + ' d') + '</small>' +
+        return '<div class="prow">' + av(p, 44) + '<div class="pinfo" data-act="player" data-id="' + p.id + '"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (mine ? ' <span class="tag">TUYO</span>' : '') + '</b><small>' + p.age + ' años · Potencial ' + Math.round(pot / 8) + ' · ' + CM.money(CM.salaryOf(S, p)) + '/sem</small>' + skBars(p) + aucHist(a) + aucInfo(a, mine) + '</div>' +
+          '<div class="bid"><b class="ts" style="color:' + skColor(avg(p)) + '">' + avg(p) + '</b>' + (CM.clubUI ? CM.clubUI.starsFor(p) : '') + '<small>' + (a.bid ? CM.money(a.bid) + (lead ? ' · tú' : ' · ' + E(CM.aucLeader(S, a))) : 'Salida ' + CM.money(a.start)) + '</small><small class="' + (left <= 0 ? 'neg' : '') + '">' + (left <= 0 ? 'Cierra hoy' : left === 1 ? 'Cierra mañana' : 'Cierra en ' + left + ' d') + '</small>' +
           (mine ? '' : '<button class="mini ' + (lead ? '' : 'primary') + '" data-act="bid" data-id="' + a.id + '">' + (lead ? 'Ganando' : 'Pujar ' + CM.money(CM.minBid(a))) + '</button>') + '</div></div>';
       }).join('') + '</section>';
     } else {

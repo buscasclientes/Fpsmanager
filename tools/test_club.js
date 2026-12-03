@@ -238,6 +238,7 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   for (let i = 0; i < 4; i++) if (CM.placeBid(S, a.id) === 'ai') n++;
   CM.MKT.aiNow = 0.3;
   const clubs = a.hist.filter(x => x.by !== 'user');
+  t('Subastas: cada puja lleva su hora, en orden, y se sabe cuándo termina', a.hist.every((x, i) => x.h >= 0 && x.h < 24 && (!i || x.h >= a.hist[i - 1].h)) && a.nb === 8 && /al cerrar el día/.test(CM.aucEnds(S, a)) && /^hoy \d\d:\d\d$/.test(CM.aucWhen(S, a.hist[0])), CM.aucEnds(S, a) + ' · ' + a.hist.map(x => CM.aucWhen(S, x)).join(', '));
   t('Subastas: el historial guarda las 3 últimas pujas', a.hist.length === 3 && a.hist[2].v === a.bid && a.hist[1].v < a.hist[2].v, a.hist.map(x => (x.by === 'user' ? 'Tú' : x.n) + ' ' + x.v).join(' > '));
   t('Subastas: pujan clubes de tu división con nombre', n === 4 && clubs.length && clubs.every(x => S.league.teams.indexOf(x.by) >= 0 && x.n === S.teams[x.by].name) && CM.aucLeader(S, a) === S.teams[a.by].name);
   const ids = new Set(); S.trans.forEach(b => CM.aucClubs(S, b).forEach(id => ids.add(id)));

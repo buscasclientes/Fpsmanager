@@ -680,15 +680,27 @@
     for (var i = 0; out.length < Math.min(3, ids.length); i++) { var id = ids[(i < 3 ? (h >>> (i * 9)) + i : h + i) % ids.length]; if (out.indexOf(id) < 0) out.push(id); }
     return out;
   };
-  function aucPush(S, a, by) {
+  // h = hora de la puja (decimal, 18,5 = 18:30): la tuya y la respuesta al momento, a la hora real; las de la IA al
+  // cerrar el día, a una hora de la tarde/noche fija por subasta (sin azar)
+  function nowH() { var d = new Date(); return d.getHours() + d.getMinutes() / 60; }
+  function aucPush(S, a, by, h) {
     var t = by === 'user' ? null : S.teams[by];
-    a.hist = (a.hist || []).concat([{ by: by, n: by === 'user' ? '' : t ? t.name : 'Otro clan', v: a.bid, d: S.day }]).slice(-3);
+    a.nb = (a.nb || 0) + 1;
+    var last = (a.hist || [])[(a.hist || []).length - 1]; if (last && last.d === S.day && last.h != null && h < last.h) h = last.h; // nunca antes que la anterior
+    a.hist = (a.hist || []).concat([{ by: by, n: by === 'user' ? '' : t ? t.name : 'Otro clan', v: a.bid, d: S.day, h: Math.round(Math.min(23.98, Math.max(0, h)) * 60) / 60 }]).slice(-3);
   }
-  function aiBid(S, a, amt) {
+  // cuándo termina: al cerrar el día a.end (avanzar día). Texto para la lista.
+  CM.aucEnds = function (S, a) {
+    var left = a.end - S.day, wd = CM.WEEKDAYS[CM.weekday(a.end)];
+    return left <= 0 ? 'Hoy (' + wd.toLowerCase() + ') al cerrar el día' : left === 1 ? 'Mañana (' + wd.toLowerCase() + ') al cerrar el día' : wd + ' (día ' + a.end + ') al cerrar el día';
+  };
+  CM.aucWhen = function (S, x) { var wd = CM.WEEKDAYS[CM.weekday(x.d || S.day)].slice(0, 3).toLowerCase(); return (x.d === S.day ? 'hoy' : wd) + (x.h != null ? ' ' + CM.hh(x.h) : ''); };
+  function aiBid(S, a, amt, h) {
     var cl = CM.aucClubs(S, a), last = null; // el último club que pujó deja paso a otro: se nota que compiten varios
     (a.hist || []).forEach(function (x) { if (x.by !== 'user') last = x.by; });
     var pool = cl.filter(function (id) { return id !== last; }), by = pool.length ? pool[(a.hist || []).length % pool.length] : (cl[0] || 'ai');
-    a.bid = amt; a.bidder = 'ai'; a.by = by; aucPush(S, a, by);
+    if (h == null) h = 19 + (hstr(a.id + ':' + (a.nb || 0)) % 290) / 60; // al cerrar el día: entre las 19:00 y las 23:50
+    a.bid = amt; a.bidder = 'ai'; a.by = by; aucPush(S, a, by, h);
     return by;
   }
   CM.aucLeader = function (S, a) { if (a.bidder === 'user') return 'Tú'; if (a.bidder !== 'ai') return ''; var t = S.teams[a.by]; return t ? t.name : (a.hist && a.hist.length ? a.hist[a.hist.length - 1].n : 'Otro clan'); };
@@ -702,9 +714,9 @@
     if (free < amt) return 'No tienes dinero libre suficiente: la puja es de ' + CM.money(amt) + ' y tienes ' + CM.money(free) + ' libres (el resto está reservado en otras pujas que vas ganando).';
     var winning = S.trans.filter(function (x) { return x.bidder === 'user' && x.seller !== 'user' && x !== a; }).length;
     if (CM.teamPlayers(S, S.userId).length + winning >= 10) return 'Máximo 10 jugadores en el equipo (contando las pujas que vas ganando).';
-    a.bid = amt; a.bidder = 'user'; a.by = 'user'; aucPush(S, a, 'user');
+    var h0 = nowH(); a.bid = amt; a.bidder = 'user'; a.by = 'user'; aucPush(S, a, 'user', h0);
     // la IA puede responder al momento
-    if (a.aiMax > CM.minBid(a) && CM.rnd() < CM.MKT.aiNow) { aiBid(S, a, CM.minBid(a)); return 'ai'; }
+    if (a.aiMax > CM.minBid(a) && CM.rnd() < CM.MKT.aiNow) { aiBid(S, a, CM.minBid(a), h0 + 1 / 60); return 'ai'; }
     return null;
   };
   function resolveAuctions(S) {
@@ -1059,8 +1071,11 @@
     (d.trans || []).forEach(function (a) {
       if (!a || typeof a !== 'object') return;
       a.hist = Array.isArray(a.hist) ? a.hist.filter(function (x) { return x && typeof x === 'object'; }).slice(-3).map(function (x) {
-        return { by: x.by === 'user' ? 'user' : String(x.by || 'ai').slice(0, 40), n: String(x.n || '').slice(0, 40), v: Math.max(0, Math.round(+x.v || 0)), d: Math.round(+x.d || 0) };
+        var o = { by: x.by === 'user' ? 'user' : String(x.by || 'ai').slice(0, 40), n: String(x.n || '').slice(0, 40), v: Math.max(0, Math.round(+x.v || 0)), d: Math.round(+x.d || 0) };
+        if (x.h != null && isFinite(+x.h)) o.h = Math.min(23.98, Math.max(0, +x.h));
+        return o;
       }) : [];
+      a.nb = Math.max(a.hist.length, Math.min(999, Math.round(+a.nb || 0)));
       if (a.by != null) a.by = String(a.by).slice(0, 40);
     });
     // jugadores sueltos (sin equipo ni subasta, prueba o entrevista): basura de versiones anteriores
