@@ -655,6 +655,13 @@ body.ss-dragging{cursor:grabbing}
 .swap-o b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 .swap-o em{font-style:normal;font:700 15px var(--fd);min-width:28px;text-align:right}.swap-o em.dn{color:#e8605a}.swap-o em.up{color:#47d18c}
 .swap-auto{width:100%;margin-top:10px}
+/* agenda del día y selector de hora */
+.agenda{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 6px}.agenda>small{width:100%;color:var(--mut)}
+.agenda span{font-size:12px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--ink)}.agenda span b{font:700 12px var(--fd);color:var(--sand);margin-right:3px}
+.hsel{display:flex;align-items:center;gap:10px;margin:8px 0}.hsel span{display:flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
+.hsel select{flex:1;min-height:42px;padding:6px 10px;border-radius:10px;background:var(--ink);color:var(--tx);border:1px solid var(--line2);font-size:15px}
+.il-g .gh{font:700 11px var(--fd);color:var(--sand)}
+.pcw-h{display:block;margin:6px 2px 0}
 
 </style>
 </head>
@@ -4274,6 +4281,37 @@ body.ss-dragging{cursor:grabbing}
     });
   };
 
+  // ------------------------------------------------------------------ agenda del día: cada partido ocupa su hora
+  // Liga oficial a las 22:00, torneos desde su hora (3 rondas = 3 horas), PCW a la hora del rival y lo que reserves
+  // tú (liga interna y amistosos, S.agenda). No se pueden jugar dos partidos a la misma hora.
+  CM.AGENDA = { from: 9, to: 23, league: 22, cupDur: 3 };
+  CM.hh = function (h) { return (h < 10 ? '0' : '') + h + ':00'; };
+  function dayKey(S) { return S.season * 100 + S.day; }
+  CM.pcwHour = function (S, tid) {
+    var b = CM.pcwBoard(S).filter(function (x) { return x.t === tid; })[0];
+    if (b) return parseInt(b.h, 10);
+    var free = CM.freeHours(S, true).filter(function (h) { return h >= 12; }); return free.length ? free[0] : 19; // si no estaba anotado, a la primera hora libre de la tarde
+  };
+  // lo que ya ocupa el día: [{h, dur, n}]
+  CM.dayBusy = function (S, noPcw) {
+    var out = [];
+    if (CM.userFixture(S)) out.push({ h: CM.AGENDA.league, dur: 1, n: 'Partido de liga' });
+    var c = S.cup; if (c && c.day === S.day && c.s === S.season && CM.CUPS[c.k]) out.push({ h: parseInt(CM.CUPS[c.k].h, 10), dur: CM.AGENDA.cupDur, n: CM.CUPS[c.k].n });
+    if (!noPcw && CM.pcwPlayedToday(S) && S.scrimH) out.push({ h: S.scrimH, dur: 1, n: 'PCW' });
+    var A = S.agenda && S.agenda.d === dayKey(S) ? S.agenda.list : [];
+    A.forEach(function (x) { out.push({ h: x.h, dur: 1, n: x.n }); });
+    return out.sort(function (a, b) { return a.h - b.h; });
+  };
+  // ¿qué ocupa la hora h? (null si está libre)
+  CM.slotAt = function (S, h, noPcw) { var b = CM.dayBusy(S, noPcw); for (var i = 0; i < b.length; i++) if (h >= b[i].h && h < b[i].h + b[i].dur) return b[i]; return null; };
+  CM.slotClash = function (S, h, noPcw) {
+    h = +h; if (!(h >= CM.AGENDA.from && h <= CM.AGENDA.to) || Math.floor(h) !== h) return 'Elige una hora entre las ' + CM.hh(CM.AGENDA.from) + ' y las ' + CM.hh(CM.AGENDA.to) + '.';
+    var b = CM.slotAt(S, h, noPcw); return b ? 'A las ' + CM.hh(h) + ' ya tienes ' + b.n + '. Elige otra hora.' : null;
+  };
+  CM.freeHours = function (S, noPcw) { var out = []; for (var h = CM.AGENDA.from; h <= CM.AGENDA.to; h++) if (!CM.slotAt(S, h, noPcw)) out.push(h); return out; };
+  CM.book = function (S, h, n) { var d = dayKey(S); if (!S.agenda || S.agenda.d !== d) S.agenda = { d: d, list: [] }; S.agenda.list.push({ h: +h, n: n }); };
+  CM.pickHour = function (S, h) { return h == null || h === '' ? CM.freeHours(S)[0] : +h; }; // sin hora: la primera libre
+
   // ------------------------------------------------------------------ ligas internas 1vs1 / 2vs2 / 3vs3
   // Duelo rápido entre jugadores del propio club. Una vez al día. Gasta energía, da experiencia y un poco de skill.
   // 1v1 y 2v2 se juegan en el mapa de puntería «Arena» (rifle para todos, sin bomba); 3v3 en «Patio», con bomba y dos sitios
@@ -4285,10 +4323,12 @@ body.ss-dragging{cursor:grabbing}
   CM.IL_AIM_MAPS = ['aim', 'plaza']; // mapas de puntería que se pueden elegir para 1v1 y 2v2
   CM._ilReps = []; // repeticiones de los partidos de la última liga interna (solo en memoria; no van al guardado)
   CM.ileagueAvailable = function (S) { return S.il && S.il.day === S.season * 100 + S.day ? 'Ya habéis jugado la liga interna hoy.' : null; };
-  CM.playInternal = function (S, mode, mapId) {
+  CM.playInternal = function (S, mode, mapId, hour) {
     mode = +mode; var L = CM.ILEAGUE[mode]; if (!L) return { err: 'Modo no válido.' };
     var map = mode < 3 && CM.IL_AIM_MAPS.indexOf(mapId) >= 0 ? mapId : L.map;
     var why = CM.ileagueAvailable(S); if (why) return { err: why };
+    hour = CM.pickHour(S, hour); if (hour == null) return { err: 'Hoy ya no queda ninguna hora libre.' };
+    var clash = CM.slotClash(S, hour); if (clash) return { err: clash };
     var pool = CM.teamPlayers(S, S.userId).filter(function (p) { return !p.academy && !p.inj && CM.enOf(p) >= 15; });
     if (pool.length < mode * 2) return { err: 'Necesitas al menos ' + mode * 2 + ' jugadores con energía (15+) y sin sobrecarga.' };
     pool = CM.shuffle(pool.slice()); var nT = Math.floor(pool.length / mode), teams = [];
@@ -4322,7 +4362,8 @@ body.ss-dragging{cursor:grabbing}
       });
     });
     CM._ilReps = reps; CM._ilRepsKey = S.il.day + ':' + mode;
-    var res = { mode: mode, map: map, teams: teams.map(function (t) { return t.map(function (p) { return p.id; }); }), tbl: tbl, games: games, order: order };
+    CM.book(S, hour, 'Liga interna ' + L.n);
+    var res = { mode: mode, map: map, h: hour, teams: teams.map(function (t) { return t.map(function (p) { return p.id; }); }), tbl: tbl, games: games, order: order };
     S.il.last = res;
     var champ = teams[order[0]].map(function (p) { return p.nick; }).join(' y ');
     CM.msg(S, 'Liga interna ' + L.n, 'Gana ' + champ + ' (' + tbl[order[0]].w + ' victorias). Todos ganan experiencia; cuesta algo de energía.');
@@ -4349,6 +4390,17 @@ body.ss-dragging{cursor:grabbing}
     if (plan.length > CM.IL_PLAN_MAX) return { err: 'Como mucho ' + CM.IL_PLAN_MAX + ' partidos por jornada.' };
     if (CM.ilMaps(mode).indexOf(mapId) < 0) mapId = CM.ilMaps(mode)[0];
     for (var i = 0; i < plan.length; i++) { var e = CM.ilPairCheck(S, mode, plan[i] && plan[i].a, plan[i] && plan[i].b); if (e) return { err: 'Partido ' + (i + 1) + ': ' + e }; }
+    // cada partido a su hora: libre en la agenda y sin repetir hora dentro de la jornada
+    var hrs = [], free = CM.freeHours(S);
+    for (i = 0; i < plan.length; i++) {
+      var hh = plan[i].h == null || plan[i].h === '' ? free.filter(function (x) { return hrs.indexOf(x) < 0 && !plan.some(function (q) { return +q.h === x; }); })[0] : +plan[i].h;
+      if (hh == null) return { err: 'No quedan horas libres para tantos partidos hoy.' };
+      var c2 = CM.slotClash(S, hh); if (c2) return { err: 'Partido ' + (i + 1) + ': ' + c2 };
+      if (hrs.indexOf(hh) >= 0) return { err: 'Hay dos partidos a las ' + CM.hh(hh) + '. Cada partido necesita su hora.' };
+      hrs.push(hh);
+    }
+    var ord = plan.map(function (g, k) { return k; }).sort(function (x, y) { return hrs[x] - hrs[y]; }); // se juegan por orden de hora
+    plan = ord.map(function (k) { return { a: plan[k].a, b: plan[k].b, h: hrs[k] }; });
     // equipos distintos que aparecen (el mismo grupo de jugadores es el mismo equipo)
     var teams = [], key = {};
     function tIdx(ids) { var k = ids.slice().sort().join('|'); if (key[k] == null) { key[k] = teams.length; teams.push(ids.slice()); } return key[k]; }
@@ -4361,7 +4413,7 @@ body.ss-dragging{cursor:grabbing}
       var sa = M.score[0], sb = M.score[1]; reps.push(M.rep);
       tbl[a].rf += sa; tbl[a].ra += sb; tbl[b].rf += sb; tbl[b].ra += sa;
       if (sa > sb) { tbl[a].w++; tbl[b].l++; } else { tbl[b].w++; tbl[a].l++; }
-      games.push({ a: a, b: b, sa: sa, sb: sb, rep: reps.length - 1 });
+      games.push({ a: a, b: b, sa: sa, sb: sb, rep: reps.length - 1, h: g.h }); CM.book(S, g.h, 'Liga interna (partido ' + games.length + ')');
       [[g.a, sa > sb], [g.b, sb > sa]].forEach(function (x) { x[0].forEach(function (id) { var q = per[id] = per[id] || { w: 0, l: 0 }; if (x[1]) q.w++; else q.l++; }); });
     });
     var order = teams.map(function (t, i) { return i; }).sort(function (x, y) { return tbl[y].w - tbl[x].w || (tbl[y].rf - tbl[y].ra) - (tbl[x].rf - tbl[x].ra); });
@@ -4405,14 +4457,17 @@ body.ss-dragging{cursor:grabbing}
     if (CM.customMaps(a.length).indexOf(mapId) < 0) return 'Ese mapa no está disponible para ' + a.length + ' contra ' + a.length + '.';
     return null;
   };
-  CM.playCustom = function (S, a, b, mapId) {
+  CM.playCustom = function (S, a, b, mapId, hour) {
     var why = CM.customCheck(S, a, b, mapId); if (why) return { err: why };
+    hour = CM.pickHour(S, hour); if (hour == null) return { err: 'Hoy ya no queda ninguna hora libre.' };
+    var clash = CM.slotClash(S, hour); if (clash) return { err: clash };
     function side(ids, k) { var ps = ids.map(function (id) { return S.players[id]; }); return { id: 'ilc' + k, name: ps.map(function (p) { return p.nick; }).join(' + '), tag: k ? 'B' : 'A', color: k ? '#4aa3e8' : '#e8b04a', players: ps }; }
     var M = new CM.Match({ map: CM.MAPS[mapId], teams: [side(a, 0), side(b, 1)] }); M.simulateRest();
     a.concat(b).forEach(function (id) { var p = S.players[id]; fixPlayer(p); p.en = CM.clamp(Math.round((p.en - CM.CUSTOM.en) * 10) / 10, 0, 100); CM._gainXP && CM._gainXP(S, p, CM.CUSTOM.xp); });
     var day = S.season * 100 + S.day; S.ilcDay = { d: day, n: (S.ilcDay && S.ilcDay.d === day ? S.ilcDay.n : 0) + 1 };
     CM._ilcRep = M.rep;
-    var res = { a: a.slice(), b: b.slice(), map: mapId, sa: M.score[0], sb: M.score[1] };
+    CM.book(S, hour, 'Amistoso');
+    var res = { a: a.slice(), b: b.slice(), map: mapId, h: hour, sa: M.score[0], sb: M.score[1] };
     S.ilc = res;
     return res;
   };
@@ -4458,6 +4513,8 @@ body.ss-dragging{cursor:grabbing}
     });
     if (S.ilc && !(typeof S.ilc === 'object' && Array.isArray(S.ilc.a) && Array.isArray(S.ilc.b) && CM.MAPS[S.ilc.map] && S.ilc.a.concat(S.ilc.b).every(function (id) { return S.players[id]; }))) delete S.ilc;
     if (S.ilc) { S.ilc.sa = +S.ilc.sa || 0; S.ilc.sb = +S.ilc.sb || 0; }
+    if (S.agenda) { var al = Array.isArray(S.agenda.list) ? S.agenda.list : []; S.agenda = { d: +S.agenda.d || 0, list: al.filter(function (x) { return x && +x.h >= CM.AGENDA.from && +x.h <= CM.AGENDA.to; }).slice(0, 24).map(function (x) { return { h: +x.h, n: String(x.n || 'Partido').slice(0, 40) }; }) }; }
+    if (S.scrimH != null) S.scrimH = CM.clamp(Math.round(+S.scrimH || 19), 0, 23);
     if (S.ilcDay) S.ilcDay = { d: +S.ilcDay.d || 0, n: CM.clamp(Math.round(+S.ilcDay.n || 0), 0, CM.CUSTOM.max) };
     if (S.il && typeof S.il === 'object') { S.il.day = +S.il.day || 0; S.il.season = +S.il.season || 0; if (!S.il.rank || typeof S.il.rank !== 'object') S.il.rank = { 1: {}, 2: {}, 3: {} }; }
     return S;
@@ -5797,7 +5854,7 @@ body.ss-dragging{cursor:grabbing}
     var fx = CM.userFixture(S), pend = CM.matchPending(S), h = '';
     if (pend) {
       var oid = fx.h === S.userId ? fx.a : fx.h, o = S.teams[oid], pos = CM.sortedTable(S).indexOf(oid) + 1;
-      h += '<section class="hero match"><canvas class="hero-map" width="400" height="400"></canvas><div class="hero-in"><p class="hero-k">Partido de hoy · jornada ' + (fx.md + 1) + ' de ' + S.league.fixtures.length + '</p>' +
+      h += '<section class="hero match"><canvas class="hero-map" width="400" height="400"></canvas><div class="hero-in"><p class="hero-k">Partido de hoy · ' + CM.hh(CM.AGENDA.league) + ' · jornada ' + (fx.md + 1) + ' de ' + S.league.fixtures.length + '</p>' +
         '<div class="vs"><div>' + crest(S.teams[S.userId], 'xl') + '<b>' + E(S.teams[S.userId].name) + '</b><small>Nivel medio ' + teamAvg(S.userId) + '</small></div><em>vs</em><div>' + crest(o, 'xl') + '<b>' + E(o.name) + '</b><small>' + pos + 'º · nivel ' + teamAvg(oid) + '</small></div></div>' +
         '<p class="hero-map-n">Dust II</p><div class="row2"><button class="primary" data-act="play" data-mode="live">' + CM.ic('play') + 'Ver en directo</button><button data-act="play" data-mode="quick">' + CM.ic('bolt') + 'Resultado rápido</button></div></div></section>';
     } else if (CM.cupMatch(S)) {
@@ -5806,7 +5863,7 @@ body.ss-dragging{cursor:grabbing}
         '<div class="vs"><div>' + crest(S.teams[S.userId], 'xl') + '<b>' + E(S.teams[S.userId].name) + '</b><small>Nivel medio ' + teamAvg(S.userId) + '</small></div><em>vs</em><div>' + crest(oc, 'xl') + '<b>' + E(oc.name) + '</b><small>' + (S.cup.guests.indexOf(cm.opp) >= 0 ? 'Invitado · ' : '') + 'nivel ' + teamAvg(cm.opp) + '</small></div></div>' +
         '<p class="hero-map-n">Dust II · premios ' + S.cup.prizes.map(function (v) { return CM.money(v); }).join(' / ') + '</p><div class="row2"><button class="primary" data-act="cup-play" data-mode="live">' + CM.ic('play') + 'Ver en directo</button><button data-act="cup-play" data-mode="quick">' + CM.ic('bolt') + 'Resultado rápido</button></div></div></section>';
     } else {
-      var nd = S.day % 2 === 0 ? S.day + 2 : S.day + 1, next = nd <= CM.SEASON_DAYS ? 'Próximo partido de liga: día ' + nd : 'Último día de la temporada';
+      var nd = S.day % 2 === 0 ? S.day + 2 : S.day + 1, next = nd <= CM.SEASON_DAYS ? 'Próximo partido de liga: día ' + nd + ' a las ' + CM.hh(CM.AGENDA.league) : 'Último día de la temporada';
       h += '<section class="hero day"><canvas class="hero-map" width="400" height="400"></canvas><div class="hero-in"><p class="hero-k">Día ' + S.day + ' de ' + CM.SEASON_DAYS + '</p><p class="hero-t">' + (S.day === CM.SEASON_DAYS && !pend ? 'Al avanzar termina la temporada: ascensos, premios y nueva liga.' : next + '.') + '</p>' +
         '<button class="primary big" data-act="advance">' + (S.day >= CM.SEASON_DAYS ? 'Terminar la temporada' : 'Avanzar al día ' + (S.day + 1)) + CM.ic('chevR') + '</button></div></section>';
     }
@@ -6193,11 +6250,15 @@ body.ss-dragging{cursor:grabbing}
     var cm = kind === 'cup' ? CM.cupMatch(S) : null; if (kind === 'cup' && !cm) return;
     if (kind === 'league') { fx = CM.userFixture(S); oppId = fx.h === S.userId ? fx.a : fx.h; }
     else if (cm) { fx = cm; oppId = cm.opp; }
-    else oppId = CM.scrimOpponent(S, CM.clubUI ? CM.clubUI.scrimPick : null);
+    else {
+      oppId = CM.scrimOpponent(S, CM.clubUI ? CM.clubUI.scrimPick : null);
+      var pcwH = CM.pcwHour ? CM.pcwHour(S, oppId) : null, pcwClash = pcwH != null && CM.slotClash(S, pcwH);
+      if (pcwClash) { CM.toast('El PCW con ' + S.teams[oppId].name + ' es a las ' + CM.hh(pcwH) + ': ' + pcwClash.replace(/^A las [0-9:]+ ya tienes /, 'a esa hora ya tienes ').replace('. Elige otra hora.', '. Elige otro rival.'), 5000); return; }
+    }
     var home = fx ? fx.h : S.userId, away = fx ? fx.a : oppId;
     var M = CM.createMatch(S, home, away, 'dust2');
     function done(M2) {
-      if (kind === 'league') CM.recordLeagueMatch(S, fx, M2); else if (kind === 'cup') CM.recordCupMatch(S, M2); else S.scrimDay = S.season * 100 + S.day;
+      if (kind === 'league') CM.recordLeagueMatch(S, fx, M2); else if (kind === 'cup') CM.recordCupMatch(S, M2); else { S.scrimDay = S.season * 100 + S.day; if (CM.pcwHour) S.scrimH = CM.pcwHour(S, oppId); }
       var snap = CM.progSnap ? CM.progSnap(S) : null;
       var res = CM.applyMatch(S, M2, kind);
       UI._pg = snap ? { rows: CM.progDiff(S, snap), kind: kind } : null; save();
@@ -6231,6 +6292,7 @@ body.ss-dragging{cursor:grabbing}
   // ------------------------------------------------------------------ eventos
   function onChange(e) {
     var t = e.target;
+    if (t.dataset.ch && CM.UIX['ch-' + t.dataset.ch]) { CM.UIX['ch-' + t.dataset.ch](t); return; } // selectores de otros módulos (p. ej. la hora de la liga interna)
     if (t.dataset.ch === 'eco') { S.tac.dust2.eco = t.value; if (t.value === 'custom' && !S.tac.dust2.ecoTh) S.tac.dust2.ecoTh = { full: 4, force: 0, crit: true }; save(); render(); CM.toast('Política económica actualizada'); }
     if (t.dataset.ch === 'afterplant') {
       var pl = S.tac.dust2[t.dataset.side][+t.dataset.i]; if (!pl) return;
@@ -6875,23 +6937,43 @@ body.ss-dragging{cursor:grabbing}
     } catch (e) {}
   }
   CU.ilStore = ilStore;
+  // selector de hora: las ocupadas salen desactivadas con lo que hay a esa hora; 'skip' = horas reservadas en la jornada que preparas
+  var ilHour = null, cHour = null;
+  function hourSel(s, ch, cur, skip) {
+    var free = CM.freeHours(s).filter(function (h) { return !(skip && skip.indexOf(h) >= 0); });
+    if (cur == null || free.indexOf(cur) < 0) cur = free[0];
+    var opts = '';
+    for (var h = CM.AGENDA.from; h <= CM.AGENDA.to; h++) {
+      var b = CM.slotAt(s, h), used = skip && skip.indexOf(h) >= 0;
+      opts += '<option value="' + h + '"' + (h === cur ? ' selected' : '') + (b || used ? ' disabled' : '') + '>' + CM.hh(h) + (b ? ' · ' + E(b.n) : used ? ' · otro partido de la jornada' : '') + '</option>';
+    }
+    return { cur: cur == null ? null : cur, html: '<label class="hsel"><span>' + CM.ic('clock', 'sm') + 'Hora</span><select data-ch="' + ch + '"' + (free.length ? '' : ' disabled') + '>' + opts + '</select></label>' };
+  }
+  function agendaHtml(s) {
+    var b = CM.dayBusy(s);
+    return '<div class="agenda"><small>Agenda de hoy</small>' + (b.length ? b.map(function (x) { return '<span><b>' + CM.hh(x.h) + (x.dur > 1 ? '–' + CM.hh(x.h + x.dur) : '') + '</b> ' + E(x.n) + '</span>'; }).join('') : '<span class="muted">Nada todavía: todas las horas libres.</span>') + '</div>';
+  }
+  UIX['ch-ilh'] = function (t) { ilHour = +t.value; };
+  UIX['ch-ilch'] = function (t) { cHour = +t.value; };
   CU.ileagueCard = function (s) {
     ilLoad(s);
     var why = CM.ileagueAvailable(s), h = '<section class="card"><div class="ch"><b>' + CM.ic('games') + 'Liga interna</b><small>Duelos entre tus propios jugadores: 1v1 y 2v2 en el mapa de puntería Arena, 3v3 con bomba en Patio. Una vez al día; cada uno gasta 6 de energía y gana experiencia y un poco de skill.</small></div>';
     h += '<div class="il-map"><small>Mapa para 1v1 y 2v2</small><div class="seg seg2 sm">' + CM.IL_AIM_MAPS.map(function (k) { return '<button data-act="cilmap" data-k="' + k + '" class="' + (ilMap === k ? 'on' : '') + '">' + E(CM.MAPS[k].name.replace(/ \(.*\)/, '')) + '</button>'; }).join('') + '</div><small class="muted">El 3v3 se juega siempre en Patio (con bomba).</small></div>';
+    var HS = hourSel(s, 'ilh', ilHour); ilHour = HS.cur;
+    h += agendaHtml(s) + (why ? '' : HS.html);
     h += '<div class="row3">' + [1, 2, 3].map(function (m) { return '<button data-act="cil" data-m="' + m + '"' + (why ? ' disabled' : '') + '>' + CM.ILEAGUE[m].n + '</button>'; }).join('') + '</div>';
     if (why) h += '<p class="tiny muted">' + E(why) + ' Avanza al día siguiente para volver a jugar.</p>';
     h += '<button class="ilc-new" data-act="ilc-open">' + CM.ic('games', 'sm') + 'Crear partidos: tú eliges quién juega</button><p class="tiny muted">Los botones de arriba sortean los equipos. Aquí programas tú los enfrentamientos de la jornada (cuentan para el ranking) o montas amistosos de 1 contra 1 a 5 contra 5 (' + CM.CUSTOM.max + ' al día).</p>';
     if (s.ilc) {
       var C = s.ilc, nA = C.a.map(function (id) { return E(pNick(s, id)); }).join('+'), nB = C.b.map(function (id) { return E(pNick(s, id)); }).join('+'), cSee = !!CM._ilcRep;
-      h += '<div class="ch il-h"><b>Último partido a medida · ' + C.a.length + 'v' + C.b.length + ' · ' + E(CM.MAPS[C.map].name.replace(/ \(.*\)/, '')) + '</b></div>';
+      h += '<div class="ch il-h"><b>Último amistoso' + (C.h != null ? ' · ' + CM.hh(C.h) : '') + ' · ' + C.a.length + 'v' + C.b.length + ' · ' + E(CM.MAPS[C.map].name.replace(/ \(.*\)/, '')) + '</b></div>';
       h += '<div class="il-g' + (cSee ? ' see' : '') + '"><span class="' + (C.sa > C.sb ? 'w' : '') + '">' + nA + '</span><b>' + C.sa + ' – ' + C.sb + '</b><span class="' + (C.sb > C.sa ? 'w' : '') + '">' + nB + '</span>' + (cSee ? '<button class="mini" data-act="ilc-see" aria-label="Ver el partido">' + CM.ic('play', 'sm') + 'Ver</button>' : '') + '</div>';
     }
     var L = s.il && s.il.last;
     if (L && L.teams) {
       var champ = L.order[0];
       var canDay = CM._ilRepsKey === s.il.day + ':' + L.mode && L.games.length && CM._ilReps[L.games[0].rep];
-      h += '<div class="ch il-h"><b>Último resultado · ' + CM.ILEAGUE[L.mode].n + (L.plan ? ' · programada' : '') + (CM.MAPS[L.map] ? ' · ' + E(CM.MAPS[L.map].name.replace(/ \(.*\)/, '')) : '') + '</b>' + (canDay ? '<span><button class="mini" data-act="il-watch">' + CM.ic('play', 'sm') + 'Ver la jornada</button></span>' : '') + '</div><div class="il-tbl">';
+      h += '<div class="ch il-h"><b>Último resultado · ' + CM.ILEAGUE[L.mode].n + (L.h != null ? ' · ' + CM.hh(L.h) : '') + (L.plan ? ' · programada' : '') + (CM.MAPS[L.map] ? ' · ' + E(CM.MAPS[L.map].name.replace(/ \(.*\)/, '')) : '') + '</b>' + (canDay ? '<span><button class="mini" data-act="il-watch">' + CM.ic('play', 'sm') + 'Ver la jornada</button></span>' : '') + '</div><div class="il-tbl">';
       L.order.forEach(function (ti, pos) {
         var t = L.tbl[ti];
         h += '<div class="il-row' + (pos === 0 ? ' win' : '') + '"><span class="il-pos">' + (pos === 0 ? CM.ic('trophy', 'sm') : pos + 1) + '</span>' + teamAvs(s, L.teams[ti], 28) + '<span class="il-n">' + L.teams[ti].map(function (id) { return E(pNick(s, id)); }).join(' + ') + '</span><span class="il-r"><b>' + t.w + '–' + t.l + '</b><small>' + t.rf + ':' + t.ra + '</small></span></div>';
@@ -6902,7 +6984,7 @@ body.ss-dragging{cursor:grabbing}
       h += games.map(function (g) {
         var A = L.teams[g.a].map(function (id) { return E(pNick(s, id)); }).join('+'), B = L.teams[g.b].map(function (id) { return E(pNick(s, id)); }).join('+');
         var canSee = CM._ilRepsKey === s.il.day + ':' + L.mode && CM._ilReps[g.rep];
-        return '<div class="il-g' + (canSee ? ' see' : '') + '"><span class="' + (g.sa > g.sb ? 'w' : '') + '">' + A + '</span><b>' + g.sa + ' – ' + g.sb + '</b><span class="' + (g.sb > g.sa ? 'w' : '') + '">' + B + '</span>' + (canSee ? '<button class="mini" data-act="cilsee" data-g="' + g.rep + '" aria-label="Ver el partido">' + CM.ic('play', 'sm') + 'Ver</button>' : '') + '</div>';
+        return '<div class="il-g' + (canSee ? ' see' : '') + '"><span class="' + (g.sa > g.sb ? 'w' : '') + '">' + (g.h != null ? '<small class="gh">' + CM.hh(g.h) + '</small> ' : '') + A + '</span><b>' + g.sa + ' – ' + g.sb + '</b><span class="' + (g.sb > g.sa ? 'w' : '') + '">' + B + '</span>' + (canSee ? '<button class="mini" data-act="cilsee" data-g="' + g.rep + '" aria-label="Ver el partido">' + CM.ic('play', 'sm') + 'Ver</button>' : '') + '</div>';
       }).join('');
     }
     h += '<div class="seg seg3 sm" style="margin-top:14px">' + [1, 2, 3].map(function (m) { return '<button data-act="cilm" data-m="' + m + '" class="' + (ilMode === m ? 'on' : '') + '">Ranking ' + m + 'v' + m + '</button>'; }).join('') + '</div>';
@@ -6912,7 +6994,7 @@ body.ss-dragging{cursor:grabbing}
     return h + '</section>';
   };
   UIX.cil = function (el) {
-    var s = S(), m = +el.dataset.m, res = CM.playInternal(s, m, ilMap);
+    var s = S(), m = +el.dataset.m, res = CM.playInternal(s, m, ilMap, ilHour);
     if (res.err) { CM.toast(res.err); return; }
     ilMode = m; ilAll = true; ilStore(); X().save(); X().render();
     CM.toast('Liga interna ' + CM.ILEAGUE[m].n + ': gana ' + res.teams[res.order[0]].map(function (id) { return pNick(s, id); }).join(' y '));
@@ -6951,13 +7033,15 @@ body.ss-dragging{cursor:grabbing}
     }).join('') + '</div>';
     var out = CM.teamPlayers(s, s.userId).filter(function (p) { return !(league && p.academy); }).length - pool.length;
     if (out) h += '<p class="tiny muted">' + out + ' jugador' + (out > 1 ? 'es no aparecen' : ' no aparece') + ': con sobrecarga o con menos de ' + (league ? 15 : CM.CUSTOM.minEn) + ' de energía.' + (league ? ' La academia solo juega amistosos.' : '') + '</p>';
+    var used = league ? cPlan.map(function (g) { return g.h; }) : null, CH = hourSel(s, 'ilch', cHour, used); cHour = CH.cur;
+    h += CH.html;
     h += '<small class="muted">Mapa</small><div class="seg sm ilc-maps">' + maps.map(function (k) { return '<button data-act="ilc-map" data-k="' + k + '" class="' + (cMap === k ? 'on' : '') + '">' + E(CM.MAPS[k].name.replace(/ \(.*\)/, '')) + '</button>'; }).join('') + '</div>';
     if (league) {
       var perr = CM.ilPairCheck(s, cMode, cA, cB), full = cPlan.length >= CM.IL_PLAN_MAX;
       h += '<button class="ilc-add" data-act="ilc-add"' + (perr || full ? ' disabled' : '') + '>' + CM.ic('plus', 'sm') + 'Añadir este partido a la jornada</button>';
       if ((cA.length || cB.length) && perr) h += '<p class="tiny muted">' + E(perr) + '</p>';
       h += '<div class="ch il-h"><b>Jornada programada · ' + cPlan.length + '/' + CM.IL_PLAN_MAX + '</b></div>';
-      h += cPlan.length ? cPlan.map(function (g, i) { return '<div class="il-g see"><span>' + nicks(s, g.a, '+') + '</span><b>vs</b><span>' + nicks(s, g.b, '+') + '</span><button class="mini" data-act="ilc-del" data-i="' + i + '" aria-label="Quitar el partido">' + CM.ic('close', 'sm') + '</button></div>'; }).join('') : '<p class="tiny muted">Aún no hay partidos. Pon a los jugadores en A y B y pulsa «Añadir».</p>';
+      h += cPlan.length ? cPlan.map(function (g, i) { return '<div class="il-g see"><span><small class="gh">' + CM.hh(g.h) + '</small> ' + nicks(s, g.a, '+') + '</span><b>vs</b><span>' + nicks(s, g.b, '+') + '</span><button class="mini" data-act="ilc-del" data-i="' + i + '" aria-label="Quitar el partido">' + CM.ic('close', 'sm') + '</button></div>'; }).join('') : '<p class="tiny muted">Aún no hay partidos. Pon a los jugadores en A y B y pulsa «Añadir».</p>';
       var gerr = why || (!cPlan.length ? 'Añade al menos un partido.' : null);
       h += '<div class="row2"><button data-act="ilc-auto">Equilibrar por nivel</button><button class="primary" data-act="ilc-go"' + (gerr ? ' disabled' : '') + '>' + CM.ic('play', 'sm') + 'Jugar y ver (' + cPlan.length + ')</button></div>';
     } else {
@@ -6985,7 +7069,10 @@ body.ss-dragging{cursor:grabbing}
   UIX['ilc-add'] = function () {
     var e = CM.ilPairCheck(S(), cMode, cA, cB); if (e) { CM.toast(e); return; }
     if (cPlan.length >= CM.IL_PLAN_MAX) return;
-    cPlan.push({ a: cA.slice(), b: cB.slice() }); cA = []; cB = []; ilcModal();
+    if (cHour == null) { CM.toast('No quedan horas libres hoy.'); return; }
+    if (cPlan.some(function (g) { return g.h === cHour; })) { CM.toast('Ya hay un partido a las ' + CM.hh(cHour) + ' en la jornada.'); return; }
+    var hc = CM.slotClash(S(), cHour); if (hc) { CM.toast(hc); return; }
+    cPlan.push({ a: cA.slice(), b: cB.slice(), h: cHour }); cPlan.sort(function (x, y) { return x.h - y.h; }); cA = []; cB = []; cHour = null; ilcModal();
   };
   UIX['ilc-del'] = function (el) { cPlan.splice(+el.dataset.i, 1); ilcModal(); };
   // reparto equilibrado en serpiente por nivel con los marcados (o con el primer equipo si no hay nadie marcado)
@@ -7026,7 +7113,7 @@ body.ss-dragging{cursor:grabbing}
       cPlan = []; cA = []; cB = []; ilMode = res.mode; ilAll = true; ilStore();
       X().closeModal(); X().save(); X().render(); watchDay(0); return;
     }
-    res = CM.playCustom(s, cA, cB, cMap);
+    res = CM.playCustom(s, cA, cB, cMap, cHour);
     if (res.err) { CM.toast(res.err); return; }
     ilStore(); X().closeModal(); X().save(); X().render(); ilcWatch();
   };
@@ -7049,6 +7136,8 @@ body.ss-dragging{cursor:grabbing}
   CU.scrimPicker = function (s) {
     var sel = CU.scrimTarget(s), order = CM.sortedTable(s), board = CM.pcwBoard(s), on = function (id) { return board.some(function (x) { return x.t === id; }) ? 0 : 1; };
     var h = '<div class="scrim-pick"><small class="lbl">Rival del PCW · ' + board.length + (board.length === 1 ? ' equipo anotado' : ' equipos anotados') + ' hoy (aceptan al momento)</small>' + oppRow(s, sel, order, true, false, board);
+    var ph = CM.pcwHour(s, sel), pc = CM.slotClash(s, ph);
+    h += '<small class="' + (pc ? 'warn' : 'muted') + ' pcw-h">' + (pc ? 'El PCW sería a las ' + CM.hh(ph) + ' y a esa hora ya tienes ' + E(CM.slotAt(s, ph).n) + ': elige otro rival.' : 'Se juega a las ' + CM.hh(ph) + '.') + '</small>';
     if (scrimOpen) h += '<div class="opp-list">' + s.league.teams.filter(function (id) { return id !== s.userId; }).sort(function (a, b) { return on(a) - on(b) || order.indexOf(a) - order.indexOf(b); }).map(function (id) { return oppRow(s, id, order, id === sel, true, board); }).join('') + '</div>';
     return h + '</div>';
   };
@@ -7366,7 +7455,7 @@ body.ss-dragging{cursor:grabbing}
   });
 
   // ---------------------------------------------------------------- CLUB
-  topic('liga-interna', 'Tu club', 'Liga interna 1v1 / 2v2 / 3v3', 'games', 'Duelos entre tus propios jugadores para ganar experiencia y skill.', 'liga interna 1v1 2v2 3v3 duelos ranking entrenamiento interno partido a medida alineación equipos amistoso programar jornada enfrentamientos crear partidos', function () {
+  topic('liga-interna', 'Tu club', 'Liga interna 1v1 / 2v2 / 3v3', 'games', 'Duelos entre tus propios jugadores para ganar experiencia y skill.', 'liga interna 1v1 2v2 3v3 duelos ranking entrenamiento interno partido a medida alineación equipos amistoso programar jornada enfrentamientos crear partidos hora agenda horario', function () {
     var L = CM.ILEAGUE;
     return p('En Club → Liga interna pulsas <b>1 contra 1</b>, <b>2 contra 2</b> o <b>3 contra 3</b>. <b>Se puede jugar una vez al día</b>.') +
       ul(['Participan los jugadores del primer equipo sin sobrecarga y con <b>15 o más de energía</b>. Necesitas al menos el doble de jugadores que el tamaño del equipo (4 para 2v2, 6 para 3v3).', 'Los equipos se forman <b>al azar</b>. Si sobra gente, esa no juega.', 'Se juega una liguilla todos contra todos con <b>partidos de verdad</b> (el mismo motor que la liga): en Arena gana quien llega a 5 rondas y en Patio quien llega a 7, con cambio de lado a mitad y prórroga si empatan.', 'Gana quien tiene más victorias; desempata la diferencia de rondas.']) +
@@ -7379,6 +7468,9 @@ body.ss-dragging{cursor:grabbing}
       ul(['Para 1v1 y 2v2 eliges el mapa de puntería (Arena o Plaza) encima de los botones; el 3v3 siempre es en Patio.', '<b>Arena (puntería)</b>, para 1v1 y 2v2: una sala rectangular con tres carriles (izquierda, centro y derecha), muros cortos y cajas. Sin bomba ni compras: todos salen con rifle, chaleco y deagle, y cada uno avanza por un carril hasta encontrar al rival. Rondas de 1 minuto: gana quien elimina al otro equipo. Premia la puntería y la rapidez.', '<b>Plaza (puntería)</b>, para 1v1 y 2v2: un patio de arena con grupos de cajas (de madera y militares verdes) y dos pasarelas de piedra elevadas en forma de L: arriba a la izquierda (pasarela del fondo con escalera al patio y plataforma con borde escalonado) y su copia girada abajo a la derecha. Los CT salen en el rincón de arriba a la izquierda y los T en el de abajo a la derecha; en las otras esquinas están la torre y la caseta. Desde lo alto se ve el patio, pero el borde tapa a quien está justo debajo. Mismas reglas que Arena: rifle para todos y sin bomba.', '<b>Patio (bomba)</b>, para 3v3: un mapa pequeño con dos sitios arriba (B a la izquierda, A a la derecha), la base CT entre los dos, un pasillo largo hacia cada sitio y un medio con conectores que suben a ambos. Se compra como en un partido normal y se planta la bomba. Premia el juego en equipo.']) +
       p('Tras jugar, en la lista de partidos hay un botón <b>Ver</b> para ver cualquiera de ellos en el visor (es la repetición exacta). Se pueden ver los de la última liga interna hasta que recargues el juego.') +
       p('Cuenta tu <b>energía y forma</b>: un jugador cansado rinde peor en los duelos.') +
+      h4('La hora de cada partido') +
+      p('Cada partido ocupa una hora del día y <b>no puede haber dos a la misma hora</b>. En la tarjeta ves la <b>agenda de hoy</b> y eliges la hora (de ' + CM.hh(CM.AGENDA.from) + ' a ' + CM.hh(CM.AGENDA.to) + '); las horas ocupadas salen desactivadas con lo que hay.') +
+      ul(['El <b>partido de liga</b> es a las ' + CM.hh(CM.AGENDA.league) + '.', 'Los <b>torneos</b> ocupan ' + CM.AGENDA.cupDur + ' horas desde su hora (Copa del Miércoles 16:00, Sábado y Domingo 18:00).', 'El <b>PCW</b> se juega a la hora en que se anotó el rival; si a esa hora ya tienes algo, elige otro rival.', 'La <b>liga interna</b> ocupa 1 hora. En una jornada programada cada partido lleva su propia hora y se juegan en ese orden.', 'Cada <b>amistoso</b> ocupa 1 hora.']) +
       h4('Crear partidos: tú eliges quién juega') +
       p('Los botones 1 contra 1, 2 contra 2 y 3 contra 3 sortean los equipos. Con <b>Crear partidos</b> los montas tú. Para cada partido pones a cada jugador en el lado <b>A</b>, en el <b>B</b> o fuera (–). El lado A empieza atacando.') +
       ul(['<b>Jornada de liga</b>: eliges el modo (1v1, 2v2 o 3v3) y el mapa, y vas añadiendo enfrentamientos (hasta ' + CM.IL_PLAN_MAX + '). Un jugador puede jugar varios. Es la liga interna del día, así que <b>cuenta para el ranking</b> (+3 puntos por victoria y +1 por derrota) y da experiencia y skill como la normal. Cuesta 6 de energía el primer partido y 2 más por cada partido extra. Solo juega el primer equipo.', '<b>Amistoso</b>: de 1 contra 1 a 5 contra 5, también con la <b>academia</b>. Mapas: Arena y Plaza siempre, Patio desde 2 contra 2, Dust II solo en 5 contra 5. Se juegan <b>hasta ' + CM.CUSTOM.max + ' al día</b> y no gastan la liga del día. Frente a la liga interna gastan un 75 % menos de energía (' + CM.fmt1(CM.CUSTOM.en) + ') y dan un 25 % menos de experiencia (' + CM.fmt1(CM.CUSTOM.xp) + '); <b>no dan skill, forma, dinero ni puntos de ranking</b>.', '<b>Equilibrar por nivel</b> hace dos lados parejos con los jugadores que hayas marcado (o con el primer equipo si no has marcado a nadie).', 'Al pulsar <b>Jugar y ver</b> se abre el visor. En una jornada, al acabar cada partido eliges si ver el siguiente o terminar. Después, el botón <b>Ver la jornada</b> la vuelve a poner entera; funciona hasta que recargues.']) +
@@ -8169,7 +8261,7 @@ body.ss-dragging{cursor:grabbing}
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = '4e38346b35';
+  CM.BUILD = '7942ea18db';
   function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
