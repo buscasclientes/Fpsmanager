@@ -6082,8 +6082,10 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       if (lw && tagged.some(function (q) { return q[2] === i; })) {
         var name = self.slotName(i), fs = 0.85 * u; c.font = '700 ' + fs + 'px system-ui,sans-serif'; var tw = c.measureText(name).width;
         var lx = lw.p[0] + 0.5, ly = lw.p[1] + 0.5 - (on ? 0.72 : 0.5) * u - 0.25 * u;
-        c.fillStyle = 'rgba(10,15,22,.85)'; c.fillRect(lx - tw / 2 - 0.25 * u, ly - fs - 0.1 * u, tw + 0.5 * u, fs + 0.2 * u);
-        c.fillStyle = PCOL[i]; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillText(name, lx, ly + 0.02 * u);
+        // caja y texto centrados en el mismo punto: con textBaseline 'bottom' Safari (iPhone) subía el texto y dejaba la caja negra sola debajo
+        var cy = ly - fs / 2;
+        c.fillStyle = 'rgba(10,15,22,.85)'; c.fillRect(lx - tw / 2 - 0.25 * u, cy - fs / 2 - 0.12 * u, tw + 0.5 * u, fs + 0.24 * u);
+        c.fillStyle = PCOL[i]; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(name, lx, cy + 0.04 * u);
       }
     });
     c.globalAlpha = 1;
@@ -8825,7 +8827,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = 'afef83057c';
+  CM.BUILD = '6ceebe5402';
   function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); if (CM.shareUI) CM.shareUI.boot(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
