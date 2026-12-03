@@ -167,7 +167,7 @@ label.inline.pp{margin:4px 0;gap:6px}label.inline.pp select{min-height:34px;padd
 #modal.on{display:flex;animation:fade .15s}
 .sheet{background:var(--s1);border:1px solid var(--line2);border-radius:var(--r3) var(--r3) 0 0;width:100%;max-width:720px;max-height:92vh;overflow-y:auto;padding:22px 16px calc(18px + var(--safe-b));position:relative;animation:rise .2s ease-out}
 .sheet::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:4px;border-radius:2px;background:var(--line2);transform:translateX(-50%)}
-.sheet .x{position:absolute;right:8px;top:8px;background:transparent;border:0;min-height:40px;padding:8px}
+.sheet .x{position:sticky;top:-14px;float:right;margin:-14px -8px 0 6px;z-index:5;background:var(--s1);border:1px solid var(--line2);border-radius:50%;width:42px;height:42px;min-height:42px;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 @keyframes rise{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
 @keyframes fade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){#modal.on,.sheet{animation:none}}
@@ -626,3 +626,5 @@ body.ss-dragging{cursor:grabbing}
 .seg.ilc-seg{margin:0;padding:3px;width:132px}.seg.ilc-seg button{min-height:36px;padding:4px 0;font-weight:700}
 .seg.ilc-seg button.ta.on{background:#e8b04a;color:#1a1408}.seg.ilc-seg button.tb.on{background:#4aa3e8;color:#08131a}
 .seg.ilc-maps{grid-template-columns:repeat(auto-fit,minmax(70px,1fr))}
+.ilc-add{width:100%;margin:10px 0 4px;min-height:44px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px}
+.seg.ilc-kind{margin-top:6px}

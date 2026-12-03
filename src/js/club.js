@@ -281,6 +281,61 @@
     return res;
   };
 
+  // ------------------------------------------------------------------ jornada programada de la liga interna
+  // En vez del sorteo, tú programas los enfrentamientos (plan = [{a:[ids], b:[ids]}], hasta CM.IL_PLAN_MAX).
+  // Cuenta como la liga interna del día: ranking, experiencia y skill. Un jugador puede jugar varios partidos.
+  CM.IL_PLAN_MAX = 8;
+  CM.ilPool = function (S) { return CM.teamPlayers(S, S.userId).filter(function (p) { return !p.academy && !p.inj && CM.enOf(p) >= 15; }); };
+  CM.ilMaps = function (mode) { return +mode < 3 ? CM.IL_AIM_MAPS.slice() : [CM.ILEAGUE[3].map]; };
+  CM.ilPairCheck = function (S, mode, a, b) {
+    mode = +mode; a = Array.isArray(a) ? a : []; b = Array.isArray(b) ? b : [];
+    if (a.length !== mode || b.length !== mode) return 'Cada equipo debe tener ' + mode + ' jugador' + (mode > 1 ? 'es' : '') + ' (' + a.length + ' contra ' + b.length + ').';
+    var pool = CM.ilPool(S).map(function (p) { return p.id; }), seen = {}, ok = true;
+    a.concat(b).forEach(function (id) { if (seen[id] || pool.indexOf(id) < 0) ok = false; seen[id] = 1; });
+    return ok ? null : 'Solo jugadores del primer equipo, sin sobrecarga y con 15 de energía o más, cada uno en un solo lado.';
+  };
+  CM.playInternalPlan = function (S, mode, mapId, plan) {
+    mode = +mode; var L = CM.ILEAGUE[mode]; if (!L) return { err: 'Modo no válido.' };
+    var why = CM.ileagueAvailable(S); if (why) return { err: why };
+    if (!Array.isArray(plan) || !plan.length) return { err: 'Programa al menos un partido.' };
+    if (plan.length > CM.IL_PLAN_MAX) return { err: 'Como mucho ' + CM.IL_PLAN_MAX + ' partidos por jornada.' };
+    if (CM.ilMaps(mode).indexOf(mapId) < 0) mapId = CM.ilMaps(mode)[0];
+    for (var i = 0; i < plan.length; i++) { var e = CM.ilPairCheck(S, mode, plan[i] && plan[i].a, plan[i] && plan[i].b); if (e) return { err: 'Partido ' + (i + 1) + ': ' + e }; }
+    // equipos distintos que aparecen (el mismo grupo de jugadores es el mismo equipo)
+    var teams = [], key = {};
+    function tIdx(ids) { var k = ids.slice().sort().join('|'); if (key[k] == null) { key[k] = teams.length; teams.push(ids.slice()); } return key[k]; }
+    var tbl = [], games = [], reps = [], per = {};
+    function side(ti) { return { id: 'il' + ti, name: teams[ti].map(function (id) { return S.players[id].nick; }).join(' + '), tag: 'E' + (ti + 1), color: ['#e8b04a', '#4aa3e8', '#e85a4a', '#5ad17a', '#b07ae8', '#e87ac8'][ti % 6], players: teams[ti].map(function (id) { return S.players[id]; }) }; }
+    plan.forEach(function (g) {
+      var a = tIdx(g.a), b = tIdx(g.b);
+      while (tbl.length < teams.length) tbl.push({ w: 0, l: 0, rf: 0, ra: 0 });
+      var M = new CM.Match({ map: CM.MAPS[mapId], teams: [side(a), side(b)] }); M.simulateRest();
+      var sa = M.score[0], sb = M.score[1]; reps.push(M.rep);
+      tbl[a].rf += sa; tbl[a].ra += sb; tbl[b].rf += sb; tbl[b].ra += sa;
+      if (sa > sb) { tbl[a].w++; tbl[b].l++; } else { tbl[b].w++; tbl[a].l++; }
+      games.push({ a: a, b: b, sa: sa, sb: sb, rep: reps.length - 1 });
+      [[g.a, sa > sb], [g.b, sb > sa]].forEach(function (x) { x[0].forEach(function (id) { var q = per[id] = per[id] || { w: 0, l: 0 }; if (x[1]) q.w++; else q.l++; }); });
+    });
+    var order = teams.map(function (t, i) { return i; }).sort(function (x, y) { return tbl[y].w - tbl[x].w || (tbl[y].rf - tbl[y].ra) - (tbl[x].rf - tbl[x].ra); });
+    var top = tbl[order[0]].w > 0 ? teams[order[0]] : [];
+    S.il = S.il || {}; S.il.day = S.season * 100 + S.day; if (S.il.season !== S.season) { S.il.season = S.season; S.il.rank = { 1: {}, 2: {}, 3: {} }; }
+    var R = S.il.rank[mode] = S.il.rank[mode] || {};
+    Object.keys(per).forEach(function (id) {
+      var p = S.players[id], q = per[id], n = q.w + q.l, champ = top.indexOf(id) >= 0; fixPlayer(p);
+      var r = R[id] = R[id] || { w: 0, l: 0, pts: 0, t: 0 };
+      r.w += q.w; r.l += q.l; r.pts += q.w * 3 + q.l; r.t++; if (champ) r.t1 = (r.t1 || 0) + 1;
+      p.en = CM.clamp(p.en - 6 - 2 * (n - 1), 0, 100); // el primer partido como la liga normal; cada uno más, −2
+      p.fm = CM.clamp(p.fm + (champ ? 3 : !q.w ? -1.5 : 0.5), 0, 100);
+      CM._gainXP && CM._gainXP(S, p, 5);
+      var sk = CM.pick(L.sk); if (p.sk[sk] < p.lim[sk]) CM._addSP(p, sk, 20 + (champ ? 10 : 0));
+    });
+    CM._ilReps = reps; CM._ilRepsKey = S.il.day + ':' + mode;
+    var res = { mode: mode, map: mapId, teams: teams, tbl: tbl, games: games, order: order, plan: true };
+    S.il.last = res;
+    CM.msg(S, 'Liga interna ' + L.n + ' (programada)', top.length ? 'Gana ' + top.map(function (id) { return S.players[id].nick; }).join(' y ') + ' (' + tbl[order[0]].w + ' victorias).' : 'Jornada jugada.');
+    return res;
+  };
+
   // ------------------------------------------------------------------ partido a medida entre tus jugadores
   // Tú eliges los equipos (1 a 5 por lado, también de la academia) y el mapa. Se puede jugar las veces que quieras:
   // solo cuesta energía (no da experiencia, skill ni puntos de ranking, para que no sustituya a la liga interna).

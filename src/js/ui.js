@@ -356,14 +356,27 @@
   }
 
   // ------------------------------------------------------------------ modales
+  // el botón «atrás» del móvil cierra la ventana abierta (se añade una entrada al historial al abrirla)
+  var mHist = false, mSkipPop = false;
   function modal(html, cls) {
     var m = $('#modal'); m.innerHTML = '<div class="sheet ' + (cls || '') + '"><button class="x" aria-label="Cerrar" data-act="close">' + CM.ic('close') + '</button>' + html + '</div>'; m.className = 'on';
+    if (!mHist && !mSkipPop) { try { history.pushState({ cmModal: 1 }, ''); mHist = true; } catch (e) {} }
   }
   function ask(text, yes) {
     UI._yes = yes;
     modal('<div class="ch"><b>¿Seguro?</b><small>' + E(text) + '</small></div><div class="row2"><button data-act="close">Cancelar</button><button class="primary" data-act="ask-yes">Sí</button></div>');
   }
-  function closeModal() { $('#modal').className = ''; $('#modal').innerHTML = ''; }
+  function closeModal() {
+    $('#modal').className = ''; $('#modal').innerHTML = '';
+    if (mHist) { mHist = false; mSkipPop = true; try { history.back(); } catch (e) { mSkipPop = false; } }
+  }
+  window.addEventListener('popstate', function () {
+    var open = $('#modal').className === 'on';
+    if (mSkipPop) { mSkipPop = false; if (open && !mHist) { try { history.pushState({ cmModal: 1 }, ''); mHist = true; } catch (e) {} } return; }
+    if (!open) return;
+    mHist = false; closeModal();
+    if (UI._co) { var cc = UI._co; UI._co = null; cc.cancel(); }
+  });
   // API para módulos de interfaz en otros archivos (clubui.js, wiki…): acceso al estado y a los helpers
   UI.x = { S: function () { return S; }, save: function () { save(); }, render: function () { render(); }, modal: function (h, c) { modal(h, c); }, closeModal: function () { closeModal(); }, ask: function (t, y) { ask(t, y); }, av: function (p, n) { return av(p, n); }, prow: function (p, pos) { return prow(p, pos); }, playerModal: function (id) { playerModal(id); }, tab: function (t) { if (t) { tab = t; } return tab; }, sub: sub };
   UI.modal = modal; UI.closeModal = closeModal;

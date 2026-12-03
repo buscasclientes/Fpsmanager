@@ -307,6 +307,26 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   P[2].en = 5; t('Partido a medida: sin energía no puede jugar', !!CM.playCustom(S, [ids[2]], [ids[3]], 'aim').err);
   S.ilc.a = ['nadie']; const S2 = CM.sanitizeSave(S); t('Guardado: un partido a medida con jugadores borrados se descarta', !S2.ilc);
 }
+// jornada programada de la liga interna: tú eliges los enfrentamientos
+{
+  const S = fresh(), P = mine(S); P.forEach(p => { p.en = 100; });
+  const ids = P.map(p => p.id), xp0 = P.map(p => p.xp);
+  t('Jornada programada: lados con distinto número no valen', !!CM.playInternalPlan(S, 2, 'aim', [{ a: ids.slice(0, 2), b: ids.slice(2, 3) }]).err);
+  t('Jornada programada: sin partidos no vale', !!CM.playInternalPlan(S, 1, 'aim', []).err);
+  const plan = [{ a: [ids[0]], b: [ids[1]] }, { a: [ids[0]], b: [ids[2]] }, { a: [ids[3]], b: [ids[4]] }];
+  const r = CM.playInternalPlan(S, 1, 'plaza', plan);
+  t('Jornada programada 1v1: se juegan justo los partidos elegidos', !r.err && r.games.length === 3 && r.map === 'plaza' && r.plan && CM._ilReps.length === 3, r.err || r.games.map(g => g.sa + '-' + g.sb).join(' '));
+  const g0 = r.games[0], same = r.teams[g0.a][0] === ids[0] && r.teams[g0.b][0] === ids[1];
+  const M = CM.replayFull(CM._ilReps[g0.rep]); M.simulateRest();
+  t('Jornada programada: enfrentamiento correcto y repetición idéntica', same && M.score[0] === g0.sa && M.score[1] === g0.sb);
+  const R = S.il.rank[1], played = ids.slice(0, 5);
+  t('Jornada programada: cuenta para el ranking (victorias y derrotas por partido)', played.every(id => R[id] && R[id].w + R[id].l === (id === ids[0] ? 2 : 1)) && !R[ids[5]]);
+  t('Jornada programada: dos partidos gastan más energía que uno', P[0].en === 100 - 8 && P[1].en === 94 && P[5].en === 100);
+  t('Jornada programada: da experiencia a los que juegan', played.every(id => S.players[id].xp > xp0[ids.indexOf(id)]) && P[5].xp === xp0[5]);
+  t('Jornada programada: gasta la liga interna del día', !!CM.ileagueAvailable(S) && !!CM.playInternalPlan(S, 1, 'aim', plan).err);
+  S.day++; const r3 = CM.playInternalPlan(S, 3, 'aim', [{ a: ids.slice(0, 3), b: ids.slice(3, 6) }]);
+  t('Jornada programada 3v3: siempre en Patio', !r3.err && r3.map === 'patio');
+}
 // auditoría: mercado con más jóvenes, la IA puja menos, divisiones más cercanas y concentración
 {
   const S = fresh(); S.trans = []; CM.refreshTransfers(S);
