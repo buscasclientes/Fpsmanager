@@ -610,7 +610,7 @@
         if (e.h) self.fx.push({ k: 'blood', a: e.b, hs: e.hs, t: self.t, ttl: 0.6, seed: Math.random() * 100 });
         if (loud && CM.SFX) { var k0 = e.a * 6; CM.SFX.shot(f.a[k0 + 5], 1); }
       }
-      else if (e.k === 'call') self.calls[e.a] = { c: e.c, t: self.t };
+      else if (e.k === 'call') self.calls[e.a] = { c: e.c, n: e.n, t: self.t };
       else if (e.k === 'fire') { self.fires.push({ x: e.x, y: e.y, from: e.t, until: e.t + e.dur }); loud && CM.SFX && CM.SFX.fire(); }
       else if (e.k === 'kill') {
         var A = r.agents[e.a], B = r.agents[e.b];
@@ -767,7 +767,7 @@
       if (p.fl & 6) { c.strokeStyle = '#ff3b30'; c.lineWidth = 0.12 * u; c.beginPath(); c.arc(p.x, p.y, 1.1 * u, -Math.PI / 2, -Math.PI / 2 + (fa.t % 1) * 6.28); c.stroke(); }
       var call = this.calls[i];
       if (call && this.t - call.t < 1.8) {
-        var txt = { trade: '¡Voy!', fallback: '¡Atrás!', peek: 'Asomo', retreat: 'Herido', save: 'Salvo', go: '¡Que desactiva!', rotate: 'Roto', retake: '¡Entramos!', grab: 'Recojo' }[call.c] || '';
+        var txt = { trade: '¡Voy!', fallback: '¡Atrás!', peek: 'Asomo', retreat: 'Herido', save: 'Salvo', go: '¡Que desactiva!', rotate: 'Roto', retake: '¡Entramos!', grab: 'Recojo', nade: { flash: '¡Flash!', molo: '¡Molo!', he: '¡Granada!', smoke: '¡Humo a la bomba!' }[call.n] }[call.c] || '';
         bubbleText(txt, p.x, p.y, 0.62 * u);
       }
       // nombre y, justo debajo, la barra de vida (en píxeles de pantalla, por encima del jugador para no tapar el arma)

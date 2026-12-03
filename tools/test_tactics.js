@@ -156,7 +156,7 @@ function playUser(S, kind) { const f = CM.userFixture(S); const opp = f ? (f.h =
   for (let k = 0; k < 8 && best.length < 4; k++) {
     const M = CM.createMatch(S, S.userId, opp); M.round = M.sideOf(0, 2) === 'T' ? 1 : M.mr + 1; M.resetMoney(16000);
     const res = M.playRound(true), me = res.agents.find(a => a.ti === 0 && a.pi === 0);
-    const th = res.events.filter(e => e.k === 'throw' && e.a === me.id);
+    const th = res.events.filter(e => e.k === 'throw' && e.a === me.id).slice(0, 4); // las 4 del punto (después puede improvisar con una recogida del suelo)
     if (th.length > best.length) best = th;
   }
   t('Varias granadas: un jugador tira humo, molotov, flash y HE desde el mismo punto', best.map(e => e.n).join() === 'smoke,molo,flash,he', best.map(e => e.n + '@' + e.t).join(' '));
