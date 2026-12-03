@@ -217,7 +217,7 @@
     c.drawImage(CM.mapImage(def, 24), 0, 0, def.w, def.h);
     var u = Math.max(1, 9 / (0.7 * s)); // tamaño mínimo en pantalla de los puntos
     var paths = CM.planPaths(def, this.plan), order = [0, 1, 2, 3, 4].filter(function (i) { return i !== self.cur && !(self.grp.length > 1 && self.inGrp(i)); }).concat(this.grp.length > 1 ? this.grp.filter(function (i) { return i !== self.cur; }) : []).concat([this.cur]);
-    var tagged = [];
+    var tagged = [], txt = [], tags = [];
     order.slice().reverse().forEach(function (i) { var l = self.plan.players[i].wps.slice(-1)[0]; if (l && !tagged.some(function (q) { return Math.abs(q[0] - l.p[0]) + Math.abs(q[1] - l.p[1]) < 3; })) tagged.push([l.p[0], l.p[1], i]); });
     order.forEach(function (i) {
       var pl = self.plan.players[i], on = i === self.cur, ing = self.grp.length > 1 && self.inGrp(i); c.globalAlpha = on || ing ? 1 : 0.35;
@@ -230,18 +230,23 @@
         if (on && j === self.sel) { c.strokeStyle = '#fff'; c.lineWidth = 0.16 * u; c.beginPath(); c.arc(x, y, r + 0.35 * u, 0, 7); c.stroke(); }
         c.fillStyle = PCOL[i]; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
         if (w.k === 'hold') { c.strokeStyle = '#10151d'; c.lineWidth = 0.12 * u; c.beginPath(); c.arc(x, y, r * 0.6, 0, 7); c.stroke(); }
-        if (on) { c.fillStyle = '#10151d'; c.font = '700 ' + (0.85 * u) + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(j + 1), x, y + 0.04 * u); }
+        if (on) txt.push({ n: String(j + 1), x: x, y: y, r: r });
       });
-      // etiqueta con el nombre al final de la ruta
+      // etiqueta con el nombre al final de la ruta (se pinta luego en píxeles de pantalla)
       var lw = pl.wps[pl.wps.length - 1];
-      if (lw && tagged.some(function (q) { return q[2] === i; })) {
-        var name = self.slotName(i), fs = 0.85 * u; c.font = '700 ' + fs + 'px system-ui,sans-serif'; var tw = c.measureText(name).width;
-        var lx = lw.p[0] + 0.5, ly = lw.p[1] + 0.5 - (on ? 0.72 : 0.5) * u - 0.25 * u;
-        // caja y texto centrados en el mismo punto: con textBaseline 'bottom' Safari (iPhone) subía el texto y dejaba la caja negra sola debajo
-        var cy = ly - fs / 2;
-        c.fillStyle = 'rgba(10,15,22,.85)'; c.fillRect(lx - tw / 2 - 0.25 * u, cy - fs / 2 - 0.12 * u, tw + 0.5 * u, fs + 0.24 * u);
-        c.fillStyle = PCOL[i]; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(name, lx, cy + 0.04 * u);
-      }
+      if (lw && tagged.some(function (q) { return q[2] === i; })) tags.push({ name: self.slotName(i), i: i, a: c.globalAlpha, x: lw.p[0] + 0.5, y: lw.p[1] + 0.5, r: (on ? 0.72 : 0.5) * u });
+    });
+    // Textos en píxeles de pantalla: con la escala del mapa la fuente medía ~1 px y Safari (iPhone)
+    // la pinta mal (quedaba la caja negra sin el nombre). Regla: nunca texto con fuente < 6 px escalado.
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.textAlign = 'center'; c.textBaseline = 'middle';
+    function sx(x) { return cam.ox + x * s; } function sy(y) { return cam.oy + y * s; }
+    c.globalAlpha = 1;
+    txt.forEach(function (q) { var f = Math.max(9, Math.min(15, 1.25 * q.r * s)); c.font = '700 ' + f + 'px system-ui,sans-serif'; c.fillStyle = '#10151d'; c.fillText(q.n, sx(q.x), sy(q.y) + 0.5); });
+    c.font = '700 12px system-ui,sans-serif';
+    tags.forEach(function (q) {
+      var tw = c.measureText(q.name).width, lx = sx(q.x), cy = sy(q.y) - q.r * s - 12;
+      c.globalAlpha = q.a; c.fillStyle = 'rgba(10,15,22,.85)'; c.fillRect(lx - tw / 2 - 4, cy - 9, tw + 8, 18);
+      c.fillStyle = PCOL[q.i]; c.fillText(q.name, lx, cy + 0.5);
     });
     c.globalAlpha = 1;
   };
