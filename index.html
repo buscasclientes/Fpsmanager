@@ -140,6 +140,7 @@ label.inline.pp{margin:4px 0;gap:6px}label.inline.pp select{min-height:34px;padd
 .tag{font:600 11px/1 var(--fb);background:var(--s3);padding:3px 7px;border-radius:999px;color:#cdd8e6;vertical-align:2px;white-space:nowrap}
 .tag.gold{background:#4a3a17;color:var(--sand2)}
 .heart{color:#ff7a93}
+.aucH{display:flex;flex-wrap:wrap;gap:3px 5px;align-items:center;margin-top:4px;font-size:11.5px}.aucH span{padding:1px 6px;border-radius:8px;background:rgba(255,255,255,.07);color:var(--mut);white-space:nowrap}.aucH span.me{background:rgba(80,200,120,.16);color:#7fe0a0}.aucH span.top{font-weight:700;color:var(--tx)}
 .bid{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;min-width:104px;text-align:right}
 .bid .ts b{font-size:26px}
 .bid small{font-size:12px}
@@ -3647,6 +3648,28 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     return fresh.length;
   };
   CM.marketNext = function (S, now) { now = +now || Date.now(); return S.mkt ? Math.max(0, S.mkt + CM.MARKET_MS - now) : CM.MARKET_MS; };
+  // Quién puja: cada subasta tiene hasta 3 clubes de tu división interesados (fijos por subasta, sin azar: no cambia
+  // las simulaciones) que se van turnando; a.hist guarda las 3 últimas pujas {by: 'user' | id de equipo, n, v, d}.
+  function hstr(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+  CM.aucClubs = function (S, a) {
+    var ids = ((S.league && S.league.teams) || []).filter(function (id) { return id !== S.userId && S.teams[id]; });
+    if (!ids.length) return [];
+    var h = hstr(String(a.id)), out = [];
+    for (var i = 0; out.length < Math.min(3, ids.length); i++) { var id = ids[(i < 3 ? (h >>> (i * 9)) + i : h + i) % ids.length]; if (out.indexOf(id) < 0) out.push(id); }
+    return out;
+  };
+  function aucPush(S, a, by) {
+    var t = by === 'user' ? null : S.teams[by];
+    a.hist = (a.hist || []).concat([{ by: by, n: by === 'user' ? '' : t ? t.name : 'Otro clan', v: a.bid, d: S.day }]).slice(-3);
+  }
+  function aiBid(S, a, amt) {
+    var cl = CM.aucClubs(S, a), last = null; // el último club que pujó deja paso a otro: se nota que compiten varios
+    (a.hist || []).forEach(function (x) { if (x.by !== 'user') last = x.by; });
+    var pool = cl.filter(function (id) { return id !== last; }), by = pool.length ? pool[(a.hist || []).length % pool.length] : (cl[0] || 'ai');
+    a.bid = amt; a.bidder = 'ai'; a.by = by; aucPush(S, a, by);
+    return by;
+  }
+  CM.aucLeader = function (S, a) { if (a.bidder === 'user') return 'Tú'; if (a.bidder !== 'ai') return ''; var t = S.teams[a.by]; return t ? t.name : (a.hist && a.hist.length ? a.hist[a.hist.length - 1].n : 'Otro clan'); };
   CM.minBid = function (a) { return a.bid ? Math.round((a.bid + Math.max(500, a.bid * 0.05)) / 100) * 100 : a.start; };
   CM.placeBid = function (S, aid) {
     var a = S.trans.filter(function (x) { return x.id === aid; })[0]; if (!a) return 'La subasta ya no existe.';
@@ -3657,21 +3680,21 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     if (free < amt) return 'No tienes dinero libre suficiente: la puja es de ' + CM.money(amt) + ' y tienes ' + CM.money(free) + ' libres (el resto está reservado en otras pujas que vas ganando).';
     var winning = S.trans.filter(function (x) { return x.bidder === 'user' && x.seller !== 'user' && x !== a; }).length;
     if (CM.teamPlayers(S, S.userId).length + winning >= 10) return 'Máximo 10 jugadores en el equipo (contando las pujas que vas ganando).';
-    a.bid = amt; a.bidder = 'user';
+    a.bid = amt; a.bidder = 'user'; a.by = 'user'; aucPush(S, a, 'user');
     // la IA puede responder al momento
-    if (a.aiMax > CM.minBid(a) && CM.rnd() < CM.MKT.aiNow) { a.bid = CM.minBid(a); a.bidder = 'ai'; return 'ai'; }
+    if (a.aiMax > CM.minBid(a) && CM.rnd() < CM.MKT.aiNow) { aiBid(S, a, CM.minBid(a)); return 'ai'; }
     return null;
   };
   function resolveAuctions(S) {
     S.trans.slice().forEach(function (a) {
       var p = S.players[a.pid]; if (!p) { S.trans.splice(S.trans.indexOf(a), 1); return; }
-      if (a.bidder !== 'ai' && a.aiMax > CM.minBid(a) && CM.rnd() < (a.seller === 'user' ? 0.8 : CM.MKT.aiDay)) { a.bid = CM.minBid(a); a.bidder = 'ai'; }
+      if (a.bidder !== 'ai' && a.aiMax > CM.minBid(a) && CM.rnd() < (a.seller === 'user' ? 0.8 : CM.MKT.aiDay)) aiBid(S, a, CM.minBid(a));
       if (a.end > S.day) return;
       // último día: si la IA estaba interesada y nadie había pujado, compra al precio de salida
-      if (!a.bidder && a.aiMax >= a.start) { a.bid = a.start; a.bidder = 'ai'; }
+      if (!a.bidder && a.aiMax >= a.start) aiBid(S, a, a.start);
       S.trans.splice(S.trans.indexOf(a), 1);
       if (a.seller === 'user') {
-        if (a.bidder === 'ai') { removeFromTeam(S, p); income(S, 'Traspasos', a.bid); msg(S, 'Venta cerrada', p.nick + ' vendido por ' + CM.money(a.bid) + '.'); delete S.players[p.id]; }
+        if (a.bidder === 'ai') { removeFromTeam(S, p); income(S, 'Traspasos', a.bid); msg(S, 'Venta cerrada', p.nick + ' vendido a ' + CM.aucLeader(S, a) + ' por ' + CM.money(a.bid) + '.'); delete S.players[p.id]; }
         else msg(S, 'Sin ofertas', 'Nadie pujó por ' + p.nick + '. Sigue en tu equipo.');
         p.listed = false; return;
       }
@@ -3679,7 +3702,10 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
         if (S.money < a.bid) { msg(S, 'Fichaje fallido', 'Ganaste la subasta de ' + p.nick + ' con ' + CM.money(a.bid) + ', pero al cerrar solo tenías ' + CM.money(S.money) + '. El jugador se va a otro equipo. Consejo: el dinero de las pujas que vas ganando queda reservado; no lo gastes en otra cosa.'); delete S.players[p.id]; return; }
         expense(S, 'Fichajes', a.bid); p.teamId = S.userId; p.pp = 0; p.ctr = S.season + 2; S.teams[S.userId].players.push(p.id);
         msg(S, 'Fichaje cerrado', p.nick + ' se une al equipo por ' + CM.money(a.bid) + '. Salario: ' + CM.money(CM.salaryOf(S, p)) + '/semana.');
-      } else delete S.players[p.id];
+      } else {
+        if ((a.hist || []).some(function (x) { return x.by === 'user'; })) msg(S, 'Subasta perdida', CM.aucLeader(S, a) + ' se lleva a ' + p.nick + ' por ' + CM.money(a.bid) + '.');
+        delete S.players[p.id];
+      }
     });
   }
   CM.listForSale = function (S, pid, price) {
@@ -4006,6 +4032,14 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       p.face = CM.cleanFace(p.face, p);
       if (p.ctr != null) p.ctr = CM.clamp(Math.round(+p.ctr) || 1, 1, 999); if (p.teamId === d.userId && !p.academy && p.ctr == null) p.ctr = (Math.round(+d.season) || 1) + 1;
       var tal = {}; Object.keys(p.talents || {}).forEach(function (k) { if (CM.TALENTS[k]) tal[k] = CM.clamp(Math.round(+p.talents[k] || 0), 0, CM.TALENTS[k].max); }); p.talents = tal;
+    });
+    // subastas: historial de las 3 últimas pujas
+    (d.trans || []).forEach(function (a) {
+      if (!a || typeof a !== 'object') return;
+      a.hist = Array.isArray(a.hist) ? a.hist.filter(function (x) { return x && typeof x === 'object'; }).slice(-3).map(function (x) {
+        return { by: x.by === 'user' ? 'user' : String(x.by || 'ai').slice(0, 40), n: String(x.n || '').slice(0, 40), v: Math.max(0, Math.round(+x.v || 0)), d: Math.round(+x.d || 0) };
+      }) : [];
+      if (a.by != null) a.by = String(a.by).slice(0, 40);
     });
     // jugadores sueltos (sin equipo ni subasta, prueba o entrevista): basura de versiones anteriores
     var keep = {}; (d.trans || []).concat(d.tryouts || [], d.interviews || []).forEach(function (x) { if (x && x.pid) keep[x.pid] = 1; });
@@ -6449,6 +6483,14 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
   }
 
   // ------------------------------------------------------------------ FICHAJES
+  // las 3 últimas pujas (la más reciente primero)
+  function aucHist(a) {
+    var hs = (a.hist || []).slice().reverse(); if (!hs.length) return '';
+    return '<div class="aucH"><small>Últimas pujas:</small> ' + hs.map(function (x, i) {
+      var me = x.by === 'user';
+      return '<span class="' + (me ? 'me' : '') + (i === 0 ? ' top' : '') + '">' + (me ? 'Tú' : E(x.n || 'Otro clan')) + ' ' + CM.money(x.v) + '</span>';
+    }).join(' ') + '</div>';
+  }
   function market() {
     var st = sub.market || 'auc', h = '<div class="tabs2"><button data-act="sub" data-s="market" data-v="auc" class="' + (st === 'auc' ? 'on' : '') + '">Subastas</button><button data-act="sub" data-s="market" data-v="acad" class="' + (st === 'acad' ? 'on' : '') + '">Academia</button></div>';
     if (st === 'auc') {
@@ -6458,8 +6500,8 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
         var p = S.players[a.pid]; if (!p) return '';
         var pot = 0; CM.SKILL_KEYS.forEach(function (k) { pot += p.lim[k]; });
         var mine = a.seller === 'user', lead = a.bidder === 'user', left = a.end - S.day;
-        return '<div class="prow">' + av(p, 44) + '<div class="pinfo" data-act="player" data-id="' + p.id + '"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (mine ? ' <span class="tag">TUYO</span>' : '') + '</b><small>' + p.age + ' años · Potencial ' + Math.round(pot / 8) + ' · ' + CM.money(CM.salaryOf(S, p)) + '/sem</small>' + skBars(p) + '</div>' +
-          '<div class="bid"><b class="ts" style="color:' + skColor(avg(p)) + '">' + avg(p) + '</b>' + (CM.clubUI ? CM.clubUI.starsFor(p) : '') + '<small>' + (a.bid ? CM.money(a.bid) + (lead ? ' · tú' : mine ? '' : ' · IA') : 'Salida ' + CM.money(a.start)) + '</small><small>' + (left <= 0 ? 'Hoy' : left + ' d') + '</small>' +
+        return '<div class="prow">' + av(p, 44) + '<div class="pinfo" data-act="player" data-id="' + p.id + '"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (mine ? ' <span class="tag">TUYO</span>' : '') + '</b><small>' + p.age + ' años · Potencial ' + Math.round(pot / 8) + ' · ' + CM.money(CM.salaryOf(S, p)) + '/sem</small>' + skBars(p) + aucHist(a) + '</div>' +
+          '<div class="bid"><b class="ts" style="color:' + skColor(avg(p)) + '">' + avg(p) + '</b>' + (CM.clubUI ? CM.clubUI.starsFor(p) : '') + '<small>' + (a.bid ? CM.money(a.bid) + (lead ? ' · tú' : ' · ' + E(CM.aucLeader(S, a))) : 'Salida ' + CM.money(a.start)) + '</small><small>' + (left <= 0 ? 'Hoy' : left + ' d') + '</small>' +
           (mine ? '' : '<button class="mini ' + (lead ? '' : 'primary') + '" data-act="bid" data-id="' + a.id + '">' + (lead ? 'Ganando' : 'Pujar ' + CM.money(CM.minBid(a))) + '</button>') + '</div></div>';
       }).join('') + '</section>';
     } else {
@@ -6764,7 +6806,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       case 'release': ask('Despedir a ' + S.players[id].nick + '.', function () { err = CM.releasePlayer(S, id); if (err) CM.toast(err); else { save(); render(); } }); break;
       case 'promote': err = CM.promote(S, id); if (err) CM.toast(err); else { save(); closeModal(); render(); } break;
       case 'sub': sub[el.dataset.s] = el.dataset.v; render(); break;
-      case 'bid': { err = CM.placeBid(S, id); keep(); if (err === 'ai') CM.toast('¡Otro clan ha subido la puja!'); else if (err) CM.toast(err); else CM.toast('Puja realizada'); save(); render(); break; }
+      case 'bid': { err = CM.placeBid(S, id); keep(); if (err === 'ai') { var aa = S.trans.filter(function (x) { return x.id === id; })[0]; CM.toast('¡' + (aa ? CM.aucLeader(S, aa) : 'Otro clan') + ' ha subido la puja!'); } else if (err) CM.toast(err); else CM.toast('Puja realizada'); save(); render(); break; }
       case 'interview': err = CM.startInterview(S, id); if (err) CM.toast(err); else { save(); keep(); render(); } break;
       case 'tryout': err = CM.signTryout(S, id); if (err) CM.toast(err); else { save(); keep(); render(); } break;
       case 'md': { var cur = sub.md != null ? sub.md : Math.max(0, Math.floor((S.day - 1) / 2)); sub.md = CM.clamp(cur + (+el.dataset.d), 0, S.league.fixtures.length - 1); keep(); render(); break; }
@@ -8202,7 +8244,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       h4('Mercado renovado cada 12 horas') +
       ul(['Cada <b>12 horas reales</b>, al abrir el juego, las subastas en las que <b>nadie ha pujado</b> se cambian por jugadores nuevos con otras edades y estadísticas. La lista de transferibles muestra cuánto falta («Jugadores nuevos en 5 h 20 min»).', 'Las subastas con pujas (tuyas o de la IA) y tus jugadores a la venta <b>se quedan</b>: no pierdes un fichaje a medias.', 'En Noticias sale un aviso con el mejor jugador nuevo.', 'Además, al cerrar cada semana se repone la lista, y cuando quedan menos de 8 subastas entran jugadores nuevos.', 'Cambiar la hora del dispositivo no adelanta nada: si el reloj va hacia atrás se reinicia la cuenta, y esperar varios días da una sola renovación.']) +
       h4('Pujar') +
-      ul(['Salida: el 45% del valor del jugador. Cada puja debe superar la anterior en un 5% (mínimo 500 €).', 'Los clanes de la IA <b>pueden pujar contra ti</b>, en el momento (≈30 %) o al final del día (≈30 % cada día), pero cada uno tiene un tope entre la mitad y 1,1 veces el valor del jugador: si pujas hasta su valor y vuelves a pujar cuando te superan, sueles ganarlo. Si lideras al acabar, <b>pagas la puja</b> y el jugador entra en tu equipo (si no tienes el dinero, lo pierdes).', 'En la lista ves sus 8 límites (potencial) y el salario que cobraría.', 'Máximo <b>10 jugadores</b> en total (contando la academia) para pujar; el primer equipo admite hasta 10.', '<b>Dinero reservado:</b> lo que pujas en las subastas que vas ganando queda reservado hasta que cierran: no puedes usarlo para otras pujas, salas ni personal. Si aun así al cerrar no te llega (por salarios o gastos de la semana), te avisamos el día antes y, si no pagas, el fichaje se cae.']) +
+      ul(['Salida: el 45% del valor del jugador. Cada puja debe superar la anterior en un 5% (mínimo 500 €).', 'Los clanes de la IA <b>pueden pujar contra ti</b>, en el momento (≈30 %) o al final del día (≈30 % cada día), pero cada uno tiene un tope entre la mitad y 1,1 veces el valor del jugador: si pujas hasta su valor y vuelves a pujar cuando te superan, sueles ganarlo. Debajo de cada jugador ves las <b>3 últimas pujas</b> y qué club las hizo: por cada subasta compiten hasta 3 clubes de tu división, que se turnan. Si pujaste y otro club se lo lleva, te avisa en Noticias. Si lideras al acabar, <b>pagas la puja</b> y el jugador entra en tu equipo (si no tienes el dinero, lo pierdes).', 'En la lista ves sus 8 límites (potencial) y el salario que cobraría.', 'Máximo <b>10 jugadores</b> en total (contando la academia) para pujar; el primer equipo admite hasta 10.', '<b>Dinero reservado:</b> lo que pujas en las subastas que vas ganando queda reservado hasta que cierran: no puedes usarlo para otras pujas, salas ni personal. Si aun así al cerrar no te llega (por salarios o gastos de la semana), te avisamos el día antes y, si no pagas, el fichaje se cae.']) +
       h4('Vender') +
       p('En la ficha de un jugador, «Poner en venta»: sale <b>3 días</b> en la lista con salida del 60% de su valor. Si alguien puja, se vende al final; si no, se queda. Necesitas <b>al menos 5 jugadores</b> en el primer equipo.') +
       h4('Contratos') +
@@ -8901,7 +8943,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = 'b3f7b9749b';
+  CM.BUILD = '19c2214595';
   function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); if (CM.shareUI) CM.shareUI.boot(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
