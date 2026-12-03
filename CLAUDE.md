@@ -75,6 +75,8 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - **Amistosos limitados** (noche 15): `CM.CUSTOM = {max 3, en 1,5, xp 3,75, minEn 15}` = frente a la liga interna (6 de energía, 5 XP) un 75 % menos de energía y un 25 % menos de XP; sin skill, forma, dinero ni ranking; `CM.customLeft(S)`, contador `S.ilcDay = {d, n}`. `CM.fmt1` = número con coma decimal.
 - **Deslizar a la derecha cierra la ventana** (`ui.js`, `touchstart/move/end/cancel` en `#modal`): a los 10 px decide si el gesto es horizontal (`lock = 'x'`, entonces `preventDefault` en `touchmove`, listener no pasivo) o vertical (se ignora); ≥ 60 px a la derecha con menos de 45° → `closeAct()` (como la X). `.sheet` lleva `touch-action: pan-y`. No actúa sobre `input`, `canvas` ni `[data-noswipe]`.
 - **iPhone instalado** (barra de estado translúcida, `viewport-fit=cover`): `#modal` lleva `padding-top: safe-t + 12px` y `.sheet` `max-height: min(92vh, 100%)`; antes la ventana subía bajo la hora/batería y tapaba la X.
+- **Cambios en la alineación** (noche 17, `swapModal(id, 'in'|'out')` en `ui.js`, acción `lu-swap` con `data-in`/`data-out`): al meter a un jugador con 5 titulares eliges a quién sustituye (ocupa su mismo puesto; si era el 1, pasa a líder); al quitarlo eliges quién entra (o «el primero del banquillo», `lu-out` con `data-auto=1`). Cada opción muestra la diferencia de media.
+- **Repeticiones de la liga interna guardadas** (`CU.ilStore`/`ilLoad`, `localStorage` `clanmanager_ilreps_v1`, fuera de la partida, ligado al nombre del equipo): «Ver» y «Ver la jornada» siguen funcionando tras cerrar la app (1v1 de 6 jugadores ≈ 200 KB). La lista de partidos sale entera por defecto.
 - **Bocadillos** del visor en diagonal arriba a la derecha (no tapan nombre ni vida); si no caben, arriba a la izquierda.
 
 ## En curso / pendiente (v0.2, ver `docs/ROADMAP.md`)
@@ -105,3 +107,4 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - 2026-12-03 (noche, 14) — La X de las fichas siempre visible y «atrás» cierra ventanas; jornada de la liga interna programada por ti (tú creas los enfrentamientos) y se ve seguida; publicado.
 - 2026-12-03 (noche, 15) — Deslizar a la derecha cierra fichas y ventanas; amistosos: 3 al día, −75 % energía y −25 % XP frente a la liga, sin dinero; publicado.
 - 2026-12-03 (noche, 16) — iPhone: la ventana ya no se mete bajo la barra de estado (X visible) y el gesto de deslizar es más fiable; publicado.
+- 2026-12-03 (noche, 17) — Elegir por quién entra (o quién sale) al cambiar la alineación; los partidos de la liga interna se pueden ver también tras cerrar la app; publicado.

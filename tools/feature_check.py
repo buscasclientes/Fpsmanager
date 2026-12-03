@@ -193,11 +193,16 @@ async def main():
         await click('[data-tab=squad]'); await click('.prow >> nth=5')
         if await pg.query_selector('[data-act=lu-in]'):
             await click('[data-act=lu-in]'); lu_in = True
+            # con 5 titulares se elige por quién entra
+            if await pg.query_selector('#modal.on [data-act=lu-swap]'):
+                sw_out = await ev("()=>document.querySelector('#modal [data-act=lu-swap]').dataset.out"); sw_in = await ev("()=>document.querySelector('#modal [data-act=lu-swap]').dataset.in")
+                await click('#modal [data-act=lu-swap]')
+                lu_in = await ev(f"()=>{{const l=CM.S.teams[CM.S.userId].lineup;return l.includes('{sw_in}')&&!l.includes('{sw_out}')}}")
         else: lu_in = False
         await click('.prow >> nth=1')
         if await pg.query_selector('[data-act=lu-lead]'): await click('[data-act=lu-lead]')
         lead_ok = await ev("()=>{const u=CM.S.teams[CM.S.userId];return u.lineup.length===5}")
-        rec('Alineación: meter, quitar y elegir líder', lu_in and lead_ok)
+        rec('Alineación: meter (eligiendo por quién), quitar y elegir líder', lu_in and lead_ok)
         await click('.prow >> nth=0'); await click('[data-act=analysis]'); t_an = await toast()
         rec('Sesión de análisis (requiere analista)', 'analista' in t_an.lower() or 'iniciada' in t_an.lower(), t_an)
         await ev("()=>CM.closeAny&&CM.closeAny()")

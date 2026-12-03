@@ -646,6 +646,15 @@ body.ss-dragging{cursor:grabbing}
 .seg.ilc-maps{grid-template-columns:repeat(auto-fit,minmax(70px,1fr))}
 .ilc-add{width:100%;margin:10px 0 4px;min-height:44px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px}
 .seg.ilc-kind{margin-top:6px}
+/* elegir cambio en la alineación */
+.swap-me{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px;border:1px solid var(--sand);border-radius:12px;margin:10px 0}
+.swap-me span,.swap-o span{min-width:0}.swap-me small,.swap-o small{display:block;color:var(--mut);font-size:12px;font-weight:400}
+.swap-me i,.swap-o i{font-style:normal;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.swap-list{display:flex;flex-direction:column;gap:6px}
+.swap-o{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;text-align:left;padding:8px 10px;min-height:56px}
+.swap-o b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.swap-o em{font-style:normal;font:700 15px var(--fd);min-width:28px;text-align:right}.swap-o em.dn{color:#e8605a}.swap-o em.up{color:#47d18c}
+.swap-auto{width:100%;margin-top:10px}
 
 </style>
 </head>
@@ -6082,6 +6091,21 @@ body.ss-dragging{cursor:grabbing}
     UI._yes = yes;
     modal('<div class="ch"><b>¿Seguro?</b><small>' + E(text) + '</small></div><div class="row2"><button data-act="close">Cancelar</button><button class="primary" data-act="ask-yes">Sí</button></div>');
   }
+  // elegir el cambio: 'in' = el jugador entra y eliges a qué titular sustituye; 'out' = sale y eliges quién entra
+  function swapModal(id, dir) {
+    var u = S.teams[S.userId], me = S.players[id]; CM.lineupPlayers(S, S.userId);
+    var opts = dir === 'in' ? u.lineup.map(function (x) { return S.players[x]; }).filter(Boolean)
+      : CM.teamPlayers(S, S.userId).filter(function (p) { return !p.academy && u.lineup.indexOf(p.id) < 0; }).sort(function (a, b) { return CM.totalSkill(b) - CM.totalSkill(a); });
+    var h = '<div class="ch"><b>' + CM.ic('team') + (dir === 'in' ? E(me.nick) + ' entra en la alineación' : E(me.nick) + ' sale de la alineación') + '</b><small>' + (dir === 'in' ? 'Ya hay 5 titulares. Elige por quién entra: ocupa su mismo puesto.' : 'Elige quién entra en su puesto.') + '</small></div>';
+    h += '<div class="swap-me">' + av(me, 36) + '<span><b>' + E(me.nick) + '</b><small>media ' + Math.round(CM.avgSkill(me)) + ' · energía ' + Math.round(CM.enOf(me)) + (me.inj ? ' · con sobrecarga' : '') + '</small></span><i>' + (dir === 'in' ? 'entra' : 'sale') + '</i></div>';
+    h += '<div class="swap-list">' + opts.map(function (p) {
+      var pos = u.lineup.indexOf(p.id), d = Math.round(CM.avgSkill(me) - CM.avgSkill(p)), dTxt = dir === 'in' ? (d > 0 ? '+' + d : d) : (d < 0 ? '+' + -d : -d);
+      return '<button class="swap-o" data-act="lu-swap" data-in="' + E(dir === 'in' ? id : p.id) + '" data-out="' + E(dir === 'in' ? p.id : id) + '">' + av(p, 32) + '<span><b>' + E(p.nick) + (pos === 0 ? ' · líder' : '') + '</b><small>media ' + Math.round(CM.avgSkill(p)) + ' · energía ' + Math.round(CM.enOf(p)) + (p.inj ? ' · con sobrecarga' : '') + '</small></span><em class="' + (+dTxt > 0 ? 'up' : +dTxt < 0 ? 'dn' : '') + '">' + dTxt + '</em><i>' + (dir === 'in' ? 'sale' : 'entra') + '</i></button>';
+    }).join('') + '</div>';
+    if (dir === 'out') h += '<button class="swap-auto" data-act="lu-out" data-auto="1" data-id="' + E(id) + '">Que entre el primero del banquillo</button>';
+    h += '<p class="tiny muted">El número compara la media de skills: lo que gana (verde) o pierde (rojo) el equipo con el cambio.</p>';
+    modal(h, 'swapm');
+  }
   function closeModal() {
     $('#modal').className = ''; $('#modal').innerHTML = '';
     if (mHist) { mHist = false; mSkipPop = true; try { history.back(); } catch (e) { mSkipPop = false; } }
@@ -6261,8 +6285,12 @@ body.ss-dragging{cursor:grabbing}
       case 'limit': CM.assignLimit(S, id, el.dataset.k); save(); playerModal(id); keep(); render(); break;
       case 'pact': S.players[id].act = el.dataset.v; save(); playerModal(id); keep(); render(); break;
       case 'talent': if (CM.buyTalent(S, S.players[id], el.dataset.k)) { save(); playerModal(id); keep(); render(); } break;
-      case 'lu-in': { var u = S.teams[S.userId]; CM.lineupPlayers(S, S.userId); if (u.lineup.length >= 5) u.lineup.pop(); u.lineup.push(id); save(); closeModal(); keep(); render(); CM.toast('Entra en la alineación'); break; }
-      case 'lu-out': { var u2 = S.teams[S.userId]; u2.lineup = u2.lineup.filter(function (x) { return x !== id; }); var bench = CM.teamPlayers(S, S.userId).filter(function (p) { return !p.academy && u2.lineup.indexOf(p.id) < 0 && p.id !== id; }); if (bench.length) u2.lineup.push(bench[0].id); else u2.lineup.push(id); save(); closeModal(); keep(); render(); break; }
+      case 'lu-in': { var u = S.teams[S.userId]; CM.lineupPlayers(S, S.userId); if (u.lineup.length >= 5) { swapModal(id, 'in'); break; } u.lineup.push(id); save(); closeModal(); keep(); render(); CM.toast('Entra en la alineación'); break; }
+      case 'lu-swap': { // cambio elegido: el que entra ocupa el puesto del que sale (el líder sigue siendo el puesto 1)
+        var us = S.teams[S.userId]; CM.lineupPlayers(S, S.userId); var pin = el.dataset.in, pout = el.dataset.out, ix = us.lineup.indexOf(pout);
+        if (!S.players[pin] || !S.players[pout] || ix < 0 || us.lineup.indexOf(pin) >= 0) break;
+        us.lineup[ix] = pin; save(); closeModal(); keep(); render(); CM.toast(S.players[pin].nick + ' entra por ' + S.players[pout].nick); break; }
+      case 'lu-out': { if (el.dataset.auto !== '1' && CM.teamPlayers(S, S.userId).some(function (p) { return !p.academy && S.teams[S.userId].lineup.indexOf(p.id) < 0; })) { swapModal(id, 'out'); break; } var u2 = S.teams[S.userId]; u2.lineup = u2.lineup.filter(function (x) { return x !== id; }); var bench = CM.teamPlayers(S, S.userId).filter(function (p) { return !p.academy && u2.lineup.indexOf(p.id) < 0 && p.id !== id; }); if (bench.length) u2.lineup.push(bench[0].id); else u2.lineup.push(id); save(); closeModal(); keep(); render(); break; }
       case 'boot': err = CM.startBoot(S); if (err) CM.toast(err); else { save(); render(); CM.toast('¡De concentración! Una semana entrenando un 30 % más'); } break;
       case 'renew': err = CM.renewPlayer(S, id); if (err) CM.toast(err); else { save(); playerModal(id); keep(); render(); CM.toast(S.players[id].nick + ' renueva ' + CM.CTR.years + ' temporadas'); } break;
       case 'rename': { var ri = document.getElementById('rn-' + id); err = CM.renamePlayer(S, id, ri ? ri.value : ''); if (err) CM.toast(err); else { save(); playerModal(id); keep(); render(); CM.toast('Ahora se llama ' + S.players[id].nick); } break; }
@@ -6739,7 +6767,7 @@ body.ss-dragging{cursor:grabbing}
     h += '<div class="aitem"><div class="rn-row"><input id="rn-' + id + '" maxlength="16" value="' + CM.esc(p.nick) + '" aria-label="Nuevo nombre"><button data-act="rename" data-id="' + id + '">' + CM.ic('text') + 'Cambiar nombre</button></div><p class="hint">Entre 2 y 16 caracteres: letras, números, espacio, _ - . Tiene que ser distinto del de tus otros jugadores.</p></div>';
     if (CM.ctrExpiring(s, p)) h += item('<button data-act="renew" data-id="' + id + '">' + CM.ic('edit') + 'Renovar ' + CM.CTR.years + ' temporadas · ' + CM.money(CM.renewCost(s, p)) + '</button>', 'Prima de ' + CM.CTR.weeks + ' semanas de sueldo (más si está muy por encima de tu división). Sin renovar, al acabar la temporada se va libre.');
     h += item(inLu >= 0 ? '<button data-act="lu-out" data-id="' + id + '">Quitar de la alineación</button>' : '<button data-act="lu-in" data-id="' + id + '">Meter en la alineación</button>',
-      inLu >= 0 ? 'Dejará de jugar los partidos oficiales y de scrim; entra el siguiente jugador del banquillo. Sigue entrenando y cobrando.' : 'Jugará los partidos oficiales y scrims. Sale el último de la alineación (son 5 titulares).');
+      inLu >= 0 ? 'Dejará de jugar los partidos oficiales y de scrim; eliges quién entra en su puesto. Sigue entrenando y cobrando.' : 'Jugará los partidos oficiales y scrims. Si ya hay 5 titulares, eliges por quién entra.');
     if (canLead && inLu > 0) h += item('<button data-act="lu-lead" data-id="' + id + '">' + CM.ic('star') + 'Hacer líder</button>', 'La posición 1 es el líder: gana experiencia de liderazgo y sus rasgos de mando afectan al equipo.');
     var ae = s.staff.analyst ? (s.staff.analyst * 2 + [0, 0, 5, 10][s.rooms.screen || 1]) * 12 / 100 : 0;
     h += item('<button data-act="analysis" data-id="' + id + '">' + CM.ic('flask') + 'Análisis 7 días' + (an ? ' (en curso)' : '') + '</button>',
@@ -6822,7 +6850,7 @@ body.ss-dragging{cursor:grabbing}
   };
 
   // ------------------------------------------------------------------ liga interna
-  var ilMode = 1, ilAll = false, ilMap = 'aim';
+  var ilMode = 1, ilAll = true, ilMap = 'aim';
   function pNick(s, id) { var p = s.players[id]; return p ? p.nick : '?'; }
   function teamAvs(s, ids, size) { return '<span class="il-avs">' + ids.map(function (id) { var p = s.players[id]; return p ? X().av(p, size) : ''; }).join('') + '</span>'; }
   CU.bootCard = function (s) {
@@ -6832,7 +6860,23 @@ body.ss-dragging{cursor:grabbing}
     else h += '<button data-act="boot"' + (CM.freeMoney(s) < c || s.money < 0 ? ' disabled' : '') + '>Irse de concentración · ' + CM.money(c) + '</button>';
     return h + '</section>';
   };
+  // las repeticiones de la liga interna y del último amistoso se guardan aparte (fuera de la partida), para verlas tras cerrar la app
+  var ILKEY = 'clanmanager_ilreps_v1', ilLoaded = false;
+  function ilStore() {
+    try { localStorage.setItem(ILKEY, JSON.stringify({ key: CM._ilRepsKey || '', reps: CM._ilReps || [], ilc: CM._ilcRep || null, team: (S().teams[S().userId] || {}).name || '' })); } catch (e) { /* sin sitio: solo se podrán ver hasta recargar */ }
+  }
+  function ilLoad(s) {
+    if (ilLoaded) return; ilLoaded = true;
+    try {
+      var d = JSON.parse(localStorage.getItem(ILKEY) || 'null'); if (!d || d.team !== ((s.teams[s.userId] || {}).name || '')) return;
+      var ok = function (r) { return r && typeof r === 'object' && CM.MAPS[r.map] && Array.isArray(r.rounds) && Array.isArray(r.teams); };
+      if (!CM._ilReps.length && Array.isArray(d.reps) && d.reps.every(ok)) { CM._ilReps = d.reps; CM._ilRepsKey = String(d.key || ''); }
+      if (!CM._ilcRep && ok(d.ilc)) CM._ilcRep = d.ilc;
+    } catch (e) {}
+  }
+  CU.ilStore = ilStore;
   CU.ileagueCard = function (s) {
+    ilLoad(s);
     var why = CM.ileagueAvailable(s), h = '<section class="card"><div class="ch"><b>' + CM.ic('games') + 'Liga interna</b><small>Duelos entre tus propios jugadores: 1v1 y 2v2 en el mapa de puntería Arena, 3v3 con bomba en Patio. Una vez al día; cada uno gasta 6 de energía y gana experiencia y un poco de skill.</small></div>';
     h += '<div class="il-map"><small>Mapa para 1v1 y 2v2</small><div class="seg seg2 sm">' + CM.IL_AIM_MAPS.map(function (k) { return '<button data-act="cilmap" data-k="' + k + '" class="' + (ilMap === k ? 'on' : '') + '">' + E(CM.MAPS[k].name.replace(/ \(.*\)/, '')) + '</button>'; }).join('') + '</div><small class="muted">El 3v3 se juega siempre en Patio (con bomba).</small></div>';
     h += '<div class="row3">' + [1, 2, 3].map(function (m) { return '<button data-act="cil" data-m="' + m + '"' + (why ? ' disabled' : '') + '>' + CM.ILEAGUE[m].n + '</button>'; }).join('') + '</div>';
@@ -6854,7 +6898,7 @@ body.ss-dragging{cursor:grabbing}
       });
       h += '</div>';
       var games = L.games.filter(function (g) { return ilAll || g.a === champ || g.b === champ; });
-      h += '<div class="ch il-h"><b>' + (ilAll ? 'Todos los partidos' : 'Partidos del ganador') + '</b><span><button class="mini" data-act="cilall">' + (ilAll ? 'Solo del ganador' : 'Ver todos (' + L.games.length + ')') + '</button></span></div>';
+      h += '<div class="ch il-h"><b>' + (ilAll ? 'Todos los partidos' : 'Partidos del campeón') + '</b><span><button class="mini" data-act="cilall">' + (ilAll ? 'Solo del ganador' : 'Ver todos (' + L.games.length + ')') + '</button></span></div>';
       h += games.map(function (g) {
         var A = L.teams[g.a].map(function (id) { return E(pNick(s, id)); }).join('+'), B = L.teams[g.b].map(function (id) { return E(pNick(s, id)); }).join('+');
         var canSee = CM._ilRepsKey === s.il.day + ':' + L.mode && CM._ilReps[g.rep];
@@ -6870,7 +6914,7 @@ body.ss-dragging{cursor:grabbing}
   UIX.cil = function (el) {
     var s = S(), m = +el.dataset.m, res = CM.playInternal(s, m, ilMap);
     if (res.err) { CM.toast(res.err); return; }
-    ilMode = m; ilAll = false; X().save(); X().render();
+    ilMode = m; ilAll = true; ilStore(); X().save(); X().render();
     CM.toast('Liga interna ' + CM.ILEAGUE[m].n + ': gana ' + res.teams[res.order[0]].map(function (id) { return pNick(s, id); }).join(' y '));
   };
   // ver un partido de la última liga interna (repetición exacta, en el mapa del modo)
@@ -6979,12 +7023,12 @@ body.ss-dragging{cursor:grabbing}
     if (cKind === 'league') {
       res = CM.playInternalPlan(s, cMode, cMap, cPlan);
       if (res.err) { CM.toast(res.err); return; }
-      cPlan = []; cA = []; cB = []; ilMode = res.mode; ilAll = true;
+      cPlan = []; cA = []; cB = []; ilMode = res.mode; ilAll = true; ilStore();
       X().closeModal(); X().save(); X().render(); watchDay(0); return;
     }
     res = CM.playCustom(s, cA, cB, cMap);
     if (res.err) { CM.toast(res.err); return; }
-    X().closeModal(); X().save(); X().render(); ilcWatch();
+    ilStore(); X().closeModal(); X().save(); X().render(); ilcWatch();
   };
   UIX['ilc-see'] = function () { ilcWatch(); };
 
@@ -8125,7 +8169,7 @@ body.ss-dragging{cursor:grabbing}
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = '662cfaaab1';
+  CM.BUILD = '4e38346b35';
   function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;

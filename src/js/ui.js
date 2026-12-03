@@ -366,6 +366,21 @@
     UI._yes = yes;
     modal('<div class="ch"><b>¿Seguro?</b><small>' + E(text) + '</small></div><div class="row2"><button data-act="close">Cancelar</button><button class="primary" data-act="ask-yes">Sí</button></div>');
   }
+  // elegir el cambio: 'in' = el jugador entra y eliges a qué titular sustituye; 'out' = sale y eliges quién entra
+  function swapModal(id, dir) {
+    var u = S.teams[S.userId], me = S.players[id]; CM.lineupPlayers(S, S.userId);
+    var opts = dir === 'in' ? u.lineup.map(function (x) { return S.players[x]; }).filter(Boolean)
+      : CM.teamPlayers(S, S.userId).filter(function (p) { return !p.academy && u.lineup.indexOf(p.id) < 0; }).sort(function (a, b) { return CM.totalSkill(b) - CM.totalSkill(a); });
+    var h = '<div class="ch"><b>' + CM.ic('team') + (dir === 'in' ? E(me.nick) + ' entra en la alineación' : E(me.nick) + ' sale de la alineación') + '</b><small>' + (dir === 'in' ? 'Ya hay 5 titulares. Elige por quién entra: ocupa su mismo puesto.' : 'Elige quién entra en su puesto.') + '</small></div>';
+    h += '<div class="swap-me">' + av(me, 36) + '<span><b>' + E(me.nick) + '</b><small>media ' + Math.round(CM.avgSkill(me)) + ' · energía ' + Math.round(CM.enOf(me)) + (me.inj ? ' · con sobrecarga' : '') + '</small></span><i>' + (dir === 'in' ? 'entra' : 'sale') + '</i></div>';
+    h += '<div class="swap-list">' + opts.map(function (p) {
+      var pos = u.lineup.indexOf(p.id), d = Math.round(CM.avgSkill(me) - CM.avgSkill(p)), dTxt = dir === 'in' ? (d > 0 ? '+' + d : d) : (d < 0 ? '+' + -d : -d);
+      return '<button class="swap-o" data-act="lu-swap" data-in="' + E(dir === 'in' ? id : p.id) + '" data-out="' + E(dir === 'in' ? p.id : id) + '">' + av(p, 32) + '<span><b>' + E(p.nick) + (pos === 0 ? ' · líder' : '') + '</b><small>media ' + Math.round(CM.avgSkill(p)) + ' · energía ' + Math.round(CM.enOf(p)) + (p.inj ? ' · con sobrecarga' : '') + '</small></span><em class="' + (+dTxt > 0 ? 'up' : +dTxt < 0 ? 'dn' : '') + '">' + dTxt + '</em><i>' + (dir === 'in' ? 'sale' : 'entra') + '</i></button>';
+    }).join('') + '</div>';
+    if (dir === 'out') h += '<button class="swap-auto" data-act="lu-out" data-auto="1" data-id="' + E(id) + '">Que entre el primero del banquillo</button>';
+    h += '<p class="tiny muted">El número compara la media de skills: lo que gana (verde) o pierde (rojo) el equipo con el cambio.</p>';
+    modal(h, 'swapm');
+  }
   function closeModal() {
     $('#modal').className = ''; $('#modal').innerHTML = '';
     if (mHist) { mHist = false; mSkipPop = true; try { history.back(); } catch (e) { mSkipPop = false; } }
@@ -545,8 +560,12 @@
       case 'limit': CM.assignLimit(S, id, el.dataset.k); save(); playerModal(id); keep(); render(); break;
       case 'pact': S.players[id].act = el.dataset.v; save(); playerModal(id); keep(); render(); break;
       case 'talent': if (CM.buyTalent(S, S.players[id], el.dataset.k)) { save(); playerModal(id); keep(); render(); } break;
-      case 'lu-in': { var u = S.teams[S.userId]; CM.lineupPlayers(S, S.userId); if (u.lineup.length >= 5) u.lineup.pop(); u.lineup.push(id); save(); closeModal(); keep(); render(); CM.toast('Entra en la alineación'); break; }
-      case 'lu-out': { var u2 = S.teams[S.userId]; u2.lineup = u2.lineup.filter(function (x) { return x !== id; }); var bench = CM.teamPlayers(S, S.userId).filter(function (p) { return !p.academy && u2.lineup.indexOf(p.id) < 0 && p.id !== id; }); if (bench.length) u2.lineup.push(bench[0].id); else u2.lineup.push(id); save(); closeModal(); keep(); render(); break; }
+      case 'lu-in': { var u = S.teams[S.userId]; CM.lineupPlayers(S, S.userId); if (u.lineup.length >= 5) { swapModal(id, 'in'); break; } u.lineup.push(id); save(); closeModal(); keep(); render(); CM.toast('Entra en la alineación'); break; }
+      case 'lu-swap': { // cambio elegido: el que entra ocupa el puesto del que sale (el líder sigue siendo el puesto 1)
+        var us = S.teams[S.userId]; CM.lineupPlayers(S, S.userId); var pin = el.dataset.in, pout = el.dataset.out, ix = us.lineup.indexOf(pout);
+        if (!S.players[pin] || !S.players[pout] || ix < 0 || us.lineup.indexOf(pin) >= 0) break;
+        us.lineup[ix] = pin; save(); closeModal(); keep(); render(); CM.toast(S.players[pin].nick + ' entra por ' + S.players[pout].nick); break; }
+      case 'lu-out': { if (el.dataset.auto !== '1' && CM.teamPlayers(S, S.userId).some(function (p) { return !p.academy && S.teams[S.userId].lineup.indexOf(p.id) < 0; })) { swapModal(id, 'out'); break; } var u2 = S.teams[S.userId]; u2.lineup = u2.lineup.filter(function (x) { return x !== id; }); var bench = CM.teamPlayers(S, S.userId).filter(function (p) { return !p.academy && u2.lineup.indexOf(p.id) < 0 && p.id !== id; }); if (bench.length) u2.lineup.push(bench[0].id); else u2.lineup.push(id); save(); closeModal(); keep(); render(); break; }
       case 'boot': err = CM.startBoot(S); if (err) CM.toast(err); else { save(); render(); CM.toast('¡De concentración! Una semana entrenando un 30 % más'); } break;
       case 'renew': err = CM.renewPlayer(S, id); if (err) CM.toast(err); else { save(); playerModal(id); keep(); render(); CM.toast(S.players[id].nick + ' renueva ' + CM.CTR.years + ' temporadas'); } break;
       case 'rename': { var ri = document.getElementById('rn-' + id); err = CM.renamePlayer(S, id, ri ? ri.value : ''); if (err) CM.toast(err); else { save(); playerModal(id); keep(); render(); CM.toast('Ahora se llama ' + S.players[id].nick); } break; }
