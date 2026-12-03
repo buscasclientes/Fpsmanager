@@ -633,6 +633,17 @@ body.ss-dragging{cursor:grabbing}
 .rs-th .mini{margin-right:6px}
 .ra-v{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;margin-left:auto;margin-right:6px;white-space:nowrap}
 .rs-det .rs-sk span{flex-direction:row;padding:0;background:none;border-radius:0}
+/* partido a medida (liga interna) */
+.ilc-new{width:100%;margin-top:10px;min-height:46px;font:700 15px var(--fd);display:flex;align-items:center;justify-content:center;gap:6px}
+.ilc-heads{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.ilc-team{border:1px solid var(--line);border-radius:10px;padding:8px;min-width:0}.ilc-team b{display:block;font:700 14px var(--fd)}.ilc-team span{font-size:12px;color:var(--mut);overflow-wrap:anywhere}
+.ilc-team.a{border-color:#e8b04a88}.ilc-team.a b{color:#e8b04a}.ilc-team.b{border-color:#4aa3e888}.ilc-team.b b{color:#4aa3e8}
+.ilc-list{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
+.ilc-p{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}
+.ilc-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.ilc-n small{display:block;font-weight:400;color:var(--mut);font-size:11px}
+.seg.ilc-seg{margin:0;padding:3px;width:132px}.seg.ilc-seg button{min-height:36px;padding:4px 0;font-weight:700}
+.seg.ilc-seg button.ta.on{background:#e8b04a;color:#1a1408}.seg.ilc-seg button.tb.on{background:#4aa3e8;color:#08131a}
+.seg.ilc-maps{grid-template-columns:repeat(auto-fit,minmax(70px,1fr))}
 
 </style>
 </head>
@@ -4306,6 +4317,35 @@ body.ss-dragging{cursor:grabbing}
     return res;
   };
 
+  // ------------------------------------------------------------------ partido a medida entre tus jugadores
+  // Tú eliges los equipos (1 a 5 por lado, también de la academia) y el mapa. Se puede jugar las veces que quieras:
+  // solo cuesta energía (no da experiencia, skill ni puntos de ranking, para que no sustituya a la liga interna).
+  CM.CUSTOM = { en: 4, minEn: 15 };
+  CM.customMaps = function (n) { return n >= 5 ? ['aim', 'plaza', 'patio', 'dust2'] : n >= 2 ? ['aim', 'plaza', 'patio'] : ['aim', 'plaza']; };
+  CM.customPool = function (S) { return CM.teamPlayers(S, S.userId).filter(function (p) { return !p.inj && CM.enOf(p) >= CM.CUSTOM.minEn; }); };
+  CM._ilcRep = null; // repetición del último partido a medida (solo en memoria)
+  CM.customCheck = function (S, a, b, mapId) {
+    a = Array.isArray(a) ? a : []; b = Array.isArray(b) ? b : [];
+    if (!a.length || !b.length) return 'Pon al menos un jugador en cada equipo.';
+    if (a.length !== b.length) return 'Los dos equipos deben tener los mismos jugadores (' + a.length + ' contra ' + b.length + ').';
+    if (a.length > 5) return 'Como mucho 5 por equipo.';
+    var seen = {}, ok = true;
+    a.concat(b).forEach(function (id) { var p = S.players[id]; if (seen[id] || !p || S.teams[S.userId].players.indexOf(id) < 0 || p.inj || CM.enOf(p) < CM.CUSTOM.minEn) ok = false; seen[id] = 1; });
+    if (!ok) return 'Solo jugadores de tu club, sin sobrecarga y con ' + CM.CUSTOM.minEn + ' de energía o más, cada uno en un solo equipo.';
+    if (CM.customMaps(a.length).indexOf(mapId) < 0) return 'Ese mapa no está disponible para ' + a.length + ' contra ' + a.length + '.';
+    return null;
+  };
+  CM.playCustom = function (S, a, b, mapId) {
+    var why = CM.customCheck(S, a, b, mapId); if (why) return { err: why };
+    function side(ids, k) { var ps = ids.map(function (id) { return S.players[id]; }); return { id: 'ilc' + k, name: ps.map(function (p) { return p.nick; }).join(' + '), tag: k ? 'B' : 'A', color: k ? '#4aa3e8' : '#e8b04a', players: ps }; }
+    var M = new CM.Match({ map: CM.MAPS[mapId], teams: [side(a, 0), side(b, 1)] }); M.simulateRest();
+    a.concat(b).forEach(function (id) { var p = S.players[id]; fixPlayer(p); p.en = CM.clamp(p.en - CM.CUSTOM.en, 0, 100); });
+    CM._ilcRep = M.rep;
+    var res = { a: a.slice(), b: b.slice(), map: mapId, sa: M.score[0], sb: M.score[1] };
+    S.ilc = res;
+    return res;
+  };
+
   // ------------------------------------------------------------------ estado del club (alta y saneado)
   function fixPlayer(p) {
     p.en = CM.clamp(isFinite(+p.en) && p.en !== null ? +p.en : 100, 0, 100);
@@ -4345,6 +4385,8 @@ body.ss-dragging{cursor:grabbing}
       if (p.academy) return;
       if (p.act === 'train' && !p.room) { var k = CM.roomOfSkill(p.focus); if (!k || !CM.roomLvl(S, k) || CM.roomUsers(S, k).length >= CM.roomCap(S, k)) k = CM.TROOM_KEYS.filter(function (q) { return CM.TROOMS[q].sk.length && CM.roomLvl(S, q) && CM.roomUsers(S, q).length < CM.roomCap(S, q); })[0]; if (k) { p.room = k; if (CM.TROOMS[k].sk.indexOf(p.focus) < 0) p.focus = CM.TROOMS[k].sk[0]; } else p.act = 'rest'; }
     });
+    if (S.ilc && !(typeof S.ilc === 'object' && Array.isArray(S.ilc.a) && Array.isArray(S.ilc.b) && CM.MAPS[S.ilc.map] && S.ilc.a.concat(S.ilc.b).every(function (id) { return S.players[id]; }))) delete S.ilc;
+    if (S.ilc) { S.ilc.sa = +S.ilc.sa || 0; S.ilc.sb = +S.ilc.sb || 0; }
     if (S.il && typeof S.il === 'object') { S.il.day = +S.il.day || 0; S.il.season = +S.il.season || 0; if (!S.il.rank || typeof S.il.rank !== 'object') S.il.rank = { 1: {}, 2: {}, 3: {} }; }
     return S;
   };
@@ -6689,6 +6731,12 @@ body.ss-dragging{cursor:grabbing}
     h += '<div class="il-map"><small>Mapa para 1v1 y 2v2</small><div class="seg seg2 sm">' + CM.IL_AIM_MAPS.map(function (k) { return '<button data-act="cilmap" data-k="' + k + '" class="' + (ilMap === k ? 'on' : '') + '">' + E(CM.MAPS[k].name.replace(/ \(.*\)/, '')) + '</button>'; }).join('') + '</div><small class="muted">El 3v3 se juega siempre en Patio (con bomba).</small></div>';
     h += '<div class="row3">' + [1, 2, 3].map(function (m) { return '<button data-act="cil" data-m="' + m + '"' + (why ? ' disabled' : '') + '>' + CM.ILEAGUE[m].n + '</button>'; }).join('') + '</div>';
     if (why) h += '<p class="tiny muted">' + E(why) + ' Avanza al día siguiente para volver a jugar.</p>';
+    h += '<button class="ilc-new" data-act="ilc-open">' + CM.ic('games', 'sm') + 'Crear partido a medida</button><p class="tiny muted">Eliges tú los equipos y el mapa (de 1 contra 1 a 5 contra 5, también con la academia). Las veces que quieras: cuesta ' + CM.CUSTOM.en + ' de energía y no da experiencia ni puntos.</p>';
+    if (s.ilc) {
+      var C = s.ilc, nA = C.a.map(function (id) { return E(pNick(s, id)); }).join('+'), nB = C.b.map(function (id) { return E(pNick(s, id)); }).join('+'), cSee = !!CM._ilcRep;
+      h += '<div class="ch il-h"><b>Último partido a medida · ' + C.a.length + 'v' + C.b.length + ' · ' + E(CM.MAPS[C.map].name.replace(/ \(.*\)/, '')) + '</b></div>';
+      h += '<div class="il-g' + (cSee ? ' see' : '') + '"><span class="' + (C.sa > C.sb ? 'w' : '') + '">' + nA + '</span><b>' + C.sa + ' – ' + C.sb + '</b><span class="' + (C.sb > C.sa ? 'w' : '') + '">' + nB + '</span>' + (cSee ? '<button class="mini" data-act="ilc-see" aria-label="Ver el partido">' + CM.ic('play', 'sm') + 'Ver</button>' : '') + '</div>';
+    }
     var L = s.il && s.il.last;
     if (L && L.teams) {
       var champ = L.order[0];
@@ -6728,6 +6776,64 @@ body.ss-dragging{cursor:grabbing}
   UIX.cilmap = function (el) { if (CM.IL_AIM_MAPS.indexOf(el.dataset.k) >= 0) ilMap = el.dataset.k; X().render(); };
   UIX.cilm = function (el) { ilMode = +el.dataset.m; X().render(); };
   UIX.cilall = function () { ilAll = !ilAll; X().render(); };
+
+  // ------------------------------------------------------------------ partido a medida: alineación de los dos equipos
+  var cA = [], cB = [], cMap = 'aim';
+  function ilcModal() {
+    var s = S(), pool = CM.customPool(s), ids = pool.map(function (p) { return p.id; });
+    cA = cA.filter(function (id) { return ids.indexOf(id) >= 0; }); cB = cB.filter(function (id) { return ids.indexOf(id) >= 0; });
+    var n = Math.max(cA.length, cB.length, 1), maps = CM.customMaps(n);
+    if (maps.indexOf(cMap) < 0) cMap = maps[0];
+    var h = '<div class="ch"><b>' + CM.ic('games') + 'Partido a medida</b><small>Pon a cada jugador en el equipo A o B (los dos con los mismos). El equipo A empieza atacando.</small></div>';
+    function head(t, arr, cls) { return '<div class="ilc-team ' + cls + '"><b>Equipo ' + t + ' · ' + arr.length + '</b><span>' + (arr.length ? arr.map(function (id) { return E(pNick(s, id)); }).join(', ') : '<i>vacío</i>') + '</span></div>'; }
+    h += '<div class="ilc-heads">' + head('A', cA, 'a') + head('B', cB, 'b') + '</div>';
+    h += '<div class="ilc-list">' + pool.map(function (p) {
+      var t = cA.indexOf(p.id) >= 0 ? 'A' : cB.indexOf(p.id) >= 0 ? 'B' : '';
+      return '<div class="ilc-p">' + X().av(p, 28) + '<span class="ilc-n">' + E(p.nick) + '<small>' + (p.academy ? 'Academia · ' : '') + 'nivel ' + Math.round(CM.avgSkill(p)) + ' · energía ' + Math.round(CM.enOf(p)) + '</small></span><span class="seg ilc-seg">' +
+        ['A', '', 'B'].map(function (k) { return '<button class="' + (t === k ? 'on' : '') + (k ? ' t' + k.toLowerCase() : '') + '" data-act="ilc-set" data-id="' + E(p.id) + '" data-t="' + k + '" aria-label="' + (k ? 'Equipo ' + k : 'Fuera') + '">' + (k || '–') + '</button>'; }).join('') + '</span></div>';
+    }).join('') + '</div>';
+    var out = CM.teamPlayers(s, s.userId).length - pool.length;
+    if (out) h += '<p class="tiny muted">' + out + ' jugador' + (out > 1 ? 'es no aparecen' : ' no aparece') + ': con sobrecarga o con menos de ' + CM.CUSTOM.minEn + ' de energía.</p>';
+    h += '<small class="muted">Mapa</small><div class="seg sm ilc-maps">' + maps.map(function (k) { return '<button data-act="ilc-map" data-k="' + k + '" class="' + (cMap === k ? 'on' : '') + '">' + E(CM.MAPS[k].name.replace(/ \(.*\)/, '')) + '</button>'; }).join('') + '</div>';
+    h += '<p class="tiny muted">Arena y Plaza: solo puntería, sin bomba. Patio: con bomba, desde 2 contra 2. Dust II: solo 5 contra 5.</p>';
+    var err = CM.customCheck(s, cA, cB, cMap);
+    if (err) h += '<p class="hint warn">' + E(err) + '</p>';
+    h += '<div class="row2"><button data-act="ilc-auto">Repartir por nivel</button><button class="primary" data-act="ilc-go"' + (err ? ' disabled' : '') + '>' + CM.ic('play', 'sm') + 'Jugar y ver</button></div>';
+    // si ya está abierto, se actualiza en el sitio (sin repetir la animación ni volver arriba)
+    var sh = document.querySelector('#modal.on .sheet.ilcm');
+    if (sh) { var top = sh.scrollTop; sh.innerHTML = '<button class="x" aria-label="Cerrar" data-act="close">' + CM.ic('close') + '</button>' + h; sh.scrollTop = top; }
+    else X().modal(h, 'ilcm');
+  }
+  CU.ilcModal = ilcModal;
+  UIX['ilc-open'] = function () { ilcModal(); };
+  UIX['ilc-set'] = function (el) {
+    var id = el.dataset.id, t = el.dataset.t;
+    cA = cA.filter(function (x) { return x !== id; }); cB = cB.filter(function (x) { return x !== id; });
+    if (t === 'A') cA.push(id); else if (t === 'B') cB.push(id);
+    ilcModal();
+  };
+  UIX['ilc-map'] = function (el) { cMap = el.dataset.k; ilcModal(); };
+  // reparto equilibrado: los elegidos (o, si no hay, todos) en serpiente por nivel; si son impares sobra el más flojo
+  UIX['ilc-auto'] = function () {
+    var s = S(), pool = CM.customPool(s), sel = cA.concat(cB);
+    var ps = (sel.length >= 2 ? pool.filter(function (p) { return sel.indexOf(p.id) >= 0; }) : pool.filter(function (p) { return !p.academy; })).sort(function (x, y) { return CM.avgSkill(y) - CM.avgSkill(x); });
+    ps = ps.slice(0, Math.min(10, ps.length - ps.length % 2));
+    cA = []; cB = [];
+    ps.forEach(function (p, i) { var k = i % 4; (k === 0 || k === 3 ? cA : cB).push(p.id); });
+    ilcModal();
+  };
+  function ilcWatch() {
+    var M = CM._ilcRep && CM.replayFull(CM._ilcRep);
+    if (!M) { CM.toast('Este partido ya no se puede ver (solo el último, hasta recargar).'); return; }
+    var layer = document.createElement('div'); layer.id = 'replay'; layer.innerHTML = '<div class="ov-host"></div>'; document.body.appendChild(layer);
+    var v = new CM.Viewer(layer.firstChild, M, { onEnd: function () { v.destroy(); layer.remove(); } });
+  }
+  UIX['ilc-go'] = function () {
+    var s = S(), res = CM.playCustom(s, cA, cB, cMap);
+    if (res.err) { CM.toast(res.err); return; }
+    X().closeModal(); X().save(); X().render(); ilcWatch();
+  };
+  UIX['ilc-see'] = function () { ilcWatch(); };
 
   // ------------------------------------------------------------------ scrim: rival elegible
   var scrimPick = null, scrimOpen = false, scrimPickDay = 0;
@@ -7063,7 +7169,7 @@ body.ss-dragging{cursor:grabbing}
   });
 
   // ---------------------------------------------------------------- CLUB
-  topic('liga-interna', 'Tu club', 'Liga interna 1v1 / 2v2 / 3v3', 'games', 'Duelos entre tus propios jugadores para ganar experiencia y skill.', 'liga interna 1v1 2v2 3v3 duelos ranking entrenamiento interno', function () {
+  topic('liga-interna', 'Tu club', 'Liga interna 1v1 / 2v2 / 3v3', 'games', 'Duelos entre tus propios jugadores para ganar experiencia y skill.', 'liga interna 1v1 2v2 3v3 duelos ranking entrenamiento interno partido a medida alineación equipos amistoso', function () {
     var L = CM.ILEAGUE;
     return p('En Club → Liga interna pulsas <b>1 contra 1</b>, <b>2 contra 2</b> o <b>3 contra 3</b>. <b>Se puede jugar una vez al día</b>.') +
       ul(['Participan los jugadores del primer equipo sin sobrecarga y con <b>15 o más de energía</b>. Necesitas al menos el doble de jugadores que el tamaño del equipo (4 para 2v2, 6 para 3v3).', 'Los equipos se forman <b>al azar</b>. Si sobra gente, esa no juega.', 'Se juega una liguilla todos contra todos con <b>partidos de verdad</b> (el mismo motor que la liga): en Arena gana quien llega a 5 rondas y en Patio quien llega a 7, con cambio de lado a mitad y prórroga si empatan.', 'Gana quien tiene más victorias; desempata la diferencia de rondas.']) +
@@ -7076,6 +7182,9 @@ body.ss-dragging{cursor:grabbing}
       ul(['Para 1v1 y 2v2 eliges el mapa de puntería (Arena o Plaza) encima de los botones; el 3v3 siempre es en Patio.', '<b>Arena (puntería)</b>, para 1v1 y 2v2: una sala rectangular con tres carriles (izquierda, centro y derecha), muros cortos y cajas. Sin bomba ni compras: todos salen con rifle, chaleco y deagle, y cada uno avanza por un carril hasta encontrar al rival. Rondas de 1 minuto: gana quien elimina al otro equipo. Premia la puntería y la rapidez.', '<b>Plaza (puntería)</b>, para 1v1 y 2v2: un patio de arena con grupos de cajas (de madera y militares verdes) y dos pasarelas de piedra elevadas en forma de L: arriba a la izquierda (pasarela del fondo con escalera al patio y plataforma con borde escalonado) y su copia girada abajo a la derecha. Los CT salen en el rincón de arriba a la izquierda y los T en el de abajo a la derecha; en las otras esquinas están la torre y la caseta. Desde lo alto se ve el patio, pero el borde tapa a quien está justo debajo. Mismas reglas que Arena: rifle para todos y sin bomba.', '<b>Patio (bomba)</b>, para 3v3: un mapa pequeño con dos sitios arriba (B a la izquierda, A a la derecha), la base CT entre los dos, un pasillo largo hacia cada sitio y un medio con conectores que suben a ambos. Se compra como en un partido normal y se planta la bomba. Premia el juego en equipo.']) +
       p('Tras jugar, en la lista de partidos hay un botón <b>Ver</b> para ver cualquiera de ellos en el visor (es la repetición exacta). Se pueden ver los de la última liga interna hasta que recargues el juego.') +
       p('Cuenta tu <b>energía y forma</b>: un jugador cansado rinde peor en los duelos.') +
+      h4('Partido a medida') +
+      p('Con <b>Crear partido a medida</b> (debajo de los botones de la liga) montas tú el partido: pones a cada jugador en el <b>equipo A</b>, en el <b>B</b> o fuera, eliges el mapa y pulsas <b>Jugar y ver</b>. El equipo A empieza atacando.') +
+      ul(['De <b>1 contra 1 a 5 contra 5</b>, los dos equipos con el mismo número. Pueden jugar también los de la <b>academia</b>; no los que tienen sobrecarga o menos de ' + CM.CUSTOM.minEn + ' de energía.', 'Mapas: Arena y Plaza (puntería) siempre; Patio (con bomba) desde 2 contra 2; Dust II solo en 5 contra 5.', '<b>Repartir por nivel</b> hace dos equipos parejos con los que hayas marcado (o con todo el primer equipo si no has marcado a nadie).', 'Se juega <b>las veces que quieras</b> y no gasta la liga interna del día. Cuesta <b>' + CM.CUSTOM.en + ' de energía</b> a cada uno, pero <b>no da experiencia, skill, forma ni puntos de ranking</b>: sirve para probar parejas y alineaciones y para ver a tus jugadores enfrentarse.', 'El último resultado queda en la tarjeta; el botón Ver funciona hasta que recargues.']) +
       h4('Ranking de la temporada') +
       p('Cada modo tiene su ranking de jugadores que se reinicia cada temporada: puntos = (equipos − posición) × 2 + victorias, sumados partida a partida. Se muestran V, D y títulos (veces campeón).') +
       tip('Es una forma barata de dar experiencia y algo de skill a los suplentes, a costa de un poco de energía.');
@@ -7863,7 +7972,7 @@ body.ss-dragging{cursor:grabbing}
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = '9a8a957ee5';
+  CM.BUILD = '715f339293';
   function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
