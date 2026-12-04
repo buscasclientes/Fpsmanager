@@ -106,6 +106,8 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 
 - **Zona de descanso revisada** (noche 40, `tools/sim_lounge.js`, `docs/simulacion_descanso.md`): +4/nivel se queda. Con la recuperación proporcional al cansancio cada +4 sube el equilibrio ~27 de energía; solo liga en Intensa basta nivel 1–2; Intensa + PCW + interna diarios necesita nivel 3–4 (sobrecargas 9,7 → 0,5, +75 skill, penalización en liga −8 % → −1,5 %). Frase añadida en la ayuda (Energía).
 
+- **Flashes revisadas** (noche 41, `tools/flash_check.js [partidos]`): 2,2 flashes por ronda; el 68 % ciega a algún rival (0,8 s de media, máx. 1,9 s), el 49 % de esas acaba con la baja del cegado en ≤2,5 s; a compañeros 0,16 por flash (×0,25), al propio lanzador el 8 %. Arreglado: cegado contaba como «aguantar quieto» y salía de la flash con la ventaja de mira colocada (`still` se pone a 0 mientras dura); cegado ya no apunta posiciones rivales (`cMem`/`tInfo`); bajas con HE/molotov salían en el feed con el arma en la mano y pagaban su recompensa (ahora evento `kill` con `n: 'he'|'molo'`, 300 €). Equilibrio T 50 % (`stats.js 15`).
+
 ## En curso / pendiente (v0.2, ver `docs/ROADMAP.md`)
 - [ ] Afinar el trazado de Dust II (escala, coberturas, pit, B window). Alturas hechas; posible siguiente paso: caídas de un solo sentido explícitas (corto → medio, largo → fosa) y ventaja leve por altura en los duelos, midiendo el equilibrio con `npm run balance`.
 - [x] Publicado en `gh-pages` (2026-12-01, versión 826cfc8552; última 7942ea18db, 2026-12-03). Para publicar: worktree de `gh-pages` (fetch con refspec explícito `+refs/heads/gh-pages:refs/remotes/origin/gh-pages`), copiar `dist/index.html`, `sw.js` y `version.json`.
@@ -158,3 +160,4 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - 2026-12-04 (noche, 38) — Liderazgo pasa a ser una skill más de la ficha: solo sube jugando de líder, cuesta la mitad que las demás y el líder da hasta +5 % a todo el equipo; publicado.
 - 2026-12-04 (noche, 39) — Si los 5 titulares son del mismo país ganan +3 % a Equipo; se indica en la alineación; publicado.
 - 2026-12-04 (noche, 40) — Revisada la zona de descanso con cargas altas (30 combinaciones × 6 temporadas): el +4 por nivel es suficiente, no se cambia; publicado.
+- 2026-12-04 (noche, 41) — Revisadas las flashes con 20 partidos: el cegado ya no sale con ventaja de «aguantar quieto» ni ve posiciones; las bajas con granada salen como HE/Molotov en el feed; publicado.

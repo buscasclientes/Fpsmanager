@@ -743,11 +743,12 @@
         }
       }
     }
-    function kill(a, b, hs) {
+    // via: 'he' o 'molo' si la baja es de una granada (recompensa 300 como en CS y el feed lo dice)
+    function kill(a, b, hs, via) {
       b.alive = false; b.hp = 0;
       var sa = M.stats[a.p.id], sb = M.stats[b.p.id];
       sa.k++; if (hs) sa.hs++; sb.d++; a.kills++;
-      var wcls = W[a.w].c; a.earn += W[a.w].rew;
+      a.earn += via ? 300 : W[a.w].rew;
       if (!firstKill) { firstKill = true; sa.fk++; sb.fd++; a.opened = true; }
       for (var id in b.dmgBy) { var o = ag[id]; if (+id !== a.id && b.dmgBy[id] >= 40 && o.ti !== b.ti) { M.stats[o.p.id].a++; o.assistR = true; } }
       // tradeo
@@ -773,7 +774,7 @@
       if (bomb.st === 'carried' && bomb.car === b.id) { bomb.st = 'dropped'; bomb.x = b.x; bomb.y = b.y; push({ k: 'drop', x: b.x, y: b.y }); assignPickup(); }
       if (bomb.planter === b.id) { bomb.planter = -1; if (bomb.st === 'carried') { bomb.st = 'dropped'; bomb.x = b.x; bomb.y = b.y; assignPickup(); } }
       if (bomb.defuser === b.id) bomb.defuser = -1;
-      push({ k: 'kill', a: a.id, b: b.id, w: a.w, hs: hs ? 1 : 0 });
+      var ke = { k: 'kill', a: a.id, b: b.id, w: a.w, hs: hs ? 1 : 0 }; if (via) ke.n = via; push(ke);
       // situación de clutch
       [tI, cI].forEach(function (ti) {
         var al = ag.filter(function (o) { return o.alive && o.ti === ti; }), en = ag.filter(function (o) { return o.alive && o.ti !== ti; });
@@ -945,12 +946,13 @@
         if (!a.under !== !b.under) continue; // uno por debajo del puente y otro arriba
         if (!los(m, a.x, a.y, b.x, b.y, smokes)) continue;
         vis.push({ b: b, d: d });
-        // memoria de información
+        // memoria de información (cegado no ve nada: no apunta posiciones)
+        if (blind) continue;
         if (a.side === 'CT') { var z = zoneOf(b.x, b.y); if (z) cMem[z][b.id] = 1; }
         else { var z2 = zoneOf(b.x, b.y); if (z2) tInfo[z2] = Math.max(tInfo[z2], 1) + 0.05; }
       }
       if (!vis.length) { a.tgt = -1; a.phase = ''; a.eng = false; a.spray = 0; return; }
-      if (blind) { a.eng = true; a.phase = ''; a.tgt = -1; return; } // al recuperar la vista vuelve a buscar el objetivo (antes se quedaba mirándolo sin disparar)
+      if (blind) { a.eng = true; a.phase = ''; a.tgt = -1; a.still = 0; return; } // al recuperar la vista vuelve a buscar el objetivo (antes se quedaba mirándolo sin disparar)
       // en inferioridad y a distancia: cantar la info y retroceder (según Lectura y agresividad)
       if (!a.fellBack && !a.act && !planted && vis.length >= 2 && a.hp > 0) {
         var closest = Math.min.apply(null, vis.map(function (q) { return q.d; }));
@@ -1013,8 +1015,9 @@
 
     function movement(a) {
       a.walking = false;
+      // cegado: no anda y tampoco cuenta como «aguantar quieto» (antes salía de la flash con la ventaja de la mira colocada)
+      if (a.alive && a.blindUntil > t) { a.moved = false; a.still = 0; return; }
       if (!a.alive || a.eng || a.act) { a.moved = false; a.still += DT; return; }
-      if (a.blindUntil > t) { a.moved = false; a.still += DT; return; }
       // dentro del fuego: salir hacia su lado
       if (inFire(fires, a.x, a.y)) {
         var esc = stepsToward(a, spawnC[a.side], 3); moveAlong(m, a, esc[0], esc[1], W[a.w].spd * DT, null);
@@ -1313,7 +1316,7 @@
             if (o.ti === ag[p.by].ti) dmg *= 0.5;
             dmg = Math.min(dmg, o.hp);
             o.hp -= dmg; if (o.ti !== ag[p.by].ti) { o.dmgBy[p.by] = (o.dmgBy[p.by] || 0) + dmg; M.stats[ag[p.by].p.id].dmg += dmg; }
-            if (o.hp <= 0.5) { var by = ag[p.by]; var prevW = by.w; by.w = by.w; kill(by, o, false); }
+            if (o.hp <= 0.5) kill(ag[p.by], o, false, 'he');
           });
         }
       }
@@ -1326,7 +1329,7 @@
           if (!o.alive || !inFire([fz], o.x, o.y)) return;
           var by = ag[fz.by], dmg = Math.min(o.hp, (o.ti === by.ti ? 2 : 4));
           o.hp -= dmg; if (o.ti !== by.ti) { o.dmgBy[fz.by] = (o.dmgBy[fz.by] || 0) + dmg; M.stats[by.p.id].dmg += dmg; }
-          if (o.hp <= 0.5) kill(by.ti !== o.ti ? by : (ag.filter(function (e) { return e.ti !== o.ti; })[0]), o, false);
+          if (o.hp <= 0.5) kill(by.ti !== o.ti ? by : (ag.filter(function (e) { return e.ti !== o.ti; })[0]), o, false, 'molo');
         });
       }
     }

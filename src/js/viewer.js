@@ -616,7 +616,7 @@
       else if (e.k === 'kill') {
         var A = r.agents[e.a], B = r.agents[e.b];
         self.kd[A.pid] && self.kd[A.pid][0]++; self.kd[B.pid] && self.kd[B.pid][1]++;
-        self.addFeed('<b class="' + A.side + '">' + CM.esc(A.nick) + '</b> <i>' + CM.WEAPONS[e.w].n + (e.hs ? ' ◎' : '') + '</i> <b class="' + B.side + '">' + CM.esc(B.nick) + '</b>');
+        self.addFeed('<b class="' + A.side + '">' + CM.esc(A.nick) + '</b> <i>' + (e.n === 'he' ? 'Granada HE' : e.n === 'molo' ? 'Molotov' : CM.WEAPONS[e.w].n) + (e.hs ? ' ◎' : '') + '</i> <b class="' + B.side + '">' + CM.esc(B.nick) + '</b>');
         var kb = e.b * 6; self.drops.push({ x: f.a[kb] + 0.6, y: f.a[kb + 1] + 0.3, w: f.a[kb + 5] });
       } else if (e.k === 'grab') {
         if (e.w) {
