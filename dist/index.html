@@ -490,11 +490,12 @@ button:disabled{opacity:.45;pointer-events:none}button.nofund{opacity:.75}
 /* sesiones de entrenamiento */
 .ss-wrap{margin-top:10px}
 .ss-h b{display:block;font-size:14px}.ss-h small{color:var(--mut,#9aa7b8);font-size:12px}
-.ss-strip{display:flex;gap:8px;overflow-x:auto;padding:8px 2px 4px;touch-action:pan-x}
-.ss-pl{flex:0 0 auto;width:58px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.ss-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:10px 6px;padding:8px 2px 4px;justify-items:center}
+.ss-pl{width:58px;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .ss-pl small{font-size:10.5px;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ss-pl i{display:block;height:3px;border-radius:2px;align-self:flex-start;margin-left:7px}
 .ss-pl.busy{opacity:.45}
+.ss-pl b.ss-st{position:absolute;top:-4px;right:2px;font:700 9px/14px var(--fb);min-width:14px;height:14px;border-radius:7px;background:var(--sand);color:var(--sandInk);text-align:center}
 .ss-ghost{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;width:58px;display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
 .ss-ghost small,.ss-ghost i{display:none}
 body.ss-dragging{cursor:grabbing}
@@ -7222,10 +7223,12 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
   // ------------------------------------------------------------------ sesiones: arrastrar jugadores a las salas
   function fmtLeft(ms) { ms = Math.max(0, ms); return Math.floor(ms / 60000) + ':' + ('0' + Math.floor(ms / 1000) % 60).slice(-2); }
   CU.sessStrip = function (s) {
-    var now = Date.now(), pl = firstTeam(s), h = '<div class="ss-wrap"><div class="ss-h"><b>Sesiones de entrenamiento</b><small>Arrastra (o toca) un jugador y suéltalo en una sala. Dura unos minutos reales; al acabar mejora.</small></div><div class="ss-strip">';
+    var lu = (s.teams[s.userId] || {}).lineup || [];
+    // toda la plantilla a la vista (cuadrícula): primero los titulares en su orden, luego el resto
+    var now = Date.now(), pl = firstTeam(s).sort(function (a, b) { var ia = lu.indexOf(a.id), ib = lu.indexOf(b.id); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); }), h = '<div class="ss-wrap"><div class="ss-h"><b>Sesiones de entrenamiento</b><small>Arrastra (o toca) un jugador y suéltalo en una sala. Dura unos minutos reales; al acabar mejora. ' + pl.length + ' jugadores' + (lu.length ? ' (T = titular)' : '') + '.</small></div><div class="ss-strip">';
     pl.forEach(function (p) {
       var busy = s.sess[p.id], en = CM.enOf(p);
-      h += '<div class="ss-pl' + (busy ? ' busy' : '') + '" data-drag-pid="' + E(p.id) + '" role="button" tabindex="0" aria-label="' + E(p.nick) + (busy ? ', en sesión' : ', arrastrar a una sala') + '">' + X().av(p, 44) + '<small>' + E(p.nick) + '</small><i style="background:' + enCol(en) + ';width:' + CM.clamp(en, 0, 100) * 0.44 + 'px"></i></div>';
+      h += '<div class="ss-pl' + (busy ? ' busy' : '') + '" data-drag-pid="' + E(p.id) + '" role="button" tabindex="0" aria-label="' + E(p.nick) + (busy ? ', en sesión' : ', arrastrar a una sala') + '">' + (lu.indexOf(p.id) >= 0 ? '<b class="ss-st">T</b>' : '') + X().av(p, 44) + '<small>' + E(p.nick) + '</small><i style="background:' + enCol(en) + ';width:' + CM.clamp(en, 0, 100) * 0.44 + 'px"></i></div>';
     });
     h += '</div>';
     var run = Object.keys(s.sess).filter(function (id) { return s.players[id]; });
@@ -9164,7 +9167,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = '19dd09d96c';
+  CM.BUILD = 'db9a7a0613';
   function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); if (CM.shareUI) CM.shareUI.boot(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;

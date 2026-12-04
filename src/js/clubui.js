@@ -207,10 +207,12 @@
   // ------------------------------------------------------------------ sesiones: arrastrar jugadores a las salas
   function fmtLeft(ms) { ms = Math.max(0, ms); return Math.floor(ms / 60000) + ':' + ('0' + Math.floor(ms / 1000) % 60).slice(-2); }
   CU.sessStrip = function (s) {
-    var now = Date.now(), pl = firstTeam(s), h = '<div class="ss-wrap"><div class="ss-h"><b>Sesiones de entrenamiento</b><small>Arrastra (o toca) un jugador y suéltalo en una sala. Dura unos minutos reales; al acabar mejora.</small></div><div class="ss-strip">';
+    var lu = (s.teams[s.userId] || {}).lineup || [];
+    // toda la plantilla a la vista (cuadrícula): primero los titulares en su orden, luego el resto
+    var now = Date.now(), pl = firstTeam(s).sort(function (a, b) { var ia = lu.indexOf(a.id), ib = lu.indexOf(b.id); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); }), h = '<div class="ss-wrap"><div class="ss-h"><b>Sesiones de entrenamiento</b><small>Arrastra (o toca) un jugador y suéltalo en una sala. Dura unos minutos reales; al acabar mejora. ' + pl.length + ' jugadores' + (lu.length ? ' (T = titular)' : '') + '.</small></div><div class="ss-strip">';
     pl.forEach(function (p) {
       var busy = s.sess[p.id], en = CM.enOf(p);
-      h += '<div class="ss-pl' + (busy ? ' busy' : '') + '" data-drag-pid="' + E(p.id) + '" role="button" tabindex="0" aria-label="' + E(p.nick) + (busy ? ', en sesión' : ', arrastrar a una sala') + '">' + X().av(p, 44) + '<small>' + E(p.nick) + '</small><i style="background:' + enCol(en) + ';width:' + CM.clamp(en, 0, 100) * 0.44 + 'px"></i></div>';
+      h += '<div class="ss-pl' + (busy ? ' busy' : '') + '" data-drag-pid="' + E(p.id) + '" role="button" tabindex="0" aria-label="' + E(p.nick) + (busy ? ', en sesión' : ', arrastrar a una sala') + '">' + (lu.indexOf(p.id) >= 0 ? '<b class="ss-st">T</b>' : '') + X().av(p, 44) + '<small>' + E(p.nick) + '</small><i style="background:' + enCol(en) + ';width:' + CM.clamp(en, 0, 100) * 0.44 + 'px"></i></div>';
     });
     h += '</div>';
     var run = Object.keys(s.sess).filter(function (id) { return s.players[id]; });
