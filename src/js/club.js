@@ -155,7 +155,15 @@
   CM.clubTrainDay = function (S, p, report) {
     fixPlayer(p);
     var gym = CM.roomLvl(S, 'gym'), physio = S.staff.physio || 0, gained = 0;
-    if (p.inj > 0) { p.inj--; p.act = p.inj ? 'rest' : (p.room ? 'train' : 'rest'); return 0; }
+    if (p.inj > 0) {
+      p.inj--; if (p.inj) { p.act = 'rest'; return 0; }
+      // vuelve de la sobrecarga: a su sala si queda plaza (mientras descansaba otro pudo ocuparla); si no, a otra libre o a descansar
+      var back = p.room && CM.roomLvl(S, p.room) && CM.roomUsers(S, p.room).filter(function (q) { return q.id !== p.id; }).length < CM.roomCap(S, p.room) ? p.room : null;
+      if (!back) back = CM.TROOM_KEYS.filter(function (q) { return CM.TROOMS[q].sk.length && CM.roomLvl(S, q) && CM.roomUsers(S, q).length < CM.roomCap(S, q); })[0] || null;
+      if (back) { var was = p.room; CM.assignRoom(S, p.id, back, p.focus); if (was && was !== back) CM.msg(S, 'Cambio de sala', p.nick + ' vuelve de la sobrecarga, pero su sala está llena: entrena en la ' + CM.TROOMS[back].n.toLowerCase() + '.'); }
+      else { p.act = 'rest'; p.room = null; CM.msg(S, 'Sin plaza', p.nick + ' vuelve de la sobrecarga, pero no queda ninguna plaza libre en tus salas: descansa hasta que liberes una.'); }
+      return 0;
+    }
     if (p.act === 'train') {
       var k = p.room, R = CM.TROOMS[k];
       // el foco elegido manda: si su sala está construida y tiene hueco, el jugador se cambia a ella
@@ -581,6 +589,8 @@
     });
     // jugadores del usuario: energía, forma, sala
     var u = S.teams[S.userId];
+    // salas con más gente que plazas (partidas de antes del arreglo de la sobrecarga): los que sobran pasan a descansar
+    if (u) CM.TROOM_KEYS.forEach(function (k) { var us = CM.roomUsers(S, k), cap = CM.TROOMS[k].sk.length ? CM.roomCap(S, k) : 0; us.slice(cap).forEach(function (p) { p.act = 'rest'; p.room = null; }); });
     if (u) u.players.forEach(function (id) {
       var p = S.players[id]; if (!p) return; fixPlayer(p);
       if (p.academy) return;

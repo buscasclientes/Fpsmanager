@@ -418,6 +418,31 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   const st = CM.advanceDay(S);
   t('Avanzar de día juega lo que esperaba su hora', !st.blocked && !S.sched.length && S.ilc && S.ilc.h === 23);
 }
+// entrenamiento diario: lo que promete la ficha es lo que sube, y las salas nunca pasan de sus plazas
+{
+  let n = 0, bad = 0;
+  for (let g = 0; g < 12; g++) {
+    const S = fresh(); mine(S).forEach((p, i) => { p.en = 20 + (i * 13 + g * 7) % 80; p.fm = (i * 29 + g * 11) % 100; p.int = ['light', 'normal', 'hard'][g % 3]; });
+    mine(S).forEach(p => {
+      if (p.sk[p.focus] >= p.lim[p.focus]) return;
+      const I = CM.INTENSITY[p.int], ef = p.en >= 50 ? 1 : 0.35 + 0.65 * p.en / 50, f = p.focus;
+      const est = CM.trainPoints(S, p, f) * CM.roomMult(S, p.room) * I.mult * ef * (1 + (CM.fmOf(p) - 50) / 50 * 0.1);
+      const pr0 = p.prog[f], sk0 = p.sk[f]; const r0 = CM.rnd; CM.rnd = () => 0.99; CM.clubTrainDay(S, p); CM.rnd = r0;
+      const real = (p.sk[f] - sk0) * 100 + (p.prog[f] - pr0); n++; if (p.sk[f] < p.lim[f] && Math.abs(real - est) > 0.5) bad++;
+    });
+  }
+  t('Entrenamiento: lo que sube al avanzar el día es lo que se estima en la ficha', n > 50 && bad === 0, n + ' casos');
+  const S = fresh(), P = mine(S), a = P.find(p => p.room === 'aimlab'), cap = CM.roomCap(S, 'aimlab');
+  a.inj = 1; a.act = 'rest';
+  const other = P.find(p => p.room !== 'aimlab'); CM.assignRoom(S, other.id, 'aimlab', 'aim');
+  CM.clubTrainDay(S, a);
+  t('Sobrecarga: al volver no se mete en su sala si otro ocupó su plaza', CM.roomUsers(S, 'aimlab').length <= cap && (a.act === 'rest' || a.room !== 'aimlab'), a.act + ' ' + a.room);
+  const d = JSON.parse(JSON.stringify(S)); mine(S).forEach(p => { const q = d.players[p.id]; q.act = 'train'; q.room = 'aimlab'; q.focus = 'aim'; });
+  const r = CM.sanitizeSave(d);
+  t('Salas: al cargar, una sala con más gente que plazas se arregla', CM.roomUsers(r, 'aimlab').length === CM.roomCap(r, 'aimlab'));
+  const S2 = fresh(); let lv0 = mine(S2).map(p => p.lvl + ':' + p.xp).join(); mine(S2).forEach(p => CM.clubTrainDay(S2, p));
+  t('Entrenamiento: entrenar en sala sube skills, no da experiencia ni nivel', mine(S2).map(p => p.lvl + ':' + p.xp).join() === lv0);
+}
 // volver a programar: la jornada en marcha y los amistosos de hoy no se pierden
 {
   const S = fresh(), P = mine(S); P.forEach(p => { p.en = 100; }); const ids = P.map(p => p.id);
