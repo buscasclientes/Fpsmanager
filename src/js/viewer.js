@@ -505,7 +505,7 @@
     if (this.opts.replay) { if (this._replayed) return this.finish(); this._replayed = true; }
     M.teams.forEach(function (tm) { tm.players.forEach(function (p) { var s = M.stats[p.id]; self.kd[p.id] = [s.k, s.d]; }); });
     this.score = M.score.slice();
-    this.rd = M.playRound(true); this.t = 0; this.fi = -1; this.fx = []; this.smokes = []; this.fires = []; this.drops = []; this.calls = {}; this.lastBeep = -9; this.phase = 'play'; this.hp = {};
+    this.rd = M.playRound(true); this.t = 0; this.fi = -1; this.fx = []; this.smokes = []; this.fires = []; this.drops = []; this.calls = {}; this.lastBeep = -9; this.actT = {}; this.phase = 'play'; this.hp = {};
     this.el.banner.className = 'vw-banner';
     var r = this.rd, tT = M.teams[r.tI], tC = M.teams[r.cI];
     this.el.rnd.textContent = TT ? 'Prueba ' + TT.n + ' de ' + TT.max : this.opts.replay ? 'Repetición · ronda ' + r.r : 'Ronda ' + r.r;
@@ -632,6 +632,7 @@
       else if (e.k === 'flash') { self.fx.push({ k: 'flash', x: e.x, y: e.y, t: self.t, ttl: 0.5 }); loud && CM.SFX && CM.SFX.flash(); }
       else if (e.k === 'he') { self.fx.push({ k: 'he', x: e.x, y: e.y, t: self.t, ttl: 0.5 }); loud && CM.SFX && CM.SFX.he(); }
       else if (e.k === 'plant') { self.addFeed('<b class="T">' + CM.esc(r.agents[e.a].nick) + '</b> planta la bomba en ' + e.site); self.showBanner('Bomba plantada en ' + e.site, '', 'T'); CM.SFX && CM.SFX.plant(); }
+      else if (e.k === 'defstart') self.addFeed('<b class="CT">' + CM.esc(r.agents[e.a].nick) + '</b> empieza a desactivar ' + (e.kit ? '(con kit: ' + CM.ENG.DEFK + ' s)' : '(sin kit: ' + CM.ENG.DEF + ' s)'));
       else if (e.k === 'defuse' && (CM.SFX && CM.SFX.defuse(), true)) self.addFeed('<b class="CT">' + CM.esc(r.agents[e.a].nick) + '</b> desactiva la bomba');
       else if (e.k === 'boom') { self.fx.push({ k: 'boom', t: self.t, ttl: 1 }); CM.SFX && CM.SFX.boom(); }
     });
@@ -765,7 +766,16 @@
       CM.drawGun(c, p.w, p.x, p.y, p.ang, u);
       if (p.fl & 16) { c.fillStyle = '#ff3b30'; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 0.06; c.fillRect(p.x - 0.95 * u, p.y - 0.15 * u, 0.36 * u, 0.3 * u); c.strokeRect(p.x - 0.95 * u, p.y - 0.15 * u, 0.36 * u, 0.3 * u); }
       if (p.fl & 8) { c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.arc(p.x, p.y, 0.9 * u, 0, 7); c.fill(); }
-      if (p.fl & 6) { c.strokeStyle = '#ff3b30'; c.lineWidth = 0.12 * u; c.beginPath(); c.arc(p.x, p.y, 1.1 * u, -Math.PI / 2, -Math.PI / 2 + (fa.t % 1) * 6.28); c.stroke(); }
+      // plantar (3,2 s) o desactivar (10 s; 5 s con kit): anillo con el progreso real y los segundos que faltan
+      var actK = p.fl & 2 ? 'p' : p.fl & 4 ? 'd' : '', AT = this.actT || (this.actT = {});
+      if (!actK) delete AT[i]; else if (!AT[i] || AT[i].k !== actK || AT[i].t > fa.t) AT[i] = { k: actK, t: fa.t };
+      if (actK) {
+        var EG = CM.ENG, dur = actK === 'p' ? EG.PLANT : (p.fl & 512 ? EG.DEFK : EG.DEF), fr2 = CM.clamp((fa.t - AT[i].t) / dur, 0, 1);
+        c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 0.16 * u; c.beginPath(); c.arc(p.x, p.y, 1.1 * u, 0, 6.2832); c.stroke();
+        c.strokeStyle = actK === 'p' ? '#ff3b30' : '#5aa9ff'; c.lineWidth = 0.14 * u; c.beginPath(); c.arc(p.x, p.y, 1.1 * u, -Math.PI / 2, -Math.PI / 2 + fr2 * 6.2832); c.stroke();
+        screenText(Math.max(0, dur - (fa.t - AT[i].t)).toFixed(1).replace('.', ',') + ' s', p.x, p.y + 2.1 * u, 11, true);
+      }
+      if ((p.fl & 512) && cam.z > 1.4) { c.fillStyle = '#47d18c'; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 0.05; c.fillRect(p.x + 0.55 * u, p.y + 0.3 * u, 0.34 * u, 0.26 * u); c.strokeRect(p.x + 0.55 * u, p.y + 0.3 * u, 0.34 * u, 0.26 * u); } // kit de desactivación
       var call = this.calls[i];
       if (call && this.t - call.t < 1.8) {
         var txt = { trade: '¡Voy!', fallback: '¡Atrás!', peek: 'Asomo', retreat: 'Herido', save: 'Salvo', go: '¡Que desactiva!', rotate: 'Roto', retake: '¡Entramos!', grab: 'Recojo', nade: { flash: '¡Flash!', molo: '¡Molo!', he: '¡Granada!', smoke: '¡Humo a la bomba!' }[call.n] }[call.c] || '';

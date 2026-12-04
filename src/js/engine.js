@@ -8,7 +8,7 @@
 (function (G) {
   var CM = G.CM;
   var DT = 0.1, RT = 115, BT = 40, PLANT = 3.2, DEF = 10, DEFK = 5, CELLU = 70, FOV = Math.PI / 4, VIS = 60;
-  var ENG = CM.ENG = { DT: DT, RT: RT, BT: BT, MR: 15, MAXMONEY: 16000 };
+  var ENG = CM.ENG = { DT: DT, RT: RT, BT: BT, PLANT: PLANT, DEF: DEF, DEFK: DEFK, MR: 15, MAXMONEY: 16000 }; // tiempos reales de CS: bomba 40 s, plantar 3,2 s, desactivar 10 s (5 s con kit)
   // Azar: ajustable. playerDay/teamDay = desviación de la forma por partido; round = por ronda;
   // hot/cold = prob. de ronda inspirada/mala; lucky = prob. de tiro con suerte; compress = cuánto se acercan los niveles al centro.
   var RNG = CM.RNG = { playerDay: 0.07, teamDay: 0.05, round: 0.07, hot: 0.05, cold: 0.05, lucky: 0.025, react: 0.12, compress: 0.85, center: 55 };
@@ -1250,7 +1250,7 @@
           var final = c.wi >= c.wps.length - 1, lastW = c.wps[c.wps.length - 1];
           // en tácticas propias se planta en el punto marcado (si ese punto está en un sitio)
           if (final && c.custom && lastW && CM.siteOfPoint(def, lastW.p[0], lastW.p[1]) && t <= RT - 20 && Math.hypot(c.x - lastW.p[0] - 0.5, c.y - lastW.p[1] - 0.5) > 1.2) final = false;
-          if (s && !c.eng && (final || t > RT - 20)) { c.act = 'plant'; c.plantLeft = PLANT; bomb.planter = c.id; }
+          if (s && !c.eng && (final || t > RT - 20)) { c.act = 'plant'; c.plantLeft = PLANT + DT; /* se descuenta ya en este tick: dura PLANT exactos */ bomb.planter = c.id; }
           // tarde y sin ruta a un sitio: ir al más cercano
           if (t > RT - 25 && !s) {
             var lastP = c.wps[c.wps.length - 1]; if (!lastP || !CM.siteOfPoint(def, lastP.p[0], lastP.p[1])) {
@@ -1261,14 +1261,14 @@
         }
         if (c.alive && c.act === 'plant') {
           c.plantLeft -= DT;
-          if (c.plantLeft <= 0) { c.act = ''; bomb.planter = -1; onPlant(c); }
+          if (c.plantLeft <= 1e-6) { c.act = ''; bomb.planter = -1; onPlant(c); }
         }
       } else if (bomb.st === 'planted') {
         bomb.left -= DT;
         if (bomb.defuser < 0) {
           Cs.forEach(function (o) {
             if (bomb.defuser >= 0 || !o.alive || o.eng || o.saving) return;
-            if (Math.hypot(o.x - bomb.x, o.y - bomb.y) < 1.3) { bomb.defuser = o.id; o.act = 'defuse'; o.defLeft = o.kit ? DEFK : DEF; push({ k: 'defstart', a: o.id }); }
+            if (Math.hypot(o.x - bomb.x, o.y - bomb.y) < 1.3) { bomb.defuser = o.id; o.act = 'defuse'; o.defLeft = o.kit ? DEFK : DEF; push({ k: 'defstart', a: o.id, kit: o.kit ? 1 : 0 }); }
           });
         } else {
           var dfz = ag[bomb.defuser];
@@ -1278,10 +1278,10 @@
             // si aparece un T y quedan muchos segundos, aborta el defuse para pelear
             var threat = Ts.some(function (o) { return o.alive && los(m, dfz.x, dfz.y, o.x, o.y, smokes) && Math.hypot(o.x - dfz.x, o.y - dfz.y) < 25; });
             if (threat && dfz.defLeft > 2.5 && bomb.left > dfz.defLeft + 3) { dfz.act = ''; bomb.defuser = -1; }
-            else { dfz.defLeft -= DT; if (dfz.defLeft <= 0) { dfz.act = ''; M.stats[dfz.p.id].df++; dfz.earn += 300; push({ k: 'defuse', a: dfz.id }); return 'defuse'; } }
+            else { dfz.defLeft -= DT; if (dfz.defLeft <= 1e-6) { dfz.act = ''; M.stats[dfz.p.id].df++; dfz.earn += 300; push({ k: 'defuse', a: dfz.id }); return 'defuse'; } }
           }
         }
-        if (bomb.left <= 0) { push({ k: 'boom' }); return 'bomb'; }
+        if (bomb.left <= 1e-6) { push({ k: 'boom' }); return 'bomb'; }
       }
       return null;
     }
@@ -1334,7 +1334,7 @@
       if (!frames) return;
       var f = new Array(ag.length * 6);
       for (var i = 0; i < ag.length; i++) {
-        var a = ag[i], fl2 = (a.alive ? 1 : 0) | (a.act === 'plant' ? 2 : 0) | (a.act === 'defuse' ? 4 : 0) | (a.blindUntil > t ? 8 : 0) | (bomb.st === 'carried' && bomb.car === i ? 16 : 0) | (a.eng && a.phase === 'fire' ? 32 : 0) | (a.walking ? 64 : 0) | (a.saving ? 128 : 0) | (a.under ? 256 : 0);
+        var a = ag[i], fl2 = (a.alive ? 1 : 0) | (a.act === 'plant' ? 2 : 0) | (a.act === 'defuse' ? 4 : 0) | (a.blindUntil > t ? 8 : 0) | (bomb.st === 'carried' && bomb.car === i ? 16 : 0) | (a.eng && a.phase === 'fire' ? 32 : 0) | (a.walking ? 64 : 0) | (a.saving ? 128 : 0) | (a.under ? 256 : 0) | (a.kit && a.side === 'CT' ? 512 : 0);
         f[i * 6] = Math.round(a.x * 100) / 100; f[i * 6 + 1] = Math.round(a.y * 100) / 100; f[i * 6 + 2] = Math.round(a.ang * 100) / 100;
         f[i * 6 + 3] = Math.max(0, Math.round(a.hp)); f[i * 6 + 4] = fl2; f[i * 6 + 5] = a.w;
       }
