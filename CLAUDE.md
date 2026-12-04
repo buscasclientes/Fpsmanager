@@ -104,6 +104,8 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 
 - **Misma nacionalidad** (noche 39): `CM.SAME_NAT` = 0,03 y `CM.sameNation(players)` (país común o `null`) en `data.js`; `CM.Match` pasa `nat` en el contexto y `effSkills` multiplica `tp` ×1,03 a todos si los jugadores del equipo en el partido (los 5 titulares en 5v5) son del mismo país; vale también para la IA, repeticiones y retos (llevan `country`). Aviso bajo la alineación (`.hint.nat`) y en la ayuda (Liderazgo). `test_club` 190.
 
+- **Zona de descanso revisada** (noche 40, `tools/sim_lounge.js`, `docs/simulacion_descanso.md`): +4/nivel se queda. Con la recuperación proporcional al cansancio cada +4 sube el equilibrio ~27 de energía; solo liga en Intensa basta nivel 1–2; Intensa + PCW + interna diarios necesita nivel 3–4 (sobrecargas 9,7 → 0,5, +75 skill, penalización en liga −8 % → −1,5 %). Frase añadida en la ayuda (Energía).
+
 ## En curso / pendiente (v0.2, ver `docs/ROADMAP.md`)
 - [ ] Afinar el trazado de Dust II (escala, coberturas, pit, B window). Alturas hechas; posible siguiente paso: caídas de un solo sentido explícitas (corto → medio, largo → fosa) y ventaja leve por altura en los duelos, midiendo el equilibrio con `npm run balance`.
 - [x] Publicado en `gh-pages` (2026-12-01, versión 826cfc8552; última 7942ea18db, 2026-12-03). Para publicar: worktree de `gh-pages` (fetch con refspec explícito `+refs/heads/gh-pages:refs/remotes/origin/gh-pages`), copiar `dist/index.html`, `sw.js` y `version.json`.
@@ -155,3 +157,4 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - 2026-12-04 (noche, 37) — Tiempos de bomba de CS revisados y exactos (40 s, plantar 3,2 s, desactivar 10 s / 5 s con kit); el visor enseña el progreso real, los segundos y quién lleva kit; publicado.
 - 2026-12-04 (noche, 38) — Liderazgo pasa a ser una skill más de la ficha: solo sube jugando de líder, cuesta la mitad que las demás y el líder da hasta +5 % a todo el equipo; publicado.
 - 2026-12-04 (noche, 39) — Si los 5 titulares son del mismo país ganan +3 % a Equipo; se indica en la alineación; publicado.
+- 2026-12-04 (noche, 40) — Revisada la zona de descanso con cargas altas (30 combinaciones × 6 temporadas): el +4 por nivel es suficiente, no se cambia; publicado.

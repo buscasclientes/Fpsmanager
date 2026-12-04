@@ -8279,7 +8279,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
         '<b>Entrenando:</b> por debajo de 50 progresa menos (con 25 de energía, el 67% de lo normal; con 0, el 35%).',
         '<b>Se gasta</b> al entrenar (Suave ' + I.light.en + ', Normal ' + I.normal.en + ', Intensa ' + I.hard.en + ' por día), al jugar un partido oficial (−10), un scrim (−6) y una liga interna (−6).',
         '<b>Se recupera cada día</b> más cuanto más cansado está: +' + CM.ENREC.base + ' de base y +' + String(CM.ENREC.k).replace('.', ',') + ' por cada punto que le falte hasta 100 (con 80 de energía, +10; con 30, +17), +4 por nivel de la zona de descanso, +2 por nivel del fisioterapeuta; descansando, +' + CM.ENREC.rest + ' extra; haciendo stream, 3 menos.',
-        '<b>Cómo se equilibra:</b> entrenando en Normal y jugando la liga, la energía se queda hacia 70 (sin castigo). En Intensa todos los días baja de 30 tras los partidos y llegan las sobrecargas, así que conviene alternarla con días de descanso: es lo que más progreso da sin lesiones.']) +
+        '<b>Cómo se equilibra:</b> entrenando en Normal y jugando la liga, la energía se queda hacia 70 (sin castigo). En Intensa todos los días baja de 30 tras los partidos y llegan las sobrecargas, así que conviene alternarla con días de descanso: es lo que más progreso da sin lesiones. Con PCW y liga interna cada día en Intensa, la zona de descanso a nivel 3–4 evita casi todas las sobrecargas (de unas 10 por temporada a menos de 1) y el equipo llega a la liga con energía.']) +
       p('En Inicio sale un aviso si alguien de la alineación tiene menos de 30 de energía.') +
       h4('Forma') +
       tbl(['Forma', 'Estado'], [['75 o más', 'En racha'], ['60–74', 'Bien'], ['40–59', 'Normal'], ['25–39', 'Bajo'], ['menos de 25', 'Hundido']]) +
@@ -9242,7 +9242,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = '4bb082ee44';
+  CM.BUILD = 'ca673a0e51';
   function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); if (CM.shareUI) CM.shareUI.boot(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
