@@ -191,6 +191,7 @@ label.inline.pp{margin:4px 0;gap:6px}label.inline.pp select{min-height:34px;padd
 @keyframes rise{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
 @keyframes fade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){#modal.on,.sheet{animation:none}}
+.sheet.still{animation:none}
 .pm-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-right:38px}.pm-head b{font:700 26px/1.05 var(--fd);display:block}.pm-head small{display:block;margin-top:3px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.chip{font-size:12.5px;background:var(--s3);border-radius:999px;padding:5px 10px;display:inline-flex;align-items:center}
 .chip.good{background:#183a2a;color:#87e3b0}.chip.bad{background:#3e1f23;color:#ffa3a3}.chip.heart{background:#3d1a2a;color:#ff9db0}.chip.gold{background:#4a3a17;color:var(--sand2)}
@@ -6543,7 +6544,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
         return '<div class="tal ' + (lv ? 'has' : '') + (p.lvl < T.req ? ' lock' : '') + '"><b>' + T.n + ' <small>' + lv + '/' + T.max + '</small></b><small>' + T.d + (p.lvl < T.req ? ' (nivel ' + T.req + ')' : '') + '</small>' + (can ? '<button class="mini" data-act="talent" data-id="' + id + '" data-k="' + k + '">+</button>' : '') + '</div>';
       }).join('') + '</div>';
     }
-    modal(h);
+    modal(h, null, 'p:' + id);
   }
 
   // ------------------------------------------------------------------ TÁCTICAS
@@ -6729,8 +6730,15 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
   // ------------------------------------------------------------------ modales
   // el botón «atrás» del móvil cierra la ventana abierta (se añade una entrada al historial al abrirla)
   var mHist = false, mSkipPop = false;
-  function modal(html, cls) {
-    var m = $('#modal'); m.innerHTML = '<div class="sheet ' + (cls || '') + '"><button class="x" aria-label="Cerrar" data-act="close">' + CM.ic('close') + '</button>' + html + '</div>'; m.className = 'on';
+  // key: si la ventana abierta es la misma (p. ej. la ficha del mismo jugador tras pulsar «+1»), se repinta en el sitio:
+  // sin volver arriba ni repetir la animación
+  function modal(html, cls, key) {
+    var m = $('#modal'), cur = key && m.className === 'on' ? m.querySelector('.sheet') : null;
+    if (cur && cur.getAttribute('data-mk') === key) {
+      var top = cur.scrollTop; cur.className = 'sheet still ' + (cls || '');
+      cur.innerHTML = '<button class="x" aria-label="Cerrar" data-act="close">' + CM.ic('close') + '</button>' + html; cur.scrollTop = top; return;
+    }
+    m.innerHTML = '<div class="sheet ' + (cls || '') + '"' + (key ? ' data-mk="' + E(key) + '"' : '') + '><button class="x" aria-label="Cerrar" data-act="close">' + CM.ic('close') + '</button>' + html + '</div>'; m.className = 'on';
     if (!mHist && !mSkipPop) { try { history.pushState({ cmModal: 1 }, ''); mHist = true; } catch (e) {} }
   }
   function ask(text, yes) {
@@ -6794,7 +6802,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     if (UI._co) { var cc = UI._co; UI._co = null; cc.cancel(); }
   });
   // API para módulos de interfaz en otros archivos (clubui.js, wiki…): acceso al estado y a los helpers
-  UI.x = { S: function () { return S; }, save: function () { save(); }, render: function () { render(); }, modal: function (h, c) { modal(h, c); }, closeModal: function () { closeModal(); }, ask: function (t, y) { ask(t, y); }, av: function (p, n) { return av(p, n); }, prow: function (p, pos) { return prow(p, pos); }, playerModal: function (id) { playerModal(id); }, tab: function (t) { if (t) { tab = t; } return tab; }, sub: sub };
+  UI.x = { S: function () { return S; }, save: function () { save(); }, render: function () { render(); }, modal: function (h, c, k) { modal(h, c, k); }, closeModal: function () { closeModal(); }, ask: function (t, y) { ask(t, y); }, av: function (p, n) { return av(p, n); }, prow: function (p, pos) { return prow(p, pos); }, playerModal: function (id) { playerModal(id); }, tab: function (t) { if (t) { tab = t; } return tab; }, sub: sub };
   UI.modal = modal; UI.closeModal = closeModal;
 
   // instrucciones del coach durante el partido (no gastan tiempo muerto)
@@ -7227,7 +7235,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     h += '<p class="hint">Dura <b>' + I.min + ' minutos</b>, cuesta <b>' + I.en + ' de energía</b> y al terminar suma <b class="up">+' + est + '%</b> a ' + skill(sk).n.toLowerCase() + ' (100% = +1). Influyen el nivel de la sala, la energía, la forma y el entrenador.</p>';
     h += err ? '<p class="hint warn">' + err + '</p>' : '';
     h += '<button class="primary big" data-act="ss-go" data-id="' + E(pid) + '" data-k="' + k + '" data-s="' + sk + '" data-v="' + int + '"' + (err ? ' disabled' : '') + '>Empezar sesión</button>';
-    X().modal(h, 'ssm');
+    X().modal(h, 'ssm', 'ss:' + pid);
   }
   CU.sessModal = sessModal;
   UIX['ss-room'] = function (el, id) { sessModal(id, el.dataset.k); };
@@ -7343,7 +7351,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       else h += '<button class="primary big" disabled>Nivel máximo</button>';
       if (lvl > 1) h += '<button class="ghost" data-act="cr-odown" data-id="' + k + '">Bajar a nivel ' + (lvl - 1) + ' · te devuelven ' + CM.money(Math.round(O.cost[lvl] / 2)) + '</button>';
     }
-    X().modal(h, 'room');
+    X().modal(h, 'room', 'rm:' + k);
   }
   CU.roomModal = roomModal;
 
@@ -7358,7 +7366,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     refreshAll(function () { roomModal(k); });
   };
   UIX['crm-out'] = function (el, id) { var s = S(); CM.assignRoom(s, id, null); var p = s.players[id]; if (p) p.act = 'rest'; refreshAll(function () { roomModal(el.dataset.k); }); };
-  UIX['crm-foc'] = function (el, id) { var s = S(), k = el.dataset.k, e = CM.assignRoom(s, id, k, el.dataset.s); if (e) { CM.toast(e); return; } refreshAll(function () { roomModal(k); }); };
+  UIX['crm-foc'] = function (el, id) { var s = S(), k = el.dataset.k, e = CM.assignRoom(s, id, k, el.dataset.s); if (e) { CM.toast(e); return; } var pm = document.querySelector('#modal .pm-head'); refreshAll(function () { if (pm) X().playerModal(id); else roomModal(k); }); };
   UIX.cint = function (el, id) {
     var s = S(), p = s.players[id]; if (!p || !CM.INTENSITY[el.dataset.v]) return; p.int = el.dataset.v;
     var rm = document.querySelector('#modal .rm-head'), pm = document.querySelector('#modal .pm-head');
@@ -7486,7 +7494,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
         '<div class="kv"><span>Sueldo</span><b>' + CM.money(D.wage[c.lvl]) + '/sem</b><span>Fichaje</span><b>' + CM.money(c.fee) + '</b>' + (sev ? '<span>Indemnización actual</span><b>' + CM.money(sev) + '</b><span>Total</span><b>' + CM.money(tot) + '</b>' : '') + '</div>' +
         '<button class="primary ' + (can ? '' : 'nofund') + '" data-act="chire" data-k="' + k + '" data-id="' + c.id + '">Contratar · ' + CM.money(tot) + '</button></div>';
     }).join('');
-    X().modal(h, 'cands');
+    X().modal(h, 'cands', 'cd:' + k);
   }
   UIX.cstaff = function (el) { candModal(el.dataset.k); };
   UIX.chire = function (el, id) {
@@ -7870,7 +7878,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     h += roster(c);
     h += '<label class="tiny muted">Mapa</label><div class="seg">' + SH.MAPS.map(function (k) { return '<button data-act="sh-map" data-k="' + k + '" class="' + (k === newMap ? 'on' : '') + '">' + E(SH.mapName(k)) + '</button>'; }).join('') + '</div>';
     h += '<button class="primary big" data-act="sh-make">Crear el enlace</button><div id="sh-out"></div>';
-    X().modal(h, 'shm');
+    X().modal(h, 'shm', 'sh-new');
   }
   function shareBlock(text, link) {
     return '<div class="sh-share"><input id="sh-link" readonly value="' + E(link) + '"><div class="row2">' +
@@ -9132,7 +9140,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = 'deedbcf5c6';
+  CM.BUILD = '289a5a477e';
   function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); if (CM.shareUI) CM.shareUI.boot(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
