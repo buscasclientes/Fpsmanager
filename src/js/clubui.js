@@ -212,7 +212,7 @@
     var now = Date.now(), pl = firstTeam(s).sort(function (a, b) { var ia = lu.indexOf(a.id), ib = lu.indexOf(b.id); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); }), h = '<div class="ss-wrap"><div class="ss-h"><b>Sesiones de entrenamiento</b><small>Arrastra (o toca) un jugador y suéltalo en una sala. Dura unos minutos reales; al acabar mejora. ' + pl.length + ' jugadores' + (lu.length ? ' (T = titular)' : '') + '.</small></div><div class="ss-strip">';
     pl.forEach(function (p) {
       var busy = s.sess[p.id], en = CM.enOf(p);
-      h += '<div class="ss-pl' + (busy ? ' busy' : '') + '" data-drag-pid="' + E(p.id) + '" role="button" tabindex="0" aria-label="' + E(p.nick) + (busy ? ', en sesión' : ', arrastrar a una sala') + '">' + (lu.indexOf(p.id) >= 0 ? '<b class="ss-st">T</b>' : '') + X().av(p, 44) + '<small>' + E(p.nick) + '</small><i style="background:' + enCol(en) + ';width:' + CM.clamp(en, 0, 100) * 0.44 + 'px"></i></div>';
+      h += '<div class="ss-pl' + (busy ? ' busy' : '') + '" data-drag-pid="' + E(p.id) + '" role="button" tabindex="0" aria-label="' + E(p.nick) + (busy ? ', en sesión' : ', arrastrar a una sala') + '">' + (lu.indexOf(p.id) >= 0 ? '<b class="ss-st">T</b>' : '') + (p.act === 'train' && p.room && CM.TROOMS[p.room] && !(p.inj > 0) ? '<b class="ss-rm" title="' + E(CM.TROOMS[p.room].n) + '">' + CM.ic(CM.TROOMS[p.room].ic, 'sm') + '</b>' : '') + X().av(p, 44) + '<small>' + E(p.nick) + '</small><i style="background:' + enCol(en) + ';width:' + CM.clamp(en, 0, 100) * 0.44 + 'px"></i></div>';
     });
     h += '</div>';
     var run = Object.keys(s.sess).filter(function (id) { return s.players[id]; });
@@ -313,6 +313,14 @@
     if (p.act === 'train' && p.room && CM.TROOMS[p.room]) return CM.TROOMS[p.room].n;
     return p.act === 'stream' ? 'Stream' : p.act === 'rest' ? 'Descansa' : 'Sin sala';
   }
+  // insignia con lo que hace ahora: icono de la sala (y la skill que entrena), stream, descanso o sobrecarga
+  function actBadge(s, p) {
+    if (p.inj > 0) return '<span class="actb inj">' + CM.ic('heart', 'sm') + 'Baja</span>';
+    if (p.act === 'train' && p.room && CM.TROOMS[p.room]) { var R = CM.TROOMS[p.room], f = R.sk.indexOf(p.focus) >= 0 ? skill(p.focus) : null; return '<span class="actb tr" title="' + E(R.n) + '">' + CM.ic(R.ic, 'sm') + (f ? f.s : '') + '</span>'; }
+    if (p.act === 'stream') return '<span class="actb st">' + CM.ic('stream', 'sm') + 'Stream</span>';
+    return '<span class="actb rs">' + CM.ic('rest', 'sm') + 'Descansa</span>';
+  }
+  CU.actBadge = actBadge;
   function skChips(sks) { return sks.map(function (k) { var d = skill(k); return '<span class="chip">' + CM.ic(d.ic, 'sm') + d.n + '</span>'; }).join(''); }
   function intSeg(p) {
     return '<div class="seg seg3 sm">' + Object.keys(CM.INTENSITY).map(function (i) { return '<button data-act="cint" data-id="' + p.id + '" data-v="' + i + '" class="' + ((p.int || 'normal') === i ? 'on' : '') + '">' + CM.INTENSITY[i].n + '</button>'; }).join('') + '</div><p class="tiny muted intd">' + E(intN(p).d) + '</p>';
@@ -349,7 +357,7 @@
           h += '<div class="ch rm-sec"><b>Añadir jugador</b><small>' + (full ? 'La sala está llena: mejórala para tener más plazas.' : 'Quedan ' + (CM.roomCap(s, k) - users.length) + ' plazas libres.') + '</small></div>';
           h += cands.map(function (p) {
             var en = Math.round(CM.enOf(p));
-            return '<div class="rm-add"><button class="rowbtn" data-act="crm-add" data-id="' + p.id + '" data-k="' + k + '"' + (full ? ' disabled' : '') + '>' + X().av(p, 38) + '<span class="ra-i"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + CU.injTag(p) + '</b><span class="rm-sub">' + CU.starsFor(p) + '<small style="color:' + enCol(en) + '">' + CM.enLabel(en) + ' ' + en + '</small></span><small class="muted">Ahora: ' + E(actName(s, p)) + '</small></span><span class="ra-b">' + CM.ic('plus') + '</span></button></div>';
+            return '<div class="rm-add"><button class="rowbtn" data-act="crm-add" data-id="' + p.id + '" data-k="' + k + '"' + (full ? ' disabled' : '') + '>' + X().av(p, 38) + '<span class="ra-i"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + CU.injTag(p) + '</b><span class="rm-sub">' + CU.starsFor(p) + '<small style="color:' + enCol(en) + '">' + CM.enLabel(en) + ' ' + en + '</small>' + actBadge(s, p) + '</span><small class="muted">Ahora: ' + E(actName(s, p)) + '</small></span><span class="ra-b">' + CM.ic('plus') + '</span></button></div>';
           }).join('');
         }
       }
