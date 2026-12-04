@@ -47,9 +47,12 @@
     setTimeout(function () { var c = $('#intro-map'); if (c) c.getContext('2d').drawImage(CM.mapImage(CM.MAPS.dust2, 8), 0, 0, 320, 320); }, 0);
   }
 
+  function ivLeft(end) { var m = Math.max(0, Math.ceil((end - Date.now()) / 60000)); return 'Entrevista: quedan ' + (m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min'); }
+  UI.ivLeft = ivLeft;
   function render() {
     $('#app').className = '';
     if (CM.marketTick(S)) save();
+    if (CM.interviewTick(S).length) save();
     if (!$('#app .shell')) {
       $('#app').innerHTML = '<div class="shell"><header id="top"></header><main id="view"></main><nav id="tabs">' +
         [['home', 'home', 'Inicio'], ['squad', 'team', 'Equipo'], ['tactics', 'map', 'Tácticas'], ['market', 'transfer', 'Fichajes'], ['league', 'trophy', 'Liga'], ['club', 'club', 'Club']].map(function (t) {
@@ -313,12 +316,12 @@
       }).join('') + '</section>';
     } else {
       var seats = [0, 4, 6, 8][S.rooms.academy || 1], acad = CM.teamPlayers(S, S.userId).filter(function (p) { return p.academy; }).length;
-      h += '<section class="card"><div class="ch"><b>Prospectos (13-17 años)</b><small>Gratis. Entrevístalos para descubrir sus límites. Academia: ' + acad + '/' + seats + ' · Entrevistas: ' + S.interviews.length + '/' + (S.rooms.interview || 1) + '</small></div>';
+      h += '<section class="card"><div class="ch"><b>Prospectos (13-17 años)</b><small>Gratis. Entrevístalos para descubrir sus límites (la entrevista dura ' + CM.ivHours(S) + ' h; menos con mejor ojeador). Academia: ' + acad + '/' + seats + ' · Entrevistas: ' + S.interviews.length + '/' + (S.rooms.interview || 1) + '</small></div>';
       h += S.tryouts.map(function (x) {
         var p = S.players[x.pid]; if (!p) return '';
-        var iv = S.interviews.some(function (i) { return i.pid === p.id; });
+        var iv = S.interviews.filter(function (i) { return i.pid === p.id; })[0];
         return '<div class="prow">' + av(p, 44) + '<div class="pinfo" data-act="player" data-id="' + p.id + '"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + (p.monster ? ' <span class="tag gold">' + CM.ic('gem', 'sm') + 'joya</span>' : '') + '</b><small>' + p.age + ' años · se va en ' + (x.until - S.day + 1) + ' d · límites conocidos: ' + Object.keys(p.revealed).length + '/8</small>' + skBars(p) + '</div>' +
-          '<div class="bid"><b class="ts">' + avg(p) + '</b>' + (CM.clubUI ? CM.clubUI.starsFor(p) : '') + '' + (iv ? '<small>Entrevistando…</small>' : '<button class="mini" data-act="interview" data-id="' + p.id + '">Entrevistar</button>') + '<button class="mini primary" data-act="tryout" data-id="' + p.id + '">Fichar</button></div></div>';
+          '<div class="bid"><b class="ts">' + avg(p) + '</b>' + (CM.clubUI ? CM.clubUI.starsFor(p) : '') + '' + (iv ? '<small class="ivt" data-ivend="' + CM.ivEnd(S, iv) + '">' + ivLeft(CM.ivEnd(S, iv)) + '</small>' : '<button class="mini" data-act="interview" data-id="' + p.id + '">Entrevistar</button>') + '<button class="mini primary" data-act="tryout" data-id="' + p.id + '">Fichar</button></div></div>';
       }).join('') + '</section>';
     }
     return h;
@@ -622,7 +625,7 @@
       case 'promote': err = CM.promote(S, id); if (err) CM.toast(err); else { save(); closeModal(); render(); } break;
       case 'sub': sub[el.dataset.s] = el.dataset.v; render(); break;
       case 'bid': { err = CM.placeBid(S, id); keep(); if (err === 'ai') { var aa = S.trans.filter(function (x) { return x.id === id; })[0]; CM.toast('¡' + (aa ? CM.aucLeader(S, aa) : 'Otro clan') + ' ha subido la puja!'); } else if (err) CM.toast(err); else CM.toast('Puja realizada'); save(); render(); break; }
-      case 'interview': err = CM.startInterview(S, id); if (err) CM.toast(err); else { save(); keep(); render(); } break;
+      case 'interview': err = CM.startInterview(S, id); if (err) CM.toast(err); else { save(); keep(); render(); CM.toast('Entrevista en marcha: ' + CM.ivHours(S) + ' h. Irás viendo sus límites.'); } break;
       case 'tryout': err = CM.signTryout(S, id); if (err) CM.toast(err); else { save(); keep(); render(); } break;
       case 'md': { var cur = sub.md != null ? sub.md : Math.max(0, Math.floor((S.day - 1) / 2)); sub.md = CM.clamp(cur + (+el.dataset.d), 0, S.league.fixtures.length - 1); keep(); render(); break; }
       case 'sponsor': err = CM.signSponsor(S, id); if (err) CM.toast(err); else { save(); keep(); render(); } break;

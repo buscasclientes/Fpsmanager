@@ -466,7 +466,7 @@
     // academia: plazo de graduación
     u.players.slice().forEach(function (id2) { var p4 = S.players[id2]; if (p4 && p4.academy && p4.age >= 20 && p4.gradDeadline === S.day) { var v = Math.round(CM.valueOf(p4) * 0.7); removeFromTeam(S, p4); delete S.players[p4.id]; income(S, 'Traspasos', v); msg(S, 'Venta automática', p4.nick + ' no fue graduado y se vendió por ' + CM.money(v) + '.'); } });
     // entrevistas
-    progressInterviews(S);
+    CM.interviewTick(S, Date.now());
     // subastas (y reponer la lista para que nunca se quede vacía)
     resolveAuctions(S);
     (S.trans || []).forEach(function (a) {
@@ -821,21 +821,37 @@
     K().forEach(function (k) { p.revealed[k] = 1; });
     msg(S, 'Academia', p.nick + ' (' + p.age + ' años) se une a la academia.'); return null;
   };
-  CM.startInterview = function (S, pid) {
+  // entrevistas en horas reales: 6 h con el ojeador de nivel 0-1 y 1 h menos por nivel (mín. 2 h con nivel 5).
+  // Los límites se van revelando repartidos a lo largo de la entrevista; mejorar el ojeador acorta también las que están en marcha.
+  CM.IV_HOURS = [6, 6, 5, 4, 3, 2];
+  CM.ivHours = function (S) { return CM.IV_HOURS[CM.clamp(Math.round(S.staff.scout || 0), 0, 5)]; };
+  CM.ivEnd = function (S, iv) { return iv.t0 + CM.ivHours(S) * 3600000; };
+  CM.startInterview = function (S, pid, now) {
     var slots = S.rooms.interview || 1; if (S.interviews.length >= slots) return 'Sala de entrevistas ocupada (' + slots + ').';
     if (S.interviews.some(function (x) { return x.pid === pid; })) return 'Ya lo estás entrevistando.';
-    S.interviews.push({ pid: pid, next: S.day + Math.max(1, 5 - (S.staff.scout || 0)) }); return null;
+    var p = S.players[pid]; if (!p) return 'Prospecto no disponible.';
+    if (K().every(function (k) { return p.revealed[k]; })) return 'Ya conoces todos sus límites.';
+    S.interviews.push({ pid: pid, t0: +now || Date.now(), k0: Object.keys(p.revealed).length }); return null;
   };
-  function progressInterviews(S) {
-    S.interviews.slice().forEach(function (iv) {
+  // revela lo que toca según la hora; devuelve [{pid, ks: [skills reveladas], done}]
+  CM.interviewTick = function (S, now) {
+    now = +now || Date.now(); var out = [];
+    (S.interviews || []).slice().forEach(function (iv) {
       var p = S.players[iv.pid]; if (!p) { S.interviews.splice(S.interviews.indexOf(iv), 1); return; }
-      if (S.day < iv.next) return;
-      var hidden = K().filter(function (k) { return !p.revealed[k]; });
-      if (!hidden.length) { S.interviews.splice(S.interviews.indexOf(iv), 1); S.wk.interviews = (S.wk.interviews || 0) + 1; msg(S, 'Entrevista completa', 'Conoces todo el potencial de ' + p.nick + '.'); return; }
-      p.revealed[CM.pick(hidden)] = 1; iv.next = S.day + Math.max(1, 5 - (S.staff.scout || 0));
-      if (hidden.length === 1) { S.interviews.splice(S.interviews.indexOf(iv), 1); S.wk.interviews = (S.wk.interviews || 0) + 1; msg(S, 'Entrevista completa', 'Conoces todo el potencial de ' + p.nick + '.'); }
+      if (now < iv.t0) iv.t0 = now; // reloj hacia atrás
+      var hidden = K().filter(function (k) { return !p.revealed[k]; }), k0 = Math.min(iv.k0 || 0, 8);
+      var fr = CM.clamp((now - iv.t0) / (CM.ivEnd(S, iv) - iv.t0), 0, 1), want = fr >= 1 ? 8 : k0 + Math.floor(fr * (8 - k0));
+      var n = Math.min(hidden.length, Math.max(0, want - (8 - hidden.length)));
+      // orden fijo por jugador (sin gastar CM.rnd)
+      var ks = hidden.sort(function (a, b) { return hstr(p.id + a) - hstr(p.id + b); }).slice(0, n);
+      ks.forEach(function (k) { p.revealed[k] = 1; });
+      var done = K().every(function (k) { return p.revealed[k]; });
+      if (ks.length) msg(S, 'Entrevista a ' + p.nick, ks.map(function (k) { var d = CM.SKILLS.filter(function (x) { return x.k === k; })[0]; return 'límite de ' + (d ? d.n : k) + ' ' + p.lim[k]; }).join(', ') + '.' + (done ? ' Entrevista completa: conoces todo su potencial.' : ''));
+      if (done) { S.interviews.splice(S.interviews.indexOf(iv), 1); S.wk.interviews = (S.wk.interviews || 0) + 1; }
+      if (ks.length || done) out.push({ pid: p.id, ks: ks, done: done });
     });
-  }
+    return out;
+  };
   CM.promote = function (S, pid) {
     var p = S.players[pid]; if (!p || !p.academy) return 'No es de la academia.';
     if (CM.teamPlayers(S, S.userId).filter(function (x) { return !x.academy; }).length >= 10) return 'Primer equipo lleno (10).';
@@ -1047,7 +1063,6 @@
     var f = function (v) { return typeof v === 'number' && stale(v) ? Math.max(1, v - SEASON_DAYS) : v; };
     (S.trans || []).forEach(function (a) { a.end = f(a.end); });
     (S.tryouts || []).forEach(function (x) { x.until = f(x.until); });
-    (S.interviews || []).forEach(function (x) { x.next = f(x.next); });
     if (S.analysis) S.analysis.until = f(S.analysis.until);
   }
   CM.shiftDeadlines = shiftDeadlines;
@@ -1132,6 +1147,10 @@
       }) : [];
       a.nb = Math.max(a.hist.length, Math.min(999, Math.round(+a.nb || 0)));
       if (a.by != null) a.by = String(a.by).slice(0, 40);
+    });
+    // entrevistas: ahora en horas reales; las antiguas (por días) empiezan a contar desde ahora
+    d.interviews = (Array.isArray(d.interviews) ? d.interviews : []).filter(function (x) { return x && x.pid && d.players[x.pid]; }).map(function (x) {
+      var t0 = +x.t0; return { pid: String(x.pid), t0: isFinite(t0) && t0 > 0 ? t0 : Date.now(), k0: CM.clamp(Math.round(+x.k0 || 0), 0, 8) };
     });
     // jugadores sueltos (sin equipo ni subasta, prueba o entrevista): basura de versiones anteriores
     var keep = {}; (d.trans || []).concat(d.tryouts || [], d.interviews || []).forEach(function (x) { if (x && x.pid) keep[x.pid] = 1; });

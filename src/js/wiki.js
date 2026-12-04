@@ -41,7 +41,7 @@
       h4('El día') +
       p('En <b>Inicio</b> pulsas «Avanzar al día N». Cada día que pasa:') +
       ul(['Tus jugadores <b>entrenan, hacen stream o descansan</b> según la actividad que les hayas puesto (' + lnk('actividades', 'Entrenar / Stream / Descansar') + ').',
-        'Recuperan energía, avanzan las subastas y las entrevistas de la academia.',
+        'Recuperan energía, avanzan las subastas (las entrevistas de la academia van por horas reales).',
         'En los <b>días pares</b> (2, 4, 6… 28) hay <b>partido de liga</b>. Tienes que jugarlo antes de poder avanzar. Puedes verlo en directo o pedir el «Resultado rápido».',
         'Una vez al día puedes jugar un ' + lnk('scrims', 'PCW (scrim)') + ' y una ' + lnk('liga-interna', 'liga interna') + '.',
         '<b>Miércoles, sábado y domingo</b> hay ' + lnk('torneos', 'torneos') + ' con premio para los 3 primeros si te has inscrito el día antes.',
@@ -151,7 +151,7 @@
       p('El <b>potencial</b> es hasta dónde puede llegar: cada skill tiene un <b>límite</b> (en la ficha, la marca blanca sobre la barra y el número tras la barra: <code>62/78</code>). Las estrellas de potencial se dibujan en otro color tras las estrellas actuales y <b>solo aparecen cuando conoces los 8 límites</b> del jugador.') +
       p('En las subastas de Fichajes ves «Potencial NN»: es la <b>media de sus 8 límites</b>.') +
       h4('Límites ocultos (?)') +
-      p('A los <b>prospectos de la academia</b> no les ves los límites (se muestran como «?»). Se descubren con la <b>sala de entrevistas</b>: cada entrevista revela un límite al azar. Al fichar a un prospecto se revelan todos. Ver ' + lnk('fichajes', 'Fichajes y academia') + '.') +
+      p('A los <b>prospectos de la academia</b> no les ves los límites (se muestran como «?»). Se descubren con la <b>sala de entrevistas</b>: la entrevista dura unas horas reales (6 h con el ojeador inicial, 1 h menos por nivel) y va revelando los límites poco a poco. Al fichar a un prospecto se revelan todos. Ver ' + lnk('fichajes', 'Fichajes y academia') + '.') +
       h4('Subir el límite') +
       p('Los jugadores de academia y los de <b>20 años o menos</b> ganan <b>1 punto de límite en cada cumpleaños</b> (etiqueta dorada «+N límite»). En la ficha aparece un botón «+1» junto a cada skill para subir su límite. Quien ficha de la academia con 15 años o menos recibe 5 puntos de límite de golpe.') +
       p('Las <b>joyas</b> (etiqueta dorada) son prospectos de 15 años con límites mucho más altos. Son raros (≈0,3% por prospecto, más con mejor ojeador y más prestigio del club).');
@@ -238,7 +238,7 @@
         '<b>Fisioterapeuta:</b> +2 de energía al día por nivel y menos riesgo de sobrecarga.',
         '<b>Psicólogo:</b> las derrotas bajan menos la forma (−10% por nivel) y la forma baja se recupera antes.',
         '<b>Relaciones públicas:</b> <b>imprescindible para tener patrocinadores</b>. Cada nivel añade una oferta más y sube un 8% las cuotas (' + lnk('patrocinadores', 'Patrocinadores') + ').',
-        '<b>Ojeador:</b> más prospectos en la academia (2 + nivel), que se quedan más días, entrevistas más rápidas (una cada 5 − nivel días) y más probabilidad de joyas (' + lnk('fichajes', 'Fichajes') + ').']) +
+        '<b>Ojeador:</b> más prospectos en la academia (2 + nivel), que se quedan más días, entrevistas más cortas (6 h con nivel 0–1, 5 h, 4 h, 3 h y 2 h con nivel 5; también acorta las que están en marcha) y más probabilidad de joyas (' + lnk('fichajes', 'Fichajes') + ').']) +
       h4('Prestigio del club') +
       p('El <b>prestigio</b> va de 0 a 12: la división (Hierro 0 … Master 6) más el nivel en los medios (0–6). El personal de nivel alto solo ficha por clubes con prestigio: hasta nivel 2 cualquiera, nivel 3 con prestigio 3, nivel 4 con 6 y nivel 5 con 9. Quien ya trabaja en tu club se queda aunque bajes. El prestigio también atrae mejores prospectos a la academia: cada punto sube su nivel en 1 y sus límites en 0,8, y hace más probables las joyas (+10 % por punto).') +
       h4('Especialidades');
@@ -432,7 +432,7 @@
       p('Cuesta una indemnización de <b>2 semanas de salario</b> (los canteranos, gratis) y se va para siempre.') +
       h4('Academia') +
       p('En Fichajes → Academia ves <b>prospectos de 13–17 años</b>: fichar es <b>gratis</b>, pero necesitas plaza en la academia (' + seats.join(' / ') + ' según su nivel) y que el club tenga menos de 14 jugadores. Se renuevan cada semana; cada prospecto se queda unos 4 días más tu nivel de ojeador.') +
-      ul(['Sus <b>límites no se ven</b> (?) hasta que los <b>entrevistas</b>: cada entrevista revela un límite al azar, una cada 5 − nivel de ojeador días (mín. 1). Solo caben tantas entrevistas a la vez como la sala permita (1 o 2).', 'Al <b>fichar</b> se te revelan todos los límites. Si tiene 15 años o menos, recibe 5 puntos de límite.', 'Los canteranos <b>entrenan solos</b>, no cobran salario y ganan un punto de límite por cumpleaños.', '«Subir al primer equipo» los pasa a la plantilla (con salario). Con 20 años tienes 14 días para hacerlo o se venden.', 'Completar entrevistas cuenta para la misión «Termina N entrevistas».']) +
+      ul(['Sus <b>límites no se ven</b> (?) hasta que los <b>entrevistas</b>: la entrevista dura <b>6 h reales</b> con el ojeador de nivel 1 (1 h menos por cada nivel más, 2 h con nivel 5) y va revelando los 8 límites repartidos en ese tiempo; cada límite nuevo sale en Noticias y en Fichajes ves el tiempo que falta. Mientras le entrevistas no se va. Solo caben tantas entrevistas a la vez como la sala permita (1 o 2).', 'Al <b>fichar</b> se te revelan todos los límites. Si tiene 15 años o menos, recibe 5 puntos de límite.', 'Los canteranos <b>entrenan solos</b>, no cobran salario y ganan un punto de límite por cumpleaños.', '«Subir al primer equipo» los pasa a la plantilla (con salario). Con 20 años tienes 14 días para hacerlo o se venden.', 'Completar entrevistas cuenta para la misión «Termina N entrevistas».']) +
       tip('Los prospectos de más potencial no se ven a simple vista: entrevistar a los que ya tienen buenas skills actuales suele merecer la pena.');
   });
 

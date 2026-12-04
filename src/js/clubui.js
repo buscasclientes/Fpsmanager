@@ -581,6 +581,8 @@
   // juega lo que ya toca y lo abre en el visor (en directo si acaba de empezar o lo has pedido tú)
   function live(user) {
     var s = S(); if (!s) return;
+    var iv = CM.interviewTick(s, Date.now());
+    if (iv.length) { X().save(); if (!document.querySelector('#modal.on')) { var v = document.getElementById('view'); if (v) v._keep = v.scrollTop; X().render(); } iv.forEach(function (r) { var p = s.players[r.pid]; if (p) CM.toast(r.done ? 'Entrevista completa: conoces todo el potencial de ' + p.nick : 'Entrevista a ' + p.nick + ': ' + r.ks.length + ' límite' + (r.ks.length > 1 ? 's' : '') + ' más', 3500); }); }
     var ev = CM.schedTick(s, Date.now()); if (!ev.length) return;
     ilStore(); X().save(); X().render();
     ev.filter(function (e) { return e.err; }).forEach(function (e) { CM.toast('No se pudo jugar el partido de las ' + CM.hh(e.h) + ': ' + e.err, 5000, true); });
@@ -593,7 +595,7 @@
   }
   CU.live = live;
   if (typeof window !== 'undefined') setInterval(function () {
-    try { if (CM.UI && CM.UI.x && S()) { live(false); document.querySelectorAll('.sch-c[data-at]').forEach(function (el) { el.textContent = 'empieza en ' + untilTxt(+el.dataset.at); }); } } catch (e) {}
+    try { if (CM.UI && CM.UI.x && S()) { live(false); document.querySelectorAll('.sch-c[data-at]').forEach(function (el) { el.textContent = 'empieza en ' + untilTxt(+el.dataset.at); }); document.querySelectorAll('.ivt[data-ivend]').forEach(function (el) { el.textContent = CM.UI.ivLeft(+el.dataset.ivend); }); } } catch (e) {}
   }, 5000);
   // al volver a la app (iPhone pausa los temporizadores en segundo plano): mirar al momento si ya toca un partido
   if (typeof document !== 'undefined') ['visibilitychange', 'pageshow', 'focus'].forEach(function (ev) {

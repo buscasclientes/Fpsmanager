@@ -507,5 +507,19 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   const d = JSON.parse(JSON.stringify(S2)); Object.values(d.players).forEach(p => { if (p.teamId === d.userId) delete p.ctr; });
   const L = CM.sanitizeSave(d); t('Guardado antiguo: los contratos sin fecha acaban la temporada siguiente', Object.values(L.players).filter(p => p.teamId === L.userId && !p.academy).every(p => p.ctr === L.season + 1));
 }
+{ // entrevistas por horas reales
+  const S = fresh(), x = S.tryouts[0], p = S.players[x.pid], H = 3600000, T = 1e12;
+  Object.keys(p.revealed).forEach(k => delete p.revealed[k]);
+  S.staff.scout = 1; t('Entrevistas: 6 h con el ojeador inicial', CM.ivHours(S) === 6);
+  t('Entrevistas: empieza', CM.startInterview(S, p.id, T) === null);
+  CM.interviewTick(S, T + 3 * H); const half = Object.keys(p.revealed).length;
+  t('Entrevistas: a mitad de tiempo, la mitad de límites', half === 4, half);
+  S.staff.scout = 4; CM.interviewTick(S, T + 3 * H + 1000);
+  t('Entrevistas: mejorar el ojeador (3 h) acaba la que está en marcha', Object.keys(p.revealed).length === 8 && !S.interviews.length);
+  t('Entrevistas: aviso en Noticias con el límite', /límite de .* \d+/.test(S.inbox[0].x), S.inbox[0].x);
+  t('Entrevistas: ojeador nivel 5 = 2 h', (S.staff.scout = 5, CM.ivHours(S)) === 2);
+  const d = JSON.parse(JSON.stringify(S)); d.interviews = [{ pid: S.tryouts[1].pid, next: 9 }];
+  const L = CM.sanitizeSave(d); t('Entrevistas: guardado antiguo (por días) pasa a horas', L.interviews.length === 1 && L.interviews[0].t0 > 0);
+}
 console.log('\n' + ok + ' bien, ' + bad + ' mal');
 process.exit(bad ? 1 : 0);
