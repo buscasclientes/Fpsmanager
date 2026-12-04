@@ -311,6 +311,7 @@
     var o = {};
     CM.SKILL_KEYS.forEach(function (k) { o[k] = p.sk[k] * mult; });
     var sp = p.specials || [];
+    if (ctx && ctx.nat) o.tp *= 1 + (CM.SAME_NAT || 0.03); // toda la alineación del mismo país: mejor juego en equipo
     if (sp.indexOf('fragger') >= 0) { o.mov *= 1.02; o.quick *= 1.02; o.det *= 1.02; o.tp *= 0.98; o.gs *= 0.98; o.awa *= 0.98; }
     CM.SKILL_KEYS.forEach(function (k) { o[k] = CM.clamp(o[k], 1, 110); });
     return o;
@@ -382,7 +383,7 @@
         self.stats[p.id] = { k: 0, d: 0, a: 0, dmg: 0, hs: 0, fk: 0, fd: 0, kast: 0, cl: 0, pl: 0, df: 0, r: 0, mk: 0 };
       });
       var lead = t.players[0];
-      t._eff = t.players.map(function (p) { return CM.effSkills(p, { mapId: o.map.id, lead: (lead && lead.sk && lead.sk.lead) || 0 }); });
+      t._eff = t.players.map(function (p) { return CM.effSkills(p, { mapId: o.map.id, lead: (lead && lead.sk && lead.sk.lead) || 0, nat: !!CM.sameNation(t.players) }); });
       if (!t.tac) t.tac = {};
       if (!t.tac.T || !t.tac.T.length || !t.tac.CT || !t.tac.CT.length) { var pr = CM.presetPlans(o.map, self.n); t.tac.T = t.tac.T && t.tac.T.length ? t.tac.T : pr.T; t.tac.CT = t.tac.CT && t.tac.CT.length ? t.tac.CT : pr.CT; }
       if (!t.tac.eco) t.tac.eco = 'normal';

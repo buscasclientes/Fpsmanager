@@ -137,6 +137,8 @@
     var slots = 0, sal = 0; CM.TROOM_KEYS.forEach(function (q) { if (CM.TROOMS[q].sk.length) slots += CM.roomCap(S, q); }); first.forEach(function (p) { sal += CM.salaryOf(S, p); });
     var h = '<section class="card"><div class="ch"><b>Alineación</b><small>La posición 1 es el líder: su Liderazgo da hasta +5 % a todo el equipo y sube en cada partido. Plazas de entreno: ' + slots + ' · Salarios: ' + CM.money(sal) + '/sem</small></div>';
     h += lu.map(function (id, i) { return prow(S.players[id], i + 1); }).join('');
+    var nat = lu.length >= 5 && CM.sameNation(lu.slice(0, 5).map(function (x) { return S.players[x]; }));
+    h += '<p class="hint nat">' + CM.ic('team', 'sm') + (nat ? '<span>' + CM.flag(nat) + ' <b>Los 5 son del mismo país:</b> +3 % a Equipo para todos.</span>' : '<span>Si los 5 titulares son del mismo país, ganan +3 % a Equipo.</span>') + '</p>';
     h += '</section>';
     if (bench.length) h += '<section class="card"><div class="ch"><b>Banquillo</b></div>' + bench.map(function (p) { return prow(p, 0); }).join('') + '</section>';
     h += '<section class="card"><div class="ch"><b>Academia</b><small>' + acad.length + '/' + [0, 4, 6, 8][S.rooms.academy || 1] + ' plazas · se entrenan solos</small></div>' + (acad.length ? acad.map(function (p) { return prow(p, 0); }).join('') : '<p class="muted">Sin canteranos. Búscalos en Fichajes → Academia.</p>') + '</section>';

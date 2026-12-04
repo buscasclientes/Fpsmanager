@@ -701,6 +701,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 .il-g.sch-p{grid-template-columns:1fr auto auto;gap:6px}
 .il-g.sch>.sch-c{grid-column:1/-1;text-align:center}
 .skr.ldr{border-top:1px dashed var(--line2);margin-top:4px;padding-top:8px}.skr.ldr .skic{color:var(--sand2)}.lead-n{margin:2px 0 8px}
+.hint.nat{display:flex;gap:6px;align-items:flex-start;margin:8px 2px 0;font-size:12.5px}.hint.nat .ic{flex:none;margin-top:2px;color:var(--sand2)}
 
 </style>
 </head>
@@ -846,6 +847,9 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
   // Liderazgo: skill aparte de las 8 de juego (no cuenta en la media ni en las estrellas). Solo sube jugando en la
   // posición 1 de la alineación, cada punto cuesta la mitad que en las demás skills y da al equipo hasta +5 % (100).
   CM.LEAD = { k: 'lead', ic: 'star', n: 'Liderazgo', s: 'LID', d: 'Solo cuenta si es el líder (posición 1): sube las skills de los 5 hasta un +5 %. Sube jugando de líder.' };
+  // Misma nacionalidad: si todos los titulares son del mismo país, +3 % a la skill Equipo de cada uno (se entienden mejor)
+  CM.SAME_NAT = 0.03;
+  CM.sameNation = function (players) { if (!players || players.length < 2) return null; var c = players[0] && players[0].country; return c && players.every(function (p) { return p && p.country === c; }) ? c : null; };
   CM.LEAD_SP = { official: 50, scrim: 15, cost: 0.5, max: 0.05 }; // progreso por partido de líder; coste por punto ×0,5
 
   // ---------- Países ----------
@@ -1890,6 +1894,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     var o = {};
     CM.SKILL_KEYS.forEach(function (k) { o[k] = p.sk[k] * mult; });
     var sp = p.specials || [];
+    if (ctx && ctx.nat) o.tp *= 1 + (CM.SAME_NAT || 0.03); // toda la alineación del mismo país: mejor juego en equipo
     if (sp.indexOf('fragger') >= 0) { o.mov *= 1.02; o.quick *= 1.02; o.det *= 1.02; o.tp *= 0.98; o.gs *= 0.98; o.awa *= 0.98; }
     CM.SKILL_KEYS.forEach(function (k) { o[k] = CM.clamp(o[k], 1, 110); });
     return o;
@@ -1961,7 +1966,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
         self.stats[p.id] = { k: 0, d: 0, a: 0, dmg: 0, hs: 0, fk: 0, fd: 0, kast: 0, cl: 0, pl: 0, df: 0, r: 0, mk: 0 };
       });
       var lead = t.players[0];
-      t._eff = t.players.map(function (p) { return CM.effSkills(p, { mapId: o.map.id, lead: (lead && lead.sk && lead.sk.lead) || 0 }); });
+      t._eff = t.players.map(function (p) { return CM.effSkills(p, { mapId: o.map.id, lead: (lead && lead.sk && lead.sk.lead) || 0, nat: !!CM.sameNation(t.players) }); });
       if (!t.tac) t.tac = {};
       if (!t.tac.T || !t.tac.T.length || !t.tac.CT || !t.tac.CT.length) { var pr = CM.presetPlans(o.map, self.n); t.tac.T = t.tac.T && t.tac.T.length ? t.tac.T : pr.T; t.tac.CT = t.tac.CT && t.tac.CT.length ? t.tac.CT : pr.CT; }
       if (!t.tac.eco) t.tac.eco = 'normal';
@@ -6545,6 +6550,8 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     var slots = 0, sal = 0; CM.TROOM_KEYS.forEach(function (q) { if (CM.TROOMS[q].sk.length) slots += CM.roomCap(S, q); }); first.forEach(function (p) { sal += CM.salaryOf(S, p); });
     var h = '<section class="card"><div class="ch"><b>Alineación</b><small>La posición 1 es el líder: su Liderazgo da hasta +5 % a todo el equipo y sube en cada partido. Plazas de entreno: ' + slots + ' · Salarios: ' + CM.money(sal) + '/sem</small></div>';
     h += lu.map(function (id, i) { return prow(S.players[id], i + 1); }).join('');
+    var nat = lu.length >= 5 && CM.sameNation(lu.slice(0, 5).map(function (x) { return S.players[x]; }));
+    h += '<p class="hint nat">' + CM.ic('team', 'sm') + (nat ? '<span>' + CM.flag(nat) + ' <b>Los 5 son del mismo país:</b> +3 % a Equipo para todos.</span>' : '<span>Si los 5 titulares son del mismo país, ganan +3 % a Equipo.</span>') + '</p>';
     h += '</section>';
     if (bench.length) h += '<section class="card"><div class="ch"><b>Banquillo</b></div>' + bench.map(function (p) { return prow(p, 0); }).join('') + '</section>';
     h += '<section class="card"><div class="ch"><b>Academia</b><small>' + acad.length + '/' + [0, 4, 6, 8][S.rooms.academy || 1] + ' plazas · se entrenan solos</small></div>' + (acad.length ? acad.map(function (p) { return prow(p, 0); }).join('') : '<p class="muted">Sin canteranos. Búscalos en Fichajes → Academia.</p>') + '</section>';
@@ -8392,6 +8399,8 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       p('Puedes <b>cambiar el nombre</b> de cualquier jugador de tu equipo desde su ficha (botón «Cambiar nombre», encima de «Quitar de la alineación»): entre 2 y 16 caracteres, con letras, números, espacio, _ - . y distinto del de tus otros jugadores. Se guarda al momento y sale un aviso en Noticias.') +
       h4('Liderazgo') +
       ul(['<b>Liderazgo</b> es una skill más de la ficha (0–100, con su límite natural), aparte de las 8 de juego: no cuenta en la media ni en las estrellas.', 'El <b>jugador en posición 1 de la alineación</b> es el líder. Para cambiarlo: en su ficha, «Hacer líder».', 'Su Liderazgo da <b>a todas las skills de los 5 jugadores</b> un bono de hasta <b>+5 %</b> (Liderazgo 40 = +2 %, 100 = +5 %). Solo cuenta el del líder.', 'No se entrena en salas: <b>solo sube jugando de líder</b>, y cada punto <b>cuesta la mitad</b> que en cualquier otra skill: unos +1 por partido oficial y +0,3 por PCW (×1,25 si es «Líder nato», que además empieza con más liderazgo y más techo). Los puntos de límite de los canteranos también se pueden poner en Liderazgo.', 'Los veteranos suelen tener más liderazgo que los jóvenes. Cada punto suma 1,5 € al salario.']) +
+      h4('Misma nacionalidad') +
+      p('Si <b>todos los titulares son del mismo país</b>, se entienden mejor: <b>+3 % a la skill Equipo</b> de cada uno durante el partido (también los rivales de la IA). En Equipo → Alineación se indica si lo cumples.') +
       h4('Fama') +
       p('Sube +0,25 por partido oficial (+1 si eres el MVP) y +0,15 por día de stream. Aumenta el <b>salario</b> (+20 € por punto) y el <b>valor</b> del jugador, las visitas de su stream y los puntos de medios del club.') +
       h4('Favoritos') +
@@ -9233,7 +9242,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = 'fe4504f661';
+  CM.BUILD = '4bb082ee44';
   function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); if (CM.shareUI) CM.shareUI.boot(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;

@@ -683,3 +683,4 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 .il-g.sch-p{grid-template-columns:1fr auto auto;gap:6px}
 .il-g.sch>.sch-c{grid-column:1/-1;text-align:center}
 .skr.ldr{border-top:1px dashed var(--line2);margin-top:4px;padding-top:8px}.skr.ldr .skic{color:var(--sand2)}.lead-n{margin:2px 0 8px}
+.hint.nat{display:flex;gap:6px;align-items:flex-start;margin:8px 2px 0;font-size:12.5px}.hint.nat .ic{flex:none;margin-top:2px;color:var(--sand2)}

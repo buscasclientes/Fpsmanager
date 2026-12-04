@@ -17,6 +17,9 @@
   // Liderazgo: skill aparte de las 8 de juego (no cuenta en la media ni en las estrellas). Solo sube jugando en la
   // posición 1 de la alineación, cada punto cuesta la mitad que en las demás skills y da al equipo hasta +5 % (100).
   CM.LEAD = { k: 'lead', ic: 'star', n: 'Liderazgo', s: 'LID', d: 'Solo cuenta si es el líder (posición 1): sube las skills de los 5 hasta un +5 %. Sube jugando de líder.' };
+  // Misma nacionalidad: si todos los titulares son del mismo país, +3 % a la skill Equipo de cada uno (se entienden mejor)
+  CM.SAME_NAT = 0.03;
+  CM.sameNation = function (players) { if (!players || players.length < 2) return null; var c = players[0] && players[0].country; return c && players.every(function (p) { return p && p.country === c; }) ? c : null; };
   CM.LEAD_SP = { official: 50, scrim: 15, cost: 0.5, max: 0.05 }; // progreso por partido de líder; coste por punto ×0,5
 
   // ---------- Países ----------
