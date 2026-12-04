@@ -1189,5 +1189,5 @@
   var KEY = 'clanmanager_save_v2';
   CM.save = function (S) { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
   CM.load = function () { try { var s = localStorage.getItem(KEY); return s ? CM.sanitizeSave(JSON.parse(s)) : null; } catch (e) { return null; } };
-  CM.wipe = function () { try { localStorage.removeItem(KEY); localStorage.removeItem('clanmanager_replays_v1'); } catch (e) { } if (CM._resetReplayCache) CM._resetReplayCache(); };
+  CM.wipe = function () { try { localStorage.removeItem(KEY); localStorage.removeItem('clanmanager_replays_v1'); localStorage.removeItem('clanmanager_ilreps_v1'); } catch (e) { } if (CM._resetReplayCache) CM._resetReplayCache(); };
 })(typeof window !== 'undefined' ? window : globalThis);

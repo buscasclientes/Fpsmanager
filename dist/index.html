@@ -4169,7 +4169,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
   var KEY = 'clanmanager_save_v2';
   CM.save = function (S) { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
   CM.load = function () { try { var s = localStorage.getItem(KEY); return s ? CM.sanitizeSave(JSON.parse(s)) : null; } catch (e) { return null; } };
-  CM.wipe = function () { try { localStorage.removeItem(KEY); localStorage.removeItem('clanmanager_replays_v1'); } catch (e) { } if (CM._resetReplayCache) CM._resetReplayCache(); };
+  CM.wipe = function () { try { localStorage.removeItem(KEY); localStorage.removeItem('clanmanager_replays_v1'); localStorage.removeItem('clanmanager_ilreps_v1'); } catch (e) { } if (CM._resetReplayCache) CM._resetReplayCache(); };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -9043,7 +9043,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = '6416342ddb';
+  CM.BUILD = 'b26a051e2a';
   function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); if (CM.shareUI) CM.shareUI.boot(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
