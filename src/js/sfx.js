@@ -2,12 +2,25 @@
 (function (G) {
   var CM = G.CM, ctx = null, master = null, on = true, budget = 0, lastT = 0;
   try { on = localStorage.getItem('fps_sound') !== '0'; } catch (e) { }
+  // iPhone/Safari solo deja sonar el audio si se crea o reanuda tras un toque del usuario: init() se llama en cualquier
+  // toque (abajo), al abrir el visor y al volver a la app; resume() también cubre el estado 'interrupted' de iOS
+  function wake() { if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') { try { var pr = ctx.resume(); if (pr && pr.catch) pr.catch(function () { }); } catch (e) { } } }
   function init() {
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
-    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0.32; master.connect(ctx.destination); } catch (e) { ctx = null; }
+    if (ctx) { wake(); return; }
+    var AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext); if (!AC) return;
+    try {
+      ctx = new AC(); master = ctx.createGain(); master.gain.value = 0.32; master.connect(ctx.destination);
+      var b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(0); // desbloqueo en iOS
+      wake();
+    } catch (e) { ctx = null; }
   }
+  if (typeof document !== 'undefined') {
+    ['pointerdown', 'touchend', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { if (on) init(); }, true); });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') wake(); });
+  }
+  function ready() { if (!ctx || !on) return false; if (ctx.state !== 'running') wake(); return true; }
   function allow() { // limita sonidos simultáneos
-    if (!ctx || !on) return false; var now = ctx.currentTime;
+    if (!ready()) return false; var now = ctx.currentTime;
     if (now - lastT > 0.25) { budget = 0; lastT = now; } if (budget > 6) return false; budget++; return true;
   }
   function noise(dur, freq, q, vol, decay, type) {
@@ -32,10 +45,10 @@
       else if (c === 'smg') noise(0.07, 2800, 1, 0.45 * v, 3.5);
       else noise(0.1, w === 'deagle' ? 900 : 2000, 0.9, (w === 'deagle' ? 0.8 : 0.45) * v, 3);
     },
-    beep: function () { if (ctx && on) tone(2350, 0.09, 0.12, 'sine'); },
-    plant: function () { if (ctx && on) { tone(880, 0.12, 0.12, 'square'); setTimeout(function () { tone(1320, 0.15, 0.12, 'square'); }, 140); } },
-    defuse: function () { if (ctx && on) { tone(660, 0.1, 0.12, 'triangle'); setTimeout(function () { tone(990, 0.25, 0.12, 'triangle'); }, 120); } },
-    boom: function () { if (ctx && on) { noise(1.6, 180, 0.5, 1.4, 1.4, 'lowpass'); tone(60, 1.2, 0.4, 'sine', 25); } },
+    beep: function () { if (ready()) tone(2350, 0.09, 0.12, 'sine'); },
+    plant: function () { if (ready()) { tone(880, 0.12, 0.12, 'square'); setTimeout(function () { tone(1320, 0.15, 0.12, 'square'); }, 140); } },
+    defuse: function () { if (ready()) { tone(660, 0.1, 0.12, 'triangle'); setTimeout(function () { tone(990, 0.25, 0.12, 'triangle'); }, 120); } },
+    boom: function () { if (ready()) { noise(1.6, 180, 0.5, 1.4, 1.4, 'lowpass'); tone(60, 1.2, 0.4, 'sine', 25); } },
     he: function () { if (allow()) { noise(0.7, 260, 0.6, 1, 1.8, 'lowpass'); } },
     flash: function () { if (allow()) { noise(0.25, 3500, 0.6, 0.5, 2); tone(3800, 0.4, 0.05, 'sine'); } },
     smoke: function () { if (allow()) noise(1.2, 900, 0.3, 0.25, 1.2, 'highpass'); },

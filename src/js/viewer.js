@@ -428,6 +428,7 @@
 
   // ---------- visor de partido ----------
   CM.Viewer = function (host, M, opts) {
+    if (CM.SFX) CM.SFX.init(); // cualquier visor (liga interna, amistosos, repeticiones, retos…) activa el sonido
     this.host = host; this.M = M; this.opts = opts || {}; this.speed = 2; this.paused = false; this.closed = false;
     this.rd = null; this.t = 0; this.fi = -1; this.fx = []; this.smokes = []; this.feed = []; this.phase = 'play'; this.betweenLeft = 0;
     this.kd = {}; this.pendingTimeout = false; this.ut = this.opts.replay ? -1 : M.teams[0].user ? 0 : M.teams[1].user ? 1 : -1; // en repetición no hay coach ni tiempos muertos
