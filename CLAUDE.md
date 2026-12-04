@@ -108,6 +108,8 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 
 - **Flashes revisadas** (noche 41, `tools/flash_check.js [partidos]`): 2,2 flashes por ronda; el 68 % ciega a algún rival (0,8 s de media, máx. 1,9 s), el 49 % de esas acaba con la baja del cegado en ≤2,5 s; a compañeros 0,16 por flash (×0,25), al propio lanzador el 8 %. Arreglado: cegado contaba como «aguantar quieto» y salía de la flash con la ventaja de mira colocada (`still` se pone a 0 mientras dura); cegado ya no apunta posiciones rivales (`cMem`/`tInfo`); bajas con HE/molotov salían en el feed con el arma en la mano y pagaban su recompensa (ahora evento `kill` con `n: 'he'|'molo'`, 300 €). Equilibrio T 50 % (`stats.js 15`).
 
+- **Iconos del feed de bajas como en CS** (noche 42, `viewer.js`, `KI` = SVG en línea, `CM.Viewer.KI`): calavera con impacto para headshot, ojo tachado si el que muere estaba cegado (evento `kill` con `bl: 1`, ~3 % de las bajas), granada para HE y llama para molotov (`e.n`). CSS `.vw-feed .ki`.
+
 ## En curso / pendiente (v0.2, ver `docs/ROADMAP.md`)
 - [ ] Afinar el trazado de Dust II (escala, coberturas, pit, B window). Alturas hechas; posible siguiente paso: caídas de un solo sentido explícitas (corto → medio, largo → fosa) y ventaja leve por altura en los duelos, midiendo el equilibrio con `npm run balance`.
 - [x] Publicado en `gh-pages` (2026-12-01, versión 826cfc8552; última 7942ea18db, 2026-12-03). Para publicar: worktree de `gh-pages` (fetch con refspec explícito `+refs/heads/gh-pages:refs/remotes/origin/gh-pages`), copiar `dist/index.html`, `sw.js` y `version.json`.
@@ -161,3 +163,4 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - 2026-12-04 (noche, 39) — Si los 5 titulares son del mismo país ganan +3 % a Equipo; se indica en la alineación; publicado.
 - 2026-12-04 (noche, 40) — Revisada la zona de descanso con cargas altas (30 combinaciones × 6 temporadas): el +4 por nivel es suficiente, no se cambia; publicado.
 - 2026-12-04 (noche, 41) — Revisadas las flashes con 20 partidos: el cegado ya no sale con ventaja de «aguantar quieto» ni ve posiciones; las bajas con granada salen como HE/Molotov en el feed; publicado.
+- 2026-12-04 (noche, 42) — Feed de bajas con iconos como en CS: headshot, muerto cegado, HE y fuego; publicado.

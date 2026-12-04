@@ -217,6 +217,7 @@ label.inline.pp{margin:4px 0;gap:6px}label.inline.pp select{min-height:34px;padd
 .vw-feed div{background:rgba(10,15,22,.55);font-size:10.5px;line-height:1.35;padding:1px 6px;border-radius:5px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .3s}
 .vw-feed .a2{opacity:.7}.vw-feed .a3{opacity:.45}
 @media (orientation:portrait) and (max-width:520px){.vw-feed div{font-size:9.5px;padding:1px 5px}}
+.vw-feed .ki{width:1.25em;height:1.25em;vertical-align:-.27em;margin:0 0 0 3px;flex:none}.vw-feed i .ki{margin:0 2px 0 0}.ki-hs{color:#eef1f5}.ki-bl{color:#ffe46b}.ki-he{color:#a6cf72}
 .vw-feed b.T{color:var(--T)}.vw-feed b.CT{color:var(--CT)}.vw-feed i{color:#cfd6e0;font-style:normal;font-size:.95em}
 .vw-banner{position:absolute;left:50%;top:auto;bottom:14px;transform:translate(-50%,8px) scale(.96);background:rgba(16,22,32,.92);border:1px solid var(--line2);padding:12px 20px;border-radius:14px;text-align:center;opacity:0;transition:.2s;pointer-events:none;max-width:86%}
 .vw-banner.on{opacity:1;transform:translate(-50%,0) scale(1)}.vw-banner b{display:block;font:700 22px var(--fd)}.vw-banner span{font-size:13.5px;color:#c8d2df}

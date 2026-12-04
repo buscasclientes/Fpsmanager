@@ -235,6 +235,7 @@ label.inline.pp{margin:4px 0;gap:6px}label.inline.pp select{min-height:34px;padd
 .vw-feed div{background:rgba(10,15,22,.55);font-size:10.5px;line-height:1.35;padding:1px 6px;border-radius:5px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .3s}
 .vw-feed .a2{opacity:.7}.vw-feed .a3{opacity:.45}
 @media (orientation:portrait) and (max-width:520px){.vw-feed div{font-size:9.5px;padding:1px 5px}}
+.vw-feed .ki{width:1.25em;height:1.25em;vertical-align:-.27em;margin:0 0 0 3px;flex:none}.vw-feed i .ki{margin:0 2px 0 0}.ki-hs{color:#eef1f5}.ki-bl{color:#ffe46b}.ki-he{color:#a6cf72}
 .vw-feed b.T{color:var(--T)}.vw-feed b.CT{color:var(--CT)}.vw-feed i{color:#cfd6e0;font-style:normal;font-size:.95em}
 .vw-banner{position:absolute;left:50%;top:auto;bottom:14px;transform:translate(-50%,8px) scale(.96);background:rgba(16,22,32,.92);border:1px solid var(--line2);padding:12px 20px;border-radius:14px;text-align:center;opacity:0;transition:.2s;pointer-events:none;max-width:86%}
 .vw-banner.on{opacity:1;transform:translate(-50%,0) scale(1)}.vw-banner b{display:block;font:700 22px var(--fd)}.vw-banner span{font-size:13.5px;color:#c8d2df}
@@ -2357,7 +2358,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       if (bomb.st === 'carried' && bomb.car === b.id) { bomb.st = 'dropped'; bomb.x = b.x; bomb.y = b.y; push({ k: 'drop', x: b.x, y: b.y }); assignPickup(); }
       if (bomb.planter === b.id) { bomb.planter = -1; if (bomb.st === 'carried') { bomb.st = 'dropped'; bomb.x = b.x; bomb.y = b.y; assignPickup(); } }
       if (bomb.defuser === b.id) bomb.defuser = -1;
-      var ke = { k: 'kill', a: a.id, b: b.id, w: a.w, hs: hs ? 1 : 0 }; if (via) ke.n = via; push(ke);
+      var ke = { k: 'kill', a: a.id, b: b.id, w: a.w, hs: hs ? 1 : 0 }; if (via) ke.n = via; if (b.blindUntil > t) ke.bl = 1; push(ke);
       // situación de clutch
       [tI, cI].forEach(function (ti) {
         var al = ag.filter(function (o) { return o.alive && o.ti === ti; }), en = ag.filter(function (o) { return o.alive && o.ti !== ti; });
@@ -5928,7 +5929,9 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       else if (e.k === 'kill') {
         var A = r.agents[e.a], B = r.agents[e.b];
         self.kd[A.pid] && self.kd[A.pid][0]++; self.kd[B.pid] && self.kd[B.pid][1]++;
-        self.addFeed('<b class="' + A.side + '">' + CM.esc(A.nick) + '</b> <i>' + (e.n === 'he' ? 'Granada HE' : e.n === 'molo' ? 'Molotov' : CM.WEAPONS[e.w].n) + (e.hs ? ' ◎' : '') + '</i> <b class="' + B.side + '">' + CM.esc(B.nick) + '</b>');
+        // como el feed de CS: arma (o icono de HE/fuego), headshot y, si el que muere estaba cegado, el ojo tachado
+        var how = e.n === 'he' ? KI.he + 'HE' : e.n === 'molo' ? KI.fire + 'Molotov' : CM.WEAPONS[e.w].n;
+        self.addFeed('<b class="' + A.side + '">' + CM.esc(A.nick) + '</b> <i>' + how + '</i>' + (e.hs ? KI.hs : '') + (e.bl ? KI.bl : '') + ' <b class="' + B.side + '">' + CM.esc(B.nick) + '</b>');
         var kb = e.b * 6; self.drops.push({ x: f.a[kb] + 0.6, y: f.a[kb + 1] + 0.3, w: f.a[kb + 5] });
       } else if (e.k === 'grab') {
         if (e.w) {
@@ -5949,6 +5952,14 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       else if (e.k === 'boom') { self.fx.push({ k: 'boom', t: self.t, ttl: 1 }); CM.SFX && CM.SFX.boom(); }
     });
   };
+  // iconos del feed de bajas (SVG en línea, sin imágenes externas)
+  var KI = {
+    hs: '<svg class="ki ki-hs" viewBox="0 0 16 16" aria-label="headshot"><path d="M8 1.2a5 5 0 0 0-5 5c0 1.8.9 2.9 1.7 3.6v1.7h6.6V9.8c.8-.7 1.7-1.8 1.7-3.6a5 5 0 0 0-5-5z" fill="currentColor"/><rect x="5" y="12.2" width="6" height="2.8" rx=".7" fill="currentColor"/><circle cx="5.9" cy="6.6" r="1.25" fill="#141a22"/><circle cx="10.1" cy="6.6" r="1.25" fill="#141a22"/><circle cx="9.4" cy="3.6" r="1.1" fill="#ff4a4a"/></svg>',
+    bl: '<svg class="ki ki-bl" viewBox="0 0 16 16" aria-label="cegado"><path d="M1.4 8S3.8 3.9 8 3.9 14.6 8 14.6 8 12.2 12.1 8 12.1 1.4 8 1.4 8z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2.1" fill="currentColor"/><path d="M2.3 2.3l11.4 11.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    he: '<svg class="ki ki-he" viewBox="0 0 16 16" aria-label="granada"><circle cx="7.4" cy="10" r="4.6" fill="currentColor"/><rect x="5.6" y="3.4" width="3.6" height="2.6" rx=".5" fill="currentColor"/><path d="M9.2 4.2h2.6c.7 0 1.2.5 1.2 1.2v1.4" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5 9.3h4.8M5 11.2h4.8" stroke="#141a22" stroke-width=".8"/></svg>',
+    fire: '<svg class="ki ki-fire" viewBox="0 0 16 16" aria-label="fuego"><path d="M8 .9c.6 2.4 4.3 4.2 4.3 8.2A4.3 4.3 0 0 1 8 13.4a4.3 4.3 0 0 1-4.3-4.3c0-1.8.9-3 1.8-3.8.1 1.3.7 2.2 1.6 2.7C6.6 5.8 7 3.2 8 .9z" fill="#ff7a1f"/><path d="M8 7c.3 1.2 2.1 2 2.1 3.9A2.1 2.1 0 0 1 8 13a2.1 2.1 0 0 1-2.1-2.1c0-1 .6-1.6 1.1-2 .1.6.4 1 .8 1.2C7.6 9.1 7.6 8 8 7z" fill="#ffd34a"/></svg>'
+  };
+  CM.Viewer.KI = KI;
   VP.addFeed = function (html) {
     this.feed.unshift({ h: html, at: performance.now() }); if (this.feed.length > 4) this.feed.length = 4;
     this.el.feed.innerHTML = this.feed.map(function (f, k) { return '<div class="a' + k + '">' + f.h + '</div>'; }).join('');
@@ -9245,7 +9256,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = 'bea3407d91';
+  CM.BUILD = 'd55a5acad5';
   function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); if (CM.shareUI) CM.shareUI.boot(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;

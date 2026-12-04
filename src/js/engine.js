@@ -774,7 +774,7 @@
       if (bomb.st === 'carried' && bomb.car === b.id) { bomb.st = 'dropped'; bomb.x = b.x; bomb.y = b.y; push({ k: 'drop', x: b.x, y: b.y }); assignPickup(); }
       if (bomb.planter === b.id) { bomb.planter = -1; if (bomb.st === 'carried') { bomb.st = 'dropped'; bomb.x = b.x; bomb.y = b.y; assignPickup(); } }
       if (bomb.defuser === b.id) bomb.defuser = -1;
-      var ke = { k: 'kill', a: a.id, b: b.id, w: a.w, hs: hs ? 1 : 0 }; if (via) ke.n = via; push(ke);
+      var ke = { k: 'kill', a: a.id, b: b.id, w: a.w, hs: hs ? 1 : 0 }; if (via) ke.n = via; if (b.blindUntil > t) ke.bl = 1; push(ke);
       // situación de clutch
       [tI, cI].forEach(function (ti) {
         var al = ag.filter(function (o) { return o.alive && o.ti === ti; }), en = ag.filter(function (o) { return o.alive && o.ti !== ti; });
