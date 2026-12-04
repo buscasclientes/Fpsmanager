@@ -205,7 +205,7 @@
         return '<div class="tal ' + (lv ? 'has' : '') + (p.lvl < T.req ? ' lock' : '') + '"><b>' + T.n + ' <small>' + lv + '/' + T.max + '</small></b><small>' + T.d + (p.lvl < T.req ? ' (nivel ' + T.req + ')' : '') + '</small>' + (can ? '<button class="mini" data-act="talent" data-id="' + id + '" data-k="' + k + '">+</button>' : '') + '</div>';
       }).join('') + '</div>';
     }
-    modal(h);
+    modal(h, null, 'p:' + id);
   }
 
   // ------------------------------------------------------------------ TÁCTICAS
@@ -391,8 +391,15 @@
   // ------------------------------------------------------------------ modales
   // el botón «atrás» del móvil cierra la ventana abierta (se añade una entrada al historial al abrirla)
   var mHist = false, mSkipPop = false;
-  function modal(html, cls) {
-    var m = $('#modal'); m.innerHTML = '<div class="sheet ' + (cls || '') + '"><button class="x" aria-label="Cerrar" data-act="close">' + CM.ic('close') + '</button>' + html + '</div>'; m.className = 'on';
+  // key: si la ventana abierta es la misma (p. ej. la ficha del mismo jugador tras pulsar «+1»), se repinta en el sitio:
+  // sin volver arriba ni repetir la animación
+  function modal(html, cls, key) {
+    var m = $('#modal'), cur = key && m.className === 'on' ? m.querySelector('.sheet') : null;
+    if (cur && cur.getAttribute('data-mk') === key) {
+      var top = cur.scrollTop; cur.className = 'sheet still ' + (cls || '');
+      cur.innerHTML = '<button class="x" aria-label="Cerrar" data-act="close">' + CM.ic('close') + '</button>' + html; cur.scrollTop = top; return;
+    }
+    m.innerHTML = '<div class="sheet ' + (cls || '') + '"' + (key ? ' data-mk="' + E(key) + '"' : '') + '><button class="x" aria-label="Cerrar" data-act="close">' + CM.ic('close') + '</button>' + html + '</div>'; m.className = 'on';
     if (!mHist && !mSkipPop) { try { history.pushState({ cmModal: 1 }, ''); mHist = true; } catch (e) {} }
   }
   function ask(text, yes) {
@@ -456,7 +463,7 @@
     if (UI._co) { var cc = UI._co; UI._co = null; cc.cancel(); }
   });
   // API para módulos de interfaz en otros archivos (clubui.js, wiki…): acceso al estado y a los helpers
-  UI.x = { S: function () { return S; }, save: function () { save(); }, render: function () { render(); }, modal: function (h, c) { modal(h, c); }, closeModal: function () { closeModal(); }, ask: function (t, y) { ask(t, y); }, av: function (p, n) { return av(p, n); }, prow: function (p, pos) { return prow(p, pos); }, playerModal: function (id) { playerModal(id); }, tab: function (t) { if (t) { tab = t; } return tab; }, sub: sub };
+  UI.x = { S: function () { return S; }, save: function () { save(); }, render: function () { render(); }, modal: function (h, c, k) { modal(h, c, k); }, closeModal: function () { closeModal(); }, ask: function (t, y) { ask(t, y); }, av: function (p, n) { return av(p, n); }, prow: function (p, pos) { return prow(p, pos); }, playerModal: function (id) { playerModal(id); }, tab: function (t) { if (t) { tab = t; } return tab; }, sub: sub };
   UI.modal = modal; UI.closeModal = closeModal;
 
   // instrucciones del coach durante el partido (no gastan tiempo muerto)

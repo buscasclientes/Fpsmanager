@@ -94,6 +94,8 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 
 - **Auditoría del entrenamiento en salas** (noche 31): lo que sube al avanzar el día coincide con lo que promete la ficha (`trainEst` en `clubui.js` frente a `clubTrainDay`: 167 casos, 0 diferencias); entrenar en sala sube skills pero no da XP ni nivel (el nivel solo sube jugando). Fallo arreglado: al volver de una sobrecarga el jugador volvía a su sala aunque otro hubiera ocupado su plaza (sala 4/3); ahora vuelve si hay hueco, si no a otra sala libre o a descansar (aviso), y `clubFix` saca a los que sobran en partidas guardadas. Las sesiones en tiempo real siguen siendo aparte del entrenamiento diario (decisión de diseño). `test_club` 173.
 
+- **Las ventanas no vuelven arriba** (noche 32): `modal(html, cls, key)` en `ui.js`: si la ventana abierta tiene la misma clave (`data-mk`), se repinta en el sitio conservando el scroll y sin animación (`.sheet.still`). Claves: ficha `p:id`, sesión `ss:id`, sala `rm:k`, candidatos `cd:k`, reto `sh-new`. Antes, «+1» de límite, foco, actividad, intensidad, renovar o renombrar devolvían la ficha arriba. `crm-foc` desde la ficha se queda en la ficha (antes saltaba a la sala). Regla: una ventana que se vuelve a pintar tras una acción debe pasar clave.
+
 ## En curso / pendiente (v0.2, ver `docs/ROADMAP.md`)
 - [ ] Afinar el trazado de Dust II (escala, coberturas, pit, B window). Alturas hechas; posible siguiente paso: caídas de un solo sentido explícitas (corto → medio, largo → fosa) y ventaja leve por altura en los duelos, midiendo el equilibrio con `npm run balance`.
 - [x] Publicado en `gh-pages` (2026-12-01, versión 826cfc8552; última 7942ea18db, 2026-12-03). Para publicar: worktree de `gh-pages` (fetch con refspec explícito `+refs/heads/gh-pages:refs/remotes/origin/gh-pages`), copiar `dist/index.html`, `sw.js` y `version.json`.
@@ -137,3 +139,4 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - 2026-12-03 (noche, 29) — Liga: el rótulo «Último partido» enseñaba el último PCW en vez del de liga; ahora es el de liga con Victoria/Derrota y rival; publicado.
 - 2026-12-04 (noche, 30) — Auditoría de programar partidos: la jornada ya programada se ve al volver a abrir y se le pueden añadir o quitar partidos; cambiar de modo no borra lo preparado; se ven todos los amistosos del día; publicado.
 - 2026-12-04 (noche, 31) — Auditoría del entrenamiento en salas: progreso al avanzar el día comprobado; arreglado que un jugador volviera de una sobrecarga a una sala ya llena; publicado.
+- 2026-12-04 (noche, 32) — Al pulsar «+1» u otros botones dentro de una ficha o ventana ya no se vuelve arriba (probados todos los botones de ficha, sala y sesión); publicado.

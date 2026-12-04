@@ -173,6 +173,7 @@ label.inline.pp{margin:4px 0;gap:6px}label.inline.pp select{min-height:34px;padd
 @keyframes rise{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
 @keyframes fade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){#modal.on,.sheet{animation:none}}
+.sheet.still{animation:none}
 .pm-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-right:38px}.pm-head b{font:700 26px/1.05 var(--fd);display:block}.pm-head small{display:block;margin-top:3px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.chip{font-size:12.5px;background:var(--s3);border-radius:999px;padding:5px 10px;display:inline-flex;align-items:center}
 .chip.good{background:#183a2a;color:#87e3b0}.chip.bad{background:#3e1f23;color:#ffa3a3}.chip.heart{background:#3d1a2a;color:#ff9db0}.chip.gold{background:#4a3a17;color:var(--sand2)}

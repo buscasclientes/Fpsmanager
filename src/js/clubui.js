@@ -242,7 +242,7 @@
     h += '<p class="hint">Dura <b>' + I.min + ' minutos</b>, cuesta <b>' + I.en + ' de energía</b> y al terminar suma <b class="up">+' + est + '%</b> a ' + skill(sk).n.toLowerCase() + ' (100% = +1). Influyen el nivel de la sala, la energía, la forma y el entrenador.</p>';
     h += err ? '<p class="hint warn">' + err + '</p>' : '';
     h += '<button class="primary big" data-act="ss-go" data-id="' + E(pid) + '" data-k="' + k + '" data-s="' + sk + '" data-v="' + int + '"' + (err ? ' disabled' : '') + '>Empezar sesión</button>';
-    X().modal(h, 'ssm');
+    X().modal(h, 'ssm', 'ss:' + pid);
   }
   CU.sessModal = sessModal;
   UIX['ss-room'] = function (el, id) { sessModal(id, el.dataset.k); };
@@ -358,7 +358,7 @@
       else h += '<button class="primary big" disabled>Nivel máximo</button>';
       if (lvl > 1) h += '<button class="ghost" data-act="cr-odown" data-id="' + k + '">Bajar a nivel ' + (lvl - 1) + ' · te devuelven ' + CM.money(Math.round(O.cost[lvl] / 2)) + '</button>';
     }
-    X().modal(h, 'room');
+    X().modal(h, 'room', 'rm:' + k);
   }
   CU.roomModal = roomModal;
 
@@ -373,7 +373,7 @@
     refreshAll(function () { roomModal(k); });
   };
   UIX['crm-out'] = function (el, id) { var s = S(); CM.assignRoom(s, id, null); var p = s.players[id]; if (p) p.act = 'rest'; refreshAll(function () { roomModal(el.dataset.k); }); };
-  UIX['crm-foc'] = function (el, id) { var s = S(), k = el.dataset.k, e = CM.assignRoom(s, id, k, el.dataset.s); if (e) { CM.toast(e); return; } refreshAll(function () { roomModal(k); }); };
+  UIX['crm-foc'] = function (el, id) { var s = S(), k = el.dataset.k, e = CM.assignRoom(s, id, k, el.dataset.s); if (e) { CM.toast(e); return; } var pm = document.querySelector('#modal .pm-head'); refreshAll(function () { if (pm) X().playerModal(id); else roomModal(k); }); };
   UIX.cint = function (el, id) {
     var s = S(), p = s.players[id]; if (!p || !CM.INTENSITY[el.dataset.v]) return; p.int = el.dataset.v;
     var rm = document.querySelector('#modal .rm-head'), pm = document.querySelector('#modal .pm-head');
@@ -501,7 +501,7 @@
         '<div class="kv"><span>Sueldo</span><b>' + CM.money(D.wage[c.lvl]) + '/sem</b><span>Fichaje</span><b>' + CM.money(c.fee) + '</b>' + (sev ? '<span>Indemnización actual</span><b>' + CM.money(sev) + '</b><span>Total</span><b>' + CM.money(tot) + '</b>' : '') + '</div>' +
         '<button class="primary ' + (can ? '' : 'nofund') + '" data-act="chire" data-k="' + k + '" data-id="' + c.id + '">Contratar · ' + CM.money(tot) + '</button></div>';
     }).join('');
-    X().modal(h, 'cands');
+    X().modal(h, 'cands', 'cd:' + k);
   }
   UIX.cstaff = function (el) { candModal(el.dataset.k); };
   UIX.chire = function (el, id) {

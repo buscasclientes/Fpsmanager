@@ -39,7 +39,7 @@
     h += roster(c);
     h += '<label class="tiny muted">Mapa</label><div class="seg">' + SH.MAPS.map(function (k) { return '<button data-act="sh-map" data-k="' + k + '" class="' + (k === newMap ? 'on' : '') + '">' + E(SH.mapName(k)) + '</button>'; }).join('') + '</div>';
     h += '<button class="primary big" data-act="sh-make">Crear el enlace</button><div id="sh-out"></div>';
-    X().modal(h, 'shm');
+    X().modal(h, 'shm', 'sh-new');
   }
   function shareBlock(text, link) {
     return '<div class="sh-share"><input id="sh-link" readonly value="' + E(link) + '"><div class="row2">' +
