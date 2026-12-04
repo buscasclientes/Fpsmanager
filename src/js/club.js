@@ -375,6 +375,38 @@
     S.il.last = planView(S.il.run);
     return S.il.run;
   };
+  // añadir partidos a la jornada que ya está en marcha (mismo modo); cada uno a su hora, libre en la agenda
+  CM.ilPlanAdd = function (S, plan, now) {
+    var R = S.il && S.il.run; if (!R) return { err: 'No hay ninguna jornada en marcha.' };
+    if (!Array.isArray(plan) || !plan.length) return { err: 'Añade al menos un partido.' };
+    if (R.todo.length + R.games.length + plan.length > CM.IL_PLAN_MAX) return { err: 'Como mucho ' + CM.IL_PLAN_MAX + ' partidos por jornada.' };
+    var hrs = [];
+    for (var i = 0; i < plan.length; i++) {
+      var e = CM.ilPairCheck(S, R.mode, plan[i] && plan[i].a, plan[i] && plan[i].b); if (e) return { err: e };
+      var h = plan[i].h == null || plan[i].h === '' ? CM.pickHour(S) : +plan[i].h;
+      if (h == null || !isFinite(h)) return { err: 'Hoy ya no queda ninguna hora libre.' };
+      var c = CM.slotClash(S, h); if (c) return { err: c };
+      if (hrs.some(function (x) { return Math.abs(x - h) < CM.AGENDA.dur - 1e-6; })) return { err: 'Hay dos partidos a la misma hora (' + CM.hh(h) + '): cada partido dura una hora.' };
+      hrs.push(h);
+    }
+    var key = {}; R.teams.forEach(function (t, k) { key[t.slice().sort().join('|')] = k; });
+    function tIdx(ids) { var k = ids.slice().sort().join('|'); if (key[k] == null) { key[k] = R.teams.length; R.teams.push(ids.slice()); R.tbl.push({ w: 0, l: 0, rf: 0, ra: 0 }); } return key[k]; }
+    var n0 = R.todo.length + R.games.length;
+    plan.forEach(function (g, k) { var name = 'Liga interna (partido ' + (n0 + k + 1) + ')'; CM.book(S, hrs[k], name, true); R.todo.push({ a: tIdx(g.a), b: tIdx(g.b), h: hrs[k], at: CM.realAt(hrs[k], now), n: name }); });
+    R.todo.sort(function (x, y) { return x.at - y.at || x.h - y.h; });
+    S.il.last = planView(R);
+    return R;
+  };
+  // quitar un partido pendiente de la jornada en marcha (índice en R.todo). Si no queda nada ni se jugó nada, se anula la jornada
+  CM.ilPlanDel = function (S, i) {
+    var R = S.il && S.il.run, g = R && R.todo[i]; if (!g) return false;
+    R.todo.splice(i, 1); CM.unbook(S, g.h, g.n);
+    if (!R.todo.length) {
+      if (!R.games.length) { delete S.il.run; S.il.day = 0; S.il.last = null; return true; } // no se jugó nada: puedes volver a jugar la liga hoy
+      CM.ilPlanFinish(S); return true;
+    }
+    S.il.last = planView(R); return true;
+  };
   function planOrder(R) { return R.teams.map(function (t, i) { return i; }).sort(function (x, y) { return R.tbl[y].w - R.tbl[x].w || (R.tbl[y].rf - R.tbl[y].ra) - (R.tbl[x].rf - R.tbl[x].ra); }); }
   function planView(R) { return { mode: R.mode, map: R.map, teams: R.teams, tbl: R.tbl, games: R.games, order: planOrder(R), plan: true, live: R.todo.length > 0, todo: R.todo.map(function (g) { return { a: g.a, b: g.b, h: g.h, at: g.at }; }) }; }
   // juega el siguiente partido de la jornada en marcha (índice en S.il.last.games)
@@ -431,6 +463,7 @@
   CM.customMaps = function (n) { return n >= 5 ? ['aim', 'plaza', 'patio', 'dust2'] : n >= 2 ? ['aim', 'plaza', 'patio'] : ['aim', 'plaza']; };
   CM.customPool = function (S) { return CM.teamPlayers(S, S.userId).filter(function (p) { return !p.inj && CM.enOf(p) >= CM.CUSTOM.minEn; }); };
   CM._ilcRep = null; // repetición del último partido a medida (solo en memoria)
+  CM._ilcReps = []; CM._ilcRepsKey = 0; // repeticiones de los amistosos de hoy (índice = ri de S.ilcList.list)
   CM.customCheck = function (S, a, b, mapId) {
     a = Array.isArray(a) ? a : []; b = Array.isArray(b) ? b : [];
     if (CM.customLeft(S) <= 0) return 'Ya habéis jugado los ' + CM.CUSTOM.max + ' amistosos de hoy. Avanza al día siguiente.';
@@ -455,6 +488,11 @@
     CM.book(S, hour, 'Amistoso');
     var res = { a: a.slice(), b: b.slice(), map: mapId, h: hour, sa: M.score[0], sb: M.score[1] };
     S.ilc = res;
+    // todos los amistosos de hoy (antes solo se veía el último)
+    if (!S.ilcList || S.ilcList.d !== day) S.ilcList = { d: day, list: [] };
+    if (CM._ilcRepsKey !== day) { CM._ilcReps = []; CM._ilcRepsKey = day; }
+    CM._ilcReps.push(M.rep); res.ri = CM._ilcReps.length - 1;
+    S.ilcList.list.push(res);
     return res;
   };
 
@@ -550,6 +588,8 @@
     });
     if (S.ilc && !(typeof S.ilc === 'object' && Array.isArray(S.ilc.a) && Array.isArray(S.ilc.b) && CM.MAPS[S.ilc.map] && S.ilc.a.concat(S.ilc.b).every(function (id) { return S.players[id]; }))) delete S.ilc;
     if (S.ilc) { S.ilc.sa = +S.ilc.sa || 0; S.ilc.sb = +S.ilc.sb || 0; }
+    if (S.ilcList && !(typeof S.ilcList === 'object' && Array.isArray(S.ilcList.list))) delete S.ilcList;
+    if (S.ilcList) S.ilcList = { d: +S.ilcList.d || 0, list: S.ilcList.list.filter(function (x) { return x && Array.isArray(x.a) && Array.isArray(x.b) && CM.MAPS[x.map] && x.a.concat(x.b).every(function (id) { return S.players[id]; }); }).slice(0, 12).map(function (x) { return { a: x.a.slice(0, 5), b: x.b.slice(0, 5), map: x.map, h: isFinite(+x.h) ? +x.h : null, sa: +x.sa || 0, sb: +x.sb || 0, ri: isFinite(+x.ri) ? Math.round(+x.ri) : -1 }; }) };
     var dk = S.season * 100 + S.day, okIds = function (ids) { return Array.isArray(ids) && ids.length >= 1 && ids.length <= 5 && ids.every(function (id) { return typeof id === 'string' && S.players[id]; }); };
     var okH = function (h) { return isFinite(+h) && +h >= 0 && +h < 24; };
     S.sched = (Array.isArray(S.sched) ? S.sched : []).filter(function (x) {

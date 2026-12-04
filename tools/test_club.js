@@ -418,6 +418,27 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   const st = CM.advanceDay(S);
   t('Avanzar de día juega lo que esperaba su hora', !st.blocked && !S.sched.length && S.ilc && S.ilc.h === 23);
 }
+// volver a programar: la jornada en marcha y los amistosos de hoy no se pierden
+{
+  const S = fresh(), P = mine(S); P.forEach(p => { p.en = 100; }); const ids = P.map(p => p.id);
+  S.day = 2; S.agenda = null;
+  const base = new Date(2026, 11, 3, 12, 0, 0).getTime();
+  const run = CM.ilPlanStart(S, 1, 'aim', [{ a: [ids[0]], b: [ids[1]], h: 13 }, { a: [ids[2]], b: [ids[3]], h: 14 }], base);
+  const add = CM.ilPlanAdd(S, [{ a: [ids[4]], b: [ids[0]], h: 15 }], base);
+  t('Reprogramar: se añaden partidos a la jornada en marcha sin borrar los anteriores', !run.err && !add.err && S.il.run.todo.length === 3 && S.il.last.todo.length === 3 && /Liga interna/.test(CM.slotClash(S, 15) || ''));
+  t('Reprogramar: no deja dos partidos a la misma hora ni otro modo', !!CM.ilPlanAdd(S, [{ a: [ids[1]], b: [ids[2]], h: 13.5 }], base).err && !!CM.ilPlanAdd(S, [{ a: [ids[1], ids[2]], b: [ids[3], ids[4]], h: 17 }], base).err);
+  const f1 = CM.schedCustom(S, [ids[0]], [ids[1]], 'aim', 16, base), f2 = CM.schedCustom(S, [ids[2]], [ids[3]], 'aim', 17, base);
+  t('Reprogramar: programar amistosos no toca la jornada', !f1.err && !f2.err && S.il.run.todo.length === 3 && CM.schedPending(S).length === 5);
+  t('Reprogramar: quitar un partido pendiente de la jornada libera su hora', CM.ilPlanDel(S, 2) && S.il.run.todo.length === 2 && !CM.slotClash(S, 15));
+  CM.schedTick(S, base + 6 * 3600000);
+  t('Reprogramar: se ven todos los amistosos del día, no solo el último', S.ilcList.list.length === 2 && S.ilcList.list[0].h === 16 && S.ilcList.list[1].h === 17 && CM._ilcReps.length === 2);
+  t('Reprogramar: la jornada se juega entera', !S.il.run && S.il.last.games.length === 2);
+  const S2 = fresh(); mine(S2).forEach(p => { p.en = 100; }); const i2 = mine(S2).map(p => p.id); S2.day = 2; S2.agenda = null;
+  CM.ilPlanStart(S2, 1, 'aim', [{ a: [i2[0]], b: [i2[1]], h: 13 }], base); CM.ilPlanDel(S2, 0);
+  t('Reprogramar: si quitas todos antes de jugar, puedes volver a programar la liga hoy', !S2.il.run && !CM.ileagueAvailable(S2) && !CM.slotClash(S2, 13));
+  const sv = CM.sanitizeSave(JSON.parse(JSON.stringify(S)));
+  t('Reprogramar: los amistosos de hoy sobreviven al guardado', sv.ilcList && sv.ilcList.list.length === 2);
+}
 // auditoría: mercado con más jóvenes, la IA puja menos, divisiones más cercanas y concentración
 {
   const S = fresh(); S.trans = []; CM.refreshTransfers(S);
