@@ -306,7 +306,7 @@
     var mult = 1, h = CM.heartOf(p.pp || 0);
     if (h) mult += h.b;
     if (ctx && ctx.mapId && p.favMap === ctx.mapId) mult += 0.03;
-    if (ctx && ctx.leadLvl) mult += ctx.leadLvl * 0.002;
+    if (ctx && ctx.lead) mult += CM.clamp(ctx.lead, 0, 100) / 100 * ((CM.LEAD_SP && CM.LEAD_SP.max) || 0.05); // bono del líder (posición 1)
     if (CM.condMult) mult += CM.condMult(p); // energía y forma (club.js)
     var o = {};
     CM.SKILL_KEYS.forEach(function (k) { o[k] = p.sk[k] * mult; });
@@ -382,7 +382,7 @@
         self.stats[p.id] = { k: 0, d: 0, a: 0, dmg: 0, hs: 0, fk: 0, fd: 0, kast: 0, cl: 0, pl: 0, df: 0, r: 0, mk: 0 };
       });
       var lead = t.players[0];
-      t._eff = t.players.map(function (p) { return CM.effSkills(p, { mapId: o.map.id, leadLvl: (lead.leadLvl || 0) }); });
+      t._eff = t.players.map(function (p) { return CM.effSkills(p, { mapId: o.map.id, lead: (lead && lead.sk && lead.sk.lead) || 0 }); });
       if (!t.tac) t.tac = {};
       if (!t.tac.T || !t.tac.T.length || !t.tac.CT || !t.tac.CT.length) { var pr = CM.presetPlans(o.map, self.n); t.tac.T = t.tac.T && t.tac.T.length ? t.tac.T : pr.T; t.tac.CT = t.tac.CT && t.tac.CT.length ? t.tac.CT : pr.CT; }
       if (!t.tac.eco) t.tac.eco = 'normal';

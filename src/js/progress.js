@@ -5,7 +5,8 @@
 (function (G) {
   'use strict';
   var CM = G.CM, E = CM.esc;
-  function sk(k) { return CM.SKILLS.filter(function (s) { return s.k === k; })[0] || { n: k, s: k, ic: 'star' }; }
+  function KS() { return CM.SKILL_KEYS.concat(CM.LEAD ? [CM.LEAD.k] : []); } // las 8 skills y el liderazgo
+  function sk(k) { if (CM.LEAD && k === CM.LEAD.k) return CM.LEAD; return CM.SKILLS.filter(function (s) { return s.k === k; })[0] || { n: k, s: k, ic: 'star' }; }
   function mine(S) { var u = S.teams[S.userId]; return u ? u.players.map(function (id) { return S.players[id]; }).filter(Boolean) : []; }
   function weekKey(S) { return (S.season || 1) * 100 + Math.floor(((S.day || 1) - 1) / 7); }
   function pts(p, k) { return (p.sk[k] || 0) * 100 + (p.prog[k] || 0); }
@@ -13,7 +14,7 @@
   // foto de los jugadores antes de un cambio
   CM.progSnap = function (S) {
     var o = {};
-    mine(S).forEach(function (p) { var q = { en: CM.enOf ? CM.enOf(p) : 100, fm: p.fm == null ? 50 : p.fm, lvl: p.lvl, p: {} }; CM.SKILL_KEYS.forEach(function (k) { q.p[k] = pts(p, k); }); o[p.id] = q; });
+    mine(S).forEach(function (p) { var q = { en: CM.enOf ? CM.enOf(p) : 100, fm: p.fm == null ? 50 : p.fm, lvl: p.lvl, p: {} }; KS().forEach(function (k) { q.p[k] = pts(p, k); }); o[p.id] = q; });
     return o;
   };
   // diferencias respecto a la foto; también acumula lo ganado en la semana
@@ -22,7 +23,7 @@
     mine(S).forEach(function (p) {
       var q = snap[p.id]; if (!q) return;
       var d = {}, any = false;
-      CM.SKILL_KEYS.forEach(function (k) { var v = Math.round(pts(p, k) - q.p[k]); if (v) { d[k] = v; any = true; } });
+      KS().forEach(function (k) { var v = Math.round(pts(p, k) - q.p[k]); if (v) { d[k] = v; any = true; } });
       var en = Math.round((CM.enOf ? CM.enOf(p) : 100) - q.en), fm = Math.round((p.fm == null ? 50 : p.fm) - q.fm);
       if (any || en || fm || p.lvl !== q.lvl) rows.push({ p: p, d: d, en: en, fm: fm, lvlUp: p.lvl > q.lvl });
     });
@@ -50,7 +51,7 @@
   // guardado: limpiar el registro semanal
   function fix(S) {
     var w = S.wkg; if (!w || typeof w !== 'object' || typeof w.g !== 'object') { S.wkg = null; return S; }
-    var g = {}; Object.keys(w.g).slice(0, 60).forEach(function (pid) { if (!S.players[pid]) return; var o = {}; CM.SKILL_KEYS.forEach(function (k) { var v = +w.g[pid][k]; if (v > 0) o[k] = Math.min(5000, Math.round(v)); }); g[pid] = o; });
+    var g = {}; Object.keys(w.g).slice(0, 60).forEach(function (pid) { if (!S.players[pid]) return; var o = {}; KS().forEach(function (k) { var v = +w.g[pid][k]; if (v > 0) o[k] = Math.min(5000, Math.round(v)); }); g[pid] = o; });
     S.wkg = { w: +w.w || 0, g: g }; return S;
   }
   var san = CM.sanitizeSave; if (san) CM.sanitizeSave = function (d) { return fix(san(d)); };

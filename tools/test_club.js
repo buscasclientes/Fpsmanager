@@ -521,5 +521,20 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   const d = JSON.parse(JSON.stringify(S)); d.interviews = [{ pid: S.tryouts[1].pid, next: 9 }];
   const L = CM.sanitizeSave(d); t('Entrevistas: guardado antiguo (por días) pasa a horas', L.interviews.length === 1 && L.interviews[0].t0 > 0);
 }
+{ // liderazgo: skill aparte, solo sube jugando de líder, cuesta la mitad
+  const S = fresh(), u = S.teams[S.userId], P = CM.lineupPlayers(S, S.userId), L = P[0], O = P[1];
+  t('Liderazgo: todos los jugadores lo tienen (0-100 con límite)', Object.values(S.players).every(p => p.sk.lead >= 1 && p.sk.lead <= p.lim.lead && p.lim.lead <= 100));
+  t('Liderazgo: no cuenta en la media de skills', CM.SKILL_KEYS.indexOf('lead') < 0 && CM.totalSkill(L) === Math.round(CM.SKILL_KEYS.reduce((a, k) => a + L.sk[k], 0)));
+  L.lim.lead = 100; L.sk.lead = 20; L.prog.lead = 0; O.lim.lead = 100; const o0 = O.sk.lead;
+  const opp = Object.keys(S.teams).find(k => k !== S.userId), M = CM.createMatch(S, S.userId, opp); M.simulateRest(); CM.applyMatch(S, M, 'league');
+  const g = L.sk.lead * 100 + L.prog.lead - 2000, nb = L.specials.indexOf('leader') >= 0 ? 1.25 : 1;
+  t('Liderazgo: el líder sube ~+1 por partido oficial (cuesta la mitad)', Math.abs(g - 100 * nb) < 1, g);
+  t('Liderazgo: quien no es líder no lo sube', O.sk.lead === o0);
+  const base = CM.effSkills(O, {}), hi = CM.effSkills(O, { lead: 100 }), mid = CM.effSkills(O, { lead: 40 });
+  t('Liderazgo: líder con 100 = +5 % a las skills del equipo, con 40 = +2 %', Math.abs(hi.aim / base.aim - 1.05) < 0.002 && Math.abs(mid.aim / base.aim - 1.02) < 0.002, (hi.aim / base.aim).toFixed(3));
+  const d = JSON.parse(JSON.stringify(S)); const q = Object.values(d.players)[0]; delete q.sk.lead; delete q.lim.lead; q.leadLvl = 10;
+  const D = CM.sanitizeSave(d), q2 = D.players[q.id];
+  t('Liderazgo: guardado antiguo (nivel 0-15) pasa a skill', q2.sk.lead >= 1 && q2.lim.lead >= q2.sk.lead && q2.leadLvl === undefined, q2.sk.lead + '/' + q2.lim.lead);
+}
 console.log('\n' + ok + ' bien, ' + bad + ' mal');
 process.exit(bad ? 1 : 0);

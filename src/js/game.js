@@ -17,7 +17,7 @@
     var young = age < 22, p = {
       id: CM.uid('p'), nick: CM.genNick(S.used), country: o.country || CM.pickCountry(), age: age, bday: CM.ri(1, SEASON_DAYS),
       sk: {}, lim: {}, prog: {}, specials: [], favW: CM.pick(CM.FAV_WEAPONS), favMap: CM.pick(['dust2', 'mirage', 'inferno', 'nuke', 'overpass', 'ancient', 'train']),
-      fame: o.fame || Math.max(0, Math.round((L - 40) / 6 + CM.gauss() * 2)), xp: 0, lvl: 1, tpts: 0, talents: {}, lead: 0, leadLvl: 0, pp: 0,
+      fame: o.fame || Math.max(0, Math.round((L - 40) / 6 + CM.gauss() * 2)), xp: 0, lvl: 1, tpts: 0, talents: {}, pp: 0,
       focus: 'aim', act: 'train', teamId: null, academy: !!o.academy, revealed: {}, limPts: 0,
       ss: { m: 0, k: 0, d: 0, a: 0, rt: 0, mvp: 0 }, car: { m: 0, k: 0, d: 0, seasons: 0, titles: 0 }
     };
@@ -33,6 +33,7 @@
     var keys = Object.keys(CM.SPECIALS), n = CM.rnd() < 0.55 ? 1 : CM.rnd() < 0.3 ? 2 : 0;
     for (var i = 0; i < n; i++) { var s = CM.pick(keys); if (p.specials.indexOf(s) < 0 && !(s === 'longlived' && p.specials.indexOf('shortlived') >= 0) && !(s === 'shortlived' && p.specials.indexOf('longlived') >= 0)) p.specials.push(s); }
     if (o.monster) { K().forEach(function (k) { p.lim[k] = Math.min(100, p.lim[k] + CM.ri(8, 18)); }); }
+    leadInit(p);
     p.traits = CM.genTraits(p); p.face = CM.genFace(p);
     S.players[p.id] = p;
     p.hist = o.academy ? [] : genBackground(S, p);
@@ -45,6 +46,14 @@
   // jugados por él, k/d bajas/muertes, ti [títulos]}.
   CM.HIST_MAX = 10;
   function seeded(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619) >>> 0; return function () { h = (h + 0x6D2B79F5) >>> 0; var t = Math.imul(h ^ (h >>> 15), 1 | h); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  // liderazgo inicial (sin gastar CM.rnd): crece con la edad; «Líder nato» empieza más alto y con más techo
+  function leadInit(p, bonus) {
+    var r = seeded(p.id + '|lead'), born = (p.specials || []).indexOf('leader') >= 0;
+    var lim = Math.round(CM.clamp(35 + r() * 55 + (born ? 15 : 0), 25, 100));
+    var cur = CM.clamp(8 + (p.age - 16) * 2.2 + (r() - 0.5) * 16 + (born ? 8 : 0) + (bonus || 0), 3, lim);
+    p.sk.lead = Math.round(cur * 10) / 10; p.lim.lead = lim; p.prog = p.prog || {}; p.prog.lead = 0;
+  }
+  CM._leadInit = leadInit;
   function divFor(lv) { var best = 7, bd = 1e9; for (var d = 1; d <= 7; d++) { var x = Math.abs(CM.DIVS[d].lvl - lv); if (x < bd) { bd = x; best = d; } } return best; }
   // endS = última temporada inventada (por defecto la anterior a la actual); noCar = no sumar a la carrera
   function genBackground(S, p, endS, noCar) {
@@ -81,7 +90,7 @@
   CM.xpNeeded = function (lvl) { return 60 + lvl * 25; };
 
   CM.salaryOf = function (S, p) {
-    var base = 0.8 * CM.totalSkill(p) + 3.5 * p.lvl + 10 * (p.leadLvl || 0) + 20 * (p.fame || 0);
+    var base = 0.8 * CM.totalSkill(p) + 3.5 * p.lvl + 1.5 * ((p.sk && p.sk.lead) || 0) + 20 * (p.fame || 0);
     var m = 1; p.specials.forEach(function (s) { var d = CM.SPECIALS[s]; if (s === 'cheap') m *= 0.8; else if (s === 'greedy') m *= 1.2; else if (d.good === 1) m *= 1.06; else if (d.good === 0) m *= 0.94; });
     var team = 1 + Math.min(0.75, Math.max(0, (S ? S.mp : 0) - 15) / 80);
     return Math.round(base * m * team);
@@ -275,7 +284,11 @@
           for (kk in by) tot += by[kk];
           for (kk in by) addSP(p, kk, base * age * by[kk] / tot * 3);
         }
-        if (pos === 0) { var lx = official ? 24 : 7; if (p.specials.indexOf('leader') >= 0) lx *= 1.25; p.lead += lx; while (p.leadLvl < 15 && p.lead >= 100 + 20 * p.leadLvl) { p.lead -= 100 + 20 * p.leadLvl; p.leadLvl++; if (tm.user) msg(S, 'Liderazgo', p.nick + ' sube a nivel de liderazgo ' + p.leadLvl + '.'); } }
+        if (pos === 0) { // el líder gana liderazgo (cada punto cuesta la mitad que una skill normal)
+          var lx = (official ? CM.LEAD_SP.official : CM.LEAD_SP.scrim) / CM.LEAD_SP.cost; if (p.specials.indexOf('leader') >= 0) lx *= 1.25;
+          var lb = Math.floor(p.sk.lead || 0); addSP(p, 'lead', lx);
+          if (tm.user && Math.floor(p.sk.lead) > lb && Math.floor(p.sk.lead) % 5 === 0) msg(S, 'Liderazgo', p.nick + ' llega a ' + Math.floor(p.sk.lead) + ' de liderazgo.');
+        }
         if (official) {
           p.fame = Math.round(((p.fame || 0) + 0.25 + (p === mvp ? 1 : 0)) * 100) / 100;
           var ppg = 10; if (p.specials.indexOf('loyal') >= 0) ppg *= 1.25; if (p.specials.indexOf('antisocial') >= 0) ppg *= 0.8;
@@ -1118,6 +1131,10 @@
       var p = d.players[id]; if (!p || typeof p !== 'object' || !p.sk || !p.lim) { delete d.players[id]; return; }
       p.nick = CM.cleanNick(p.nick) || 'jugador'; p.country = /^[A-Z]{2}$/.test(p.country) ? p.country : 'ES';
       CM.SKILL_KEYS.forEach(function (k) { p.sk[k] = CM.clamp(+p.sk[k] || 1, 1, 110); p.lim[k] = CM.clamp(Math.round(+p.lim[k] || 1), 1, 100); p.prog = p.prog || {}; p.prog[k] = +p.prog[k] || 0; });
+      // liderazgo: antes era un nivel 0-15 (leadLvl); ahora skill 0-100 (cada nivel viejo ≈ 5 puntos)
+      if (!(isFinite(+p.sk.lead) && isFinite(+p.lim.lead))) leadInit(p, 5 * CM.clamp(+p.leadLvl || 0, 0, 15));
+      p.lim.lead = CM.clamp(Math.round(+p.lim.lead || 25), 1, 100); p.sk.lead = CM.clamp(+p.sk.lead || 1, 1, p.lim.lead); p.prog.lead = +p.prog.lead || 0;
+      delete p.lead; delete p.leadLvl;
       if (!CM.WEAPONS[p.favW]) p.favW = 'ak47';
       p.specials = (p.specials || []).filter(function (s) { return CM.SPECIALS[s]; });
       p.traits = Array.isArray(p.traits) ? p.traits.filter(function (s) { return CM.TRAITS[s]; }).slice(0, 3) : CM.genTraits(p);

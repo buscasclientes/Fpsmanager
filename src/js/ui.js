@@ -135,7 +135,7 @@
     var all = CM.teamPlayers(S, S.userId), first = all.filter(function (p) { return !p.academy; }), acad = all.filter(function (p) { return p.academy; });
     var bench = first.filter(function (p) { return lu.indexOf(p.id) < 0; });
     var slots = 0, sal = 0; CM.TROOM_KEYS.forEach(function (q) { if (CM.TROOMS[q].sk.length) slots += CM.roomCap(S, q); }); first.forEach(function (p) { sal += CM.salaryOf(S, p); });
-    var h = '<section class="card"><div class="ch"><b>Alineación</b><small>La posición 1 es el líder (gana liderazgo). Plazas de entreno: ' + slots + ' · Salarios: ' + CM.money(sal) + '/sem</small></div>';
+    var h = '<section class="card"><div class="ch"><b>Alineación</b><small>La posición 1 es el líder: su Liderazgo da hasta +5 % a todo el equipo y sube en cada partido. Plazas de entreno: ' + slots + ' · Salarios: ' + CM.money(sal) + '/sem</small></div>';
     h += lu.map(function (id, i) { return prow(S.players[id], i + 1); }).join('');
     h += '</section>';
     if (bench.length) h += '<section class="card"><div class="ch"><b>Banquillo</b></div>' + bench.map(function (p) { return prow(p, 0); }).join('') + '</section>';
@@ -176,6 +176,14 @@
     }).join('');
     return h + '</div>';
   }
+  // Liderazgo: fila aparte (no se entrena en salas: sube jugando en la posición 1; cada punto cuesta la mitad)
+  function leadRow(p, id, mine) {
+    var L = CM.LEAD, v = (p.sk && p.sk.lead) || 0, l = (p.lim && p.lim.lead) || 0, pr = (p.prog && p.prog.lead) || 0;
+    var u = S.teams[p.teamId], isLead = !!(u && u.lineup && u.lineup[0] === p.id), bon = CM.fmt1(Math.round(Math.min(100, v) * CM.LEAD_SP.max * 10) / 10);
+    return '<div class="skr ldr"><span class="sn">' + CM.ic(L.ic, 'skic') + L.n + (mine && CM.wkGainTxt ? ' ' + CM.wkGainTxt(S, p, 'lead') : '') + '</span><span class="bar"><u style="width:' + Math.min(100, v) + '%;background:' + skColor(v) + '"></u><s style="left:' + l + '%"></s><em style="width:' + Math.max(0, pr) + '%;left:' + Math.min(100, v) + '%"></em></span><span class="sv">' + v.toFixed(0) + '<small>/' + l + '</small></span>' +
+      (mine && p.limPts > 0 && l < 100 ? '<button class="mini" data-act="limit" data-id="' + id + '" data-k="lead">+1</button>' : '') + '</div>' +
+      '<p class="tiny muted lead-n">' + (isLead ? '<b>Es el líder:</b> da <b>+' + bon + ' %</b> a las skills de todo el equipo y sube liderazgo en cada partido.' : 'Si fuera el líder (posición 1) daría <b>+' + bon + ' %</b> al equipo. El liderazgo solo sube jugando de líder y cuesta la mitad que las demás skills.') + '</p>';
+  }
   function playerModal(id, ro) {
     var p = S.players[id]; if (!p) return;
     var mine = p.teamId === S.userId, heart = CM.heartOf(p.pp), u = S.teams[S.userId];
@@ -183,7 +191,7 @@
     var h = '<div class="pm-head">' + av(p, 68) + '<div class="pm-id"><b>' + CM.flag(p.country) + ' ' + E(p.nick) + '</b><small>' + p.age + ' años · Nivel ' + p.lvl + ' · Fama ' + (p.fame || 0).toFixed(1) + (t && !mine ? ' · ' + E(t.name) : '') + '</small></div><div class="ts big" style="--sc:' + skColor(avg(p)) + '"><b>' + avg(p) + '</b><small>total ' + CM.totalSkill(p) + '</small></div></div>';
     if (CM.clubUI) h += CM.clubUI.playerSummary(S, p);
     h += '<div class="chips">' + traitChips(p) +
-      '<span class="chip">' + CM.ic('scope', 'sm') + CM.WEAPONS[p.favW].n + '</span><span class="chip">' + CM.ic('map', 'sm') + (CM.MAPS[p.favMap] ? CM.MAPS[p.favMap].name : p.favMap) + '</span>' + (heart ? '<span class="chip heart">' + CM.ic('heart', 'sm') + heart.n + ' (+' + heart.b * 100 + '%)</span>' : '') + (p.leadLvl ? '<span class="chip">' + CM.ic('star', 'sm') + 'Liderazgo ' + p.leadLvl + '</span>' : '') + (p.monster ? '<span class="chip gold">' + CM.ic('gem', 'sm') + 'Joya</span>' : '') + '</div>';
+      '<span class="chip">' + CM.ic('scope', 'sm') + CM.WEAPONS[p.favW].n + '</span><span class="chip">' + CM.ic('map', 'sm') + (CM.MAPS[p.favMap] ? CM.MAPS[p.favMap].name : p.favMap) + '</span>' + (heart ? '<span class="chip heart">' + CM.ic('heart', 'sm') + heart.n + ' (+' + heart.b * 100 + '%)</span>' : '') + '' + (p.monster ? '<span class="chip gold">' + CM.ic('gem', 'sm') + 'Joya</span>' : '') + '</div>';
     h += '<div class="traits"><small>Rasgos en partido</small>' + (p.traits || []).map(function (k) { var T = CM.TRAITS[k]; if (!T) return ''; return '<div class="trow ' + (T.role ? 'role' : T.good ? 'good' : 'bad') + '"><i>' + CM.ic(T.ic) + '</i><div><b>' + T.n + (T.role ? ' <span class="tag">rol</span>' : '') + '</b><small>' + E(T.d) + '</small></div></div>'; }).join('') +
       (p.specials.length ? '<small style="margin-top:6px">Carácter fuera del partido</small>' + p.specials.map(function (k) { var d = CM.SPECIALS[k]; return '<div class="trow ' + (d.good === 1 ? 'good' : d.good === 0 ? 'bad' : 'role') + '"><i>' + CM.ic(d.good === 0 ? 'minus' : 'plus') + '</i><div><b>' + d.n + '</b><small>' + E(d.d) + '</small></div></div>'; }).join('') : '') + '</div>';
     h += '<div class="style"><small>Estilo de juego (según sus skills):</small>' + CM.styleTags(p).map(function (s2) { return '<span class="chip" title="' + E(s2[1]) + '">' + s2[0] + '</span>'; }).join('') + '<p class="tiny muted">' + CM.styleTags(p).map(function (s2) { return '<b>' + s2[0] + ':</b> ' + E(s2[1]); }).join(' ') + '</p></div>';
@@ -196,7 +204,7 @@
       var v = p.sk[s.k], rev = p.revealed && p.revealed[s.k], l = p.lim[s.k], pr = p.prog[s.k] || 0, isF = p.focus === s.k;
       return '<div class="skr ' + (isF ? 'focus' : '') + '"' + (mine ? ' data-act="' + (p.academy || !CM.clubUI ? 'focus' : 'skroom') + '" data-id="' + id + '" data-k="' + s.k + '"' : '') + '><span class="sn">' + CM.ic(s.ic, 'skic') + s.n + (isF ? CM.ic('target', 'sm foc') : '') + (mine && CM.wkGainTxt ? ' ' + CM.wkGainTxt(S, p, s.k) : '') + '</span><span class="bar"><u style="width:' + Math.min(100, v) + '%;background:' + skColor(v) + '"></u>' + (rev ? '<s style="left:' + l + '%"></s>' : '') + '<em style="width:' + Math.max(0, pr) + '%;left:' + Math.min(100, v) + '%"></em></span><span class="sv">' + v.toFixed(0) + '<small>/' + (rev ? l : '?') + '</small></span>' +
         (mine && p.limPts > 0 && l < 100 ? '<button class="mini" data-act="limit" data-id="' + id + '" data-k="' + s.k + '">+1</button>' : '') + '</div>';
-    }).join('') + '<p class="tiny muted">' + (mine ? (p.academy ? 'Toca una skill para fijar el foco de entrenamiento. ' : 'Toca una skill para entrenarla: pasa a la sala que la trabaja si está construida y tiene plaza. ') : '') + 'La marca blanca es el límite natural del jugador.' + (p.limPts ? ' Tienes ' + p.limPts + ' puntos de límite por asignar (cumpleaños de canterano).' : '') + '</p></div>';
+    }).join('') + leadRow(p, id, mine) + '<p class="tiny muted">' + (mine ? (p.academy ? 'Toca una skill para fijar el foco de entrenamiento. ' : 'Toca una skill para entrenarla: pasa a la sala que la trabaja si está construida y tiene plaza. ') : '') + 'La marca blanca es el límite natural del jugador.' + (p.limPts ? ' Tienes ' + p.limPts + ' puntos de límite por asignar (cumpleaños de canterano).' : '') + '</p></div>';
     if (mine) {
       if (!p.academy) {
         h += CM.clubUI.activityHtml(S, p) + CM.clubUI.actionsHtml(S, p, inLu, true);

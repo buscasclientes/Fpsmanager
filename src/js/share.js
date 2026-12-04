@@ -32,7 +32,7 @@
     if (p.traits && p.traits.length) o.tr = p.traits.slice(0, 4);
     if (p.talents && Object.keys(p.talents).length) o.ta = p.talents;
     if (p.pp) o.pp = Math.round(p.pp);
-    if (p.leadLvl) o.l = p.leadLvl;
+    if (p.sk && p.sk.lead) o.ld = Math.round(p.sk.lead); // liderazgo 0-100 (los códigos viejos traían o.l = nivel 0-15)
     o.e = Math.round(CM.enOf ? CM.enOf(p) : 100); o.o = Math.round(CM.fmOf ? CM.fmOf(p) : 50); if (p.inj) o.j = 1;
     if (p.face) o.fa = p.face;
     return o;
@@ -85,6 +85,7 @@
     if (o.ta && typeof o.ta === 'object') { var ta = {}; Object.keys(o.ta).forEach(function (k) { if (own(CM.TALENTS, k)) ta[k] = int(o.ta[k], 0, CM.TALENTS[k].max, 0); }); if (Object.keys(ta).length) p.ta = ta; }
     if (o.pp) p.pp = int(o.pp, 0, 100000, 0);
     if (o.l) p.l = int(o.l, 0, 20, 0);
+    if (o.ld) p.ld = int(o.ld, 0, 100, 0);
     p.e = int(o.e, 0, 100, 100); p.o = int(o.o, 0, 100, 50); if (o.j) p.j = 1;
     if (o.fa && typeof o.fa === 'object') { var fa = {}; Object.keys(o.fa).slice(0, 16).forEach(function (k) { if (KEY.test(k)) fa[k] = int(o.fa[k], 0, 40, 0); }); p.fa = fa; }
     return p;
@@ -104,8 +105,8 @@
     return {
       id: 'duel' + side, name: c.n, tag: c.g, color: c.c, user: false,
       players: c.p.map(function (o, i) {
-        var sk = {}; CM.SKILL_KEYS.forEach(function (k, j) { sk[k] = o.s[j] / 10; });
-        return { id: side + i, nick: o.n, country: o.c, age: o.a, sk: sk, specials: (o.sp || []).slice(), favW: o.f || null, favMap: o.m || null, traits: (o.tr || []).slice(), talents: JSON.parse(JSON.stringify(o.ta || {})), pp: o.pp || 0, leadLvl: o.l || 0, en: o.e, fm: o.o, inj: o.j ? 1 : 0, face: o.fa || null };
+        var sk = {}; CM.SKILL_KEYS.forEach(function (k, j) { sk[k] = o.s[j] / 10; }); sk.lead = o.ld != null ? o.ld : (o.l || 0) * 5;
+        return { id: side + i, nick: o.n, country: o.c, age: o.a, sk: sk, specials: (o.sp || []).slice(), favW: o.f || null, favMap: o.m || null, traits: (o.tr || []).slice(), talents: JSON.parse(JSON.stringify(o.ta || {})), pp: o.pp || 0, en: o.e, fm: o.o, inj: o.j ? 1 : 0, face: o.fa || null };
       }),
       tac: withTac && mapId === 'dust2' ? JSON.parse(JSON.stringify(c.tc)) : {}
     };

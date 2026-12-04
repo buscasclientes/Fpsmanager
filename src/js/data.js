@@ -14,6 +14,10 @@
     { k: 'tp', ic: 'team', n: 'Equipo', s: 'EQP', d: 'Juega bien agrupado y en fuego cruzado.' }
   ];
   CM.SKILL_KEYS = CM.SKILLS.map(function (s) { return s.k; });
+  // Liderazgo: skill aparte de las 8 de juego (no cuenta en la media ni en las estrellas). Solo sube jugando en la
+  // posición 1 de la alineación, cada punto cuesta la mitad que en las demás skills y da al equipo hasta +5 % (100).
+  CM.LEAD = { k: 'lead', ic: 'star', n: 'Liderazgo', s: 'LID', d: 'Solo cuenta si es el líder (posición 1): sube las skills de los 5 hasta un +5 %. Sube jugando de líder.' };
+  CM.LEAD_SP = { official: 50, scrim: 15, cost: 0.5, max: 0.05 }; // progreso por partido de líder; coste por punto ×0,5
 
   // ---------- Países ----------
   CM.COUNTRIES = [
@@ -66,7 +70,7 @@
   CM.SPECIALS = {
     loyal: { n: 'Leal', d: 'Gana corazones un 25% antes.', good: 1 },
     longlived: { n: 'Longevo', d: 'Decae desde los 30 y se retira a los 42.', good: 1 },
-    leader: { n: 'Líder nato', d: 'Gana liderazgo un 25% más rápido.', good: 1 },
+    leader: { n: 'Líder nato', d: 'Empieza con más liderazgo y más techo, y lo sube un 25% más rápido.', good: 1 },
     fastlearner: { n: 'Aprende rápido', d: '+25% de experiencia.', good: 1 },
     cheap: { n: 'Barato', d: 'Salario -20%.', good: 1 },
     entertaining: { n: 'Showman', d: '+20% de audiencia en streams.', good: 1 },
