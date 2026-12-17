@@ -112,7 +112,7 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 
 ## En curso / pendiente (v0.2, ver `docs/ROADMAP.md`)
 - [ ] Afinar el trazado de Dust II (escala, coberturas, pit, B window). Alturas hechas; posible siguiente paso: caídas de un solo sentido explícitas (corto → medio, largo → fosa) y ventaja leve por altura en los duelos, midiendo el equilibrio con `npm run balance`.
-- [x] Publicado en `gh-pages` (2026-12-01, versión 826cfc8552; última 7942ea18db, 2026-12-03). Para publicar: worktree de `gh-pages` (fetch con refspec explícito `+refs/heads/gh-pages:refs/remotes/origin/gh-pages`), copiar `dist/index.html`, `sw.js` y `version.json`.
+- [x] Publicado en `gh-pages` (2026-12-01, versión 826cfc8552; última 2ed9423d7e, 2026-12-17). Para publicar: worktree de `gh-pages` (fetch con refspec explícito `+refs/heads/gh-pages:refs/remotes/origin/gh-pages`), copiar `dist/index.html`, `sw.js` y `version.json`.
 - [ ] Revisar o cerrar las PR de Dependabot.
 - Luego v0.3: Mirage, Inferno, Nuke, Overpass, Ancient, Train y veto al mejor de 3.
 
@@ -164,3 +164,4 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - 2026-12-04 (noche, 40) — Revisada la zona de descanso con cargas altas (30 combinaciones × 6 temporadas): el +4 por nivel es suficiente, no se cambia; publicado.
 - 2026-12-04 (noche, 41) — Revisadas las flashes con 20 partidos: el cegado ya no sale con ventaja de «aguantar quieto» ni ve posiciones; las bajas con granada salen como HE/Molotov en el feed; publicado.
 - 2026-12-04 (noche, 42) — Feed de bajas con iconos como en CS: headshot, muerto cegado, HE y fuego; publicado.
+- 2026-12-17 — Preparado para el lanzamiento (decisión de Dario: repo y web públicos, nombre FPSManager, Dust II se queda como está y no se sigue puliendo): descripción y vista previa al compartir (Open Graph + `icons/og.png` 1200x630), textos de cara al jugador sin la marca de otro juego, README con el enlace para jugar, `feature_check` 91/91 (escribe en UTF-8 para Windows); `claude/revision-v02` unida a `main` (fast-forward); publicado 2ed9423d7e.
