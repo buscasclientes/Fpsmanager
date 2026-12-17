@@ -528,12 +528,15 @@
     }
     var home = fx ? fx.h : S.userId, away = fx ? fx.a : oppId;
     var M = CM.createMatch(S, home, away, 'dust2');
+    var evK = { league: 'liga', cup: 'torneo', scrim: 'scrim' }[kind] || kind;
+    if (CM.ev) CM.ev('/partida/empieza/' + evK + '-' + (mode === 'quick' ? 'rapido' : 'directo'));
     function done(M2) {
       if (kind === 'league') CM.recordLeagueMatch(S, fx, M2); else if (kind === 'cup') CM.recordCupMatch(S, M2); else { S.scrimDay = S.season * 100 + S.day; if (CM.pcwHour) S.scrimH = CM.pcwHour(S, oppId); }
       var snap = CM.progSnap ? CM.progSnap(S) : null;
       var res = CM.applyMatch(S, M2, kind);
       UI._pg = snap ? { rows: CM.progDiff(S, snap), kind: kind } : null; save();
       showResult(M2, res, kind);
+      if (CM.ev) { CM.ev('/partida/termina/' + evK); if (kind === 'league') CM.ev('/liga/temporada-' + Math.min(S.season, 10)); }
     }
     if (mode === 'quick') { M.simulateRest(); done(M); return; }
     var ov = $('#overlay'); ov.className = 'on'; ov.innerHTML = '<div class="ov-host"></div>';
@@ -594,7 +597,7 @@
       case 'ngcolor': document.querySelectorAll('.colors button').forEach(function (b) { b.classList.remove('on'); }); el.classList.add('on'); break;
       case 'newgame': {
         var c = $('.colors button.on'); S = CM.S = CM.newGame($('#ng-name').value.trim() || 'Mi Clan', $('#ng-tag').value.trim() || 'CLAN', c ? c.dataset.c : '#f0a830');
-        S.tac.dust2 = CM.defaultTac(); save(); tab = 'home'; $('#app').innerHTML = ''; render(); if (CM.tutStart) CM.tutStart(); if (CM.shareUI) CM.shareUI.pending(); break;
+        S.tac.dust2 = CM.defaultTac(); save(); tab = 'home'; $('#app').innerHTML = ''; render(); if (CM.tutStart) CM.tutStart(); if (CM.shareUI) CM.shareUI.pending(); if (CM.ev) CM.ev('/alta', true); break;
       }
       case 'close': closeModal(); if (UI._co) { var cc = UI._co; UI._co = null; cc.cancel(); } break;
       case 'ask-yes': { var fy = UI._yes; UI._yes = null; closeModal(); fy && fy(); break; }

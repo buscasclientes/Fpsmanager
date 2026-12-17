@@ -7,6 +7,7 @@ self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.pathname.endsWith('/version.json')) { e.respondWith(fetch(req, { cache: 'no-store' }).catch(() => new Response('{}'))); return; }
+  if (url.hostname.endsWith('goatcounter.com')) return; // métrica: nunca desde caché
   if (url.origin !== location.origin) { // fuentes de Google: caché si se puede
     e.respondWith(caches.open(VERSION).then(c => c.match(req).then(hit => hit || fetch(req).then(r => { c.put(req, r.clone()); return r; }).catch(() => hit))));
     return;

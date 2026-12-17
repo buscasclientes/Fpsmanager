@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#141b26">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://fpsmanager.goatcounter.com; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://fpsmanager.goatcounter.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -767,6 +767,46 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     });
   };
   CM.angDiff = function (a, b) { var d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Métrica de uso sin cookies (GoatCounter). Solo cuenta eventos anónimos: no guarda nada en el dispositivo,
+   no manda identificadores ni datos de la partida, y no se activa fuera de la web publicada, en pruebas
+   automáticas ni si el navegador pide no ser rastreado. Cada evento es una "ruta" en el panel de GoatCounter:
+   /abre/…, /alta, /tutorial/…, /partida/…, /compartir. */
+(function (G) {
+  var CM = G.CM = G.CM || {};
+  var CODE = 'fpsmanager';                   // panel: https://fpsmanager.goatcounter.com
+  var HOST = 'buscasclientes.github.io';     // solo se mide en la web publicada
+  var sent = {};
+  function on() {
+    try {
+      if (typeof location === 'undefined' || location.hostname !== HOST) return false;
+      if (navigator.webdriver) return false;
+      if (navigator.doNotTrack === '1' || navigator.globalPrivacyControl === true) return false;
+      return true;
+    } catch (e) { return false; }
+  }
+  // ev('/partida/empieza/liga'): cuenta un evento. once = true: como mucho una vez por visita.
+  CM.ev = function (path, once) {
+    if (!on()) return;
+    if (once) { if (sent[path]) return; sent[path] = 1; }
+    var u = 'https://' + CODE + '.goatcounter.com/count?e=true&p=' + encodeURIComponent(path) +
+      '&t=' + encodeURIComponent(path) + '&rnd=' + Math.random().toString(36).slice(2, 8);
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon(u)) return;
+    } catch (e) { /* sin beacon: imagen */ }
+    try { var i = new Image(); i.src = u; } catch (e) { }
+  };
+  // visita: cómo llega (nuevo, con partida guardada, desde un reto compartido, app instalada)
+  CM.evOpen = function (hasSave, fromChallenge) {
+    if (!on()) return;
+    var pv = 'https://' + CODE + '.goatcounter.com/count?p=' + encodeURIComponent('/') + '&t=FPSManager&rnd=' + Math.random().toString(36).slice(2, 8);
+    try { if (!(navigator.sendBeacon && navigator.sendBeacon(pv))) { var i = new Image(); i.src = pv; } } catch (e) { }
+    CM.ev(fromChallenge ? '/abre/desde-reto' : hasSave ? '/abre/con-partida' : '/abre/nuevo', true);
+    try { if (matchMedia('(display-mode: standalone)').matches) CM.ev('/abre/app-instalada', true); } catch (e) { }
+  };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -6967,12 +7007,15 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     }
     var home = fx ? fx.h : S.userId, away = fx ? fx.a : oppId;
     var M = CM.createMatch(S, home, away, 'dust2');
+    var evK = { league: 'liga', cup: 'torneo', scrim: 'scrim' }[kind] || kind;
+    if (CM.ev) CM.ev('/partida/empieza/' + evK + '-' + (mode === 'quick' ? 'rapido' : 'directo'));
     function done(M2) {
       if (kind === 'league') CM.recordLeagueMatch(S, fx, M2); else if (kind === 'cup') CM.recordCupMatch(S, M2); else { S.scrimDay = S.season * 100 + S.day; if (CM.pcwHour) S.scrimH = CM.pcwHour(S, oppId); }
       var snap = CM.progSnap ? CM.progSnap(S) : null;
       var res = CM.applyMatch(S, M2, kind);
       UI._pg = snap ? { rows: CM.progDiff(S, snap), kind: kind } : null; save();
       showResult(M2, res, kind);
+      if (CM.ev) { CM.ev('/partida/termina/' + evK); if (kind === 'league') CM.ev('/liga/temporada-' + Math.min(S.season, 10)); }
     }
     if (mode === 'quick') { M.simulateRest(); done(M); return; }
     var ov = $('#overlay'); ov.className = 'on'; ov.innerHTML = '<div class="ov-host"></div>';
@@ -7033,7 +7076,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       case 'ngcolor': document.querySelectorAll('.colors button').forEach(function (b) { b.classList.remove('on'); }); el.classList.add('on'); break;
       case 'newgame': {
         var c = $('.colors button.on'); S = CM.S = CM.newGame($('#ng-name').value.trim() || 'Mi Clan', $('#ng-tag').value.trim() || 'CLAN', c ? c.dataset.c : '#f0a830');
-        S.tac.dust2 = CM.defaultTac(); save(); tab = 'home'; $('#app').innerHTML = ''; render(); if (CM.tutStart) CM.tutStart(); if (CM.shareUI) CM.shareUI.pending(); break;
+        S.tac.dust2 = CM.defaultTac(); save(); tab = 'home'; $('#app').innerHTML = ''; render(); if (CM.tutStart) CM.tutStart(); if (CM.shareUI) CM.shareUI.pending(); if (CM.ev) CM.ev('/alta', true); break;
       }
       case 'close': closeModal(); if (UI._co) { var cc = UI._co; UI._co = null; cc.cancel(); } break;
       case 'ask-yes': { var fy = UI._yes; UI._yes = null; closeModal(); fy && fy(); break; }
@@ -8026,11 +8069,11 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     prepare(d, u.tag + ' te reta a un partido en FPSManager (' + SH.mapName(d.m) + '). ¿Le ganas?', document.getElementById('sh-out'));
   };
   UIX['sh-send'] = function () {
-    if (!cur) return;
+    if (!cur) return; if (CM.ev) CM.ev('/compartir/enviar');
     try { navigator.share({ title: 'FPSManager', text: cur.text, url: cur.link }).catch(function () {}); } catch (e) { UIX['sh-copy'](); }
   };
   UIX['sh-copy'] = function () {
-    if (!cur) return; var ok = function () { CM.toast('Enlace copiado: pégalo en el chat con tu amigo'); };
+    if (!cur) return; if (CM.ev) CM.ev('/compartir/copiar'); var ok = function () { CM.toast('Enlace copiado: pégalo en el chat con tu amigo'); };
     var fb = function () { var i = document.getElementById('sh-link'); if (i) { i.select(); try { document.execCommand('copy'); } catch (e) {} } ok(); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cur.link).then(ok, fb); else fb();
   };
@@ -9249,14 +9292,16 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
   function onClick(e) {
     var el = e.target.closest('[data-tut]'); if (!el) return;
     var s = S(); if (!s) return;
+    var from = s.tut;
     if (el.dataset.tut === 'next' && s.tut < STEPS.length) s.tut++; else s.tut = 99;
+    if (CM.ev) CM.ev(s.tut !== 99 ? '/tutorial/paso-' + s.tut : from >= STEPS.length ? '/tutorial/terminado' : '/tutorial/saltado-en-' + from, true);
     CM.UI.x.save(); show();
   }
   CM.tutStart = function (force) {
     var s = S(); if (!s) return;
     // las pruebas automáticas de interfaz lo saltan salvo que lo pidan (force)
     if (!force && typeof navigator !== 'undefined' && navigator.webdriver) { s.tut = 99; return; }
-    s.tut = 1; CM.UI.x.save(); show();
+    s.tut = 1; CM.UI.x.save(); show(); if (CM.ev) CM.ev('/tutorial/paso-1', true);
   };
   CM.tutShow = show;
   CM.UIX = CM.UIX || {};
@@ -9268,8 +9313,8 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = '2ed9423d7e';
-  function boot() { CM.UI.start(); if (CM.tutShow) CM.tutShow(); if (CM.shareUI) CM.shareUI.boot(); setTimeout(checkUpdate, 2500); }
+  CM.BUILD = 'df5c953885';
+  function boot() { var fromCh = false; try { fromCh = !!(CM.share && CM.share.parseLink && CM.share.parseLink(location.hash)); } catch (e) { } CM.UI.start(); if (CM.evOpen) CM.evOpen(!!CM.S, fromCh); if (CM.tutShow) CM.tutShow(); if (CM.shareUI) CM.shareUI.boot(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
   function checkUpdate() {

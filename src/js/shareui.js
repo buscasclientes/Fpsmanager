@@ -62,11 +62,11 @@
     prepare(d, u.tag + ' te reta a un partido en FPSManager (' + SH.mapName(d.m) + '). ¿Le ganas?', document.getElementById('sh-out'));
   };
   UIX['sh-send'] = function () {
-    if (!cur) return;
+    if (!cur) return; if (CM.ev) CM.ev('/compartir/enviar');
     try { navigator.share({ title: 'FPSManager', text: cur.text, url: cur.link }).catch(function () {}); } catch (e) { UIX['sh-copy'](); }
   };
   UIX['sh-copy'] = function () {
-    if (!cur) return; var ok = function () { CM.toast('Enlace copiado: pégalo en el chat con tu amigo'); };
+    if (!cur) return; if (CM.ev) CM.ev('/compartir/copiar'); var ok = function () { CM.toast('Enlace copiado: pégalo en el chat con tu amigo'); };
     var fb = function () { var i = document.getElementById('sh-link'); if (i) { i.select(); try { document.execCommand('copy'); } catch (e) {} } ok(); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cur.link).then(ok, fb); else fb();
   };

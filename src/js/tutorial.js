@@ -29,14 +29,16 @@
   function onClick(e) {
     var el = e.target.closest('[data-tut]'); if (!el) return;
     var s = S(); if (!s) return;
+    var from = s.tut;
     if (el.dataset.tut === 'next' && s.tut < STEPS.length) s.tut++; else s.tut = 99;
+    if (CM.ev) CM.ev(s.tut !== 99 ? '/tutorial/paso-' + s.tut : from >= STEPS.length ? '/tutorial/terminado' : '/tutorial/saltado-en-' + from, true);
     CM.UI.x.save(); show();
   }
   CM.tutStart = function (force) {
     var s = S(); if (!s) return;
     // las pruebas automáticas de interfaz lo saltan salvo que lo pidan (force)
     if (!force && typeof navigator !== 'undefined' && navigator.webdriver) { s.tut = 99; return; }
-    s.tut = 1; CM.UI.x.save(); show();
+    s.tut = 1; CM.UI.x.save(); show(); if (CM.ev) CM.ev('/tutorial/paso-1', true);
   };
   CM.tutShow = show;
   CM.UIX = CM.UIX || {};
