@@ -799,10 +799,12 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     } catch (e) { /* sin beacon: imagen */ }
     try { var i = new Image(); i.src = u; } catch (e) { }
   };
+  // tamaño de pantalla (móvil, tablet o PC) para el panel; no identifica a nadie
+  function scr() { try { return '&s=' + encodeURIComponent([screen.width, screen.height, devicePixelRatio || 1].join(',')); } catch (e) { return ''; } }
   // visita: cómo llega (nuevo, con partida guardada, desde un reto compartido, app instalada)
   CM.evOpen = function (hasSave, fromChallenge) {
     if (!on()) return;
-    var pv = 'https://' + CODE + '.goatcounter.com/count?p=' + encodeURIComponent('/') + '&t=FPSManager&rnd=' + Math.random().toString(36).slice(2, 8);
+    var pv = 'https://' + CODE + '.goatcounter.com/count?p=' + encodeURIComponent('/') + '&t=FPSManager' + scr() + '&rnd=' + Math.random().toString(36).slice(2, 8);
     try { if (!(navigator.sendBeacon && navigator.sendBeacon(pv))) { var i = new Image(); i.src = pv; } } catch (e) { }
     CM.ev(fromChallenge ? '/abre/desde-reto' : hasSave ? '/abre/con-partida' : '/abre/nuevo', true);
     try { if (matchMedia('(display-mode: standalone)').matches) CM.ev('/abre/app-instalada', true); } catch (e) { }
@@ -9313,7 +9315,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = 'df5c953885';
+  CM.BUILD = 'eb85ed1412';
   function boot() { var fromCh = false; try { fromCh = !!(CM.share && CM.share.parseLink && CM.share.parseLink(location.hash)); } catch (e) { } CM.UI.start(); if (CM.evOpen) CM.evOpen(!!CM.S, fromCh); if (CM.tutShow) CM.tutShow(); if (CM.shareUI) CM.shareUI.boot(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;

@@ -26,10 +26,12 @@
     } catch (e) { /* sin beacon: imagen */ }
     try { var i = new Image(); i.src = u; } catch (e) { }
   };
+  // tamaño de pantalla (móvil, tablet o PC) para el panel; no identifica a nadie
+  function scr() { try { return '&s=' + encodeURIComponent([screen.width, screen.height, devicePixelRatio || 1].join(',')); } catch (e) { return ''; } }
   // visita: cómo llega (nuevo, con partida guardada, desde un reto compartido, app instalada)
   CM.evOpen = function (hasSave, fromChallenge) {
     if (!on()) return;
-    var pv = 'https://' + CODE + '.goatcounter.com/count?p=' + encodeURIComponent('/') + '&t=FPSManager&rnd=' + Math.random().toString(36).slice(2, 8);
+    var pv = 'https://' + CODE + '.goatcounter.com/count?p=' + encodeURIComponent('/') + '&t=FPSManager' + scr() + '&rnd=' + Math.random().toString(36).slice(2, 8);
     try { if (!(navigator.sendBeacon && navigator.sendBeacon(pv))) { var i = new Image(); i.src = pv; } } catch (e) { }
     CM.ev(fromChallenge ? '/abre/desde-reto' : hasSave ? '/abre/con-partida' : '/abre/nuevo', true);
     try { if (matchMedia('(display-mode: standalone)').matches) CM.ev('/abre/app-instalada', true); } catch (e) { }
