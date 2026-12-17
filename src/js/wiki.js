@@ -441,7 +441,7 @@
   // ---------------------------------------------------------------- PARTIDO
   topic('reglas', 'El partido', 'Reglas de un partido', 'bomb', 'Rondas, tiempos, bomba, prórroga y qué significan las estadísticas.', 'reglas partido ronda bomba plantar desactivar prorroga mitad lado rating adr kast hs mvp tiempo', function () {
     var E1 = CM.ENG;
-    return p('Un partido es un <b>CS de 5 contra 5</b> en Dust II. Un equipo ataca (T) con la bomba y el otro defiende (CT).') +
+    return p('Un partido es un <b>5 contra 5 táctico</b> en Dust II. Un equipo ataca (T) con la bomba y el otro defiende (CT).') +
       ul(['<b>Gana quien llegue a ' + (E1.MR + 1) + ' rondas</b> (' + E1.MR + ' por mitad). Tras la ronda ' + E1.MR + ' <b>se cambia de lado</b>. El equipo local empieza de T.', 'Si llegáis a ' + E1.MR + '–' + E1.MR + ', hay <b>prórroga</b> en bloques de 3 rondas: hay que llegar a ' + (E1.MR + 4) + ' (si se vuelve a empatar a ' + (E1.MR + 3) + ', a ' + (E1.MR + 7) + '). En cada bloque todos reciben 10.000 € y se cambia de lado.', 'Una ronda dura <b>' + E1.RT + ' segundos</b>. Los CT ganan si se acaba el tiempo y no hay bomba plantada.', 'Los T ganan eliminando a los 5 CT o <b>haciendo explotar la bomba</b>, que tarda <b>' + E1.BT + ' s</b> desde que se planta. Plantar tarda 3,2 s y solo se puede en A o B.', 'Los CT ganan eliminando a los 5 T, o <b>desactivando</b> la bomba: 10 s (<b>5 s con kit</b> de desactivación). Son los tiempos reales de CS. El kit cuesta 400 €; en el visor el CT que lo lleva tiene un cuadradito verde, y al plantar o desactivar sale un anillo con el progreso y los segundos que faltan.']) +
       h4('Estadísticas del resultado') +
       tbl(['Columna', 'Significa'], [
@@ -569,7 +569,7 @@
       q('¿Se puede perder la partida?', 'No hay «game over», pero con 21 días en números rojos la directiva vende a tu mejor jugador. La partida se guarda sola; si el navegador no deja guardar, exporta la partida desde Club → Partida.');
   });
 
-  topic('glosario', 'Referencia', 'Glosario de Counter-Strike', 'news', 'Entry, lurk, trade, eco, force, retake, post-plant y más.', 'glosario terminos entry lurk trade eco force retake post-plant pistol full buy save clutch ace stack rush execute default peek spray awp igl rotar rotacion flash smoke molo he site kit', function () {
+  topic('glosario', 'Referencia', 'Glosario táctico', 'news', 'Entry, lurk, trade, eco, force, retake, post-plant y más.', 'glosario terminos entry lurk trade eco force retake post-plant pistol full buy save clutch ace stack rush execute default peek spray awp igl rotar rotacion flash smoke molo he site kit', function () {
     var G1 = [
       ['Entry (entry fragger)', 'El primero que entra a un site para abrir el espacio; busca la primera baja aunque suponga arriesgarse.'],
       ['Lurk / lurker', 'Jugador que va solo por un flanco, lejos del grupo, para castigar a quienes rotan o atacar por la espalda.'],

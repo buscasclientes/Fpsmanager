@@ -338,6 +338,6 @@ async def main():
         if g != g0:
             lines += ['', f'## {g}', '', '| Función | Estado | Detalle |', '|---|---|---|']; g0 = g
         lines.append(f"| {n} | {'✅' if k else '❌'} | {d.replace('|', '/') if d else ''} |")
-    open('docs/FUNCIONES.md', 'w').write('\n'.join(lines) + '\n')
+    open('docs/FUNCIONES.md', 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
     print(f'\nTOTAL {ok}/{len(R)}')
 asyncio.run(main())

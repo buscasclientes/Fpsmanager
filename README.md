@@ -1,7 +1,9 @@
-# FPSManager (nombre provisional)
+# FPSManager
 
-Manager táctico de Counter-Strike en 2D, heredero del clásico CS-Manager y con ideas de CPL Manager.
+Manager táctico de shooter 5 contra 5 en 2D, inspirado en los managers clásicos del género.
 Se gestiona un clan: fichajes por subasta, academia, entrenamiento diario y tácticas por waypoints. Los partidos se ven en directo en un visor cenital.
+
+**Juega gratis:** https://buscasclientes.github.io/Fpsmanager/ (móvil y PC; se puede instalar como app).
 
 **Estado:** prototipo jugable v0.2, con un solo mapa (Dust II) que se está puliendo a fondo antes de añadir más.
 
