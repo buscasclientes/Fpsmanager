@@ -726,7 +726,7 @@
       h += '<div class="row2"><button data-act="ilc-auto">Equilibrar por nivel</button><button class="primary" data-act="ilc-go"' + (gerr ? ' disabled' : '') + '>' + CM.ic('play', 'sm') + 'Jugar a su hora (' + cPlan.length + ')</button></div>';
       }
     } else {
-      h += '<p class="tiny muted">Arena y Plaza: solo puntería, sin bomba. Patio: con bomba, desde 2 contra 2. Dust II: solo 5 contra 5.</p>';
+      h += '<p class="tiny muted">Arena y Plaza: solo puntería, sin bomba. Patio: con bomba, desde 2 contra 2. Medina: solo 5 contra 5.</p>';
       var pend = (s.sched || []).filter(function (x) { return x.k === 'ilc'; }).sort(function (x, y) { return x.at - y.at; }), done = ilcToday(s);
       if (pend.length || done.length) {
         h += '<div class="ch il-h"><b>Amistosos de hoy · ' + (pend.length + done.length) + '/' + CM.CUSTOM.max + '</b></div>';

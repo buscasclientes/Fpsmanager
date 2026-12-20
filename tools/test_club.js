@@ -543,7 +543,7 @@ function flat(p, v) { CM.SKILL_KEYS.forEach(k => { p.sk[k] = v; p.lim[k] = 99; p
   const a = CM.effSkills(P[0], {}), b = CM.effSkills(P[0], { nat: true });
   t('Nacionalidad: +3 % solo a Equipo', Math.abs(b.tp / a.tp - 1.03) < 0.001 && b.aim === a.aim, (b.tp / a.tp).toFixed(3));
   P.forEach(p => { p.country = 'ES'; }); const opp = Object.keys(S.teams).find(k => k !== S.userId), M = CM.createMatch(S, S.userId, opp);
-  const tu = M.teams.find(x => x.id === S.userId); t('Nacionalidad: el partido aplica el bono', tu && tu._eff[0].tp > P[0].sk.tp * 1.0 && Math.abs(tu._eff[0].tp / CM.effSkills(tu.players[0], { lead: tu.players[0] === tu.players[0] ? (tu.players[0].sk.lead || 0) : 0 }).tp - 1.03) < 0.002);
+  const tu = M.teams.find(x => x.id === S.userId); t('Nacionalidad: el partido aplica el bono', tu && tu._eff[0].tp > P[0].sk.tp * 1.0 && Math.abs(tu._eff[0].tp / CM.effSkills(tu.players[0], { mapId: M.def.id, lead: tu.players[0].sk.lead || 0 }).tp - 1.03) < 0.002);
 }
 console.log('\n' + ok + ' bien, ' + bad + ' mal');
 process.exit(bad ? 1 : 0);

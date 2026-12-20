@@ -16,7 +16,7 @@
     age = age || CM.ri(17, 31);
     var young = age < 22, p = {
       id: CM.uid('p'), nick: CM.genNick(S.used), country: o.country || CM.pickCountry(), age: age, bday: CM.ri(1, SEASON_DAYS),
-      sk: {}, lim: {}, prog: {}, specials: [], favW: CM.pick(CM.FAV_WEAPONS), favMap: CM.pick(['dust2', 'mirage', 'inferno', 'nuke', 'overpass', 'ancient', 'train']),
+      sk: {}, lim: {}, prog: {}, specials: [], favW: CM.pick(CM.FAV_WEAPONS), favMap: CM.pick(['dust2', 'patio', 'aim', 'plaza']),
       fame: o.fame || Math.max(0, Math.round((L - 40) / 6 + CM.gauss() * 2)), xp: 0, lvl: 1, tpts: 0, talents: {}, pp: 0,
       focus: 'aim', act: 'train', teamId: null, academy: !!o.academy, revealed: {}, limPts: 0,
       ss: { m: 0, k: 0, d: 0, a: 0, rt: 0, mvp: 0 }, car: { m: 0, k: 0, d: 0, seasons: 0, titles: 0 }
@@ -1118,6 +1118,8 @@
   CM.sanitizeSave = function (d) {
     if (!d || typeof d !== 'object' || d.v !== 2 || !d.teams || !d.players || !d.league || !d.userId) throw new Error('Partida no válida');
     d = cleanTree(d, 0);
+    // el mapa principal se llamaba «Dust II»: renombrar en el historial guardado
+    (Array.isArray(d.history) ? d.history : []).concat(d.lastMatch ? [d.lastMatch] : []).forEach(function (h) { if (h && h.map === 'Dust II') h.map = 'Medina'; });
     if (!d.teams[d.userId]) throw new Error('Partida no válida');
     if (d.boot && !(typeof d.boot === 'object' && isFinite(d.boot.s) && isFinite(d.boot.until))) delete d.boot;
     Object.keys(d.teams).forEach(function (id) {
@@ -1136,6 +1138,7 @@
       p.lim.lead = CM.clamp(Math.round(+p.lim.lead || 25), 1, 100); p.sk.lead = CM.clamp(+p.sk.lead || 1, 1, p.lim.lead); p.prog.lead = +p.prog.lead || 0;
       delete p.lead; delete p.leadLvl;
       if (!CM.WEAPONS[p.favW]) p.favW = 'ak47';
+      if (!CM.MAPS[p.favMap]) p.favMap = 'dust2'; // mapas favoritos de versiones viejas que no existen en el juego
       p.specials = (p.specials || []).filter(function (s) { return CM.SPECIALS[s]; });
       p.traits = Array.isArray(p.traits) ? p.traits.filter(function (s) { return CM.TRAITS[s]; }).slice(0, 3) : CM.genTraits(p);
       if (!p.traits.length) p.traits = CM.genTraits(p);

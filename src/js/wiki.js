@@ -53,7 +53,7 @@
       tbl(['Pestaña', 'Para qué sirve'], [
         ['Inicio', 'Avanzar el día, jugar el partido, torneos, PCW del día, último partido y noticias.'],
         ['Equipo', 'Alineación (5 titulares), banquillo, academia. Toca un jugador para ver su ficha.'],
-        ['Tácticas', 'Planes de ataque y defensa en Dust II y política económica (' + lnk('tacticas', 'Tácticas') + ').'],
+        ['Tácticas', 'Planes de ataque y defensa en Medina y política económica (' + lnk('tacticas', 'Tácticas') + ').'],
         ['Fichajes', 'Subastas de jugadores y prospectos de la academia (' + lnk('fichajes', 'Fichajes') + ').'],
         ['Liga', 'Clasificación, jornadas y vitrina de trofeos.'],
         ['Club', 'Instalaciones, finanzas, medios, patrocinadores, personal y liga interna.']]) +
@@ -291,7 +291,7 @@
       h4('Fama') +
       p('Sube +0,25 por partido oficial (+1 si eres el MVP) y +0,15 por día de stream. Aumenta el <b>salario</b> (+20 € por punto) y el <b>valor</b> del jugador, las visitas de su stream y los puntos de medios del club.') +
       h4('Favoritos') +
-      p('Cada jugador tiene un <b>arma favorita</b> (la prefiere al comprar y falla un 2% menos con ella al primer disparo) y un <b>mapa favorito</b> (+3% a todas sus skills en ese mapa; ahora mismo solo se juega Dust II).') +
+      p('Cada jugador tiene un <b>arma favorita</b> (la prefiere al comprar y falla un 2% menos con ella al primer disparo) y un <b>mapa favorito</b> (+3% a todas sus skills en ese mapa; ahora mismo solo se juega Medina).') +
       h4('Salario y valor') +
       p('<b>Salario semanal</b> = 0,8 × total de skills + 3,5 × nivel + 10 × liderazgo + 20 × fama, con ajustes por rasgos de carácter («Barato» −20%, «Codicioso» +20%) y por el nivel de medios del club (hasta +75%). Un jugador de media 50 cobra unos 350 € a la semana.') +
       p('<b>Valor de mercado</b>: crece de forma exponencial con el total de skills, con la fama y, si es joven, con el margen que le queda hasta su límite. Es lo que se usa para subastas y ventas.');
@@ -323,7 +323,7 @@
       ul(['El <b>partido de liga</b> es a las ' + CM.hh(CM.AGENDA.league) + '.', 'Los <b>torneos</b> ocupan ' + CM.AGENDA.cupDur + ' horas desde su hora (Copa del Miércoles 16:00, Sábado y Domingo 18:00).', 'El <b>PCW</b> se juega a la hora en que se anotó el rival; si a esa hora ya tienes algo, elige otro rival.', 'La <b>liga interna</b> ocupa 1 hora. En una jornada programada cada partido lleva su propia hora y se juegan en ese orden.', 'Cada <b>amistoso</b> ocupa 1 hora.']) +
       h4('Crear partidos: tú eliges quién juega') +
       p('Los botones 1 contra 1, 2 contra 2 y 3 contra 3 sortean los equipos. Con <b>Crear partidos</b> los montas tú. Para cada partido pones a cada jugador en el lado <b>A</b>, en el <b>B</b> o fuera (–). El lado A empieza atacando.') +
-      ul(['<b>Jornada de liga</b>: eliges el modo (1v1, 2v2 o 3v3) y el mapa, y vas añadiendo enfrentamientos (hasta ' + CM.IL_PLAN_MAX + '). Un jugador puede jugar varios. Es la liga interna del día, así que <b>cuenta para el ranking</b> (+3 puntos por victoria y +1 por derrota) y da experiencia y skill como la normal. Cuesta 6 de energía el primer partido y 2 más por cada partido extra. Solo juega el primer equipo.', '<b>Amistoso</b>: de 1 contra 1 a 5 contra 5, también con la <b>academia</b>. Mapas: Arena y Plaza siempre, Patio desde 2 contra 2, Dust II solo en 5 contra 5. Se juegan <b>hasta ' + CM.CUSTOM.max + ' al día</b> y no gastan la liga del día. Frente a la liga interna gastan un 75 % menos de energía (' + CM.fmt1(CM.CUSTOM.en) + ') y dan un 25 % menos de experiencia (' + CM.fmt1(CM.CUSTOM.xp) + '); <b>no dan skill, forma, dinero ni puntos de ranking</b>.', '<b>Equilibrar por nivel</b> hace dos lados parejos con los jugadores que hayas marcado (o con el primer equipo si no has marcado a nadie).', 'Al pulsar <b>Jugar y ver</b> (o cuando llega la hora programada) se abre el visor. En una jornada, al acabar cada partido eliges si ver el siguiente o terminar. Después, el botón <b>Ver la jornada</b> la vuelve a poner entera; funciona hasta que recargues.']) +
+      ul(['<b>Jornada de liga</b>: eliges el modo (1v1, 2v2 o 3v3) y el mapa, y vas añadiendo enfrentamientos (hasta ' + CM.IL_PLAN_MAX + '). Un jugador puede jugar varios. Es la liga interna del día, así que <b>cuenta para el ranking</b> (+3 puntos por victoria y +1 por derrota) y da experiencia y skill como la normal. Cuesta 6 de energía el primer partido y 2 más por cada partido extra. Solo juega el primer equipo.', '<b>Amistoso</b>: de 1 contra 1 a 5 contra 5, también con la <b>academia</b>. Mapas: Arena y Plaza siempre, Patio desde 2 contra 2, Medina solo en 5 contra 5. Se juegan <b>hasta ' + CM.CUSTOM.max + ' al día</b> y no gastan la liga del día. Frente a la liga interna gastan un 75 % menos de energía (' + CM.fmt1(CM.CUSTOM.en) + ') y dan un 25 % menos de experiencia (' + CM.fmt1(CM.CUSTOM.xp) + '); <b>no dan skill, forma, dinero ni puntos de ranking</b>.', '<b>Equilibrar por nivel</b> hace dos lados parejos con los jugadores que hayas marcado (o con el primer equipo si no has marcado a nadie).', 'Al pulsar <b>Jugar y ver</b> (o cuando llega la hora programada) se abre el visor. En una jornada, al acabar cada partido eliges si ver el siguiente o terminar. Después, el botón <b>Ver la jornada</b> la vuelve a poner entera; funciona hasta que recargues.']) +
       h4('Ranking de la temporada') +
       p('Cada modo tiene su ranking de jugadores que se reinicia cada temporada: puntos = (equipos − posición) × 2 + victorias, sumados partida a partida. Se muestran V, D y títulos (veces campeón).') +
       tip('Es una forma barata de dar experiencia y algo de skill a los suplentes, a costa de un poco de energía.');
@@ -332,7 +332,7 @@
   topic('amigos', 'Tu club', 'Retos entre amigos', 'games', 'Reta a tus amigos con un enlace y mira el partido los dos.', 'amigos reto retos retar enlace compartir whatsapp online exhibicion revancha resultado multijugador', function () {
     return p('En <b>Club → Retos entre amigos</b> puedes retar a cualquier amigo que tenga FPSManager. No hace falta cuenta ni servidor: tu equipo viaja dentro del enlace.') +
       h4('Cómo funciona') +
-      ul(['<b>Retar a un amigo</b>: eliges el mapa (Dust II, Patio, Plaza o Arena) y se crea un enlace con tu alineación de ahora (skills, forma y energía) y tu táctica de Dust II. Compártelo por WhatsApp, cópialo o usa el botón Compartir del móvil.',
+      ul(['<b>Retar a un amigo</b>: eliges el mapa (Medina, Patio, Plaza o Arena) y se crea un enlace con tu alineación de ahora (skills, forma y energía) y tu táctica de Medina. Compártelo por WhatsApp, cópialo o usa el botón Compartir del móvil.',
         'Tu amigo abre el enlace, ve tus 5 jugadores contra los suyos y pulsa <b>Jugar el reto</b>. Se juega una sola vez: si vuelve a abrirlo, ve el mismo resultado.',
         'Al acabar le sale el marcador, <b>Ver el partido</b> y <b>Enviar el resultado</b>. Cuando te llega ese enlace, tu móvil vuelve a simular el partido con los mismos datos: veis exactamente el mismo partido, ronda a ronda.',
         'Si alguien abre un enlace que no es suyo ni para él, solo ve el resultado (como espectador).']) +
@@ -441,7 +441,7 @@
   // ---------------------------------------------------------------- PARTIDO
   topic('reglas', 'El partido', 'Reglas de un partido', 'bomb', 'Rondas, tiempos, bomba, prórroga y qué significan las estadísticas.', 'reglas partido ronda bomba plantar desactivar prorroga mitad lado rating adr kast hs mvp tiempo', function () {
     var E1 = CM.ENG;
-    return p('Un partido es un <b>5 contra 5 táctico</b> en Dust II. Un equipo ataca (T) con la bomba y el otro defiende (CT).') +
+    return p('Un partido es un <b>5 contra 5 táctico</b> en Medina. Un equipo ataca (T) con la bomba y el otro defiende (CT).') +
       ul(['<b>Gana quien llegue a ' + (E1.MR + 1) + ' rondas</b> (' + E1.MR + ' por mitad). Tras la ronda ' + E1.MR + ' <b>se cambia de lado</b>. El equipo local empieza de T.', 'Si llegáis a ' + E1.MR + '–' + E1.MR + ', hay <b>prórroga</b> en bloques de 3 rondas: hay que llegar a ' + (E1.MR + 4) + ' (si se vuelve a empatar a ' + (E1.MR + 3) + ', a ' + (E1.MR + 7) + '). En cada bloque todos reciben 10.000 € y se cambia de lado.', 'Una ronda dura <b>' + E1.RT + ' segundos</b>. Los CT ganan si se acaba el tiempo y no hay bomba plantada.', 'Los T ganan eliminando a los 5 CT o <b>haciendo explotar la bomba</b>, que tarda <b>' + E1.BT + ' s</b> desde que se planta. Plantar tarda 3,2 s y solo se puede en A o B.', 'Los CT ganan eliminando a los 5 T, o <b>desactivando</b> la bomba: 10 s (<b>5 s con kit</b> de desactivación). Son los tiempos reales de CS. El kit cuesta 400 €; en el visor el CT que lo lleva tiene un cuadradito verde, y al plantar o desactivar sale un anillo con el progreso y los segundos que faltan.']) +
       h4('Estadísticas del resultado') +
       tbl(['Columna', 'Significa'], [
@@ -518,7 +518,7 @@
       h4('Seguir a un jugador') +
       ul(['<b>Toca a un jugador</b> en el mapa (o su fila en la lista de equipos) y la cámara lo sigue acercándose; verás un aro amarillo discontinuo y un cartel «Siguiendo a…».', 'Toca otra vez al mismo jugador o el cartel «Dejar de seguir» para soltarlo. Si arrastras el mapa, también se suelta.', 'Si el jugador seguido muere, la cámara salta tras un momento al compañero vivo más cercano.']) +
       h4('Nombres') +
-      ul(['<b>Nombres de jugadores:</b> el botón con el icono de texto oculta o muestra los nicks sobre cada jugador.', '<b>Nombres de zonas:</b> el botón del mapa oculta o muestra los nombres de los puntos del mapa (Oscuro, Xbox, Ventana…). Se <b>recuerda</b> para los próximos partidos.']) +
+      ul(['<b>Nombres de jugadores:</b> el botón con el icono de texto oculta o muestra los nicks sobre cada jugador.', '<b>Nombres del mapa:</b> el botón del mapa oculta o muestra las bases y los sitios A y B. Se <b>recuerda</b> para los próximos partidos.']) +
       h4('Controles') +
       tbl(['Botón', 'Función'], [['Pausa', 'Detiene y reanuda.'], ['2x', 'Cambia la velocidad: 1x, 2x, 4x, 8x.'], ['Ronda', 'Salta al final de la ronda en curso.'], ['Coach', 'Instrucciones (' + lnk('coach', 'Coach y timeouts') + ').'], ['Timeout', 'Tiempo muerto para después de la ronda.'], ['Final', 'Simula el resto del partido de golpe.'], ['Sonido y Pantalla completa', 'Activar/desactivar el audio y el modo a pantalla completa.']]) +
       p('Sobre el mapa aparece el <b>feed</b> de bajas y acciones y, arriba, el plan que usa cada equipo en esa ronda (nombre, tipo de compra e instrucción del coach). Al terminar ves el resultado con la tabla de estadísticas (' + lnk('reglas', 'Reglas') + ').') +
@@ -526,32 +526,17 @@
       p('Se guardan tus <b>últimos 5 partidos</b> en este dispositivo. En el resultado, pestaña <b>Rondas</b>, pulsa el botón de reproducir de una ronda para volver a verla tal cual fue; los partidos anteriores están en Inicio, «Repeticiones de rondas». Se borran al borrar la partida.');
   });
 
-  topic('mapa', 'El partido', 'Mapa Dust II', 'map', 'Zonas y nombres de los puntos principales.', 'mapa dust2 dust ii callouts zonas sitio a b medio oscuro xbox ventana coche base larga tuneles', function () {
-    var d2 = CM.MAPS && CM.MAPS.dust2, labels = (d2 && d2.labels) || [];
-    var Z = [
-      ['Salida T (abajo)', [20, 44, 42, 64], 'Aquí aparecen los atacantes.'],
-      ['Túneles y oscuro (izquierda)', [0, 24, 22, 64], 'El camino de la izquierda, hacia el sitio B.'],
-      ['Sitio B (arriba a la izquierda)', [0, 0, 21, 24], 'Sitio de bomba B. Incluye la ventana y la puerta B hacia el centro.'],
-      ['Medio (centro)', [22, 18, 40, 48], 'El centro del mapa: conecta con los dos sitios.'],
-      ['Medio y zona CT', [22, 0, 40, 18], 'Zona de los CT: su aparición y el paso hacia medio.'],
-      ['Sitio A (arriba a la derecha)', [40, 0, 64, 22], 'Sitio de bomba A.'],
-      ['Larga (derecha)', [40, 22, 64, 64], 'El pasillo de la derecha, que lleva hacia A.']
-    ];
-    var s = p('<b>Dust II</b> es el mapa de la liga, los torneos y los PCW (la ' + lnk('liga-interna', 'liga interna') + ' usa tres mapas pequeños propios: Arena, Plaza y Patio). Los ' + E('T') + ' aparecen abajo y los CT arriba. Hay <b>dos sitios de bomba</b>: <b>A</b> (arriba a la derecha) y <b>B</b> (arriba a la izquierda). Los nombres que ves aquí son los mismos que se pintan en el mapa durante el partido.') +
-      p('Hay tres caminos clásicos: por la <b>izquierda (túneles)</b> hacia B, por el <b>centro (medio)</b> hacia cualquiera, y por la <b>derecha (larga)</b> hacia A.');
-    Z.forEach(function (z) {
-      var r = z[1], list = labels.filter(function (l) { return !l[3] && l[1] >= r[0] && l[1] < r[2] && l[2] >= r[1] && l[2] < r[3]; }).sort(function (a, b) { return a[2] - b[2]; }).map(function (l) { return l[0]; });
-      if (!list.length) return;
-      s += '<div class="wk-card"><div class="wk-ct"><b>' + E(z[0]) + '</b></div><p class="wk-sm">' + E(z[2]) + '</p>' + chips(list) + '</div>';
-    });
+  topic('mapa', 'El partido', 'Mapa Medina', 'map', 'Cómo es el mapa principal: sitios, caminos, coberturas y alturas.', 'mapa medina zonas sitio a b medio izquierda derecha coche base caminos alturas', function () {
+    var s = p('<b>Medina</b> es el mapa de la liga, los torneos y los PCW (la ' + lnk('liga-interna', 'liga interna') + ' usa tres mapas pequeños: Arena, Plaza y Patio). Los ' + E('T') + ' aparecen abajo y los CT arriba. Hay <b>dos sitios de bomba</b>: <b>A</b> (arriba a la derecha) y <b>B</b> (arriba a la izquierda).') +
+      p('Hay tres caminos: por la <b>izquierda</b> (un pasillo cubierto) hacia B, por el <b>centro</b> hacia cualquiera de los dos, y por la <b>derecha</b> (un pasillo largo y abierto) hacia A.');
     s += h4('Coberturas: cajas y coches') +
-      p('Las <b>cajas</b> y los <b>coches</b> tapan la visión y no se pueden atravesar: sirven para esconderse y para cortar líneas de tiro. Hay 5 coches, en los mismos sitios que en Dust II: en B (junto a la caja, en diagonal), el coche de medio, en larga al pie de la rampa de A, en la previa de fondo y en la base T, pegado al edificio. Las barandillas y los bordes bajos, en cambio, dejan ver y disparar por encima.');
+      p('Las <b>cajas</b> y los <b>coches</b> tapan la visión y no se pueden atravesar: sirven para esconderse y para cortar líneas de tiro. Las barandillas y los bordes bajos, en cambio, dejan ver y disparar por encima.');
     s += h4('Alturas') +
-      p('El mapa tiene <b>alturas</b> (sacadas del radar de alturas de Dust II): la base T y los sitios A y B están altos; medio CT, el oscuro bajo y la fosa de larga, abajo. En el visor lo alto se ve más claro y hay una sombra donde el suelo baja.') +
-      ul(['<b>Desde abajo no se ve lo que hay arriba de un borde</b>: la visión se corta si algo más alto queda entre los ojos de los dos jugadores. Esto cambia los duelos en medio, el corto y la rampa de B.', 'Las alturas <b>no cambian por dónde se puede andar</b>, solo lo que se ve.']) +
+      p('El mapa tiene <b>alturas</b>: la base T y los sitios A y B están altos; la zona CT del centro y algunos pasos bajos, abajo. En el visor lo alto se ve más claro y hay una sombra donde el suelo baja.') +
+      ul(['<b>Desde abajo no se ve lo que hay arriba de un borde</b>: la visión se corta si algo más alto queda entre los ojos de los dos jugadores.', 'Las alturas <b>no cambian por dónde se puede andar</b>, solo lo que se ve.']) +
       h4('Armas en el suelo') +
       p('Al morir, un jugador suelta su arma y una granada. Los demás la recogen si les sirve (un riflero cambia una pistola por un rifle, pero no su AK por un AWP salvo que sea AWPer) y pueden desviarse unos pasos a por ella. Lo recogido se conserva para la ronda siguiente si sobrevive.');
-    return s + tip('Si te pierdes en un partido, activa «Nombres de zonas» (' + lnk('ver', 'Ver el partido') + '). Los plantes solo se pueden hacer en A y B.');
+    return s + tip('Los plantes solo se pueden hacer en A y B.');
   });
 
   // ---------------------------------------------------------------- REFERENCIA
@@ -724,7 +709,7 @@
   var CTX = [
     ['Finanzas', 'economia'], ['Medios', 'economia'], ['Patrocinadores', 'patrocinadores'], ['Personal del club', 'staff'], ['Liga interna', 'liga-interna'], ['Retos entre amigos', 'amigos'],
     ['Instalaciones del club', 'salas'], ['PCW del día', 'scrims'], ['Torneos', 'torneos'], ['Alineación', 'progresion'], ['Academia', 'fichajes'], ['Lista de transferibles', 'fichajes'],
-    ['Prospectos', 'fichajes'], ['Talentos', 'talentos'], ['Dust II', 'tacticas'], ['Sala de entrenamiento', 'actividades'], ['Candidatos', 'staff']
+    ['Prospectos', 'fichajes'], ['Talentos', 'talentos'], ['Medina', 'tacticas'], ['Sala de entrenamiento', 'actividades'], ['Candidatos', 'staff']
   ];
   var busy = false;
   function inject() {

@@ -7,7 +7,7 @@
   CM.MAPS = {};
 
   CM.MAPS.dust2 = {
-    id: 'dust2', name: 'Dust II', w: 64, h: 64,
+    id: 'dust2', name: 'Medina', w: 64, h: 64,
     theme: { bg: '#141008', floor: '#c9a96b', floor2: '#b8955a', wall: '#3a2c18', edge: '#7a5f37', siteA: 'rgba(255,90,60,.18)', siteB: 'rgba(255,90,60,.18)' },
     grid: [
       '################################################################',
@@ -255,15 +255,8 @@
       ['barrel', 61.2, 34.4], ['pallet', 42.6, 52.6], ['plant', 37.4, 11.6], ['plant', 25.6, 41.4], ['pallet', 12.6, 52.6], ['barrel', 6.4, 46.5],
       ['pallet', 40.6, 44.6], ['barrel', 2.6, 29.5]
     ],
-    labels: [
-      ['Base T', 24, 57], ['Base CT', 36, 14], ['A', 52, 10, 1], ['B', 12, 8, 1],
-      ['Piscina', 7, 7], ['Ninja', 14, 6], ['Ventana', 17, 7], ['Andamio', 19, 9], ['Caja gorda', 7, 12], ['Puerta B', 16, 14],
-      ['Medio CT', 27, 14], ['Coche de medio', 25, 10], ['Caja', 8, 17], ['Coche', 12, 20], ['Esquina', 3, 19],
-      ['Oscuro', 9, 29], ['Oscuro bajo', 23, 25], ['Puerta medio', 29, 22], ['Medio', 30, 31], ['Xbox', 30, 27], ['Baranda', 38, 25],
-      ['Coquero', 33, 37], ['Coquero inverso', 26, 40], ['Suicida', 29, 42], ['Previa oscuro', 10, 41], ['Terraza', 12, 50], ['Rampa T', 6, 51],
-      ['Previa fondo', 42, 45], ['Casita', 45, 37], ['Caja azul', 47, 30], ['Fondo', 55, 31], ['Lado fosa', 52, 37], ['Fosa', 57, 37], ['Plataforma', 61, 40],
-      ['Coche', 59, 19], ['Rampa site', 57, 8], ['Graffiti', 54, 2], ['Caja blanca', 45, 7], ['Caja gorda', 50, 9], ['Salto', 45, 10], ['Puente', 41, 13], ['Paso inferior', 37, 15], ['Elevador', 50, 12], ['Rampa CT', 49, 14]
-    ]
+    // Solo bases y sitios: el mapa no lleva nombres de zonas.
+    labels: [['Base T', 24, 57], ['Base CT', 36, 14], ['A', 52, 10, 1], ['B', 12, 8, 1]]
   };
 
   // ---------------------------------------------------------------- mapas de la liga interna (diseño propio)
