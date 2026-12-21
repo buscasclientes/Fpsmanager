@@ -2,7 +2,7 @@
 (function (G) {
   var CM = G.CM;
   CM.BUILD = '__BUILD__';
-  function boot() { var fromCh = false; try { fromCh = !!(CM.share && CM.share.parseLink && CM.share.parseLink(location.hash)); } catch (e) { } CM.UI.start(); if (CM.evOpen) CM.evOpen(!!CM.S, fromCh); if (CM.tutShow) CM.tutShow(); if (CM.shareUI) CM.shareUI.boot(); setTimeout(checkUpdate, 2500); }
+  function boot() { var fromCh = false; try { fromCh = !!(CM.share && CM.share.parseLink && CM.share.parseLink(location.hash)); } catch (e) { } CM.UI.start(); if (CM.evOpen) CM.evOpen(!!CM.S, fromCh); if (CM.tutShow) CM.tutShow(); if (CM.shareUI) CM.shareUI.boot(); if (CM.onlineUI) CM.onlineUI.boot(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
   function checkUpdate() {

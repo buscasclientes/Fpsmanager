@@ -1,0 +1,23 @@
+# Servidor de partidos del modo online: cada 10 minutos juega los partidos de liga cuya hora ya pasó
+# (jornadas a las 22:00 de Madrid) con el mismo motor del juego y guarda los resultados en Supabase.
+# Seguridad: permisos mínimos, acción oficial fijada por SHA, sin dependencias externas.
+# Secreto necesario: FPS_SUPABASE_SECRET (clave secreta del proyecto FPSManager en Supabase).
+name: Online · jugar partidos
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: online-runner, cancel-in-progress: false }
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - name: Jugar los partidos pendientes
+        env:
+          FPS_SUPABASE_SECRET: ${{ secrets.FPS_SUPABASE_SECRET }}
+        run: node tools/online_runner.js

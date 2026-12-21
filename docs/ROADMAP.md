@@ -36,8 +36,9 @@
 
 ## v1.0 — Online (plan en `docs/ONLINE.md`)
 - [x] Retos entre amigos por enlace, sin servidor (`share.js`): el retado juega y devuelve el resultado; los dos ven el mismo partido
-- [ ] Supabase: cuentas, subir el club, retos con enlace corto y marcador calculado en el servidor (Edge Function con `engine.js`)
-- [ ] Ligas privadas entre amigos con jornadas a horas fijas
+- [x] Supabase: cuentas anónimas con nick, subir el club, marcador calculado en el servidor (GitHub Actions con `engine.js`)
+- [x] Ligas privadas con código y liga rápida pública, jornada diaria a las 22:00 (Madrid), ranking ELO
+- [ ] Recuperar la cuenta en otro dispositivo, moderación de nombres, retos 1 contra 1 online
 - [ ] Emparejamiento con desconocidos (ELO), ranking global y moderación
 - [ ] Servidor dueño del club (mundo persistente, subastas entre humanos)
 - [ ] PWA → Android/iOS (Capacitor) → Steam → YouTube Playables

@@ -1,5 +1,15 @@
 # FPSManager online — plan
 
+## En marcha (2026-12-21): ligas online (nivel 2)
+- **Supabase** `spxzjxzxauwqqxlkixip` (Europa). Esquema y funciones: `supabase/migrations/20261221000000_online.sql`.
+- **Cuentas anónimas** con nick (sin correo ni contraseña; la sesión vive en el dispositivo, `localStorage` `fpsmanager_online_v1`).
+- **Club subido** (`online_save_club`): tarjeta de `share.js` + tácticas de cada mapa (`tcm`). Se sube solo cada 15 min con el juego abierto. Plausibilidad: 5 jugadores × 8 skills en rango, media inicial ≤ 60 y luego como mucho +3 de media por día real. La tarjeta es privada (permiso por columnas): solo la lee el servidor; los rivales ven la alineación y la táctica en los partidos ya jugados.
+- **Ligas**: privadas con código de 6 letras (2-8 equipos, las empieza quien las crea) y **liga rápida** pública (8 equipos; empieza al llenarse o a las 24 h si hay 4+). Doble vuelta, **una jornada al día a las 22:00 de Madrid** desde el día siguiente; mapas rotando Medina/Borgo/Depósito. Máximo 3 ligas a la vez por club.
+- **Servidor de partidos**: `tools/online_runner.js` en GitHub Actions (`.github/workflows/online.yml`, cada 10 min; secreto `FPS_SUPABASE_SECRET`). Las Edge Functions gratis cortan a 2 s de CPU y un partido gasta 1-4 s. Guarda marcador, tarjetas usadas (para ver el partido con el mismo resultado) y ELO; cierra la liga al acabar.
+- **Escritura** solo por funciones `SECURITY DEFINER`; las tablas son de solo lectura para los clientes. Las funciones del servidor (`online_due`, `online_apply_result`, `online_autostart`) solo las ejecuta la clave secreta.
+- Pruebas: `node tools/test_online.js` (integración contra el servidor real, 19 comprobaciones). Borrar datos de prueba: ver `CLAUDE.md`.
+- Pendiente: recuperar la cuenta en otro dispositivo (vincular correo), moderación de nombres, notificaciones push, retos 1 contra 1 online.
+
 Estado a 2026-12-03 y pasos para jugar online con amigos y con desconocidos usando **Supabase**.
 
 ## Ya hecho: retos entre amigos sin servidor (nivel 1)

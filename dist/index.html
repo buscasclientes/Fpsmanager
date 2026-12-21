@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#141b26">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://fpsmanager.goatcounter.com; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://fpsmanager.goatcounter.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://fpsmanager.goatcounter.com; connect-src 'self' https://spxzjxzxauwqqxlkixip.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com https://fpsmanager.goatcounter.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -715,6 +715,21 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 .il-g.sch>.sch-c{grid-column:1/-1;text-align:center}
 .skr.ldr{border-top:1px dashed var(--line2);margin-top:4px;padding-top:8px}.skr.ldr .skic{color:var(--sand2)}.lead-n{margin:2px 0 8px}
 .hint.nat{display:flex;gap:6px;align-items:flex-start;margin:8px 2px 0;font-size:12.5px}.hint.nat .ic{flex:none;margin-top:2px;color:var(--sand2)}
+
+/* ---------- ligas online ---------- */
+.on-card .row2{margin-bottom:8px}
+.on-card input,.on-m input{width:100%;margin:4px 0 8px;min-height:44px;font-size:16px}
+.on-me{display:flex;align-items:center;gap:6px;margin:4px 0 10px;font-size:14px;color:var(--mut)}.on-me b{color:var(--tx)}
+.on-code{display:flex;align-items:center;justify-content:space-between;background:var(--ink);border:1px dashed var(--sand);border-radius:12px;padding:10px 14px;margin:8px 0}
+.on-code span{color:var(--mut);font-size:13px}.on-code b{font:700 28px var(--fd);letter-spacing:4px;color:var(--sand)}
+.on-row{cursor:default}
+.on-tbl td .crest{width:22px;height:22px;font-size:9px;border-radius:6px;border-width:1.5px;vertical-align:middle;margin-right:4px}
+.on-tbl td:nth-child(2){font:600 14px var(--fb);width:auto}
+.on-mds{display:grid;gap:6px;margin-top:10px}
+.on-mds summary{cursor:pointer;padding:8px 4px;font-weight:600;font-size:14px}
+.on-mt{display:grid;grid-template-columns:1fr auto 1fr auto;gap:8px;align-items:center;padding:6px 4px;border-top:1px solid var(--line);font-size:13.5px}
+.on-mt span:last-of-type{text-align:right}.on-mt b{font:700 16px var(--fd)}.on-mt.mine{background:color-mix(in srgb,var(--sand) 10%,transparent);border-radius:8px}
+.on-mt small{color:var(--mut);font-size:11.5px}.on-mt em{grid-column:1/-1;font-size:11.5px;color:var(--mut);font-style:normal}
 
 </style>
 </head>
@@ -5489,6 +5504,133 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 
 </script>
 <script>
+/* Modo online (Supabase): cuenta anónima con nick, subir el club, ligas con jornadas diarias a hora fija (Madrid).
+   Sin librerías: fetch contra la API REST de Supabase. La clave publicable es pública por diseño; lo que protege los datos
+   son las políticas y funciones de supabase/migrations. Los partidos los juega el servidor (tools/online_runner.js). */
+(function (G) {
+  var CM = G.CM, ON = CM.online = {};
+  ON.URL = 'https://spxzjxzxauwqqxlkixip.supabase.co';
+  ON.KEY = 'sb_publishable_3LrYrhBSIsmvb34dv9EaKA_LhDJLGdM';
+  ON.MAPS = ['dust2', 'borgo', 'deposito'];
+  var SK = 'fpsmanager_online_v1';
+
+  // ------------------------------------------------------------------ tarjeta online: la de los retos + tácticas de cada mapa
+  ON.card = function (S) {
+    var c = CM.share.card(S, 'dust2'); delete c.tc; c.tcm = {};
+    ON.MAPS.forEach(function (m) { c.tcm[m] = CM.share.card(S, m).tc; });
+    c.v = 1; return c;
+  };
+  // tarjeta lista para jugar en un mapa (limpia; null si no vale)
+  ON.cardFor = function (c, map) {
+    if (!c || typeof c !== 'object') return null;
+    var x = {}; Object.keys(c).forEach(function (k) { if (k !== 'tcm') x[k] = c[k]; });
+    x.tc = (c.tcm && c.tcm[map]) || c.tc || {};
+    return CM.share.cleanCard(x);
+  };
+  // juega un partido de liga igual que el servidor (a = local, b = visitante)
+  ON.play = function (m, ch, ca) { return CM.share.play({ a: ch, b: ca, m: m.map, s: +m.seed >>> 0 }); };
+  ON.match = function (m, plain) { return CM.share.match({ a: m.card_h, b: m.card_a, m: m.map, s: +m.seed >>> 0 }, plain); };
+
+  // ------------------------------------------------------------------ sesión (en este dispositivo)
+  function load() { try { var s = JSON.parse(localStorage.getItem(SK) || 'null'); return s && s.rt ? s : null; } catch (e) { return null; } }
+  function store(s) { try { if (s) localStorage.setItem(SK, JSON.stringify(s)); else localStorage.removeItem(SK); } catch (e) {} }
+  ON.sess = function () { return load(); };
+  function setFromAuth(d, prev) {
+    var s = prev || {}; s.at = d.access_token; s.rt = d.refresh_token; s.exp = Date.now() + ((+d.expires_in || 3600) - 60) * 1000;
+    if (d.user && d.user.id) s.uid = d.user.id; store(s); return s;
+  }
+  function req(path, opt) {
+    opt = opt || {}; var h = { apikey: ON.KEY, 'Content-Type': 'application/json' };
+    if (opt.token) h.Authorization = 'Bearer ' + opt.token;
+    if (opt.prefer) h.Prefer = opt.prefer;
+    return fetch(ON.URL + path, { method: opt.method || 'GET', headers: h, body: opt.body != null ? JSON.stringify(opt.body) : undefined }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+        if (!r.ok) { var msg = (j && (j.message || j.msg || j.error_description || j.error)) || ('Error ' + r.status); var err = new Error(msg); err.status = r.status; throw err; }
+        return j;
+      });
+    }, function () { throw new Error('Sin conexión con el servidor online'); });
+  }
+  // token válido (renueva si caduca); crea la cuenta anónima si no hay sesión y create = true
+  ON.token = function (create) {
+    var s = load();
+    if (s && s.at && s.exp > Date.now()) return Promise.resolve(s.at);
+    if (s && s.rt) return req('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.rt } }).then(function (d) { return setFromAuth(d, s).at; }, function (e) {
+      if (e.status === 400 || e.status === 401) { store(null); throw new Error('Tu sesión online ha caducado en este dispositivo'); }
+      throw e;
+    });
+    if (!create) return Promise.resolve(null);
+    return req('/auth/v1/signup', { method: 'POST', body: {} }).then(function (d) { return setFromAuth(d, null).at; });
+  };
+  ON.rpc = function (fn, args, create) {
+    return ON.token(create).then(function (tk) {
+      if (!tk) throw new Error('Entra antes en el modo online');
+      return req('/rest/v1/rpc/' + fn, { method: 'POST', token: tk, body: args || {} });
+    });
+  };
+  ON.get = function (path) { return ON.token(false).then(function (tk) { return req('/rest/v1/' + path, { token: tk || null }); }); };
+  ON.logout = function () { store(null); };
+
+  // ------------------------------------------------------------------ acciones
+  ON.hello = function (nick) { return ON.rpc('online_hello', { p_nick: nick }, true).then(function (r) { var s = load(); s.nick = r.nick; s.club = r.club; store(s); return r; }); };
+  ON.upload = function (S) {
+    return ON.rpc('online_save_club', { p_card: ON.card(S) }).then(function (r) { var s = load(); s.club = r.club; s.avg = r.avg; s.up = Date.now(); store(s); return r; });
+  };
+  // subida automática (como mucho cada 15 min) si ya tienes club online
+  ON.autoUpload = function (S) {
+    var s = load(); if (!s || !s.club || !S) return Promise.resolve(null);
+    if (s.up && Date.now() - s.up < 15 * 60000) return Promise.resolve(null);
+    return ON.upload(S).catch(function () { return null; });
+  };
+  ON.create = function (name, pub) { return ON.rpc('online_create_league', { p_name: name, p_public: !!pub, p_max: 8 }); };
+  ON.join = function (code) { return ON.rpc('online_join', { p_code: String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '') }); };
+  ON.quick = function () { return ON.rpc('online_quick', {}); };
+  ON.start = function (id) { return ON.rpc('online_start', { p_league: id }); };
+  ON.leave = function (id) { return ON.rpc('online_leave', { p_league: id }); };
+
+  // mis ligas con sus clubes y partidos
+  function inList(ids) { return '(' + ids.map(encodeURIComponent).join(',') + ')'; }
+  ON.myLeagues = function () {
+    var s = load(); if (!s || !s.club) return Promise.resolve([]);
+    return ON.get('league_members?select=league_id&club_id=eq.' + s.club).then(function (rows) {
+      var ids = (rows || []).map(function (r) { return r.league_id; }); if (!ids.length) return [];
+      return ON.get('leagues?select=*&id=in.' + inList(ids) + '&order=created_at.desc');
+    });
+  };
+  ON.openLeagues = function () {
+    return ON.get('leagues?select=id,code,name,max_teams,created_at,league_members(count)&is_public=eq.true&status=eq.open&order=created_at.asc&limit=20');
+  };
+  ON.league = function (id) {
+    return Promise.all([
+      ON.get('leagues?select=*&id=eq.' + id),
+      ON.get('league_members?select=club_id&league_id=eq.' + id),
+      ON.get('league_matches?select=id,md,home,away,map,seed,at,score_h,score_a,played_at,note&league_id=eq.' + id + '&order=md.asc,id.asc')
+    ]).then(function (r) {
+      var lg = r[0] && r[0][0]; if (!lg) return null;
+      var ids = (r[1] || []).map(function (x) { return x.club_id; });
+      return (ids.length ? ON.get('clubs?select=id,name,tag,color,avg,rating,owner&id=in.' + inList(ids)) : Promise.resolve([])).then(function (clubs) {
+        var byId = {}; (clubs || []).forEach(function (c) { byId[c.id] = c; });
+        return { lg: lg, clubs: byId, ids: ids, matches: r[2] || [] };
+      });
+    });
+  };
+  ON.matchFull = function (id) { return ON.get('league_matches?select=*&id=eq.' + id).then(function (r) { return r && r[0]; }); };
+  ON.ranking = function () { return ON.get('clubs?select=id,name,tag,color,avg,rating,played,won&played=gt.0&order=rating.desc&limit=50'); };
+
+  // clasificación: 3 puntos por victoria (no hay empates en el motor), desempate por diferencia de rondas
+  ON.table = function (L) {
+    var t = {}; L.ids.forEach(function (id) { t[id] = { id: id, pj: 0, g: 0, p: 0, rf: 0, rc: 0, pts: 0 }; });
+    L.matches.forEach(function (m) {
+      if (m.played_at == null || !t[m.home] || !t[m.away]) return;
+      var h = t[m.home], a = t[m.away]; h.pj++; a.pj++; h.rf += m.score_h; h.rc += m.score_a; a.rf += m.score_a; a.rc += m.score_h;
+      if (m.score_h > m.score_a) { h.g++; a.p++; h.pts += 3; } else if (m.score_a > m.score_h) { a.g++; h.p++; a.pts += 3; } else { h.pts++; a.pts++; }
+    });
+    return Object.keys(t).map(function (k) { return t[k]; }).sort(function (x, y) { return y.pts - x.pts || (y.rf - y.rc) - (x.rf - x.rc) || y.rf - x.rf; });
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 /* Marcas de patrocinio (todas ficticias): ficha comercial y logotipo SVG generado de forma determinista a partir del nombre. */
 (function (G) {
   var CM = G.CM = G.CM || {};
@@ -7166,6 +7308,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     if (cds.length) h += '<p class="muted">Sin negociar contigo: ' + cds.map(function (n) { return E(n) + ' (' + CM.sponsorCooldown(S, n) + ' d)'; }).join(', ') + '.</p>';
     h += '</section>';
     h += CM.clubUI ? CM.clubUI.staffCard(S) + CM.clubUI.bootCard(S) + CM.clubUI.ileagueCard(S) : '';
+    h += CM.onlineUI ? CM.onlineUI.card(S) : '';
     h += CM.shareUI ? CM.shareUI.card(S) : '';
     h += '<section class="card"><div class="ch"><b>Partida</b></div><div class="row2"><button data-act="export">Exportar partida</button><button data-act="import">Importar</button></div><button data-act="tut-restart">Repetir el tutorial</button><button class="danger" data-act="reset">Borrar partida y empezar de cero</button><p class="tiny muted">FPSManager · prototipo v0.3 · Guardado automático en este dispositivo.</p></section>';
     return h;
@@ -8472,6 +8615,180 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 
 </script>
 <script>
+/* Interfaz del modo online (Club → «Ligas online»): entrar con un nick, subir el club, liga rápida con otros jugadores,
+   ligas privadas con código, clasificación, calendario (una jornada al día a las 22:00 de Madrid) y ver los partidos.
+   La lógica y las llamadas al servidor viven en online.js. */
+(function (G) {
+  var CM = G.CM, E = CM.esc, ON = CM.online, OU = CM.onlineUI = {};
+  CM.UIX = CM.UIX || {};
+  var UIX = CM.UIX, cache = { leagues: null, t: 0 }, busy = false;
+  function X() { return CM.UI.x; }
+  function S() { return X().S(); }
+  function err(e) { CM.toast((e && e.message) || 'No se pudo conectar con el servidor online', 4500); }
+  function when(iso) {
+    try {
+      var d = new Date(iso), now = new Date(), day = new Date(d); day.setHours(0, 0, 0, 0); var t0 = new Date(now); t0.setHours(0, 0, 0, 0);
+      var diff = Math.round((day - t0) / 86400000), hm = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+      return (diff === 0 ? 'hoy' : diff === 1 ? 'mañana' : diff === -1 ? 'ayer' : d.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })) + ' ' + hm;
+    } catch (e) { return ''; }
+  }
+  function crest(c) { return c ? '<span class="crest" style="--tc:' + E(/^#[0-9a-fA-F]{6}$/.test(c.color) ? c.color : '#888888') + '">' + E((c.tag || '?').slice(0, 3)) + '</span>' : ''; }
+  function stName(st) { return st === 'open' ? 'esperando equipos' : st === 'running' ? 'en juego' : 'terminada'; }
+
+  // ------------------------------------------------------------------ tarjeta en Club
+  OU.card = function () {
+    var s = ON.sess(), h = '<section class="card on-card" id="on-card"><div class="ch"><b>' + CM.ic('cloud') + 'Ligas online</b><small>Juega contra otros mánagers de España y Europa: una jornada cada día a las 22:00 (hora de Madrid). Los partidos los juega el servidor aunque no tengas el juego abierto.</small></div>';
+    if (!s || !s.nick || !s.club) {
+      h += '<label class="tiny muted" for="on-nick">Tu nick online</label><input id="on-nick" maxlength="20" placeholder="Ej.: ' + E((S() && S().teams[S().userId].tag) || 'Mánager') + '" autocomplete="off">';
+      h += '<button class="primary big" data-act="on-enter">' + CM.ic('cloud', 'sm') + 'Entrar y subir mi club</button>';
+      h += '<p class="tiny muted">No pide correo ni contraseña: la cuenta se guarda en este dispositivo. Se publica tu nick, el nombre y escudo del club, la media de tu equipo y tus resultados. Tu alineación y tus tácticas solo se ven en los partidos ya jugados.</p>';
+    } else {
+      h += '<p class="on-me">' + CM.ic('team', 'sm') + '<b>' + E(s.nick) + '</b> · media subida ' + (s.avg || '?') + (s.up ? ' · actualizada ' + E(when(new Date(s.up).toISOString())) : '') + '</p>';
+      h += '<div class="row2"><button class="primary" data-act="on-quick">' + CM.ic('bolt', 'sm') + 'Liga rápida</button><button data-act="on-new">' + CM.ic('plus', 'sm') + 'Liga con amigos</button></div>';
+      h += '<div class="row2"><button data-act="on-code">Unirme con un código</button><button data-act="on-rank">' + CM.ic('trophy', 'sm') + 'Ranking</button></div>';
+      h += '<div id="on-list">' + listHtml() + '</div>';
+      h += '<button class="mini" data-act="on-up">' + CM.ic('sync', 'sm') + 'Actualizar mi club ahora</button>';
+      h += '<p class="tiny muted">Tu club se actualiza solo cada 15 minutos con la alineación, la forma y las tácticas de cada mapa que tengas en ese momento. El equipo que juega es el de la última actualización antes del partido.</p>';
+    }
+    h += '</section>';
+    setTimeout(refresh, 0);
+    return h;
+  };
+  function listHtml() {
+    var L = cache.leagues;
+    if (!L) return '<p class="hint">Cargando tus ligas…</p>';
+    if (!L.length) return '<p class="hint">Aún no juegas ninguna liga online. Con «Liga rápida» entras en una liga abierta con otros jugadores (empieza al llenarse o a las 24 h con 4 equipos).</p>';
+    return '<div class="sh-list">' + L.map(function (l) {
+      return '<button class="sh-it" data-act="on-open" data-id="' + E(l.id) + '"><i>' + (l.status === 'running' ? CM.ic('play', 'sm') : l.status === 'done' ? CM.ic('trophy', 'sm') : CM.ic('clock', 'sm')) + '</i><span><b>' + E(l.name) + '</b><small>' + (l.is_public ? 'Pública' : 'Privada · código ' + E(l.code)) + ' · ' + stName(l.status) + '</small></span><em></em></button>';
+    }).join('') + '</div>';
+  }
+  function refresh(force) {
+    var s = ON.sess(); if (!s || !s.club || busy) return;
+    if (!force && cache.leagues && Date.now() - cache.t < 60000) return;
+    busy = true;
+    ON.myLeagues().then(function (L) { cache.leagues = L || []; cache.t = Date.now(); }, function () { cache.leagues = cache.leagues || []; }).then(function () {
+      busy = false; var box = document.getElementById('on-list'); if (box) box.innerHTML = listHtml();
+    });
+  }
+  OU.refresh = function () { refresh(true); };
+
+  // ------------------------------------------------------------------ entrar
+  UIX['on-enter'] = function (el) {
+    var i = document.getElementById('on-nick'), nick = CM.cleanNick ? CM.cleanNick(i && i.value) : (i && i.value);
+    if (!nick || nick.length < 2) { CM.toast('Escribe un nick de al menos 2 letras'); return; }
+    el.disabled = true; el.textContent = 'Conectando…';
+    ON.hello(nick).then(function () { return ON.upload(S()); }).then(function (r) {
+      if (CM.ev) CM.ev('/online/alta'); CM.toast('Ya estás online. Media de tu equipo: ' + r.avg); cache.leagues = null; X().render();
+    }, function (e) { err(e); el.disabled = false; el.textContent = 'Entrar y subir mi club'; });
+  };
+  UIX['on-up'] = function (el) {
+    el.disabled = true;
+    ON.upload(S()).then(function (r) { CM.toast('Club actualizado (media ' + r.avg + ')'); X().render(); }, function (e) { err(e); el.disabled = false; });
+  };
+
+  // ------------------------------------------------------------------ ligas
+  function opened(r, msg) { cache.leagues = null; refresh(true); if (msg) CM.toast(msg, 3500); if (r && r.id) openLeague(r.id); }
+  UIX['on-quick'] = function (el) {
+    el.disabled = true;
+    ON.quick().then(function (r) { if (CM.ev) CM.ev('/online/rapida'); opened(r, 'Estás en una liga abierta. Empieza cuando se llene (8 equipos) o a las 24 h si hay 4 o más.'); }, err).then(function () { el.disabled = false; });
+  };
+  UIX['on-new'] = function () {
+    X().modal('<div class="ch"><b>' + CM.ic('plus') + 'Liga con amigos</b><small>Crea la liga, comparte el código y, cuando estéis todos (de 2 a 8), pulsa «Empezar». La primera jornada se juega mañana a las 22:00.</small></div><label class="tiny muted" for="on-lname">Nombre de la liga</label><input id="on-lname" maxlength="30" placeholder="Liga de los viernes"><button class="primary big" data-act="on-create">Crear la liga</button>', 'shm');
+  };
+  UIX['on-create'] = function (el) {
+    var i = document.getElementById('on-lname'); el.disabled = true;
+    ON.create(i ? i.value : '', false).then(function (r) { if (CM.ev) CM.ev('/online/crear'); opened(r); }, function (e) { err(e); el.disabled = false; });
+  };
+  UIX['on-code'] = function () {
+    X().modal('<div class="ch"><b>Unirme a una liga</b><small>Escribe el código de 6 letras que te ha pasado tu amigo.</small></div><input id="on-jcode" maxlength="6" placeholder="ABC234" autocomplete="off" style="text-transform:uppercase"><button class="primary big" data-act="on-join">Unirme</button>', 'shm');
+  };
+  UIX['on-join'] = function (el) {
+    var i = document.getElementById('on-jcode'); el.disabled = true;
+    ON.join(i ? i.value : '').then(function (r) { if (CM.ev) CM.ev('/online/unirse'); opened(r, 'Te has unido a la liga'); }, function (e) { err(e); el.disabled = false; });
+  };
+  UIX['on-open'] = function (el) { openLeague(el.dataset.id); };
+
+  var curL = null;
+  function openLeague(id) {
+    X().modal('<div class="ch"><b>Liga online</b></div><p class="hint">Cargando…</p>', 'shm on-m', 'on-l');
+    ON.league(id).then(function (L) {
+      if (!L) { X().closeModal(); CM.toast('Esa liga ya no existe'); cache.leagues = null; refresh(true); return; }
+      curL = L; X().modal(leagueHtml(L), 'shm on-m', 'on-l');
+    }, function (e) { X().closeModal(); err(e); });
+  }
+  function leagueHtml(L) {
+    var s = ON.sess() || {}, lg = L.lg, me = s.club, owner = lg.owner === s.uid, cl = L.clubs;
+    var name = function (id) { var c = cl[id]; return c ? E(c.name) : 'Club'; };
+    var h = '<div class="ch"><b>' + CM.ic('cloud') + E(lg.name) + '</b><small>' + (lg.is_public ? 'Liga pública' : 'Liga privada') + ' · ' + stName(lg.status) + ' · ' + L.ids.length + '/' + lg.max_teams + ' equipos · jornadas a las ' + lg.hour + ':00 (Madrid)</small></div>';
+    if (lg.status === 'open') {
+      if (!lg.is_public) {
+        h += '<div class="on-code"><span>Código</span><b>' + E(lg.code) + '</b></div>';
+        var text = 'Únete a mi liga «' + lg.name + '» en FPSManager: entra en Club → Ligas online → Unirme con un código y escribe ' + lg.code + '.';
+        h += '<a class="btn sh-wa" target="_blank" rel="noopener" href="https://wa.me/?text=' + E(encodeURIComponent(text + ' ' + location.origin + location.pathname)) + '">Invitar por WhatsApp</a>';
+      } else h += '<p class="hint">Empieza sola cuando se llene o a las 24 h de crearse si hay 4 o más equipos.</p>';
+      h += '<div class="sh-list">' + L.ids.map(function (id) { var c = cl[id] || {}; return '<div class="sh-it on-row">' + crest(c) + '<span><b>' + E(c.name || 'Club') + '</b><small>media ' + (c.avg || '?') + ' · ELO ' + (c.rating || 1000) + '</small></span><em></em></div>'; }).join('') + '</div>';
+      if (owner && !lg.is_public) h += L.ids.length >= 2 ? '<button class="primary big" data-act="on-start">' + CM.ic('play', 'sm') + 'Empezar la liga</button>' : '<p class="tiny muted">Hacen falta al menos 2 equipos para empezar.</p>';
+      h += '<button class="danger" data-act="on-leave">' + (owner ? 'Cerrar la liga' : 'Salir de la liga') + '</button>';
+      return h;
+    }
+    // clasificación
+    var tab = ON.table(L);
+    h += '<table class="tbl on-tbl"><tr><th>#</th><th>Club</th><th>PJ</th><th>G</th><th>Dif</th><th>Pts</th></tr>' + tab.map(function (r, i) {
+      return '<tr class="' + (r.id === me ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + crest(cl[r.id]) + ' ' + name(r.id) + '</td><td>' + r.pj + '</td><td>' + r.g + '</td><td>' + (r.rf - r.rc > 0 ? '+' : '') + (r.rf - r.rc) + '</td><td><b>' + r.pts + '</b></td></tr>';
+    }).join('') + '</table>';
+    // mis partidos y el resto por jornada
+    var mds = {}; L.matches.forEach(function (m) { (mds[m.md] = mds[m.md] || []).push(m); });
+    var keys = Object.keys(mds).map(Number).sort(function (a, b) { return a - b; });
+    var next = keys.filter(function (k) { return mds[k].some(function (m) { return m.played_at == null; }); })[0];
+    h += '<div class="on-mds">' + keys.map(function (k) {
+      var open = k === next || (next == null && k === keys[keys.length - 1]) || k === next - 1;
+      return '<details' + (open ? ' open' : '') + '><summary>Jornada ' + k + ' · ' + E(CM.share.mapName(mds[k][0].map)) + ' · ' + E(when(mds[k][0].at)) + '</summary>' + mds[k].map(function (m) {
+        var mine = m.home === me || m.away === me, done = m.played_at != null;
+        return '<div class="on-mt' + (mine ? ' mine' : '') + '"><span>' + name(m.home) + '</span><b>' + (done ? m.score_h + '–' + m.score_a : 'vs') + '</b><span>' + name(m.away) + '</span>' + (done ? '<button class="mini" data-act="on-watch" data-id="' + m.id + '">' + CM.ic('play', 'sm') + 'Ver</button>' : '<small>' + (new Date(m.at) <= new Date() ? 'jugándose…' : '') + '</small>') + (m.note ? '<em>' + E(m.note) + '</em>' : '') + '</div>';
+      }).join('') + '</details>';
+    }).join('') + '</div>';
+    if (lg.status === 'done' && tab[0]) h += '<p class="hint">' + CM.ic('trophy', 'sm') + ' Campeón: <b>' + name(tab[0].id) + '</b></p>';
+    return h;
+  }
+  UIX['on-start'] = function (el) {
+    if (!curL) return; el.disabled = true;
+    ON.start(curL.lg.id).then(function () { if (CM.ev) CM.ev('/online/empezar'); CM.toast('¡Liga en marcha! Primera jornada mañana a las 22:00', 4000); openLeague(curL.lg.id); refresh(true); }, function (e) { err(e); el.disabled = false; });
+  };
+  UIX['on-leave'] = function () {
+    if (!curL) return; var id = curL.lg.id;
+    X().ask('¿Seguro? ' + (curL.lg.owner === (ON.sess() || {}).uid ? 'Se cerrará la liga para todos.' : 'Saldrás de la liga.'), function () {
+      ON.leave(id).then(function () { CM.toast('Hecho'); cache.leagues = null; refresh(true); }, err);
+    });
+  };
+  UIX['on-watch'] = function (el) {
+    var id = +el.dataset.id; el.disabled = true;
+    ON.matchFull(id).then(function (m) {
+      if (!m || !m.card_h || !m.card_a) { CM.toast('Este partido no se puede ver'); el.disabled = false; return; }
+      var M = ON.match(m);
+      X().closeModal();
+      var layer = document.createElement('div'); layer.id = 'replay'; layer.innerHTML = '<div class="ov-host"></div>'; document.body.appendChild(layer);
+      var v = new CM.Viewer(layer.firstChild, M, { onEnd: function () { v.destroy(); layer.remove(); if (curL) openLeague(curL.lg.id); } });
+    }, function (e) { err(e); el.disabled = false; });
+  };
+  UIX['on-rank'] = function () {
+    X().modal('<div class="ch"><b>' + CM.ic('trophy') + 'Ranking online</b></div><p class="hint">Cargando…</p>', 'shm on-m', 'on-r');
+    ON.ranking().then(function (R) {
+      var me = (ON.sess() || {}).club;
+      var h = '<div class="ch"><b>' + CM.ic('trophy') + 'Ranking online</b><small>ELO de los clubes que ya han jugado partidos de liga online.</small></div>';
+      h += R && R.length ? '<table class="tbl on-tbl"><tr><th>#</th><th>Club</th><th>PJ</th><th>G</th><th>ELO</th></tr>' + R.map(function (c, i) { return '<tr class="' + (c.id === me ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + crest(c) + ' ' + E(c.name) + '</td><td>' + c.played + '</td><td>' + c.won + '</td><td><b>' + c.rating + '</b></td></tr>'; }).join('') + '</table>' : '<p class="hint">Todavía no se ha jugado ningún partido online.</p>';
+      X().modal(h, 'shm on-m', 'on-r');
+    }, function (e) { X().closeModal(); err(e); });
+  };
+
+  // subida automática del club mientras el juego está abierto
+  OU.boot = function () {
+    var tick = function () { var s = S(); if (s) ON.autoUpload(s); };
+    setTimeout(tick, 5000); setInterval(tick, 5 * 60000);
+  };
+})(window);
+
+</script>
+<script>
 /* Wiki del juego: ayuda dentro de la app para que cualquiera entienda cómo funciona FPSManager.
    - CM.wiki.open(temaId?) abre una ventana a pantalla completa con buscador, índice y temas.
    - Los números salen del propio código (CM.SKILLS, CM.WEAPONS, CM.TROOMS, CM.STAFF, CM.DIVS…): si cambian los datos, la wiki se actualiza sola.
@@ -9594,8 +9911,8 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = '48e077c3d7';
-  function boot() { var fromCh = false; try { fromCh = !!(CM.share && CM.share.parseLink && CM.share.parseLink(location.hash)); } catch (e) { } CM.UI.start(); if (CM.evOpen) CM.evOpen(!!CM.S, fromCh); if (CM.tutShow) CM.tutShow(); if (CM.shareUI) CM.shareUI.boot(); setTimeout(checkUpdate, 2500); }
+  CM.BUILD = '9895c080a3';
+  function boot() { var fromCh = false; try { fromCh = !!(CM.share && CM.share.parseLink && CM.share.parseLink(location.hash)); } catch (e) { } CM.UI.start(); if (CM.evOpen) CM.evOpen(!!CM.S, fromCh); if (CM.tutShow) CM.tutShow(); if (CM.shareUI) CM.shareUI.boot(); if (CM.onlineUI) CM.onlineUI.boot(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
   function checkUpdate() {
