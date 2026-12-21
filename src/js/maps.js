@@ -515,151 +515,238 @@
     labels: [['Salida CT', 12, 12], ['Salida T', 27, 27], ['Pasarela', 12, 3], ['Pasarela', 27, 36], ['Plataforma', 4, 18], ['Plataforma', 35, 21], ['Patio', 20, 16], ['Torre', 34, 4], ['Caseta', 5, 35]]
   };
 
-  // ---------------------------------------------------------------- Borgo (diseño propio, estilo pueblo de calles estrechas)
-  // T abajo, CT arriba. B arriba a la izquierda: se llega por un pasillo largo y curvo (izquierda) o por la plaza y el
-  // callejón oeste. A a la derecha: por el edificio de apartamentos (interior estrecho que sale a un balcón) o por la
-  // plaza y el atajo. Planta hecha con rectángulos de suelo (`carve`).
+  // alturas por rectángulos: devuelve la capa 'alt' (una cadena por fila, 0-9) a partir de una altura base
+  function altRows(w, h, base, rects) {
+    var a = []; for (var y = 0; y < h; y++) { a.push([]); for (var x = 0; x < w; x++) a[y].push(base); }
+    rects.forEach(function (r) { for (var yy = r[1]; yy < r[1] + r[3]; yy++) for (var xx = r[0]; xx < r[0] + r[2]; xx++) if (a[yy] && xx < w) a[yy][xx] = r[4]; });
+    return a.map(function (row) { return row.join(''); });
+  }
+
+  // ---------------------------------------------------------------- Borgo (trazado propio, estructura de pueblo italiano)
+  // T abajo a la izquierda, CT arriba a la derecha. B arriba a la izquierda (fuente, sarcófagos, rincón oscuro y ruinas):
+  // se llega por el pasillo largo y curvo (sacos terreros a media altura y un coche arriba) o por la plaza y el callejón.
+  // A a la derecha, elevado, con el foso debajo: por los apartamentos (escalera, sala de calderas, pasillo, dormitorio y
+  // balcón) o por la plaza y el atajo. Los CT salen por la obra hacia B y por el arco y la biblioteca hacia A.
   CM.MAPS.borgo = {
     id: 'borgo', name: 'Borgo', w: 64, h: 64,
-    look: { bg: '#c39670', floor: { sand: '#caa07a', sand2: '#cda47e', tile: '#c79673', stone: '#c0a88c', concrete: '#b8a088', indoor: '#a08a74' }, roof: ['#7a3e2a', '#6f3826', '#844531', '#6a3a2a', '#7d4330'], trees: 'cypress' },
+    look: { bg: '#c39670', floor: { sand: '#caa07a', sand2: '#cda47e', tile: '#c3946f', stone: '#c0a88c', concrete: '#b39c86', indoor: '#9c8571' }, roof: ['#8a4630', '#7c3f2b', '#934d35', '#733a28', '#86432e'], roofPat: 'tiles', trees: 'cypress', ledge: '#d9c4a4', stairs: '#c4a98a' },
     theme: { bg: '#150c08', floor: '#c98d62', floor2: '#b97c52', wall: '#3d2519', edge: '#80492f', siteA: 'rgba(255,90,60,.18)', siteB: 'rgba(255,90,60,.18)' },
     carve: [
-      [20, 54, 17, 7],   // base T
-      [8, 55, 12, 3],    // salida oeste de la base T
-      [9, 38, 3, 20],    // pasillo curvo: tramo bajo
-      [6, 35, 6, 4],     // pasillo curvo: curva
-      [6, 18, 4, 18],    // pasillo curvo: tramo alto
-      [9, 26, 3, 5],     // pasillo curvo: rincón
-      [5, 6, 14, 12],    // sitio B
-      [19, 6, 10, 3],    // B ↔ base CT
-      [28, 3, 10, 7],    // base CT
-      [38, 8, 8, 3],     // base CT ↔ A
-      [46, 6, 13, 14],   // sitio A
-      [27, 38, 4, 16],   // calle central
-      [21, 26, 14, 12],  // plaza
-      [30, 10, 3, 7], [30, 16, 6, 3], [33, 18, 3, 8], // callejón en codo plaza ↔ base CT (sin línea recta hasta la plaza)
-      [12, 28, 9, 3],    // callejón oeste (plaza ↔ pasillo curvo)
-      [35, 26, 8, 3],    // atajo: salida de la plaza
-      [40, 20, 3, 9],    // atajo: subida
-      [40, 16, 6, 4],    // atajo: entrada a A
-      [37, 55, 5, 3],    // salida este de la base T
-      [39, 36, 3, 19],   // apartamentos: escalera
-      [39, 33, 13, 5],   // apartamentos: piso
-      [51, 20, 4, 18]    // balcón hacia A
+      [5, 51, 20, 10],   // base T
+      [13, 43, 7, 9],    // rampa T hacia el pasillo curvo
+      [14, 33, 6, 11],   // pasillo curvo: tramo bajo
+      [15, 26, 6, 8],    // pasillo curvo: tramo medio
+      [16, 19, 6, 8],    // pasillo curvo: tramo alto (coche)
+      [7, 6, 23, 14],    // sitio B
+      [3, 9, 5, 6],      // B: rincón oscuro
+      [7, 19, 6, 4],     // B: ruinas
+      [30, 5, 13, 4],    // obra: B ↔ base CT
+      [42, 2, 12, 9],    // base CT
+      [44, 11, 4, 6],    // lado del arco: base CT ↔ biblioteca y A
+      [47, 14, 14, 13],  // sitio A
+      [40, 17, 7, 5],    // biblioteca
+      [34, 17, 7, 4],    // arco
+      [31, 17, 4, 8],    // medio alto
+      [26, 24, 9, 8],    // plaza del medio
+      [24, 31, 5, 16],   // segundo medio
+      [22, 46, 7, 5],    // segundo medio ↔ base T
+      [35, 27, 8, 4],    // atajo: salida de la plaza
+      [42, 23, 5, 6],    // atajo: subida a A
+      [23, 55, 12, 4],   // salida este de la base T
+      [34, 49, 4, 10],   // apartamentos: escalera
+      [34, 43, 11, 6],   // apartamentos: sala de calderas
+      [41, 36, 4, 7],    // apartamentos: pasillo
+      [41, 32, 10, 4],   // apartamentos: dormitorio
+      [50, 27, 4, 8],    // balcón
+      [55, 27, 6, 11],   // foso
+      [20, 27, 6, 3]     // callejón plaza ↔ pasillo curvo
     ],
+    eye: 2.5,
+    alt: altRows(64, 64, 4, [
+      [5, 51, 20, 10, 3], [13, 43, 7, 9, 3], [14, 33, 6, 11, 4], [15, 19, 7, 15, 5], [3, 6, 27, 17, 5], [30, 5, 13, 4, 5],
+      [42, 2, 12, 9, 6], [44, 11, 4, 6, 6], [40, 17, 7, 5, 6], [34, 17, 7, 4, 5], [31, 17, 4, 8, 5], [26, 24, 9, 8, 4],
+      [24, 31, 5, 16, 3], [22, 46, 7, 5, 3], [35, 27, 8, 4, 5], [42, 23, 5, 6, 6], [47, 14, 14, 13, 7], [50, 27, 4, 8, 7],
+      [41, 32, 10, 4, 7], [41, 36, 4, 7, 6], [34, 43, 11, 6, 5], [34, 49, 4, 10, 4], [23, 55, 12, 4, 3], [55, 27, 6, 11, 2], [20, 27, 6, 3, 4]
+    ]),
     blocks: [
-      [9, 9, 2, 2], [15, 12, 1, 2], [6, 13, 2, 1], [16, 7, 1, 1],    // B: cajas y fuente
-      [50, 10, 2, 1], [55, 14, 1, 2], [47, 15, 2, 1], [56, 8, 1, 1], // A: cajas
-      [24, 30, 2, 2], [32, 33, 1, 1], [22, 35, 1, 1],                 // plaza: carros y cajas
-      [10, 45, 1, 1], [44, 34, 1, 1], [34, 57, 1, 1]                  // pasillo curvo, piso y base T
+      [11, 14, 2, 1, 'stone'], [23, 9, 1, 2, 'stone'], [26, 15, 2, 1, 'stone'],   // B: sarcófagos
+      [8, 7, 1, 1], [20, 16, 2, 1], [28, 8, 1, 1],                                // B: cajas
+      [19, 20, 2, 3, 'car'],                                                      // coche arriba del pasillo curvo
+      [50, 17, 2, 2], [54, 22, 1, 2], [59, 18, 1, 1], [48, 24, 1, 1],             // A: cajas
+      [57, 33, 2, 1],                                                             // foso: caja
+      [28, 26, 1, 1], [33, 29, 1, 1],                                             // plaza
+      [38, 45, 1, 2], [48, 34, 1, 1], [43, 39, 1, 1],                             // apartamentos: caldera, cama y mueble
+      [10, 55, 1, 1], [22, 58, 2, 1], [25, 37, 1, 1]                              // base T y segundo medio
     ],
-    sites: { A: [48, 8, 8, 8], B: [7, 7, 8, 8] },
-    spawnT: [21, 55, 15, 5], spawnCT: [29, 4, 8, 5],
+    cars: [{ x: 20, y: 21.5, l: 2.9, w: 1.5, a: 90, c: '#8c3b2a' }],
+    low: [
+      { r: [16, 10, 3, 3], k: 'ledge' },   // B: fuente (se ve y se dispara por encima)
+      { r: [17, 29, 3, 1], k: 'ledge' },   // pasillo curvo: sacos terreros a media altura
+      { r: [55, 26, 2, 1], k: 'rail' }, { r: [59, 26, 2, 1], k: 'rail' }, // A: barandilla sobre el foso (bajada por el centro)
+      { r: [7, 9, 1, 2], k: 'rail' },      // B: ventana del rincón oscuro
+      { r: [53, 27, 1, 4], k: 'rail' },    // balcón: barandilla hacia el foso
+      { r: [31, 21, 1, 3], k: 'rail' }     // medio alto: pretil
+    ],
+    stairs: [
+      { r: [14, 47, 5, 4], dir: 'v' },     // rampa T
+      { r: [34, 50, 4, 8], dir: 'v' },     // escalera de los apartamentos
+      { r: [43, 24, 3, 3], dir: 'v' },     // atajo a A
+      { r: [57, 27, 2, 3], dir: 'v' },     // bajada al foso
+      { r: [41, 35, 4, 1], dir: 'v' }      // pasillo → dormitorio
+    ],
+    doors: [
+      { x: 34, y: 48, len: 4, o: 'h' },    // puerta de los apartamentos
+      { x: 41, y: 42, len: 4, o: 'h' },    // calderas → pasillo
+      { x: 40, y: 17, len: 4, o: 'v', arch: true }, // arco de la biblioteca
+      { x: 30, y: 5, len: 4, o: 'v' },     // puerta de la obra
+      { x: 34, y: 17, len: 4, o: 'v', arch: true }  // arco del medio
+    ],
+    sites: { A: [50, 16, 8, 8], B: [14, 7, 10, 9] },
+    spawnT: [7, 53, 14, 6], spawnCT: [43, 3, 10, 6],
     pts: {
-      A: [52, 12], B: [12, 11],
-      bLower: [14, 56], banLow: [10, 47], banMid: [7, 33], banTop: [7, 21],
-      midLow: [28, 46], plaza: [27, 33], westAlley: [15, 29],
-      appsLow: [40, 50], appsMid: [40, 40], appsRoom: [47, 35], balcony: [53, 26],
-      shortMid: [39, 27], shortTop: [42, 18],
-      aBack: [57, 7], aBalc: [56, 16], aShort: [49, 8], bFront: [8, 16], bBox: [17, 13], bBack: [6, 7], bCT: [20, 7],
-      ctMid: [34, 21],
-      pushA: [53, 30], pushB: [7, 29], pushMid: [28, 34]
+      A: [53, 19], B: [22, 12],
+      bLower: [12, 55], banLow: [16, 40], banMid: [18, 31], banTop: [17, 22],
+      midLow: [26, 42], mid: [30, 27], alley: [22, 28],
+      appsLow: [30, 56], boiler: [39, 46], appsHall: [42, 38], bedroom: [46, 33], balcony: [51, 29],
+      shortMid: [38, 28], shortTop: [44, 25],
+      aBack: [58, 15], aLib: [44, 19], aPit: [57, 31], bDark: [5, 11], bCoffin: [24, 15], bConstr: [31, 6], ruins: [9, 20],
+      ctArch: [37, 18],
+      pushA: [46, 33], pushB: [18, 30], pushMid: [28, 31]
     },
     routes: {
-      A: [['appsLow', 'appsMid', 'appsRoom', 'balcony', 'A'], ['midLow', 'plaza', 'shortMid', 'shortTop', 'A']],
-      B: [['bLower', 'banLow', 'banMid', 'banTop', 'B'], ['midLow', 'plaza', 'westAlley', 'banTop', 'B']]
+      A: [['appsLow', 'boiler', 'appsHall', 'bedroom', 'balcony', 'A'], ['midLow', 'mid', 'shortMid', 'shortTop', 'A']],
+      B: [['bLower', 'banLow', 'banMid', 'banTop', 'B'], ['midLow', 'mid', 'alley', 'banTop', 'B']]
     },
-    tDefault: ['banLow', 'midLow', 'appsMid'],
-    postplant: { A: ['balcony', 'shortTop', 'aBalc', 'A'], B: ['banTop', 'bBack', 'bFront', 'B'] },
+    tDefault: ['banLow', 'midLow', 'boiler'],
+    postplant: { A: ['balcony', 'shortTop', 'aPit', 'A'], B: ['banTop', 'bDark', 'ruins', 'B'] },
     ct: {
-      A: [['aBack', 'balcony'], ['aShort', 'shortTop'], ['aBalc', 'balcony']],
-      B: [['bBack', 'banTop'], ['bBox', 'banTop'], ['bCT', 'banTop']],
-      mid: [['ctMid', 'plaza']],
-      push: { A: ['pushA', 'appsRoom'], B: ['pushB', 'banMid'], mid: ['pushMid', 'midLow'] }
+      A: [['aBack', 'balcony'], ['aLib', 'shortTop'], ['aPit', 'balcony']],
+      B: [['bDark', 'banTop'], ['bCoffin', 'banTop'], ['bConstr', 'banTop']],
+      mid: [['ctArch', 'mid']],
+      push: { A: ['pushA', 'boiler'], B: ['pushB', 'banLow'], mid: ['pushMid', 'midLow'] }
     },
-    smokes: { A: [[52, 17], [46, 14]], B: [[9, 14], [17, 9]] },
+    smokes: { A: [[50, 24], [46, 17]], B: [[25, 12], [29, 7]] },
+    midSmoke: { at: 'mid', p: [34, 19] },
     materials: [
-      { r: [5, 6, 14, 12], m: 'stone' }, { r: [46, 6, 13, 14], m: 'stone' },
-      { r: [28, 3, 10, 7], m: 'tile' }, { r: [21, 26, 14, 12], m: 'tile' },
-      { r: [39, 33, 13, 5], m: 'indoor' }, { r: [39, 36, 3, 19], m: 'indoor' }
+      { r: [7, 6, 23, 14], m: 'stone' }, { r: [47, 14, 14, 13], m: 'stone' }, { r: [3, 9, 5, 6], m: 'indoor' }, { r: [7, 19, 6, 4], m: 'stone' },
+      { r: [30, 5, 13, 4], m: 'concrete' }, { r: [42, 2, 12, 9], m: 'tile' }, { r: [44, 11, 4, 6], m: 'tile' },
+      { r: [40, 17, 7, 5], m: 'indoor' }, { r: [34, 17, 7, 4], m: 'tile' }, { r: [31, 17, 4, 8], m: 'tile' }, { r: [26, 24, 9, 8], m: 'tile' },
+      { r: [24, 31, 5, 16], m: 'tile' }, { r: [14, 19, 8, 25], m: 'tile' }, { r: [35, 27, 12, 4], m: 'tile' },
+      { r: [34, 43, 11, 6], m: 'indoor' }, { r: [41, 32, 10, 11], m: 'indoor' }, { r: [50, 27, 4, 8], m: 'tile' }, { r: [55, 27, 6, 11], m: 'concrete' }
     ],
     decor: [
-      ['plant', 23.5, 27.5], ['plant', 33.5, 36.5], ['barrel', 5.6, 16.4], ['barrel', 57.4, 18.4], ['pallet', 36.6, 4.6],
-      ['barrel', 20.6, 59.4], ['plant', 45.5, 9.5], ['pallet', 12.5, 29.5]
+      ['fountain', 17.5, 11.5, 1.6], ['cart', 30.5, 28.5, 30], ['cart', 9.5, 57.5, -10], ['hay', 17, 45], ['hay', 8, 56], ['hay', 58.5, 24.5],
+      ['spool', 33.5, 6.5], ['spool', 36.5, 7], ['sandbags', 17, 29, 1.5], ['sandbags', 47, 21, 1.5],
+      ['barrel', 5.6, 13.4], ['barrel', 29.4, 18.4], ['barrel', 44.6, 47.4], ['barrel', 60.4, 36.4], ['pallet', 52.6, 3.6],
+      ['plant', 26.5, 30.5], ['plant', 34.5, 24.5], ['plant', 9.5, 21.5], ['plant', 43.5, 20.5], ['plant', 24.5, 58.5], ['plant', 46.5, 3.5]
     ],
-    labels: [['Base T', 28, 58], ['Base CT', 32, 5], ['A', 52, 12, 1], ['B', 12, 11, 1]]
+    labels: [['Base T', 14, 58], ['Base CT', 48, 4], ['A', 53, 19, 1], ['B', 22, 12, 1]]
   };
 
-  // ---------------------------------------------------------------- Depósito (diseño propio, estilo zona industrial)
-  // T abajo, CT arriba. A arriba a la izquierda, grande: se llega por el garaje (pasillo ancho de la izquierda) o por el
-  // medio y el conector en Z. B arriba a la derecha, con cajas en damero: por el pasillo de la derecha o por el conducto
-  // estrecho que sale del medio. El medio es largo y abierto; camiones y cajas cortan las líneas de tiro.
+  // ---------------------------------------------------------------- Depósito (trazado propio, estructura de zona industrial)
+  // T abajo, CT arriba. A arriba a la izquierda, grande (camión y contenedores): por el pasillo principal, que tiene una
+  // puerta lateral que chirría, o por el medio y el conector en Z. B arriba a la derecha (cajas en damero y una plataforma
+  // alta al fondo): por su pasillo, con la sala soleada a un lado, o por los conductos que salen del medio. El medio es una
+  // nave larga con el garaje en el lado T; un muro y un camión cortan la línea de tiro desde la base CT.
   CM.MAPS.deposito = {
     id: 'deposito', name: 'Depósito', w: 64, h: 64,
-    look: { bg: '#a0a197', floor: { sand: '#a8a99f', sand2: '#acada3', tile: '#a2a69d', stone: '#a6a69d', concrete: '#9a9d95', indoor: '#8e9189' }, roof: ['#3a3f42', '#343a3d', '#41474a', '#2f3437', '#3c4245'], trees: 'none' },
+    look: { bg: '#a0a197', floor: { sand: '#a8a99f', sand2: '#acada3', tile: '#a2a69d', stone: '#a6a69d', concrete: '#9a9d95', indoor: '#8e9189' }, roof: ['#3e4447', '#363c3f', '#454b4e', '#30363a', '#3f4548'], roofPat: 'metal', trees: 'none', ledge: '#bcbeb6', stairs: '#aeb0a8' },
     theme: { bg: '#0d100f', floor: '#9c9e90', floor2: '#8b8d80', wall: '#2a2e2b', edge: '#5d635a', siteA: 'rgba(255,90,60,.18)', siteB: 'rgba(255,90,60,.18)' },
     carve: [
-      [22, 54, 20, 7],   // base T
-      [10, 52, 12, 5],   // salida oeste de la base T
-      [8, 20, 6, 34],    // garaje (camino ancho a A)
-      [4, 6, 20, 16],    // sitio A
-      [28, 4, 10, 7],    // base CT
-      [24, 9, 4, 3],     // base CT ↔ A
-      [38, 5, 6, 3],     // base CT ↔ B
-      [30, 11, 4, 9],    // paso estrecho base CT ↔ medio
-      [28, 20, 8, 34],   // medio
-      [22, 34, 6, 3], [22, 25, 3, 10], [22, 22, 3, 4], // conector en Z medio ↔ A
-      [44, 6, 16, 14],   // sitio B
-      [42, 54, 8, 4],    // salida este de la base T
-      [46, 26, 5, 29],   // pasillo de B
-      [46, 20, 6, 6],    // entrada sur de B
-      [36, 28, 10, 2]    // conducto medio ↔ pasillo de B
+      [20, 54, 24, 7],   // base T
+      [8, 50, 13, 6],    // salida oeste de la base T
+      [6, 22, 8, 29],    // pasillo principal de A
+      [14, 27, 4, 3], [16, 22, 3, 6], // puerta que chirría: del pasillo de A al sitio
+      [3, 5, 22, 17],    // sitio A
+      [24, 6, 4, 4],     // base CT ↔ A
+      [28, 3, 10, 7],    // base CT
+      [38, 4, 5, 4],     // base CT ↔ B
+      [30, 10, 4, 12],   // paso estrecho base CT ↔ medio
+      [27, 22, 10, 22],  // medio
+      [24, 44, 16, 8],   // garaje
+      [28, 52, 8, 2],    // garaje ↔ base T
+      [21, 37, 6, 3], [21, 25, 3, 13], [21, 22, 3, 4], // conector en Z medio ↔ A
+      [42, 5, 19, 15],   // sitio B
+      [44, 54, 7, 4],    // salida este de la base T
+      [47, 30, 6, 25],   // pasillo de B
+      [53, 32, 5, 6],    // sala soleada
+      [46, 20, 8, 10],   // rampa de B
+      [37, 28, 10, 2]    // conductos medio ↔ rampa de B
     ],
+    eye: 2.5,
+    alt: altRows(64, 64, 4, [
+      [20, 52, 24, 9, 3], [24, 44, 16, 8, 3], [28, 52, 8, 2, 3], [27, 22, 10, 22, 4], [30, 10, 4, 12, 5], [28, 3, 10, 7, 6],
+      [24, 6, 4, 4, 6], [38, 4, 5, 4, 6], [3, 5, 22, 17, 5], [6, 22, 8, 29, 4], [8, 50, 13, 6, 3], [14, 22, 5, 8, 5],
+      [21, 22, 6, 18, 4], [42, 5, 19, 15, 5], [55, 5, 6, 5, 8], [59, 10, 2, 2, 6], [46, 20, 8, 10, 5], [47, 30, 6, 25, 4],
+      [53, 32, 5, 6, 4], [44, 54, 7, 4, 3], [37, 28, 10, 2, 4]
+    ]),
     blocks: [
-      [8, 10, 2, 2], [16, 12, 3, 2, 'car'], [5, 17, 1, 2], [20, 16, 2, 1], [12, 7, 1, 1],                 // A: cajas y camión
-      [47, 9, 1, 1], [49, 11, 1, 1], [51, 9, 1, 1], [55, 11, 1, 1], [53, 15, 1, 1], [57, 15, 1, 1], [47, 15, 2, 1], // B: damero
-      [29, 38, 2, 4, 'car'], [30, 26, 4, 2, 'wall'], [33, 31, 2, 2], [28, 46, 1, 1], [34, 22, 1, 1],                              // medio: camión y cajas
-      [11, 46, 1, 2], [9, 34, 1, 1], [49, 44, 1, 1], [46, 36, 1, 2], [38, 57, 1, 1]                         // pasillos y base T
+      [12, 12, 4, 2, 'car'], [4, 15, 4, 2, 'container', '#7a3b2e'], [19, 6, 2, 4, 'container', '#2f5d7a'], [8, 8, 2, 2], [20, 17, 2, 1], // A
+      [46, 8, 1, 1], [48, 10, 1, 1], [46, 12, 1, 1], [50, 8, 1, 1], [52, 14, 1, 1], [48, 15, 2, 1], [53, 11, 1, 1],              // B: damero
+      [57, 14, 3, 2, 'container', '#4b6b3a'],
+      [33, 36, 2, 4, 'car'], [30, 24, 3, 2, 'wall'], // muro del medio con una rendija a la derecha (equilibrio: sin rendija T 60 %, sin muro 30 %)
+      [6, 21, 3, 3, 'wall'], [46, 20, 2, 3, 'wall'],                                                             // salida del pasillo de A y rampa de B más estrechas                                                            // medio
+      [25, 46, 4, 2, 'container', '#8a6d2a'], [35, 48, 3, 2, 'container', '#2f5d7a'],                                          // garaje
+      [11, 40, 2, 1], [7, 32, 1, 2], [51, 44, 1, 1], [47, 38, 1, 2], [56, 35, 1, 1], [38, 57, 1, 1]                            // pasillos y base T
     ],
     cars: [
-      { x: 17.5, y: 13, l: 3, w: 1.9, a: 0, c: '#6b7a5a' },
-      { x: 30, y: 40, l: 3.9, w: 1.9, a: 90, c: '#7a6a52' }
+      { x: 14, y: 13, l: 4.4, w: 2.1, a: 0, c: '#c9c4b8' },
+      { x: 34, y: 38, l: 4.2, w: 2.0, a: 90, c: '#7a6a52' }
     ],
-    sites: { A: [9, 9, 9, 9], B: [48, 8, 9, 9] },
-    spawnT: [23, 55, 18, 5], spawnCT: [29, 5, 8, 5],
+    low: [
+      { r: [55, 10, 4, 1], k: 'rail' },    // B: barandilla de la plataforma alta
+      { r: [18, 19, 3, 1], k: 'ledge' },   // A: muelle de carga
+      { r: [53, 20, 1, 5], k: 'rail' },    // rampa de B: barandilla
+      { r: [36, 23, 1, 4], k: 'rail' }     // medio: valla
+    ],
+    stairs: [
+      { r: [59, 10, 2, 2], dir: 'v' },     // subida a la plataforma alta de B
+      { r: [16, 22, 3, 2], dir: 'v' },     // puerta que chirría: escalones
+      { r: [30, 10, 4, 3], dir: 'v' },     // paso de la base CT al medio
+      { r: [47, 20, 6, 2], dir: 'v' }      // rampa de B
+    ],
+    doors: [
+      { x: 14, y: 27, len: 3, o: 'v' },    // puerta que chirría
+      { x: 28, y: 52, len: 8, o: 'h', arch: true }, // portón del garaje
+      { x: 47, y: 30, len: 6, o: 'h', arch: true }  // portón del pasillo de B
+    ],
+    sites: { A: [6, 6, 12, 9], B: [45, 7, 10, 9] },
+    spawnT: [22, 55, 20, 5], spawnCT: [29, 4, 8, 5],
     pts: {
-      A: [13, 13], B: [52, 12],
-      aLower: [15, 54], aMain: [10, 40], aMainTop: [10, 26],
-      midLow: [31, 48], midMid: [31, 34], zLow: [24, 35], zTop: [23, 26],
-      bLower: [45, 55], bMain: [48, 40], bMainTop: [48, 26], vents: [40, 28],
-      aBack: [6, 8], aTruck: [17, 10], aCT: [22, 10], bBack: [57, 8], bBox: [50, 13], bCT: [45, 8],
-      ctMid: [31, 14],
-      pushA: [10, 32], pushB: [48, 32], pushMid: [31, 24]
+      A: [14, 9], B: [50, 12],
+      aLower: [14, 52], aMain: [9, 40], aMainTop: [9, 25], squeaky: [16, 28],
+      midLow: [31, 46], midMid: [31, 34], zLow: [24, 38], zTop: [22, 26],
+      bLower: [47, 55], bMain: [49, 42], bMainTop: [49, 25], vents: [41, 28],
+      aBack: [5, 12], aTruck: [17, 11], aSqk: [19, 20], bHeaven: [57, 7], bBox: [50, 17], bCT: [44, 6],
+      ctMid: [32, 14],
+      pushA: [9, 32], pushB: [49, 34], pushMid: [31, 27]
     },
     routes: {
       A: [['aLower', 'aMain', 'aMainTop', 'A'], ['midLow', 'midMid', 'zLow', 'zTop', 'A']],
       B: [['bLower', 'bMain', 'bMainTop', 'B'], ['midLow', 'midMid', 'vents', 'bMainTop', 'B']]
     },
     tDefault: ['aMain', 'midLow', 'bMain'],
-    postplant: { A: ['aMainTop', 'zTop', 'aBack', 'A'], B: ['bMainTop', 'vents', 'bBack', 'B'] },
+    postplant: { A: ['aMainTop', 'zTop', 'aBack', 'A'], B: ['bMainTop', 'vents', 'bBox', 'B'] },
     ct: {
-      A: [['aBack', 'aMainTop'], ['aTruck', 'zTop'], ['aCT', 'aMainTop']],
-      B: [['bBack', 'bMainTop'], ['bBox', 'bMainTop'], ['bCT', 'bMainTop']],
+      A: [['aBack', 'aMainTop'], ['aTruck', 'zTop'], ['aSqk', 'squeaky']],
+      B: [['bHeaven', 'bMainTop'], ['bBox', 'bMainTop'], ['bCT', 'bMainTop']],
       mid: [['ctMid', 'midMid']],
       push: { A: ['pushA', 'aMain'], B: ['pushB', 'bMain'], mid: ['pushMid', 'midLow'] }
     },
-    smokes: { A: [[12, 19], [20, 10]], B: [[50, 17], [46, 9]] },
-    midSmoke: { at: 'midMid', p: [31, 21] },
+    smokes: { A: [[12, 19], [21, 8]], B: [[50, 18], [44, 7]] },
+    midSmoke: { at: 'midMid', p: [31, 23] },
     materials: [
-      { r: [4, 6, 20, 16], m: 'stone' }, { r: [44, 6, 16, 14], m: 'stone' },
-      { r: [28, 4, 10, 7], m: 'tile' }, { r: [28, 20, 8, 34], m: 'concrete' },
-      { r: [8, 24, 6, 30], m: 'concrete' }, { r: [36, 28, 10, 2], m: 'indoor' }
+      { r: [3, 5, 22, 17], m: 'concrete' }, { r: [42, 5, 19, 15], m: 'concrete' }, { r: [55, 5, 6, 5], m: 'tile' },
+      { r: [28, 3, 10, 7], m: 'tile' }, { r: [27, 22, 10, 22], m: 'concrete' }, { r: [24, 44, 16, 8], m: 'indoor' },
+      { r: [6, 22, 8, 29], m: 'concrete' }, { r: [14, 22, 5, 8], m: 'indoor' }, { r: [37, 28, 10, 2], m: 'indoor' },
+      { r: [53, 32, 5, 6], m: 'indoor' }, { r: [47, 30, 6, 25], m: 'concrete' }, { r: [21, 22, 6, 18], m: 'tile' }
     ],
     decor: [
-      ['barrel', 4.6, 21.4], ['barrel', 23.4, 6.6], ['pallet', 35.4, 52.6], ['barrel', 59.4, 18.4], ['pallet', 44.6, 6.6],
-      ['barrel', 13.4, 52.6], ['pallet', 8.6, 24.6], ['barrel', 50.4, 54.6]
+      ['forklift', 9.5, 18.5, 0], ['forklift', 35, 27.5, 90], ['tires', 45.5, 52.5], ['tires', 4.8, 20.2], ['pipes', 25, 50.4, 4],
+      ['pipes', 48, 52.6, 3], ['barrel', 23.4, 6.6], ['barrel', 59.4, 18.4], ['barrel', 13.4, 52.6], ['barrel', 56.6, 33.4],
+      ['pallet', 44.6, 6.6], ['pallet', 8.6, 24.6], ['pallet', 35.4, 52.6], ['pallet', 22.4, 38.4], ['barrel', 50.4, 54.6]
     ],
-    labels: [['Base T', 31, 58], ['Base CT', 33, 6], ['A', 13, 13, 1], ['B', 52, 12, 1]]
+    labels: [['Base T', 31, 58], ['Base CT', 33, 6], ['A', 14, 9, 1], ['B', 50, 12, 1]]
   };
 
   // mapas de 5 contra 5 (liga, torneos, PCW y retos). Qué mapa toca en cada partido lo decide CM.mapFor (game.js).
