@@ -10,6 +10,13 @@ Este archivo es el punto de entrada para cualquier sesión nueva: léelo antes d
 - `src/js/maps.js`: mapas de 5v5 en `CM.MAP_POOL` = Medina (`dust2`, id interno que se conserva por las partidas y retos guardados), Borgo (`borgo`) y Depósito (`deposito`), hechos con rectángulos `carve` y estilo propio `look` (suelo, tejados, árboles); más Arena/Plaza/Patio de la liga interna. Qué mapa toca: `CM.mapFor` (liga por jornada, torneo por ronda, PCW por día, sin guardarlo) y `CM.matchMapId`. Tácticas por mapa en `S.tac[mapa]` con `CM.userTac`. Comprobar un mapa: `node tools/map_check.js <mapa> --draw` y `node tools/stats.js 40 <mapa>`. `data.js`, `wiki.js` (28 temas y ayudas «?»), `share.js`/`shareui.js` (retos entre amigos).
 - Documentación: `docs/GDD.md`, `docs/ROADMAP.md` (hoja de ruta con casillas), `docs/FUNCIONES.md`, `docs/PLATAFORMAS.md`, `docs/SEGURIDAD.md`, `docs/ONLINE.md` (plan online con Supabase).
 
+## Online con Supabase: acceso y permisos
+- Proyecto **FPSManager** `spxzjxzxauwqqxlkixip` (gratis, Europa), cuenta info.necesitosalud@gmail.com. Creado el 2026-12-21.
+- **Permiso permanente de Dario (2026-12-21): Claude puede crear, modificar y borrar en este proyecto sin preguntar**: tablas, datos, políticas RLS, Edge Functions, secretos de funciones, ajustes de Auth y tareas programadas. Sigue pidiendo OK lo que cueste dinero (plan Pro, add-ons, más computación) y abrir el juego al público.
+- Acceso por CLI: el token `SUPABASE_FPS_ACCESS_TOKEN` y la contraseña de la base de datos `SUPABASE_FPS_DB_PASSWORD` están en el almacén de claves de Dario (`~/.claude/claves/holding.env`). **Nunca copiarlos al repositorio ni a documentos.** El token solo ve este proyecto y caduca hacia el 21-03-2027: renovarlo en Account → Access Tokens.
+- Uso: `export SUPABASE_ACCESS_TOKEN=$(grep '^SUPABASE_FPS_ACCESS_TOKEN=' ~/.claude/claves/holding.env | cut -d= -f2-)`, luego `npx supabase link --project-ref spxzjxzxauwqqxlkixip` y `npx supabase db query --remote --yes -f fichero.sql` (sin `--yes` la CLI se niega en modo agente). Funciones: `npx supabase functions deploy <fn> --project-ref spxzjxzxauwqqxlkixip --use-api`.
+- `supabase/.temp/` no se sube (está en `.gitignore`). Las migraciones irán en `supabase/migrations/`.
+
 ## Construir y probar
 - `npm run build` → `dist/index.html`. **Reconstruir y commitear `dist/` en cada commit que toque `src/`** (estuvo desfasado desde `f7f45e4`).
 - La web pública sale de la rama `gh-pages`; el flujo de Pages es manual.
