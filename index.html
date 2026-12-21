@@ -732,6 +732,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 .on-mt small{color:var(--mut);font-size:11.5px}.on-mt em{grid-column:1/-1;font-size:11.5px;color:var(--mut);font-style:normal}
 .on-rc{justify-content:center}.on-rc b{font-size:22px;letter-spacing:2px}
 .on-rep{background:none;border:0;padding:2px 4px;min-height:0;margin-left:4px;opacity:.45;vertical-align:middle;cursor:pointer}.on-rep:hover{opacity:1}
+.on-next{margin:6px 0 10px;font-size:14px}.on-home>button{width:100%}
 
 </style>
 </head>
@@ -5628,6 +5629,20 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     });
   };
   ON.matchFull = function (id) { return ON.get('league_matches?select=*&id=eq.' + id).then(function (r) { return r && r[0]; }); };
+  // mi próximo partido y el último jugado (para el aviso de Inicio)
+  ON.mine = function () {
+    var s = load(); if (!s || !s.club) return Promise.resolve(null);
+    var f = 'league_matches?select=id,league_id,md,home,away,map,at,score_h,score_a,played_at&or=(home.eq.' + s.club + ',away.eq.' + s.club + ')';
+    return Promise.all([ON.get(f + '&played_at=is.null&order=at.asc&limit=1'), ON.get(f + '&played_at=not.is.null&order=played_at.desc&limit=1')]).then(function (r) {
+      var nx = r[0] && r[0][0], ls = r[1] && r[1][0], ids = [];
+      [nx, ls].forEach(function (m) { if (m) ids.push(m.home === s.club ? m.away : m.home); });
+      return (ids.length ? ON.get('clubs?select=id,name,tag,color&id=in.' + inList(ids)) : Promise.resolve([])).then(function (cl) {
+        var by = {}; (cl || []).forEach(function (c) { by[c.id] = c; });
+        var wrap = function (m) { if (!m) return null; var home = m.home === s.club; return { m: m, opp: by[home ? m.away : m.home] || null, us: home ? m.score_h : m.score_a, them: home ? m.score_a : m.score_h }; };
+        return { next: wrap(nx), last: wrap(ls) };
+      });
+    });
+  };
   ON.ranking = function () { return ON.get('clubs?select=id,name,tag,color,avg,rating,played,won&played=gt.0&order=rating.desc&limit=50'); };
 
   // clasificación: 3 puntos por victoria (no hay empates en el motor), desempate por diferencia de rondas
@@ -7014,6 +7029,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     if (CM.clubUI) h += CM.clubUI.lineupWarn(S);
     h += cupsCard();
     h += pcwCard();
+    h += CM.onlineUI ? CM.onlineUI.homeCard(S) : '';
     if (S.lastMatch) { var L = S.lastMatch; h += '<section class="card"><div class="ch"><b>Último partido</b></div><p class="big-res ' + (L.us > L.them ? 'win' : 'loss') + '">' + L.us + ' – ' + L.them + ' <small>vs ' + E(L.opp) + ' · ' + L.map + '</small></p>' + (S.lastLeagueRes && CM.resultsHtml ? '<button data-act="last-match" data-k="league">' + CM.ic('team') + 'Ver estadísticas de los dos equipos</button>' : '') + (CM.listReplays && CM.listReplays().length ? '<button data-act="replays">' + CM.ic('play') + 'Repeticiones de rondas</button>' : '') + '</section>'; }
     var pos2 = CM.sortedTable(S).indexOf(S.userId) + 1, T = S.league.table[S.userId];
     h += '<section class="mini-stats"><div><b>' + pos2 + 'º</b><small>en ' + divName() + '</small></div><div><b>' + T.w + '–' + T.l + '</b><small>victorias y derrotas</small></div><div><b>' + CM.MEDIA[CM.mediaLevel(S)].n + '</b><small>en los medios</small></div></section>';
@@ -7288,7 +7304,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
   // ------------------------------------------------------------------ CLUB
   function club() {
     var ml = CM.mediaLevel(S), next = CM.MEDIA[ml + 1];
-    var h = (CM.clubUI ? CM.clubUI.top(S) : '') + '<section class="card"><div class="ch"><b>Finanzas</b><small>Balance semanal (salarios y patrocinios se cobran cada 7 días)</small></div><div class="kv"><span>Saldo</span><b class="' + (S.money < 0 ? 'neg' : '') + '">' + CM.money(S.money) + '</b>';
+    var h = (CM.clubUI ? CM.clubUI.top(S) : '') + (CM.onlineUI ? CM.onlineUI.card(S) : '') + '<section class="card"><div class="ch"><b>Finanzas</b><small>Balance semanal (salarios y patrocinios se cobran cada 7 días)</small></div><div class="kv"><span>Saldo</span><b class="' + (S.money < 0 ? 'neg' : '') + '">' + CM.money(S.money) + '</b>';
     var sal = 0; CM.teamPlayers(S, S.userId).forEach(function (p) { if (!p.academy) sal += CM.salaryOf(S, p); });
     var stf = 0; for (var k in S.staff) stf += CM.STAFF[k].wage[S.staff[k] || 0];
     var up = CM.clubUpkeep ? CM.clubUpkeep(S) : 0; for (k in S.rooms) up += CM.ROOMS[k].upkeep[S.rooms[k]] || 0;
@@ -7321,7 +7337,6 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     if (cds.length) h += '<p class="muted">Sin negociar contigo: ' + cds.map(function (n) { return E(n) + ' (' + CM.sponsorCooldown(S, n) + ' d)'; }).join(', ') + '.</p>';
     h += '</section>';
     h += CM.clubUI ? CM.clubUI.staffCard(S) + CM.clubUI.bootCard(S) + CM.clubUI.ileagueCard(S) : '';
-    h += CM.onlineUI ? CM.onlineUI.card(S) : '';
     h += CM.shareUI ? CM.shareUI.card(S) : '';
     h += '<section class="card"><div class="ch"><b>Partida</b></div><div class="row2"><button data-act="export">Exportar partida</button><button data-act="import">Importar</button></div><button data-act="tut-restart">Repetir el tutorial</button><button class="danger" data-act="reset">Borrar partida y empezar de cero</button><p class="tiny muted">FPSManager · prototipo v0.3 · Guardado automático en este dispositivo.</p></section>';
     return h;
@@ -8838,6 +8853,31 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     }, function (e) { X().closeModal(); err(e); });
   };
 
+  // ------------------------------------------------------------------ aviso en Inicio
+  var mineC = { d: null, t: 0, busy: false };
+  OU.homeCard = function () {
+    var s = ON.sess();
+    if (!s || !s.club) return '<section class="card on-home"><div class="ch"><b>' + CM.ic('cloud') + 'Ligas online</b><small>Juega una liga contra tus amigos u otros mánagers: un partido cada día a las 22:00, aunque no tengas el juego abierto.</small></div><button data-tab="club">' + CM.ic('cloud', 'sm') + 'Jugar online</button></section>';
+    setTimeout(loadMine, 0);
+    return '<section class="card on-home" id="on-home">' + mineHtml() + '</section>';
+  };
+  function mineHtml() {
+    var d = mineC.d, h = '<div class="ch"><b>' + CM.ic('cloud') + 'Liga online</b></div>';
+    if (!d) return h + '<p class="hint">Cargando…</p>';
+    if (!d.next && !d.last) return h + '<p class="hint">Aún no juegas ninguna liga online.</p><button data-tab="club">Buscar liga</button>';
+    if (d.last) h += '<p class="big-res ' + (d.last.us > d.last.them ? 'win' : 'loss') + '">' + d.last.us + ' – ' + d.last.them + ' <small>vs ' + E(d.last.opp ? d.last.opp.name : 'rival') + ' · ' + E(CM.share.mapName(d.last.m.map)) + '</small></p>';
+    if (d.next) h += '<p class="on-next">Próximo: <b>' + E(when(d.next.m.at)) + '</b> contra <b>' + E(d.next.opp ? d.next.opp.name : 'rival') + '</b> en ' + E(CM.share.mapName(d.next.m.map)) + '</p>';
+    h += '<button data-act="on-open" data-id="' + E((d.next || d.last).m.league_id) + '">Ver la liga</button>';
+    return h;
+  }
+  function loadMine() {
+    if (mineC.busy || (mineC.d && Date.now() - mineC.t < 120000)) return;
+    mineC.busy = true;
+    ON.mine().then(function (d) { mineC.d = d || { next: null, last: null }; mineC.t = Date.now(); }, function () {}).then(function () {
+      mineC.busy = false; var box = document.getElementById('on-home'); if (box && mineC.d) box.innerHTML = mineHtml();
+    });
+  }
+
   // subida automática del club mientras el juego está abierto
   OU.boot = function () {
     var tick = function () { var s = S(); if (s) ON.autoUpload(s); };
@@ -9178,8 +9218,8 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       tip('Es una forma barata de dar experiencia y algo de skill a los suplentes, a costa de un poco de energía.');
   });
 
-  topic('amigos', 'Tu club', 'Retos entre amigos', 'games', 'Reta a tus amigos con un enlace y mira el partido los dos.', 'amigos reto retos retar enlace compartir whatsapp online exhibicion revancha resultado multijugador', function () {
-    return p('En <b>Club → Retos entre amigos</b> puedes retar a cualquier amigo que tenga FPSManager. No hace falta cuenta ni servidor: tu equipo viaja dentro del enlace.') +
+  topic('amigos', 'Tu club', 'Retos entre amigos', 'games', 'Reta a tus amigos con un enlace y mira el partido los dos.', 'amigos reto retos retar enlace compartir whatsapp exhibicion revancha resultado', function () {
+    return p('En <b>Club → Retos entre amigos</b> puedes retar a cualquier amigo que tenga FPSManager a un partido suelto. No hace falta cuenta: tu equipo viaja dentro del enlace. Para jugar una liga entera contra otros mánagers, mira <b>Ligas online</b>.') +
       h4('Cómo funciona') +
       ul(['<b>Retar a un amigo</b>: eliges el mapa (Medina, Borgo, Depósito, Patio, Plaza o Arena) y se crea un enlace con tu alineación de ahora (skills, forma y energía) y, en los mapas de 5 contra 5, tu táctica de ese mapa. Compártelo por WhatsApp, cópialo o usa el botón Compartir del móvil.',
         'Tu amigo abre el enlace, ve tus 5 jugadores contra los suyos y pulsa <b>Jugar el reto</b>. Se juega una sola vez: si vuelve a abrirlo, ve el mismo resultado.',
@@ -9190,6 +9230,27 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
         'En la tarjeta ves tu balance contra amigos y los últimos retos (se guardan en este dispositivo, fuera de la partida).',
         'Si la táctica que llega no se puede usar, el partido se juega con las tácticas de serie (te lo avisa).']) +
       tip('En iPhone, la app instalada en la pantalla de inicio guarda su partida aparte de Safari. Si el enlace se abre en Safari, cópialo y pégalo en la app: <b>Club → Retos entre amigos → Tengo un enlace</b>.');
+  });
+  topic('online', 'Tu club', 'Ligas online', 'cloud', 'Juega una liga contra tus amigos u otros mánagers: un partido cada día a las 22:00.', 'online multijugador liga ligas amigos codigo unirse liga rapida ranking elo nick cuenta recuperar recuperacion codigo denunciar 22:00 jugadores reales internet', function () {
+    return p('En <b>Club → Ligas online</b> juegas contra otros mánagers de verdad, de España y del resto de Europa. Es una competición <b>aparte de tu temporada</b>: tu liga de siempre sigue igual.') +
+      h4('Empezar') +
+      ul(['Escribe un <b>nick</b> y pulsa <b>Entrar y subir mi club</b>. No pide correo ni contraseña.',
+        'Te sale un <b>código de recuperación</b> (16 letras y números). <b>Guárdalo</b> (una captura vale): es lo único que te devuelve tu club si cambias de móvil o borras los datos del navegador. No se lo pases a nadie.']) +
+      h4('Tres formas de jugar') +
+      ul(['<b>Liga rápida</b>: entras en una liga abierta con otros jugadores. Empieza sola cuando hay 8 equipos, o a las 24 horas si hay 4 o más.',
+        '<b>Liga con amigos</b>: la creas, pasas el <b>código de 6 letras</b> (hay botón de WhatsApp) y, cuando estéis todos (de 2 a 8), pulsas <b>Empezar la liga</b>.',
+        '<b>Unirme con un código</b>: para entrar en la liga de un amigo.']) +
+      h4('Cómo se juega') +
+      ul(['Hay <b>un partido cada día a las 22:00</b> (hora de Madrid), a doble vuelta: contra cada rival, uno en casa y otro fuera. La primera jornada es el día después de empezar.',
+        'Los partidos <b>se juegan solos en el servidor</b>, aunque no tengas el juego abierto. Al día siguiente ves el marcador, la clasificación y puedes <b>ver el partido</b> entero.',
+        'Juega <b>tu equipo de ahora</b>: tu alineación, su forma, su energía y tus tácticas de cada mapa (Medina, Borgo y Depósito). Mientras tienes el juego abierto, tu club se actualiza solo cada 15 minutos. Antes de las 22:00, abre el juego o pulsa <b>Actualizar mi club ahora</b>.',
+        'Entrenar y fichar en tu partida mejora también tu equipo online, pero <b>como mucho +3 de media al día</b>: así nadie puede inflar su equipo de golpe.',
+        '3 puntos por victoria; a igualdad de puntos manda la diferencia de rondas. El <b>Ranking</b> ordena a todos los clubes por ELO (sube más si ganas a uno mejor que tú).',
+        'Puedes jugar hasta 3 ligas a la vez. De una liga que ya ha empezado no se puede salir.']) +
+      h4('Respeto') +
+      ul(['Los nicks, nombres de liga y de club ofensivos no se admiten. Si tu club se llama de forma ofensiva, online aparece como «Clan» y un número.',
+        'Si ves un nombre ofensivo, pulsa el icono que hay junto al club para denunciarlo. Con varias denuncias pasa a un nombre neutro.']) +
+      tip('Lo que ven los demás: tu nick, el nombre y escudo del club, la media de tu equipo y tus resultados. Tu alineación y tus tácticas solo se ven en los partidos ya jugados.');
   });
   topic('torneos', 'Tu club', 'Torneos semanales', 'trophy', 'Copa del Miércoles, Torneo del Sábado y Open del Domingo: inscripción, cuadro y premios.', 'torneo torneos copa open miercoles sabado domingo inscripcion inscribirse premio cuadro cuartos semifinal final tercer puesto invitados', function () {
     var rows = [7, 6, 5, 4, 3, 2, 1].map(function (d) {
@@ -9560,7 +9621,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
   // ------------------------------------------------------------------ enlaces contextuales «?»
   // Se añaden solos junto a los títulos de tarjeta (.ch > b) cuyo texto empieza por lo indicado. No hace falta tocar ui.js para cada pantalla.
   var CTX = [
-    ['Finanzas', 'economia'], ['Medios', 'economia'], ['Patrocinadores', 'patrocinadores'], ['Personal del club', 'staff'], ['Liga interna', 'liga-interna'], ['Retos entre amigos', 'amigos'],
+    ['Finanzas', 'economia'], ['Medios', 'economia'], ['Patrocinadores', 'patrocinadores'], ['Personal del club', 'staff'], ['Liga interna', 'liga-interna'], ['Retos entre amigos', 'amigos'], ['Ligas online', 'online'],
     ['Instalaciones del club', 'salas'], ['PCW del día', 'scrims'], ['Torneos', 'torneos'], ['Alineación', 'progresion'], ['Academia', 'fichajes'], ['Lista de transferibles', 'fichajes'],
     ['Prospectos', 'fichajes'], ['Talentos', 'talentos'], ['Medina', 'tacticas'], ['Borgo', 'tacticas'], ['Depósito', 'tacticas'], ['Sala de entrenamiento', 'actividades'], ['Candidatos', 'staff']
   ];
@@ -9929,6 +9990,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     { tab: 'club', t: 'Tu club', x: 'Arrastra jugadores a las <b>salas de entrenamiento</b> para sesiones que mejoran una skill. Aquí también contratas personal, firmas patrocinadores y ves las finanzas.' },
     { tab: 'market', t: 'Fichajes', x: 'Puja por jugadores en las subastas. El dinero de las pujas que vas ganando queda <b>reservado</b> hasta que cierran. En Academia fichas jóvenes con potencial.' },
     { tab: 'league', t: 'La liga', x: '8 equipos, 14 jornadas. Los primeros suben de división y los últimos bajan. Cuidado con el saldo: en <b>números rojos</b> no puedes fichar ni construir.' },
+    { tab: 'club', t: 'Juega online', x: 'Arriba en Club tienes las <b>Ligas online</b>: una liga contra tus amigos u otros mánagers, con un partido cada día a las 22:00 aunque no tengas el juego abierto. Entras con un nick y pasas un código a tus amigos.' },
     { tab: 'home', t: '¿Dudas?', x: 'El botón <b>?</b> de arriba abre la guía del juego con buscador, y muchas tarjetas tienen su propio «?». ¡Suerte!' }
   ];
   CM.TUT_STEPS = STEPS.length;
@@ -9969,7 +10031,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = 'd69f3720b1';
+  CM.BUILD = '9bfc761dd2';
   function boot() { var fromCh = false; try { fromCh = !!(CM.share && CM.share.parseLink && CM.share.parseLink(location.hash)); } catch (e) { } CM.UI.start(); if (CM.evOpen) CM.evOpen(!!CM.S, fromCh); if (CM.tutShow) CM.tutShow(); if (CM.shareUI) CM.shareUI.boot(); if (CM.onlineUI) CM.onlineUI.boot(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;
