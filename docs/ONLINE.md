@@ -7,8 +7,10 @@
 - **Ligas**: privadas con código de 6 letras (2-8 equipos, las empieza quien las crea) y **liga rápida** pública (8 equipos; empieza al llenarse o a las 24 h si hay 4+). Doble vuelta, **una jornada al día a las 22:00 de Madrid** desde el día siguiente; mapas rotando Medina/Borgo/Depósito. Máximo 3 ligas a la vez por club.
 - **Servidor de partidos**: `tools/online_runner.js` en GitHub Actions (`.github/workflows/online.yml`, cada 10 min; secreto `FPS_SUPABASE_SECRET`). Las Edge Functions gratis cortan a 2 s de CPU y un partido gasta 1-4 s. Guarda marcador, tarjetas usadas (para ver el partido con el mismo resultado) y ELO; cierra la liga al acabar.
 - **Escritura** solo por funciones `SECURITY DEFINER`; las tablas son de solo lectura para los clientes. Las funciones del servidor (`online_due`, `online_apply_result`, `online_autostart`) solo las ejecuta la clave secreta.
-- Pruebas: `node tools/test_online.js` (integración contra el servidor real, 19 comprobaciones). Borrar datos de prueba: ver `CLAUDE.md`.
-- Pendiente: recuperar la cuenta en otro dispositivo (vincular correo), moderación de nombres, notificaciones push, retos 1 contra 1 online.
+- **Código de recuperación** (`online_new_code` / `online_recover`, migración `20261221010000_recover_moderation.sql`): 16 caracteres (80 bits, guardado como SHA-256), se muestra al entrar y desde «Código de recuperación». En otro dispositivo, «Recupéralo con tu código» pasa perfil, club, ligas y denuncias a la cuenta nueva; la vieja se queda sin club. 10 intentos por hora. Tras recuperar no se sube el club solo hasta que el jugador lo sube (para importar antes su partida).
+- **Moderación**: `_bad_name` (lista de palabras en es/en/fr/de/it/pt; palabras cortas solo enteras para no vetar «Computadora» ni «Lobo Negro»; normaliza acentos, números tipo l33t y letras repetidas). Nick y nombre de liga vetados → error; club vetado → «Clan NNN»; jugadores vetados → «jugadorN». Botón de denuncia junto a cada club: con 3 denuncias de cuentas distintas el club pasa a «Clan NNN» para siempre (`clubs.renamed`). Denuncias en `public.reports` (revisarlas por SQL).
+- Pruebas: `node tools/test_online.js` (integración contra el servidor real, 31 comprobaciones). Borrar datos de prueba: ver `CLAUDE.md`.
+- Pendiente: notificaciones push, retos 1 contra 1 online.
 
 Estado a 2026-12-03 y pasos para jugar online con amigos y con desconocidos usando **Supabase**.
 

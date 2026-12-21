@@ -38,7 +38,8 @@
 - [x] Retos entre amigos por enlace, sin servidor (`share.js`): el retado juega y devuelve el resultado; los dos ven el mismo partido
 - [x] Supabase: cuentas anónimas con nick, subir el club, marcador calculado en el servidor (GitHub Actions con `engine.js`)
 - [x] Ligas privadas con código y liga rápida pública, jornada diaria a las 22:00 (Madrid), ranking ELO
-- [ ] Recuperar la cuenta en otro dispositivo, moderación de nombres, retos 1 contra 1 online
+- [x] Código de recuperación de la cuenta y moderación de nombres (filtro + denuncias)
+- [ ] Retos 1 contra 1 online y notificaciones push
 - [ ] Emparejamiento con desconocidos (ELO), ranking global y moderación
 - [ ] Servidor dueño del club (mundo persistente, subastas entre humanos)
 - [ ] PWA → Android/iOS (Capacitor) → Steam → YouTube Playables

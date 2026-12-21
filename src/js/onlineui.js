@@ -24,13 +24,15 @@
     if (!s || !s.nick || !s.club) {
       h += '<label class="tiny muted" for="on-nick">Tu nick online</label><input id="on-nick" maxlength="20" placeholder="Ej.: ' + E((S() && S().teams[S().userId].tag) || 'Mánager') + '" autocomplete="off">';
       h += '<button class="primary big" data-act="on-enter">' + CM.ic('cloud', 'sm') + 'Entrar y subir mi club</button>';
-      h += '<p class="tiny muted">No pide correo ni contraseña: la cuenta se guarda en este dispositivo. Se publica tu nick, el nombre y escudo del club, la media de tu equipo y tus resultados. Tu alineación y tus tácticas solo se ven en los partidos ya jugados.</p>';
+      h += '<button class="mini" data-act="on-rec">¿Ya tenías club online en otro móvil? Recupéralo con tu código</button>';
+      h += '<p class="tiny muted">No pide correo ni contraseña: la cuenta se guarda en este dispositivo y te daremos un código para recuperarla. Se publica tu nick, el nombre y escudo del club, la media de tu equipo y tus resultados. Tu alineación y tus tácticas solo se ven en los partidos ya jugados.</p>';
     } else {
       h += '<p class="on-me">' + CM.ic('team', 'sm') + '<b>' + E(s.nick) + '</b> · media subida ' + (s.avg || '?') + (s.up ? ' · actualizada ' + E(when(new Date(s.up).toISOString())) : '') + '</p>';
       h += '<div class="row2"><button class="primary" data-act="on-quick">' + CM.ic('bolt', 'sm') + 'Liga rápida</button><button data-act="on-new">' + CM.ic('plus', 'sm') + 'Liga con amigos</button></div>';
       h += '<div class="row2"><button data-act="on-code">Unirme con un código</button><button data-act="on-rank">' + CM.ic('trophy', 'sm') + 'Ranking</button></div>';
+      if (s.hold) h += '<p class="hint">Has recuperado tu club. Antes de subirlo, importa aquí tu partida si la tenías en el otro dispositivo (Club → Partida → Importar): el club online usará la partida de este dispositivo.</p>';
       h += '<div id="on-list">' + listHtml() + '</div>';
-      h += '<button class="mini" data-act="on-up">' + CM.ic('sync', 'sm') + 'Actualizar mi club ahora</button>';
+      h += '<div class="row2"><button class="mini" data-act="on-up">' + CM.ic('sync', 'sm') + (s.hold ? 'Subir mi club desde aquí' : 'Actualizar mi club ahora') + '</button><button class="mini" data-act="on-code-rec">' + CM.ic('shield', 'sm') + 'Código de recuperación</button></div>';
       h += '<p class="tiny muted">Tu club se actualiza solo cada 15 minutos con la alineación, la forma y las tácticas de cada mapa que tengas en ese momento. El equipo que juega es el de la última actualización antes del partido.</p>';
     }
     h += '</section>';
@@ -61,12 +63,55 @@
     if (!nick || nick.length < 2) { CM.toast('Escribe un nick de al menos 2 letras'); return; }
     el.disabled = true; el.textContent = 'Conectando…';
     ON.hello(nick).then(function () { return ON.upload(S()); }).then(function (r) {
-      if (CM.ev) CM.ev('/online/alta'); CM.toast('Ya estás online. Media de tu equipo: ' + r.avg); cache.leagues = null; X().render();
+      if (CM.ev) CM.ev('/online/alta'); cache.leagues = null; X().render();
+      if (r.renamed) CM.toast('El nombre de tu club no está permitido online: jugarás como ' + r.name, 5000);
+      return ON.newCode().then(function (code) { codeModal(code, true); }, function () { CM.toast('Ya estás online. Media de tu equipo: ' + r.avg); });
     }, function (e) { err(e); el.disabled = false; el.textContent = 'Entrar y subir mi club'; });
   };
   UIX['on-up'] = function (el) {
     el.disabled = true;
-    ON.upload(S()).then(function (r) { CM.toast('Club actualizado (media ' + r.avg + ')'); X().render(); }, function (e) { err(e); el.disabled = false; });
+    ON.upload(S()).then(function (r) { CM.toast(r.renamed ? 'Club actualizado como «' + r.name + '» (el nombre original no está permitido online)' : 'Club actualizado (media ' + r.avg + ')', 4000); X().render(); }, function (e) { err(e); el.disabled = false; });
+  };
+
+  // ------------------------------------------------------------------ código de recuperación
+  function codeModal(code, first) {
+    var h = '<div class="ch"><b>' + CM.ic('shield') + 'Tu código de recuperación</b><small>' + (first ? 'Ya estás online. ' : '') + 'Con este código recuperas tu club online en otro móvil u ordenador, o si borras los datos del navegador. Guárdalo (una captura vale) y no lo compartas: quien lo tenga se queda con tu club.</small></div>';
+    h += '<div class="on-code on-rc"><b>' + E(code) + '</b></div>';
+    h += '<div class="row2"><button class="primary" data-act="on-rc-copy">Copiar el código</button><button data-act="on-rc-new">Generar uno nuevo</button></div>';
+    h += '<p class="tiny muted">Si generas uno nuevo, el anterior deja de valer.</p>';
+    OU._rc = code; X().modal(h, 'shm on-m', 'on-rc');
+  }
+  UIX['on-code-rec'] = function () {
+    var s = ON.sess() || {};
+    if (s.rc) { codeModal(s.rc); return; }
+    ON.newCode().then(function (c) { codeModal(c); }, err);
+  };
+  UIX['on-rc-copy'] = function () {
+    var c = OU._rc; if (!c) return; var ok = function () { CM.toast('Código copiado: guárdalo en un sitio seguro'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c).then(ok, function () { CM.toast(c, 6000); }); else CM.toast(c, 6000);
+  };
+  UIX['on-rc-new'] = function (el) {
+    X().ask('¿Generar un código nuevo? El que tienes ahora dejará de servir.', function () { ON.newCode().then(function (c) { codeModal(c); }, err); });
+  };
+  UIX['on-rec'] = function () {
+    X().modal('<div class="ch"><b>' + CM.ic('shield') + 'Recuperar mi club online</b><small>Escribe el código de 16 letras y números que te dio el juego en tu otro dispositivo.</small></div><input id="on-rcode" maxlength="19" placeholder="ABCD-EFGH-JKLM-NPQR" autocomplete="off" style="text-transform:uppercase"><button class="primary big" data-act="on-rec-go">Recuperar</button>', 'shm on-m');
+  };
+  UIX['on-rec-go'] = function (el) {
+    var i = document.getElementById('on-rcode'); el.disabled = true;
+    ON.recover(i ? i.value : '').then(function (r) {
+      if (CM.ev) CM.ev('/online/recuperar'); X().closeModal(); cache.leagues = null; X().render();
+      CM.toast('Club recuperado. Bienvenido de nuevo, ' + (r.nick || 'mánager'), 4500);
+    }, function (e) { err(e); el.disabled = false; });
+  };
+
+  // ------------------------------------------------------------------ denunciar un nombre
+  function repBtn(id, n) { var me = (ON.sess() || {}).club; return id && id !== me ? '<button class="on-rep" data-act="on-rep" data-id="' + E(id) + '" data-n="' + E(n || '') + '" title="Denunciar el nombre" aria-label="Denunciar el nombre">' + CM.ic('flame', 'sm') + '</button>' : ''; }
+  OU.repBtn = repBtn;
+  UIX['on-rep'] = function (el) {
+    var id = el.dataset.id, n = el.dataset.n;
+    X().ask('¿Denunciar el nombre de «' + n + '» por ofensivo? Con varias denuncias pasa a llamarse con un nombre neutro.', function () {
+      ON.report(id, 'nombre').then(function () { CM.toast('Gracias: denuncia enviada'); }, err);
+    });
   };
 
   // ------------------------------------------------------------------ ligas
@@ -109,7 +154,7 @@
         var text = 'Únete a mi liga «' + lg.name + '» en FPSManager: entra en Club → Ligas online → Unirme con un código y escribe ' + lg.code + '.';
         h += '<a class="btn sh-wa" target="_blank" rel="noopener" href="https://wa.me/?text=' + E(encodeURIComponent(text + ' ' + location.origin + location.pathname)) + '">Invitar por WhatsApp</a>';
       } else h += '<p class="hint">Empieza sola cuando se llene o a las 24 h de crearse si hay 4 o más equipos.</p>';
-      h += '<div class="sh-list">' + L.ids.map(function (id) { var c = cl[id] || {}; return '<div class="sh-it on-row">' + crest(c) + '<span><b>' + E(c.name || 'Club') + '</b><small>media ' + (c.avg || '?') + ' · ELO ' + (c.rating || 1000) + '</small></span><em></em></div>'; }).join('') + '</div>';
+      h += '<div class="sh-list">' + L.ids.map(function (id) { var c = cl[id] || {}; return '<div class="sh-it on-row">' + crest(c) + '<span><b>' + E(c.name || 'Club') + '</b><small>media ' + (c.avg || '?') + ' · ELO ' + (c.rating || 1000) + '</small></span><em>' + repBtn(id, c.name) + '</em></div>'; }).join('') + '</div>';
       if (owner && !lg.is_public) h += L.ids.length >= 2 ? '<button class="primary big" data-act="on-start">' + CM.ic('play', 'sm') + 'Empezar la liga</button>' : '<p class="tiny muted">Hacen falta al menos 2 equipos para empezar.</p>';
       h += '<button class="danger" data-act="on-leave">' + (owner ? 'Cerrar la liga' : 'Salir de la liga') + '</button>';
       return h;
@@ -117,7 +162,7 @@
     // clasificación
     var tab = ON.table(L);
     h += '<table class="tbl on-tbl"><tr><th>#</th><th>Club</th><th>PJ</th><th>G</th><th>Dif</th><th>Pts</th></tr>' + tab.map(function (r, i) {
-      return '<tr class="' + (r.id === me ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + crest(cl[r.id]) + ' ' + name(r.id) + '</td><td>' + r.pj + '</td><td>' + r.g + '</td><td>' + (r.rf - r.rc > 0 ? '+' : '') + (r.rf - r.rc) + '</td><td><b>' + r.pts + '</b></td></tr>';
+      return '<tr class="' + (r.id === me ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + crest(cl[r.id]) + ' ' + name(r.id) + repBtn(r.id, cl[r.id] && cl[r.id].name) + '</td><td>' + r.pj + '</td><td>' + r.g + '</td><td>' + (r.rf - r.rc > 0 ? '+' : '') + (r.rf - r.rc) + '</td><td><b>' + r.pts + '</b></td></tr>';
     }).join('') + '</table>';
     // mis partidos y el resto por jornada
     var mds = {}; L.matches.forEach(function (m) { (mds[m.md] = mds[m.md] || []).push(m); });
@@ -158,7 +203,7 @@
     ON.ranking().then(function (R) {
       var me = (ON.sess() || {}).club;
       var h = '<div class="ch"><b>' + CM.ic('trophy') + 'Ranking online</b><small>ELO de los clubes que ya han jugado partidos de liga online.</small></div>';
-      h += R && R.length ? '<table class="tbl on-tbl"><tr><th>#</th><th>Club</th><th>PJ</th><th>G</th><th>ELO</th></tr>' + R.map(function (c, i) { return '<tr class="' + (c.id === me ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + crest(c) + ' ' + E(c.name) + '</td><td>' + c.played + '</td><td>' + c.won + '</td><td><b>' + c.rating + '</b></td></tr>'; }).join('') + '</table>' : '<p class="hint">Todavía no se ha jugado ningún partido online.</p>';
+      h += R && R.length ? '<table class="tbl on-tbl"><tr><th>#</th><th>Club</th><th>PJ</th><th>G</th><th>ELO</th></tr>' + R.map(function (c, i) { return '<tr class="' + (c.id === me ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + crest(c) + ' ' + E(c.name) + repBtn(c.id, c.name) + '</td><td>' + c.played + '</td><td>' + c.won + '</td><td><b>' + c.rating + '</b></td></tr>'; }).join('') + '</table>' : '<p class="hint">Todavía no se ha jugado ningún partido online.</p>';
       X().modal(h, 'shm on-m', 'on-r');
     }, function (e) { X().closeModal(); err(e); });
   };

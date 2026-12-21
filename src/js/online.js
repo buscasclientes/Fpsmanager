@@ -65,14 +65,25 @@
   ON.get = function (path) { return ON.token(false).then(function (tk) { return req('/rest/v1/' + path, { token: tk || null }); }); };
   ON.logout = function () { store(null); };
 
+  // código de recuperación: se guarda también en este dispositivo para poder enseñarlo otra vez
+  ON.newCode = function () { return ON.rpc('online_new_code', {}).then(function (r) { var s = load(); s.rc = r.code; store(s); return r.code; }); };
+  ON.recover = function (code) {
+    code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length !== 16) return Promise.reject(new Error('El código tiene 16 letras y números'));
+    return ON.rpc('online_recover', { p_code: code }, true).then(function (r) {
+      var s = load(); s.club = r.club; s.nick = r.nick; s.rc = code.replace(/(.{4})(?=.)/g, '$1-'); s.hold = true; store(s); return r;
+    });
+  };
+  ON.report = function (club, reason) { return ON.rpc('online_report', { p_club: club, p_reason: reason || '' }); };
+
   // ------------------------------------------------------------------ acciones
   ON.hello = function (nick) { return ON.rpc('online_hello', { p_nick: nick }, true).then(function (r) { var s = load(); s.nick = r.nick; s.club = r.club; store(s); return r; }); };
   ON.upload = function (S) {
-    return ON.rpc('online_save_club', { p_card: ON.card(S) }).then(function (r) { var s = load(); s.club = r.club; s.avg = r.avg; s.up = Date.now(); store(s); return r; });
+    return ON.rpc('online_save_club', { p_card: ON.card(S) }).then(function (r) { var s = load(); s.club = r.club; s.avg = r.avg; s.up = Date.now(); s.cname = r.name; delete s.hold; store(s); return r; });
   };
-  // subida automática (como mucho cada 15 min) si ya tienes club online
+  // subida automática (como mucho cada 15 min) si ya tienes club online; tras recuperar la cuenta espera a que la subas tú
   ON.autoUpload = function (S) {
-    var s = load(); if (!s || !s.club || !S) return Promise.resolve(null);
+    var s = load(); if (!s || !s.club || !S || s.hold) return Promise.resolve(null);
     if (s.up && Date.now() - s.up < 15 * 60000) return Promise.resolve(null);
     return ON.upload(S).catch(function () { return null; });
   };

@@ -3,7 +3,7 @@
 // las protecciones (columnas privadas, escritura directa prohibida, club imposible) y abandona.
 // Uso: node tools/test_online.js   (deja una liga de prueba con nombre «zz prueba»; tools/online_cleanup.sql la borra)
 const fs = require('fs'), vm = require('vm'), path = require('path');
-const stores = [{}, {}]; let cur = 0;
+const stores = [{}, {}, {}, {}, {}]; let cur = 0;
 const localStorage = { getItem: k => (k in stores[cur] ? stores[cur][k] : null), setItem: (k, v) => { stores[cur][k] = String(v); }, removeItem: k => { delete stores[cur][k]; } };
 const ctx = { console, Math, Date, JSON, Object, Array, Uint8Array, Int32Array, Promise, fetch, localStorage, encodeURIComponent }; ctx.globalThis = ctx; vm.createContext(ctx);
 ['util', 'data', 'maps', 'engine', 'game', 'club', 'share', 'online'].forEach(f => vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/js/' + f + '.js'), 'utf8'), ctx, { filename: f }));
@@ -48,6 +48,35 @@ const as = i => { cur = i; };
   as(1); const q = await ON.quick(); t('Liga rápida (pública)', q && q.code, q.code);
   const open = await ON.openLeagues(); t('Aparece en las ligas abiertas', open.some(x => x.id === q.id));
   await ON.leave(q.id); // era la creadora: se cierra
+
+  // moderación
+  as(2); const badNick = await fails(ON.hello('PuUuT4')); t('Nick ofensivo rechazado', !!badNick, badNick);
+  await ON.hello('ProbadorC');
+  const C = CM.newGame('Hijo de Puta FC', 'HDP', '#20c060'); C.players[C.teams[C.userId].lineup[0]].nick = 'mierda';
+  const uc = await ON.upload(C); t('Club con nombre ofensivo: se sube con nombre neutro', uc.renamed && /^Clan \d{3}$/.test(uc.name), uc.name);
+  as(0); const lgC = await ON.create('Liga moderación', false); as(2); await ON.join(lgC.code);
+  as(0); await ON.start(lgC.id);
+  const badL = await fails(ON.create('Liga de cabrones', false)); t('Nombre de liga ofensivo rechazado', !!badL, badL);
+  // tres denuncias de cuentas distintas renombran un club
+  as(3); await ON.hello('ProbadorD'); await ON.upload(CM.newGame('Delta Prueba', 'DEL', '#2080f0'));
+  as(4); await ON.hello('ProbadorE'); await ON.upload(CM.newGame('Eco Prueba', 'ECO', '#f02080'));
+  const victim = ua.club;
+  for (const i of [1, 3, 4]) { as(i); await ON.report(victim, 'nombre'); }
+  as(1); await ON.report(victim, 'nombre'); // repetir no suma
+  const rk = await ON.get('clubs?select=name,tag&id=eq.' + victim);
+  t('Tres denuncias: nombre neutro', rk[0] && /^Clan \d{3}$/.test(rk[0].name) && rk[0].tag === 'CLAN', rk[0] && rk[0].name);
+  as(0); const keep = await ON.upload(A); t('El club denunciado no recupera el nombre al subirse', /^Clan \d{3}$/.test(keep.name));
+
+  // código de recuperación: pasar el club de A a un dispositivo nuevo
+  as(0); const code = await ON.newCode(); t('Código de recuperación', /^[A-Z2-9]{4}(-[A-Z2-9]{4}){3}$/.test(code), code);
+  const wrong = await (async () => { stores[4] = {}; as(4); return fails(ON.recover('AAAA-BBBB-CCCC-DDDD')); })();
+  t('Código falso rechazado', !!wrong, wrong);
+  as(4); stores[4] = {}; const rec = await ON.recover(code.toLowerCase());
+  t('Recuperar en otro dispositivo (minúsculas valen)', rec.club === ua.club && rec.nick === 'ProbadorA' && ON.sess().hold);
+  const mineNow = await ON.myLeagues(); t('Con el club vienen sus ligas', mineNow.some(x => x.id === lg.id));
+  const ownerNow = await ON.get('leagues?select=owner&id=eq.' + lgC.id); t('Y la propiedad de las ligas que creó', ownerNow[0].owner === ON.sess().uid);
+  t('Tras recuperar no se sube solo (espera a importar la partida)', (await ON.autoUpload(A)) === null);
+  as(0); const lost = await fails(ON.upload(A)); t('El dispositivo viejo ya no controla el club', !!lost, lost);
   console.log('\nLiga de prueba:', lg.id);
   console.log(ok + ' bien, ' + bad + ' mal'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('ERROR', e.message || e); process.exit(1); });
