@@ -5,7 +5,7 @@ const CM=ctx.CM;
 function pl(lvl,i){const sk={};CM.SKILL_KEYS.forEach(k=>sk[k]=lvl);return{id:'p'+i+Math.random(),nick:'n'+i,sk,favW:i%5==0?'awp':'ak47',specials:[],talents:{},pp:0};}
 function team(n){return{id:n,name:n,tag:n,players:[0,1,2,3,4].map(i=>pl(60,i)),tac:{}};}
 let S={rounds:0,Twin:0,kT:0,kC:0,fkT:0,plant:0,plantWin:0,hs:0,k:0,byPlan:{},byPlanC:{},reason:{},firstKillPos:{}};
-for(let i=0;i<(+process.argv[2]||10);i++){const M=new CM.Match({map:CM.MAPS.dust2,teams:[team('A'),team('B')]});
+for(let i=0;i<(+process.argv[2]||10);i++){const M=new CM.Match({map:CM.MAPS[process.argv[3]||'dust2'],teams:[team('A'),team('B')]});
  while(!M.over){const r=M.playRound(false);S.rounds++;if(r.winSide==='T')S.Twin++;
   const ks=r.events.filter(e=>e.k==='kill');ks.forEach((e,j)=>{const s=r.agents[e.a].side;if(s==='T')S.kT++;else S.kC++;S.k++;if(e.hs)S.hs++;if(j===0&&s==='T')S.fkT++;});
   if(r.planted){S.plant++;if(r.winSide==='T')S.plantWin++;}

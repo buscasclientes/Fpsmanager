@@ -5,7 +5,7 @@
   "description": "FPSManager: manager táctico de shooter por equipos en 2D",
   "scripts": {
     "build": "node tools/build.js",
-    "test": "node tools/test_engine.js 4 && node tools/test_season.js 1 && node tools/test_share.js",
+    "test": "node tools/test_engine.js 4 && node tools/test_season.js 1 && node tools/test_share.js && node tools/test_maps.js",
     "balance": "node tools/stats.js 15 && node tools/sens.js 16"
   }
 }

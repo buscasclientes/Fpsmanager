@@ -26,8 +26,10 @@
     // altura de cada celda (capa 'alt' del mapa): lo alto se pinta más claro y lo bajo más oscuro, como en un radar de alturas
     var HZ = function (x, y) { return m.hz && x >= 0 && y >= 0 && x < W && y < H ? m.hz[y * W + x] : 4.5; };
     // ---- 1. suelo de arena / losas
-    var base = { sand: '#c9b08a', sand2: '#cdb48d', tile: '#c2ad8f', stone: '#bfae94', concrete: '#b2a690', indoor: '#a29680' };
-    g.fillStyle = '#c4ab85'; g.fillRect(0, 0, c.width, c.height);
+    // cada mapa puede traer su estilo (def.look): tonos del suelo, fondo, tejados y árboles ('palm', 'cypress' o 'none')
+    var LK = def.look || {};
+    var base = LK.floor || { sand: '#c9b08a', sand2: '#cdb48d', tile: '#c2ad8f', stone: '#bfae94', concrete: '#b2a690', indoor: '#a29680' };
+    g.fillStyle = LK.bg || '#c4ab85'; g.fillRect(0, 0, c.width, c.height);
     for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
       if (!F(x, y)) continue;
       var mt = mat[x + ',' + y] || 'sand', n = hash(x, y); X = x * px; Y = y * px;
@@ -81,7 +83,7 @@
     });
     zoneRect(def.spawnT, 'rgba(110,190,70,.42)', 'rgba(150,230,110,.85)'); zoneRect(def.spawnCT, 'rgba(110,190,70,.42)', 'rgba(150,230,110,.85)');
     // ---- 4. tejados: bloques por edificio con tono propio, chapas, aparatos y pretil iluminado
-    var roofTone = ['#3a3936', '#34332f', '#403d37', '#2f302e', '#3c3832'];
+    var roofTone = LK.roof || ['#3a3936', '#34332f', '#403d37', '#2f302e', '#3c3832'];
     for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
       if (!roof(x, y)) continue;
       X = x * px; Y = y * px; var bk = hash(x >> 3, y >> 3, 12), d = dist[y * W + x];
@@ -195,12 +197,18 @@
       }
       g.lineCap = 'butt'; g.fillStyle = '#6b5a3a'; g.beginPath(); g.arc(cx, cy, R * 0.14, 0, 7); g.fill();
     }
-    var placed = [];
+    // ciprés visto desde arriba: copa redonda y oscura
+    function cypress(cx, cy, R, seed) {
+      R *= 0.62; g.fillStyle = 'rgba(20,15,8,.35)'; g.beginPath(); g.arc(cx + R * 0.5, cy + R * 0.6, R, 0, 7); g.fill();
+      g.fillStyle = '#2f4a2a'; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+      for (var f3 = 0; f3 < 6; f3++) { var a3 = seed * 6.28 + f3; g.fillStyle = f3 % 2 ? '#3b5a33' : '#46693b'; g.beginPath(); g.arc(cx + Math.cos(a3) * R * 0.4, cy + Math.sin(a3) * R * 0.4, R * 0.45, 0, 7); g.fill(); }
+    }
+    var placed = [], tree = LK.trees === 'none' ? null : LK.trees === 'cypress' ? cypress : palm;
     for (y = 2; y < H - 2; y++) for (x = 2; x < W - 2; x++) {
-      if (!roof(x, y) || dist[y * W + x] !== 2 || hash(x, y, 91) > 0.05) continue;
+      if (!tree || !roof(x, y) || dist[y * W + x] !== 2 || hash(x, y, 91) > 0.05) continue;
       if (placed.some(function (q) { return Math.abs(q[0] - x) + Math.abs(q[1] - y) < 9; })) continue;
       if ((def.cars || []).some(function (o) { return Math.abs(o.x - x - 0.5) < 2.6 && Math.abs(o.y - y - 0.5) < 2.6; })) continue; // que la copa no tape un coche
-      placed.push([x, y]); palm((x + 0.5) * px, (y + 0.5) * px, px * (1.3 + hash(x, y, 5) * 0.6), hash(x, y, 6));
+      placed.push([x, y]); tree((x + 0.5) * px, (y + 0.5) * px, px * (1.3 + hash(x, y, 5) * 0.6), hash(x, y, 6));
     }
     // ---- 10. nombres: blanco en negrita con contorno, como en los radares
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';

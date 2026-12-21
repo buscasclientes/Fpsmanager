@@ -16,7 +16,7 @@
     age = age || CM.ri(17, 31);
     var young = age < 22, p = {
       id: CM.uid('p'), nick: CM.genNick(S.used), country: o.country || CM.pickCountry(), age: age, bday: CM.ri(1, SEASON_DAYS),
-      sk: {}, lim: {}, prog: {}, specials: [], favW: CM.pick(CM.FAV_WEAPONS), favMap: CM.pick(['dust2', 'patio', 'aim', 'plaza']),
+      sk: {}, lim: {}, prog: {}, specials: [], favW: CM.pick(CM.FAV_WEAPONS), favMap: CM.pick(['dust2', 'borgo', 'deposito', 'patio', 'aim', 'plaza']),
       fame: o.fame || Math.max(0, Math.round((L - 40) / 6 + CM.gauss() * 2)), xp: 0, lvl: 1, tpts: 0, talents: {}, pp: 0,
       focus: 'aim', act: 'train', teamId: null, academy: !!o.academy, revealed: {}, limPts: 0,
       ss: { m: 0, k: 0, d: 0, a: 0, rt: 0, mvp: 0 }, car: { m: 0, k: 0, d: 0, seasons: 0, titles: 0 }
@@ -250,16 +250,34 @@
   CM.staffMaxLvl = function (S) { return Math.min(5, 2 + Math.floor(CM.clubPrestige(S) / 3)); };
 
   // ------------------------------------------------------------------ partido del usuario
-  CM.teamForMatch = function (S, tid) {
+  // mapa de cada partido, sin guardarlo: la liga cambia de mapa cada jornada, el torneo cada ronda y el PCW cada día
+  CM.mapFor = function (S, kind, k) {
+    var P = CM.MAP_POOL, n = P.length, h = kind === 'league' ? S.season * 7 + (k || 0) : kind === 'cup' ? S.season * 11 + S.day * 3 + (k || 0) : S.season * 13 + S.day;
+    return P[((h % n) + n) % n];
+  };
+  // mapa del partido que toca ahora al usuario (liga, torneo o PCW)
+  CM.matchMapId = function (S, kind) {
+    if (kind === 'league') { var fx = CM.userFixture(S); return CM.mapFor(S, 'league', fx ? fx.md : 0); }
+    if (kind === 'cup') { var cm = CM.cupMatch(S); return CM.mapFor(S, 'cup', cm ? cm.r : 0); }
+    return CM.mapFor(S, 'scrim');
+  };
+  // tácticas del usuario para un mapa (se crean las de serie la primera vez; la política económica se copia de Medina)
+  CM.userTac = function (S, mapId) {
+    mapId = CM.MAPS[mapId] ? mapId : 'dust2'; S.tac = S.tac || {};
+    if (!S.tac[mapId]) { var t = defaultTac(mapId), d2 = S.tac.dust2; if (d2 && mapId !== 'dust2') { t.eco = d2.eco || 'normal'; if (d2.ecoTh) t.ecoTh = cloneTac(d2.ecoTh); } S.tac[mapId] = t; }
+    return S.tac[mapId];
+  };
+  CM.teamForMatch = function (S, tid, mapId) {
     var t = S.teams[tid], pl = CM.lineupPlayers(S, tid);
-    var tac = t.user ? (S.tac.dust2 = S.tac.dust2 || defaultTac()) : { eco: 'normal' };
+    var tac = t.user ? CM.userTac(S, mapId || 'dust2') : { eco: 'normal' };
     return { id: t.id, name: t.name, tag: t.tag, color: t.color, user: !!t.user, players: pl, tac: t.user ? cloneTac(tac) : {} };
   };
-  function defaultTac() { var p = CM.presetPlans(CM.MAPS.dust2); return { T: p.T, CT: p.CT, eco: 'normal' }; }
+  function defaultTac(mapId) { var p = CM.presetPlans(CM.MAPS[mapId] || CM.MAPS.dust2); return { T: p.T, CT: p.CT, eco: 'normal' }; }
   CM.defaultTac = defaultTac;
   function cloneTac(t) { return JSON.parse(JSON.stringify(t)); }
   CM.createMatch = function (S, homeId, awayId, mapId) {
-    return new CM.Match({ map: CM.MAPS[mapId || 'dust2'], teams: [CM.teamForMatch(S, homeId), CM.teamForMatch(S, awayId)] });
+    mapId = CM.MAPS[mapId] ? mapId : 'dust2';
+    return new CM.Match({ map: CM.MAPS[mapId], teams: [CM.teamForMatch(S, homeId, mapId), CM.teamForMatch(S, awayId, mapId)] });
   };
 
   // aplica los efectos de un partido terminado (oficial o scrim)
@@ -378,7 +396,7 @@
     fx.forEach(function (f, i) {
       if (S.league.results[md][i]) return;
       var sc = CM.quickMatch(CM.lineupPlayers(S, f[0]), CM.lineupPlayers(S, f[1]));
-      S.league.results[md][i] = { h: f[0], a: f[1], sh: sc[0], sa: sc[1], map: 'dust2' };
+      S.league.results[md][i] = { h: f[0], a: f[1], sh: sc[0], sa: sc[1], map: CM.mapFor(S, 'league', md) };
       tableAdd(S, f[0], f[1], sc[0], sc[1]);
       // XP y corazones para la IA
       [f[0], f[1]].forEach(function (tid, j) { var won = (sc[0] > sc[1]) === (j === 0); CM.lineupPlayers(S, tid).forEach(function (p) { gainXP(S, p, p.age < 25 ? 30 : 24); p.pp += 10; p.ss.m++; p.car.m++; aiMatchSP(S, p, true, won); }); });
@@ -1025,7 +1043,7 @@
   function autoCup(S) {
     var guard = 0, cm;
     while ((cm = CM.cupMatch(S)) && guard++ < 5) {
-      var M = CM.createMatch(S, cm.h, cm.a); M.simulateRest(); CM.recordCupMatch(S, M); CM.applyMatch(S, M, 'cup');
+      var M = CM.createMatch(S, cm.h, cm.a, CM.mapFor(S, 'cup', cm.r)); M.simulateRest(); CM.recordCupMatch(S, M); CM.applyMatch(S, M, 'cup');
     }
   }
   CM._autoCup = autoCup;

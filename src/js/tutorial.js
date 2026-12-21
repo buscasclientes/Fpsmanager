@@ -6,7 +6,7 @@
   var STEPS = [
     { tab: 'home', t: 'Bienvenido a tu clan', x: 'Cada día pulsas <b>Avanzar día</b>: tus jugadores entrenan, descansan o hacen stream. Los días de liga sale <b>Jugar</b>: míralo en directo o pide el resultado rápido.' },
     { tab: 'squad', t: 'Tu plantilla', x: 'Toca un jugador para ver su ficha: skills, <b>energía</b> y <b>forma</b>. Toca una skill para mandarle a la sala que la entrena. Con menos de 50 de energía rinde peor.' },
-    { tab: 'tactics', t: 'Tácticas', x: 'Elige el plan de T y de CT y cómo gastar el dinero en cada ronda. Con el editor puedes dibujar tus propias jugadas sobre Medina.' },
+    { tab: 'tactics', t: 'Tácticas', x: 'Elige el plan de T y de CT y cómo gastar el dinero en cada ronda. Cada mapa (Medina, Borgo y Depósito) tiene sus tácticas; con el editor dibujas tus propias jugadas.' },
     { tab: 'club', t: 'Tu club', x: 'Arrastra jugadores a las <b>salas de entrenamiento</b> para sesiones que mejoran una skill. Aquí también contratas personal, firmas patrocinadores y ves las finanzas.' },
     { tab: 'market', t: 'Fichajes', x: 'Puja por jugadores en las subastas. El dinero de las pujas que vas ganando queda <b>reservado</b> hasta que cierran. En Academia fichas jóvenes con potencial.' },
     { tab: 'league', t: 'La liga', x: '8 equipos, 14 jornadas. Los primeros suben de división y los últimos bajan. Cuidado con el saldo: en <b>números rojos</b> no puedes fichar ni construir.' },

@@ -1,6 +1,6 @@
 /* Interfaz (móvil primero). Pantallas: Inicio, Equipo, Tácticas, Fichajes, Liga, Club. */
 (function (G) {
-  var CM = G.CM, UI = CM.UI = {}, S = null, tab = 'home', sub = {};
+  var CM = G.CM, UI = CM.UI = {}, S = null, tab = 'home', sub = {}, tacMap = 'dust2', heroMap = 'dust2';
   var $ = function (q, r) { return (r || document).querySelector(q); };
   var E = CM.esc;
 
@@ -66,25 +66,26 @@
     var v = $('#view'), fn = { home: home, squad: squad, tactics: tactics, market: market, league: league, club: club }[tab];
     v.innerHTML = fn(); v.scrollTop = v._keep || 0; v._keep = 0;
     if (tab === 'tactics') drawMiniMaps();
-    var hm = document.querySelector('.hero-map'); if (hm) hm.getContext('2d').drawImage(CM.mapImage(CM.MAPS.dust2, 8), 0, 0, 400, 400);
+    var hm = document.querySelector('.hero-map'); if (hm) hm.getContext('2d').drawImage(CM.mapImage(CM.MAPS[heroMap] || CM.MAPS.dust2, 8), 0, 0, 400, 400);
   }
   UI.render = function () { render(); };
 
   // ------------------------------------------------------------------ INICIO
   function home() {
     var fx = CM.userFixture(S), pend = CM.matchPending(S), h = '';
+    heroMap = pend ? CM.matchMapId(S, 'league') : CM.cupMatch(S) ? CM.matchMapId(S, 'cup') : CM.mapFor(S, 'league', Math.max(0, CM.matchdayOfDay(S.day % 2 === 0 ? S.day + 2 : S.day + 1)));
     if (pend) {
       var oid = fx.h === S.userId ? fx.a : fx.h, o = S.teams[oid], pos = CM.sortedTable(S).indexOf(oid) + 1;
       h += '<section class="hero match"><canvas class="hero-map" width="400" height="400"></canvas><div class="hero-in"><p class="hero-k">Partido de hoy · ' + CM.hh(CM.AGENDA.league) + ' · jornada ' + (fx.md + 1) + ' de ' + S.league.fixtures.length + '</p>' +
         '<div class="vs"><div>' + crest(S.teams[S.userId], 'xl') + '<b>' + E(S.teams[S.userId].name) + '</b><small>Nivel medio ' + teamAvg(S.userId) + '</small></div><em>vs</em><div>' + crest(o, 'xl') + '<b>' + E(o.name) + '</b><small>' + pos + 'º · nivel ' + teamAvg(oid) + '</small></div></div>' +
-        '<p class="hero-map-n">Medina</p><div class="row2"><button class="primary" data-act="play" data-mode="live">' + CM.ic('play') + 'Ver en directo</button><button data-act="play" data-mode="quick">' + CM.ic('bolt') + 'Resultado rápido</button></div></div></section>';
+        '<p class="hero-map-n">' + E(CM.MAPS[heroMap].name) + '</p><div class="row2"><button class="primary" data-act="play" data-mode="live">' + CM.ic('play') + 'Ver en directo</button><button data-act="play" data-mode="quick">' + CM.ic('bolt') + 'Resultado rápido</button></div></div></section>';
     } else if (CM.cupMatch(S)) {
       var cm = CM.cupMatch(S), oc = S.teams[cm.opp], C = CM.CUPS[S.cup.k];
       h += '<section class="hero match"><canvas class="hero-map" width="400" height="400"></canvas><div class="hero-in"><p class="hero-k">' + E(C.n) + ' · ' + C.h + ' · ' + CM.cupRoundName(cm) + '</p>' +
         '<div class="vs"><div>' + crest(S.teams[S.userId], 'xl') + '<b>' + E(S.teams[S.userId].name) + '</b><small>Nivel medio ' + teamAvg(S.userId) + '</small></div><em>vs</em><div>' + crest(oc, 'xl') + '<b>' + E(oc.name) + '</b><small>' + (S.cup.guests.indexOf(cm.opp) >= 0 ? 'Invitado · ' : '') + 'nivel ' + teamAvg(cm.opp) + '</small></div></div>' +
-        '<p class="hero-map-n">Medina · premios ' + S.cup.prizes.map(function (v) { return CM.money(v); }).join(' / ') + '</p><div class="row2"><button class="primary" data-act="cup-play" data-mode="live">' + CM.ic('play') + 'Ver en directo</button><button data-act="cup-play" data-mode="quick">' + CM.ic('bolt') + 'Resultado rápido</button></div></div></section>';
+        '<p class="hero-map-n">' + E(CM.MAPS[heroMap].name) + ' · premios ' + S.cup.prizes.map(function (v) { return CM.money(v); }).join(' / ') + '</p><div class="row2"><button class="primary" data-act="cup-play" data-mode="live">' + CM.ic('play') + 'Ver en directo</button><button data-act="cup-play" data-mode="quick">' + CM.ic('bolt') + 'Resultado rápido</button></div></div></section>';
     } else {
-      var nd = S.day % 2 === 0 ? S.day + 2 : S.day + 1, next = nd <= CM.SEASON_DAYS ? 'Próximo partido de liga: día ' + nd + ' a las ' + CM.hh(CM.AGENDA.league) : 'Último día de la temporada';
+      var nd = S.day % 2 === 0 ? S.day + 2 : S.day + 1, next = nd <= CM.SEASON_DAYS ? 'Próximo partido de liga: día ' + nd + ' a las ' + CM.hh(CM.AGENDA.league) + ', en ' + CM.MAPS[heroMap].name : 'Último día de la temporada';
       h += '<section class="hero day"><canvas class="hero-map" width="400" height="400"></canvas><div class="hero-in"><p class="hero-k">Día ' + S.day + ' de ' + CM.SEASON_DAYS + '</p><p class="hero-t">' + (S.day === CM.SEASON_DAYS && !pend ? 'Al avanzar termina la temporada: ascensos, premios y nueva liga.' : next + '.') + '</p>' +
         '<button class="primary big" data-act="advance">' + (S.day >= CM.SEASON_DAYS ? 'Terminar la temporada' : 'Avanzar al día ' + (S.day + 1)) + CM.ic('chevR') + '</button></div></section>';
     }
@@ -100,7 +101,7 @@
 
   // PCW (scrim) del día: los equipos de la IA se anotan y aceptan solos; resultados de sus PCW de ayer
   function pcwCard() {
-    var played = CM.pcwPlayedToday(S), h = '<section class="card"><div class="ch"><b>PCW del día</b><small>Scrim de entrenamiento: experiencia para los jugadores y misiones de patrocinador</small></div>';
+    var played = CM.pcwPlayedToday(S), h = '<section class="card"><div class="ch"><b>PCW del día</b><small>Scrim de entrenamiento: experiencia para los jugadores y misiones de patrocinador. Hoy se juega en <b>' + E(CM.MAPS[CM.mapFor(S, 'scrim')].name) + '</b>.</small></div>';
     if (!played) h += (CM.clubUI ? CM.clubUI.scrimPicker(S) : '') + '<div class="row2"><button data-act="scrim" data-mode="live">' + CM.ic('play') + 'En directo</button><button data-act="scrim" data-mode="quick">' + CM.ic('bolt') + 'Rápido</button></div>';
     else h += '<p><small>Ya has jugado el PCW de hoy' + (S.scrimOpp && S.teams[S.scrimOpp] ? ' contra ' + E(S.teams[S.scrimOpp].name) : '') + '. Mañana habrá otros equipos anotados.</small></p>';
     var R = S.pcwRes;
@@ -223,8 +224,10 @@
 
   // ------------------------------------------------------------------ TÁCTICAS
   function tactics() {
-    var tac = S.tac.dust2 = S.tac.dust2 || CM.defaultTac();
-    var h = '<section class="card"><div class="ch"><b>Medina</b><small>Tácticas por bando. El motor elige un plan cada ronda según su peso y el tipo de compra.</small></div>' +
+    if (CM.MAP_POOL.indexOf(tacMap) < 0) tacMap = 'dust2';
+    var tac = CM.userTac(S, tacMap), next = CM.matchPending(S) ? CM.matchMapId(S, 'league') : null;
+    var h = '<section class="card"><div class="ch"><b>' + E(CM.MAPS[tacMap].name) + '</b><small>Tácticas por mapa y por bando. El motor elige un plan cada ronda según su peso y el tipo de compra.</small></div>' +
+      '<div class="seg sm tacmaps">' + CM.MAP_POOL.map(function (k) { return '<button data-act="tacmap" data-k="' + k + '" class="' + (k === tacMap ? 'on' : '') + '">' + E(CM.MAPS[k].name) + (k === next ? '<small>hoy</small>' : '') + '</button>'; }).join('') + '</div>' +
       '<label class="inline">Política económica <select data-ch="eco"><option value="save">Conservadora (ahorrar)</option><option value="normal">Normal</option><option value="force">Agresiva (forzar)</option><option value="custom">Personalizada</option></select></label>' + ecoThHtml(tac) + '</section>';
     ['T', 'CT'].forEach(function (side) {
       var act = tac[side].filter(function (p) { return !p.off; }), wsum = 0; act.forEach(function (p) { wsum += (p.w == null ? 1 : p.w); });
@@ -258,13 +261,13 @@
   }
   // rondas jugadas con el plan y su rendimiento (se acumula en todos tus partidos)
   function tacStatLine(side, p) {
-    var st = CM.tacStat(S, 'dust2', side, p.id);
+    var st = CM.tacStat(S, tacMap, side, p.id);
     if (!st || !st.r) return '<small class="tst muted">Sin rondas jugadas todavía</small>';
     var wp = Math.round(st.w / st.r * 100);
     return '<small class="tst">' + st.r + ' ronda' + (st.r === 1 ? '' : 's') + ' · <b class="' + (wp >= 55 ? 'pos' : wp < 45 ? 'neg' : '') + '">' + wp + ' % ganadas</b>' + (side === 'T' ? ' · planta el ' + Math.round(st.pl / st.r * 100) + ' %' : ' · le plantan el ' + Math.round(st.pl / st.r * 100) + ' %') + '</small>';
   }
   function drawMiniMaps() {
-    var def = CM.MAPS.dust2, tac = S.tac.dust2, img = CM.mapImage(def, 8);
+    var def = CM.MAPS[tacMap], tac = CM.userTac(S, tacMap), img = CM.mapImage(def, 8);
     var PC = ['#ff6b6b', '#ffd93d', '#6bcb77', '#4d96ff', '#c77dff'];
     document.querySelectorAll('canvas.mm').forEach(function (cv) {
       var p = tac[cv.dataset.side][+cv.dataset.i], c = cv.getContext('2d'), s = cv.width / def.w;
@@ -276,7 +279,7 @@
     });
   }
   function openEditor(side, i) {
-    var tac = S.tac.dust2, def = CM.MAPS.dust2, base;
+    var tac = CM.userTac(S, tacMap), def = CM.MAPS[tacMap], base;
     if (i == null) base = { id: 'c' + Date.now(), name: 'Mi táctica ' + side, side: side, buy: 'any', w: 1, custom: true, players: [0, 1, 2, 3, 4].map(function () { return { wps: [] }; }) };
     else base = tac[side][i];
     var ov = $('#overlay'); ov.className = 'on'; ov.innerHTML = '<div class="ov-host"></div>';
@@ -527,7 +530,7 @@
       if (pcwClash) { CM.toast('El PCW con ' + S.teams[oppId].name + ' es a las ' + CM.hh(pcwH) + ': ' + pcwClash.replace(/^A las [0-9:]+ ya tienes /, 'a esa hora ya tienes ').replace('. Elige otra hora.', '. Elige otro rival.'), 5000); return; }
     }
     var home = fx ? fx.h : S.userId, away = fx ? fx.a : oppId;
-    var M = CM.createMatch(S, home, away, 'dust2');
+    var M = CM.createMatch(S, home, away, CM.matchMapId(S, kind));
     var evK = { league: 'liga', cup: 'torneo', scrim: 'scrim' }[kind] || kind;
     if (CM.ev) CM.ev('/partida/empieza/' + evK + '-' + (mode === 'quick' ? 'rapido' : 'directo'));
     function done(M2) {
@@ -567,14 +570,14 @@
   function onChange(e) {
     var t = e.target;
     if (t.dataset.ch && CM.UIX['ch-' + t.dataset.ch]) { CM.UIX['ch-' + t.dataset.ch](t); return; } // selectores de otros módulos (p. ej. la hora de la liga interna)
-    if (t.dataset.ch === 'eco') { S.tac.dust2.eco = t.value; if (t.value === 'custom' && !S.tac.dust2.ecoTh) S.tac.dust2.ecoTh = { full: 4, force: 0, crit: true }; save(); render(); CM.toast('Política económica actualizada'); }
+    if (t.dataset.ch === 'eco') { CM.userTac(S, tacMap).eco = t.value; if (t.value === 'custom' && !CM.userTac(S, tacMap).ecoTh) CM.userTac(S, tacMap).ecoTh = { full: 4, force: 0, crit: true }; save(); render(); CM.toast('Política económica actualizada'); }
     if (t.dataset.ch === 'afterplant') {
-      var pl = S.tac.dust2[t.dataset.side][+t.dataset.i]; if (!pl) return;
+      var pl = CM.userTac(S, tacMap)[t.dataset.side][+t.dataset.i]; if (!pl) return;
       if (t.dataset.side === 'T') { if (CM.POSTPLANT[t.value]) pl.post = t.value; } else if (CM.RETAKE[t.value]) pl.retake = t.value;
       save(); CM.toast(pl.name + ': ' + (t.dataset.side === 'T' ? CM.POSTPLANT[pl.post] : CM.RETAKE[pl.retake]));
     }
     if (/^eco-/.test(t.dataset.ch || '')) {
-      var th = S.tac.dust2.ecoTh = S.tac.dust2.ecoTh || { full: 4, force: 0, crit: true };
+      var th = CM.userTac(S, tacMap).ecoTh = CM.userTac(S, tacMap).ecoTh || { full: 4, force: 0, crit: true };
       if (t.dataset.ch === 'eco-full') th.full = CM.clamp(+t.value || 4, 1, 5);
       if (t.dataset.ch === 'eco-force') th.force = CM.clamp(+t.value || 0, 0, 10000);
       if (t.dataset.ch === 'eco-crit') th.crit = !!t.checked;
@@ -646,13 +649,14 @@
       case 'sponsor-end': { var sps = S.sponsors.filter(function (x) { return x.id === id; })[0]; if (!sps) break; ask('Rescindir el contrato con ' + sps.name + ' te costará ' + CM.money(CM.sponsorPenalty(sps)) + ' de penalización y no volverán a negociar contigo durante 21 días. Quedan ' + sps.left + ' semanas de cuota (' + CM.money(sps.fee * sps.left) + ').', function () { err = CM.cancelSponsor(S, id); if (err) CM.toast(err); else { save(); keep(); render(); CM.toast('Contrato rescindido'); } }); break; }
       case 'room+': err = CM.upgradeRoom(S, el.dataset.k); if (err) CM.toast(err); else { save(); keep(); render(); } break;
       case 'room-': err = CM.downgradeRoom(S, el.dataset.k); if (err) CM.toast(err); else { save(); keep(); render(); } break;
-      case 'pw': { var p = S.tac.dust2[el.dataset.side][+el.dataset.i]; p.w = CM.clamp(Math.round(((p.w == null ? 1 : p.w) + 0.2 * (+el.dataset.d)) * 10) / 10, 0.2, 5); save(); keep(); render(); break; }
-      case 'ptoggle': { var p2 = S.tac.dust2[el.dataset.side][+el.dataset.i]; var act = S.tac.dust2[el.dataset.side].filter(function (x) { return !x.off; }).length; if (!p2.off && act <= 1) { CM.toast('Debe quedar al menos un plan activo'); break; } p2.off = !p2.off; save(); keep(); render(); break; }
+      case 'pw': { var p = CM.userTac(S, tacMap)[el.dataset.side][+el.dataset.i]; p.w = CM.clamp(Math.round(((p.w == null ? 1 : p.w) + 0.2 * (+el.dataset.d)) * 10) / 10, 0.2, 5); save(); keep(); render(); break; }
+      case 'ptoggle': { var p2 = CM.userTac(S, tacMap)[el.dataset.side][+el.dataset.i]; var act = CM.userTac(S, tacMap)[el.dataset.side].filter(function (x) { return !x.off; }).length; if (!p2.off && act <= 1) { CM.toast('Debe quedar al menos un plan activo'); break; } p2.off = !p2.off; save(); keep(); render(); break; }
       case 'pedit': openEditor(el.dataset.side, +el.dataset.i); break;
       case 'newplan': openEditor(el.dataset.side, null); break;
-      case 'pdel': { var sd = el.dataset.side, ix = +el.dataset.i; ask('Borrar esta táctica.', function () { S.tac.dust2[sd].splice(ix, 1); save(); render(); }); } break;
-      case 'onlymine': { var sd2 = el.dataset.side; S.tac.dust2[sd2].forEach(function (p) { p.off = !p.custom; }); save(); keep(); render(); CM.toast('Ahora solo se usan tus tácticas en ' + (sd2 === 'T' ? 'ataque' : 'defensa')); break; }
-      case 'resettac': ask('Restaurar las tácticas por defecto. Se borrarán las tuyas.', function () { S.tac.dust2 = CM.defaultTac(); save(); render(); }); break;
+      case 'pdel': { var sd = el.dataset.side, ix = +el.dataset.i; ask('Borrar esta táctica.', function () { CM.userTac(S, tacMap)[sd].splice(ix, 1); save(); render(); }); } break;
+      case 'onlymine': { var sd2 = el.dataset.side; CM.userTac(S, tacMap)[sd2].forEach(function (p) { p.off = !p.custom; }); save(); keep(); render(); CM.toast('Ahora solo se usan tus tácticas en ' + (sd2 === 'T' ? 'ataque' : 'defensa')); break; }
+      case 'resettac': ask('Restaurar las tácticas por defecto de ' + CM.MAPS[tacMap].name + '. Se borrarán las tuyas en este mapa.', function () { S.tac[tacMap] = CM.defaultTac(tacMap); save(); render(); }); break;
+      case 'tacmap': if (CM.MAP_POOL.indexOf(el.dataset.k) >= 0) { tacMap = el.dataset.k; render(); } break;
       case 'to-ok': UI._toDone && UI._toDone(); break;
       case 'co-st': UI._co && UI._co.st(el.dataset.v); break;
       case 'co-site': UI._co && UI._co.site(el.dataset.v); break;

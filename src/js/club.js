@@ -468,7 +468,7 @@
   // No da skill, forma, dinero ni puntos de ranking.
   CM.CUSTOM = { max: 3, en: 6 * 0.25, xp: 5 * 0.75, minEn: 15 };
   CM.customLeft = function (S) { var d = S.season * 100 + S.day; return CM.CUSTOM.max - (S.ilcDay && S.ilcDay.d === d ? S.ilcDay.n : 0) - (S.sched || []).filter(function (x) { return x.k === 'ilc'; }).length; };
-  CM.customMaps = function (n) { return n >= 5 ? ['aim', 'plaza', 'patio', 'dust2'] : n >= 2 ? ['aim', 'plaza', 'patio'] : ['aim', 'plaza']; };
+  CM.customMaps = function (n) { return n >= 5 ? ['aim', 'plaza', 'patio'].concat(CM.MAP_POOL) : n >= 2 ? ['aim', 'plaza', 'patio'] : ['aim', 'plaza']; };
   CM.customPool = function (S) { return CM.teamPlayers(S, S.userId).filter(function (p) { return !p.inj && CM.enOf(p) >= CM.CUSTOM.minEn; }); };
   CM._ilcRep = null; // repetición del último partido a medida (solo en memoria)
   CM._ilcReps = []; CM._ilcRepsKey = 0; // repeticiones de los amistosos de hoy (índice = ri de S.ilcList.list)

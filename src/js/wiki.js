@@ -53,7 +53,7 @@
       tbl(['Pestaña', 'Para qué sirve'], [
         ['Inicio', 'Avanzar el día, jugar el partido, torneos, PCW del día, último partido y noticias.'],
         ['Equipo', 'Alineación (5 titulares), banquillo, academia. Toca un jugador para ver su ficha.'],
-        ['Tácticas', 'Planes de ataque y defensa en Medina y política económica (' + lnk('tacticas', 'Tácticas') + ').'],
+        ['Tácticas', 'Planes de ataque y defensa de cada mapa y política económica (' + lnk('tacticas', 'Tácticas') + ').'],
         ['Fichajes', 'Subastas de jugadores y prospectos de la academia (' + lnk('fichajes', 'Fichajes') + ').'],
         ['Liga', 'Clasificación, jornadas y vitrina de trofeos.'],
         ['Club', 'Instalaciones, finanzas, medios, patrocinadores, personal y liga interna.']]) +
@@ -291,7 +291,7 @@
       h4('Fama') +
       p('Sube +0,25 por partido oficial (+1 si eres el MVP) y +0,15 por día de stream. Aumenta el <b>salario</b> (+20 € por punto) y el <b>valor</b> del jugador, las visitas de su stream y los puntos de medios del club.') +
       h4('Favoritos') +
-      p('Cada jugador tiene un <b>arma favorita</b> (la prefiere al comprar y falla un 2% menos con ella al primer disparo) y un <b>mapa favorito</b> (+3% a todas sus skills en ese mapa; ahora mismo solo se juega Medina).') +
+      p('Cada jugador tiene un <b>arma favorita</b> (la prefiere al comprar y falla un 2% menos con ella al primer disparo) y un <b>mapa favorito</b> (+3% a todas sus skills en ese mapa; en liga, torneos y PCW se juega en Medina, Borgo y Depósito).') +
       h4('Salario y valor') +
       p('<b>Salario semanal</b> = 0,8 × total de skills + 3,5 × nivel + 10 × liderazgo + 20 × fama, con ajustes por rasgos de carácter («Barato» −20%, «Codicioso» +20%) y por el nivel de medios del club (hasta +75%). Un jugador de media 50 cobra unos 350 € a la semana.') +
       p('<b>Valor de mercado</b>: crece de forma exponencial con el total de skills, con la fama y, si es joven, con el margen que le queda hasta su límite. Es lo que se usa para subastas y ventas.');
@@ -323,7 +323,7 @@
       ul(['El <b>partido de liga</b> es a las ' + CM.hh(CM.AGENDA.league) + '.', 'Los <b>torneos</b> ocupan ' + CM.AGENDA.cupDur + ' horas desde su hora (Copa del Miércoles 16:00, Sábado y Domingo 18:00).', 'El <b>PCW</b> se juega a la hora en que se anotó el rival; si a esa hora ya tienes algo, elige otro rival.', 'La <b>liga interna</b> ocupa 1 hora. En una jornada programada cada partido lleva su propia hora y se juegan en ese orden.', 'Cada <b>amistoso</b> ocupa 1 hora.']) +
       h4('Crear partidos: tú eliges quién juega') +
       p('Los botones 1 contra 1, 2 contra 2 y 3 contra 3 sortean los equipos. Con <b>Crear partidos</b> los montas tú. Para cada partido pones a cada jugador en el lado <b>A</b>, en el <b>B</b> o fuera (–). El lado A empieza atacando.') +
-      ul(['<b>Jornada de liga</b>: eliges el modo (1v1, 2v2 o 3v3) y el mapa, y vas añadiendo enfrentamientos (hasta ' + CM.IL_PLAN_MAX + '). Un jugador puede jugar varios. Es la liga interna del día, así que <b>cuenta para el ranking</b> (+3 puntos por victoria y +1 por derrota) y da experiencia y skill como la normal. Cuesta 6 de energía el primer partido y 2 más por cada partido extra. Solo juega el primer equipo.', '<b>Amistoso</b>: de 1 contra 1 a 5 contra 5, también con la <b>academia</b>. Mapas: Arena y Plaza siempre, Patio desde 2 contra 2, Medina solo en 5 contra 5. Se juegan <b>hasta ' + CM.CUSTOM.max + ' al día</b> y no gastan la liga del día. Frente a la liga interna gastan un 75 % menos de energía (' + CM.fmt1(CM.CUSTOM.en) + ') y dan un 25 % menos de experiencia (' + CM.fmt1(CM.CUSTOM.xp) + '); <b>no dan skill, forma, dinero ni puntos de ranking</b>.', '<b>Equilibrar por nivel</b> hace dos lados parejos con los jugadores que hayas marcado (o con el primer equipo si no has marcado a nadie).', 'Al pulsar <b>Jugar y ver</b> (o cuando llega la hora programada) se abre el visor. En una jornada, al acabar cada partido eliges si ver el siguiente o terminar. Después, el botón <b>Ver la jornada</b> la vuelve a poner entera; funciona hasta que recargues.']) +
+      ul(['<b>Jornada de liga</b>: eliges el modo (1v1, 2v2 o 3v3) y el mapa, y vas añadiendo enfrentamientos (hasta ' + CM.IL_PLAN_MAX + '). Un jugador puede jugar varios. Es la liga interna del día, así que <b>cuenta para el ranking</b> (+3 puntos por victoria y +1 por derrota) y da experiencia y skill como la normal. Cuesta 6 de energía el primer partido y 2 más por cada partido extra. Solo juega el primer equipo.', '<b>Amistoso</b>: de 1 contra 1 a 5 contra 5, también con la <b>academia</b>. Mapas: Arena y Plaza siempre, Patio desde 2 contra 2, Medina, Borgo y Depósito solo en 5 contra 5. Se juegan <b>hasta ' + CM.CUSTOM.max + ' al día</b> y no gastan la liga del día. Frente a la liga interna gastan un 75 % menos de energía (' + CM.fmt1(CM.CUSTOM.en) + ') y dan un 25 % menos de experiencia (' + CM.fmt1(CM.CUSTOM.xp) + '); <b>no dan skill, forma, dinero ni puntos de ranking</b>.', '<b>Equilibrar por nivel</b> hace dos lados parejos con los jugadores que hayas marcado (o con el primer equipo si no has marcado a nadie).', 'Al pulsar <b>Jugar y ver</b> (o cuando llega la hora programada) se abre el visor. En una jornada, al acabar cada partido eliges si ver el siguiente o terminar. Después, el botón <b>Ver la jornada</b> la vuelve a poner entera; funciona hasta que recargues.']) +
       h4('Ranking de la temporada') +
       p('Cada modo tiene su ranking de jugadores que se reinicia cada temporada: puntos = (equipos − posición) × 2 + victorias, sumados partida a partida. Se muestran V, D y títulos (veces campeón).') +
       tip('Es una forma barata de dar experiencia y algo de skill a los suplentes, a costa de un poco de energía.');
@@ -332,7 +332,7 @@
   topic('amigos', 'Tu club', 'Retos entre amigos', 'games', 'Reta a tus amigos con un enlace y mira el partido los dos.', 'amigos reto retos retar enlace compartir whatsapp online exhibicion revancha resultado multijugador', function () {
     return p('En <b>Club → Retos entre amigos</b> puedes retar a cualquier amigo que tenga FPSManager. No hace falta cuenta ni servidor: tu equipo viaja dentro del enlace.') +
       h4('Cómo funciona') +
-      ul(['<b>Retar a un amigo</b>: eliges el mapa (Medina, Patio, Plaza o Arena) y se crea un enlace con tu alineación de ahora (skills, forma y energía) y tu táctica de Medina. Compártelo por WhatsApp, cópialo o usa el botón Compartir del móvil.',
+      ul(['<b>Retar a un amigo</b>: eliges el mapa (Medina, Borgo, Depósito, Patio, Plaza o Arena) y se crea un enlace con tu alineación de ahora (skills, forma y energía) y, en los mapas de 5 contra 5, tu táctica de ese mapa. Compártelo por WhatsApp, cópialo o usa el botón Compartir del móvil.',
         'Tu amigo abre el enlace, ve tus 5 jugadores contra los suyos y pulsa <b>Jugar el reto</b>. Se juega una sola vez: si vuelve a abrirlo, ve el mismo resultado.',
         'Al acabar le sale el marcador, <b>Ver el partido</b> y <b>Enviar el resultado</b>. Cuando te llega ese enlace, tu móvil vuelve a simular el partido con los mismos datos: veis exactamente el mismo partido, ronda a ronda.',
         'Si alguien abre un enlace que no es suyo ni para él, solo ve el resultado (como espectador).']) +
@@ -441,7 +441,7 @@
   // ---------------------------------------------------------------- PARTIDO
   topic('reglas', 'El partido', 'Reglas de un partido', 'bomb', 'Rondas, tiempos, bomba, prórroga y qué significan las estadísticas.', 'reglas partido ronda bomba plantar desactivar prorroga mitad lado rating adr kast hs mvp tiempo', function () {
     var E1 = CM.ENG;
-    return p('Un partido es un <b>5 contra 5 táctico</b> en Medina. Un equipo ataca (T) con la bomba y el otro defiende (CT).') +
+    return p('Un partido es un <b>5 contra 5 táctico</b> en uno de los tres mapas: Medina, Borgo o Depósito (ver ' + lnk('mapa', 'Mapas') + '). Un equipo ataca (T) con la bomba y el otro defiende (CT).') +
       ul(['<b>Gana quien llegue a ' + (E1.MR + 1) + ' rondas</b> (' + E1.MR + ' por mitad). Tras la ronda ' + E1.MR + ' <b>se cambia de lado</b>. El equipo local empieza de T.', 'Si llegáis a ' + E1.MR + '–' + E1.MR + ', hay <b>prórroga</b> en bloques de 3 rondas: hay que llegar a ' + (E1.MR + 4) + ' (si se vuelve a empatar a ' + (E1.MR + 3) + ', a ' + (E1.MR + 7) + '). En cada bloque todos reciben 10.000 € y se cambia de lado.', 'Una ronda dura <b>' + E1.RT + ' segundos</b>. Los CT ganan si se acaba el tiempo y no hay bomba plantada.', 'Los T ganan eliminando a los 5 CT o <b>haciendo explotar la bomba</b>, que tarda <b>' + E1.BT + ' s</b> desde que se planta. Plantar tarda 3,2 s y solo se puede en A o B.', 'Los CT ganan eliminando a los 5 T, o <b>desactivando</b> la bomba: 10 s (<b>5 s con kit</b> de desactivación). Son los tiempos reales de CS. El kit cuesta 400 €; en el visor el CT que lo lleva tiene un cuadradito verde, y al plantar o desactivar sale un anillo con el progreso y los segundos que faltan.']) +
       h4('Estadísticas del resultado') +
       tbl(['Columna', 'Significa'], [
@@ -526,14 +526,18 @@
       p('Se guardan tus <b>últimos 5 partidos</b> en este dispositivo. En el resultado, pestaña <b>Rondas</b>, pulsa el botón de reproducir de una ronda para volver a verla tal cual fue; los partidos anteriores están en Inicio, «Repeticiones de rondas». Se borran al borrar la partida.');
   });
 
-  topic('mapa', 'El partido', 'Mapa Medina', 'map', 'Cómo es el mapa principal: sitios, caminos, coberturas y alturas.', 'mapa medina zonas sitio a b medio izquierda derecha coche base caminos alturas', function () {
-    var s = p('<b>Medina</b> es el mapa de la liga, los torneos y los PCW (la ' + lnk('liga-interna', 'liga interna') + ' usa tres mapas pequeños: Arena, Plaza y Patio). Los ' + E('T') + ' aparecen abajo y los CT arriba. Hay <b>dos sitios de bomba</b>: <b>A</b> (arriba a la derecha) y <b>B</b> (arriba a la izquierda).') +
-      p('Hay tres caminos: por la <b>izquierda</b> (un pasillo cubierto) hacia B, por el <b>centro</b> hacia cualquiera de los dos, y por la <b>derecha</b> (un pasillo largo y abierto) hacia A.');
-    s += h4('Coberturas: cajas y coches') +
-      p('Las <b>cajas</b> y los <b>coches</b> tapan la visión y no se pueden atravesar: sirven para esconderse y para cortar líneas de tiro. Las barandillas y los bordes bajos, en cambio, dejan ver y disparar por encima.');
-    s += h4('Alturas') +
-      p('El mapa tiene <b>alturas</b>: la base T y los sitios A y B están altos; la zona CT del centro y algunos pasos bajos, abajo. En el visor lo alto se ve más claro y hay una sombra donde el suelo baja.') +
-      ul(['<b>Desde abajo no se ve lo que hay arriba de un borde</b>: la visión se corta si algo más alto queda entre los ojos de los dos jugadores.', 'Las alturas <b>no cambian por dónde se puede andar</b>, solo lo que se ve.']) +
+  topic('mapa', 'El partido', 'Mapas', 'map', 'Los tres mapas de 5 contra 5, qué mapa toca en cada partido, coberturas y alturas.', 'mapa mapas medina borgo deposito depósito zonas sitio a b medio caminos alturas rotación', function () {
+    var s = p('La liga, los torneos y los PCW se juegan en <b>tres mapas</b>: Medina, Borgo y Depósito (la ' + lnk('liga-interna', 'liga interna') + ' usa tres mapas pequeños: Arena, Plaza y Patio). En todos los ' + E('T') + ' aparecen abajo y los CT arriba, y hay <b>dos sitios de bomba</b>: A y B.') +
+      ul(['<b>Qué mapa toca</b>: en la liga cambia cada jornada, en los torneos cada ronda y el PCW tiene un mapa por día. En Inicio, bajo el rival, ves el mapa del partido; en ' + lnk('tacticas', 'Tácticas') + ' el de hoy lleva la marca «hoy».', '<b>Tácticas por mapa</b>: cada mapa tiene sus planes, sus pesos y su política económica. Prepara los tres.', '<b>Mapa favorito</b>: el jugador rinde un 3 % más en el suyo.']) +
+      h4('Medina') +
+      p('Ciudad de arena. A arriba a la derecha y B arriba a la izquierda. Tres caminos: por la izquierda (un pasillo cubierto) hacia B, por el centro hacia cualquiera de los dos y por la derecha (un pasillo largo y abierto) hacia A. Tiene <b>alturas</b>: la base T y los sitios están altos; la zona CT del centro y algunos pasos, abajo.') +
+      h4('Borgo') +
+      p('Pueblo de calles estrechas. B arriba a la izquierda: se llega por un <b>pasillo largo y curvo</b> o por la plaza y el callejón oeste. A a la derecha: por el <b>edificio de apartamentos</b> (interior estrecho que sale a un balcón) o por la plaza y el atajo. Los CT llegan pronto a los dos sitios: aquí rinden los humos y entrar juntos.') +
+      h4('Depósito') +
+      p('Zona industrial. A arriba a la izquierda, grande, con un camión en medio: por el <b>garaje</b> (pasillo ancho) o por el medio y el <b>conector en Z</b>. B arriba a la derecha, con <b>cajas en damero</b>: por su pasillo o por el <b>conducto</b> estrecho que sale del medio. El medio es largo y abierto; un muro y un camión cortan la línea de tiro.') +
+      h4('Coberturas y alturas') +
+      p('Las <b>cajas</b>, los <b>coches</b> y los <b>camiones</b> tapan la visión y no se pueden atravesar. Las barandillas y los bordes bajos dejan ver y disparar por encima.') +
+      ul(['<b>Desde abajo no se ve lo que hay arriba de un borde</b> (en Medina): la visión se corta si algo más alto queda entre los ojos de los dos jugadores.', 'Las alturas <b>no cambian por dónde se puede andar</b>, solo lo que se ve.']) +
       h4('Armas en el suelo') +
       p('Al morir, un jugador suelta su arma y una granada. Los demás la recogen si les sirve (un riflero cambia una pistola por un rifle, pero no su AK por un AWP salvo que sea AWPer) y pueden desviarse unos pasos a por ella. Lo recogido se conserva para la ronda siguiente si sobrevive.');
     return s + tip('Los plantes solo se pueden hacer en A y B.');
@@ -709,7 +713,7 @@
   var CTX = [
     ['Finanzas', 'economia'], ['Medios', 'economia'], ['Patrocinadores', 'patrocinadores'], ['Personal del club', 'staff'], ['Liga interna', 'liga-interna'], ['Retos entre amigos', 'amigos'],
     ['Instalaciones del club', 'salas'], ['PCW del día', 'scrims'], ['Torneos', 'torneos'], ['Alineación', 'progresion'], ['Academia', 'fichajes'], ['Lista de transferibles', 'fichajes'],
-    ['Prospectos', 'fichajes'], ['Talentos', 'talentos'], ['Medina', 'tacticas'], ['Sala de entrenamiento', 'actividades'], ['Candidatos', 'staff']
+    ['Prospectos', 'fichajes'], ['Talentos', 'talentos'], ['Medina', 'tacticas'], ['Borgo', 'tacticas'], ['Depósito', 'tacticas'], ['Sala de entrenamiento', 'actividades'], ['Candidatos', 'staff']
   ];
   var busy = false;
   function inject() {

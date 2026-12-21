@@ -2,7 +2,7 @@
 const fs=require('fs'),vm=require('vm'),path=require('path');
 const ctx={console,Math,Date,JSON,Object,Array,Uint8Array,Int32Array};ctx.globalThis=ctx;vm.createContext(ctx);
 ['util','data','maps','engine'].forEach(f=>vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/js/'+f+'.js'),'utf8'),ctx,{filename:f}));
-const CM=ctx.CM,def=CM.MAPS.dust2,m=CM.compileMap(def),N=+process.argv[2]||10;
+const CM=ctx.CM,def=CM.MAPS[process.argv[3]||'dust2'],m=CM.compileMap(def),N=+process.argv[2]||10;
 function pl(i){const sk={};const l=35+Math.random()*50;CM.SKILL_KEYS.forEach(k=>sk[k]=Math.max(5,Math.min(100,l+CM.gauss()*8)));return{id:'p'+i+Math.random(),nick:'n'+i,sk,favW:CM.pick(CM.FAV_WEAPONS),specials:[],talents:{},pp:0};}
 function team(n){return{id:n,name:n,tag:n,players:[0,1,2,3,4].map(pl),tac:{}};}
 let A={defaultWait:0,stuckBy:{},stuckList:[],rounds:0,stuckT:0,stuckCT:0,inWall:0,teleport:0,noShotKill:0,longRounds:0,calls:{},ot:0,scores:[],ends:{}};

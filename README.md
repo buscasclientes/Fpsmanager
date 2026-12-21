@@ -5,7 +5,7 @@ Se gestiona un clan: fichajes por subasta, academia, entrenamiento diario y tác
 
 **Juega gratis:** https://buscasclientes.github.io/Fpsmanager/ (móvil y PC; se puede instalar como app).
 
-**Estado:** prototipo jugable v0.2, con un solo mapa (Dust II) que se está puliendo a fondo antes de añadir más.
+**Estado:** jugable (v0.3 en curso), con tres mapas de 5 contra 5: Medina, Borgo y Depósito.
 
 ## Probarlo
 - Abre `dist/index.html` en cualquier navegador (móvil o PC). Es un único archivo, sin servidor.
@@ -18,7 +18,7 @@ src/
   css/style.css     estilos (móvil primero; visor/editor en horizontal)
   js/util.js        utilidades
   js/data.js        skills, armas (stats CS:GO), rasgos, talentos, divisiones, staff, eventos
-  js/maps.js        mapas en rejilla 64x64 (Dust II)
+  js/maps.js        mapas en rejilla 64x64 (Medina, Borgo, Depósito) y los de la liga interna
   js/engine.js      motor de partido (pathfinding, visión, combate, granadas, bomba, economía)
   js/game.js        gestión (jugadores, entrenamiento, edad, liga, subastas, academia, patrocinios)
   js/sfx.js         sonidos sintetizados (Web Audio)
@@ -45,6 +45,6 @@ npm test           # motor + temporada
 npm run balance    # estadísticas de equilibrio
 ```
 
-## Equilibrio actual (Dust II, equipos iguales)
+## Equilibrio actual (Medina, equipos iguales; Borgo y Depósito, parecido: `node tools/stats.js 40 borgo`)
 T gana ~47% de rondas · plant en ~68% · T gana ~65% tras plantar · ~6,9 bajas/ronda · ~34% HS.
 +5 de nivel medio ⇒ ~62% de rondas (~80% de partidos); +10 ⇒ 70–80% de rondas.

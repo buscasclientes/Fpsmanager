@@ -1,6 +1,6 @@
 /* Retos entre amigos (sin servidor): tu equipo viaja dentro de un enlace.
    Formatos (versión 1), pensados para guardarse tal cual en Supabase más adelante (ver docs/ONLINE.md):
-   - tarjeta de equipo: { n nombre, g tag, c color, d división, p [5 jugadores], tc tácticas de Dust II }
+   - tarjeta de equipo: { n nombre, g tag, c color, d división, p [5 jugadores], tc tácticas del mapa del reto (si es de 5 contra 5) }
    - jugador: { n, c país, a edad, s [8 skills ×10, en el orden de CM.SKILL_KEYS], sp, f arma, m mapa, tr rasgos, ta talentos, pp, l líder, e energía, o forma, j sobrecarga, fa cara }
    - reto:      { k 'r', v, id, s semilla, m mapa, t fecha, o club de origen, a tarjeta del retador }
    - resultado: { k 'x', v, id, s, m, t, o, a tarjeta del retador, b tarjeta del retado, sc [a, b] marcador visto por quien jugó }
@@ -8,7 +8,7 @@
 (function (G) {
   var CM = G.CM, SH = CM.share = {};
   SH.V = 1;
-  SH.MAPS = ['dust2', 'patio', 'plaza', 'aim'];
+  SH.MAPS = ['dust2', 'borgo', 'deposito', 'patio', 'plaza', 'aim'];
   SH.HIST_MAX = 15;
   var HEX = /^#[0-9a-fA-F]{6}$/, KEY = /^[A-Za-z]{1,12}$/;
 
@@ -37,9 +37,10 @@
     if (p.face) o.fa = p.face;
     return o;
   }
-  SH.card = function (S) {
+  SH.card = function (S, mapId) {
     var u = S.teams[S.userId], pl = CM.lineupPlayers(S, S.userId);
-    var tac = S.tac && S.tac.dust2 ? S.tac.dust2 : CM.defaultTac();
+    mapId = CM.MAP_POOL.indexOf(mapId) >= 0 ? mapId : 'dust2';
+    var tac = S.tac && S.tac[mapId] ? S.tac[mapId] : CM.defaultTac(mapId);
     return { n: u.name, g: u.tag, c: u.color, d: (S.league && S.league.div) || 7, p: pl.map(slimPlayer), tc: JSON.parse(JSON.stringify({ T: tac.T, CT: tac.CT, eco: tac.eco, ecoTh: tac.ecoTh })) };
   };
 
@@ -108,7 +109,7 @@
         var sk = {}; CM.SKILL_KEYS.forEach(function (k, j) { sk[k] = o.s[j] / 10; }); sk.lead = o.ld != null ? o.ld : (o.l || 0) * 5;
         return { id: side + i, nick: o.n, country: o.c, age: o.a, sk: sk, specials: (o.sp || []).slice(), favW: o.f || null, favMap: o.m || null, traits: (o.tr || []).slice(), talents: JSON.parse(JSON.stringify(o.ta || {})), pp: o.pp || 0, en: o.e, fm: o.o, inj: o.j ? 1 : 0, face: o.fa || null };
       }),
-      tac: withTac && mapId === 'dust2' ? JSON.parse(JSON.stringify(c.tc)) : {}
+      tac: withTac && CM.MAP_POOL.indexOf(mapId) >= 0 ? JSON.parse(JSON.stringify(c.tc)) : {}
     };
   }
   function seeds(seed) { var r = CM.seeded(seed), out = []; for (var i = 0; i < 240; i++) out.push((r() * 4294967296) >>> 0); return out; }
@@ -128,11 +129,11 @@
 
   // ------------------------------------------------------------------ crear / aceptar
   SH.newChallenge = function (S, mapId) {
-    return { k: 'r', v: SH.V, id: (Math.floor(Math.random() * 2176782336)).toString(36) + Date.now().toString(36), s: (Math.random() * 4294967296) >>> 0, m: SH.MAPS.indexOf(mapId) >= 0 ? mapId : 'dust2', t: Date.now(), o: SH.clubId(S), a: SH.card(S) };
+    return { k: 'r', v: SH.V, id: (Math.floor(Math.random() * 2176782336)).toString(36) + Date.now().toString(36), s: (Math.random() * 4294967296) >>> 0, m: SH.MAPS.indexOf(mapId) >= 0 ? mapId : 'dust2', t: Date.now(), o: SH.clubId(S), a: SH.card(S, mapId) };
   };
   // el retado juega con su alineación de ahora; devuelve el resultado listo para enviar
   SH.accept = function (S, r) {
-    var d = { k: 'x', v: SH.V, id: r.id, s: r.s, m: r.m, t: Date.now(), o: r.o, a: r.a, b: SH.cleanCard(SH.card(S)) };
+    var d = { k: 'x', v: SH.V, id: r.id, s: r.s, m: r.m, t: Date.now(), o: r.o, a: r.a, b: SH.cleanCard(SH.card(S, r.m)) };
     var res = SH.play(d); d.sc = res.sc;
     return { d: d, plain: res.plain };
   };

@@ -24,7 +24,9 @@
 - [x] Estadísticas de tácticas (rondas, % ganadas y plantes por plan y mapa, en la pestaña Tácticas)
 
 ## v0.3 — Más mapas
-- [ ] Mirage, Inferno, Nuke (con 2 alturas), Overpass, Ancient, Train
+- [x] Borgo (pueblo de calles estrechas) y Depósito (zona industrial), de diseño propio; el mapa principal pasa a llamarse Medina y sin nombres de zonas (2026-12-21)
+- [x] Rotación de mapas: liga por jornada, torneo por ronda, PCW por día; tácticas por mapa; retos y amistosos en los tres
+- [ ] Más mapas propios
 - [ ] Veto de mapas al mejor de 3
 
 ## v0.4 — Competición

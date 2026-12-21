@@ -35,7 +35,7 @@
   // ------------------------------------------------------------------ crear un reto y compartirlo
   function newModal() {
     var s = S(), c = SH.card(s);
-    var h = '<div class="ch"><b>' + CM.ic('mega') + 'Retar a un amigo</b><small>Se envía tu alineación de ahora (media ' + SH.cardAvg(c) + ')' + (newMap === 'dust2' ? ' y tu táctica de Medina' : '') + '.</small></div>';
+    var h = '<div class="ch"><b>' + CM.ic('mega') + 'Retar a un amigo</b><small>Se envía tu alineación de ahora (media ' + SH.cardAvg(c) + ')' + (CM.MAP_POOL.indexOf(newMap) >= 0 ? ' y tu táctica de ' + E(SH.mapName(newMap)) : '') + '.</small></div>';
     h += roster(c);
     h += '<label class="tiny muted">Mapa</label><div class="seg">' + SH.MAPS.map(function (k) { return '<button data-act="sh-map" data-k="' + k + '" class="' + (k === newMap ? 'on' : '') + '">' + E(SH.mapName(k)) + '</button>'; }).join('') + '</div>';
     h += '<button class="primary big" data-act="sh-make">Crear el enlace</button><div id="sh-out"></div>';
