@@ -208,6 +208,31 @@
     }, function (e) { X().closeModal(); err(e); });
   };
 
+  // ------------------------------------------------------------------ aviso en Inicio
+  var mineC = { d: null, t: 0, busy: false };
+  OU.homeCard = function () {
+    var s = ON.sess();
+    if (!s || !s.club) return '<section class="card on-home"><div class="ch"><b>' + CM.ic('cloud') + 'Ligas online</b><small>Juega una liga contra tus amigos u otros mánagers: un partido cada día a las 22:00, aunque no tengas el juego abierto.</small></div><button data-tab="club">' + CM.ic('cloud', 'sm') + 'Jugar online</button></section>';
+    setTimeout(loadMine, 0);
+    return '<section class="card on-home" id="on-home">' + mineHtml() + '</section>';
+  };
+  function mineHtml() {
+    var d = mineC.d, h = '<div class="ch"><b>' + CM.ic('cloud') + 'Liga online</b></div>';
+    if (!d) return h + '<p class="hint">Cargando…</p>';
+    if (!d.next && !d.last) return h + '<p class="hint">Aún no juegas ninguna liga online.</p><button data-tab="club">Buscar liga</button>';
+    if (d.last) h += '<p class="big-res ' + (d.last.us > d.last.them ? 'win' : 'loss') + '">' + d.last.us + ' – ' + d.last.them + ' <small>vs ' + E(d.last.opp ? d.last.opp.name : 'rival') + ' · ' + E(CM.share.mapName(d.last.m.map)) + '</small></p>';
+    if (d.next) h += '<p class="on-next">Próximo: <b>' + E(when(d.next.m.at)) + '</b> contra <b>' + E(d.next.opp ? d.next.opp.name : 'rival') + '</b> en ' + E(CM.share.mapName(d.next.m.map)) + '</p>';
+    h += '<button data-act="on-open" data-id="' + E((d.next || d.last).m.league_id) + '">Ver la liga</button>';
+    return h;
+  }
+  function loadMine() {
+    if (mineC.busy || (mineC.d && Date.now() - mineC.t < 120000)) return;
+    mineC.busy = true;
+    ON.mine().then(function (d) { mineC.d = d || { next: null, last: null }; mineC.t = Date.now(); }, function () {}).then(function () {
+      mineC.busy = false; var box = document.getElementById('on-home'); if (box && mineC.d) box.innerHTML = mineHtml();
+    });
+  }
+
   // subida automática del club mientras el juego está abierto
   OU.boot = function () {
     var tick = function () { var s = S(); if (s) ON.autoUpload(s); };

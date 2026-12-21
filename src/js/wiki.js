@@ -329,8 +329,8 @@
       tip('Es una forma barata de dar experiencia y algo de skill a los suplentes, a costa de un poco de energía.');
   });
 
-  topic('amigos', 'Tu club', 'Retos entre amigos', 'games', 'Reta a tus amigos con un enlace y mira el partido los dos.', 'amigos reto retos retar enlace compartir whatsapp online exhibicion revancha resultado multijugador', function () {
-    return p('En <b>Club → Retos entre amigos</b> puedes retar a cualquier amigo que tenga FPSManager. No hace falta cuenta ni servidor: tu equipo viaja dentro del enlace.') +
+  topic('amigos', 'Tu club', 'Retos entre amigos', 'games', 'Reta a tus amigos con un enlace y mira el partido los dos.', 'amigos reto retos retar enlace compartir whatsapp exhibicion revancha resultado', function () {
+    return p('En <b>Club → Retos entre amigos</b> puedes retar a cualquier amigo que tenga FPSManager a un partido suelto. No hace falta cuenta: tu equipo viaja dentro del enlace. Para jugar una liga entera contra otros mánagers, mira <b>Ligas online</b>.') +
       h4('Cómo funciona') +
       ul(['<b>Retar a un amigo</b>: eliges el mapa (Medina, Borgo, Depósito, Patio, Plaza o Arena) y se crea un enlace con tu alineación de ahora (skills, forma y energía) y, en los mapas de 5 contra 5, tu táctica de ese mapa. Compártelo por WhatsApp, cópialo o usa el botón Compartir del móvil.',
         'Tu amigo abre el enlace, ve tus 5 jugadores contra los suyos y pulsa <b>Jugar el reto</b>. Se juega una sola vez: si vuelve a abrirlo, ve el mismo resultado.',
@@ -341,6 +341,27 @@
         'En la tarjeta ves tu balance contra amigos y los últimos retos (se guardan en este dispositivo, fuera de la partida).',
         'Si la táctica que llega no se puede usar, el partido se juega con las tácticas de serie (te lo avisa).']) +
       tip('En iPhone, la app instalada en la pantalla de inicio guarda su partida aparte de Safari. Si el enlace se abre en Safari, cópialo y pégalo en la app: <b>Club → Retos entre amigos → Tengo un enlace</b>.');
+  });
+  topic('online', 'Tu club', 'Ligas online', 'cloud', 'Juega una liga contra tus amigos u otros mánagers: un partido cada día a las 22:00.', 'online multijugador liga ligas amigos codigo unirse liga rapida ranking elo nick cuenta recuperar recuperacion codigo denunciar 22:00 jugadores reales internet', function () {
+    return p('En <b>Club → Ligas online</b> juegas contra otros mánagers de verdad, de España y del resto de Europa. Es una competición <b>aparte de tu temporada</b>: tu liga de siempre sigue igual.') +
+      h4('Empezar') +
+      ul(['Escribe un <b>nick</b> y pulsa <b>Entrar y subir mi club</b>. No pide correo ni contraseña.',
+        'Te sale un <b>código de recuperación</b> (16 letras y números). <b>Guárdalo</b> (una captura vale): es lo único que te devuelve tu club si cambias de móvil o borras los datos del navegador. No se lo pases a nadie.']) +
+      h4('Tres formas de jugar') +
+      ul(['<b>Liga rápida</b>: entras en una liga abierta con otros jugadores. Empieza sola cuando hay 8 equipos, o a las 24 horas si hay 4 o más.',
+        '<b>Liga con amigos</b>: la creas, pasas el <b>código de 6 letras</b> (hay botón de WhatsApp) y, cuando estéis todos (de 2 a 8), pulsas <b>Empezar la liga</b>.',
+        '<b>Unirme con un código</b>: para entrar en la liga de un amigo.']) +
+      h4('Cómo se juega') +
+      ul(['Hay <b>un partido cada día a las 22:00</b> (hora de Madrid), a doble vuelta: contra cada rival, uno en casa y otro fuera. La primera jornada es el día después de empezar.',
+        'Los partidos <b>se juegan solos en el servidor</b>, aunque no tengas el juego abierto. Al día siguiente ves el marcador, la clasificación y puedes <b>ver el partido</b> entero.',
+        'Juega <b>tu equipo de ahora</b>: tu alineación, su forma, su energía y tus tácticas de cada mapa (Medina, Borgo y Depósito). Mientras tienes el juego abierto, tu club se actualiza solo cada 15 minutos. Antes de las 22:00, abre el juego o pulsa <b>Actualizar mi club ahora</b>.',
+        'Entrenar y fichar en tu partida mejora también tu equipo online, pero <b>como mucho +3 de media al día</b>: así nadie puede inflar su equipo de golpe.',
+        '3 puntos por victoria; a igualdad de puntos manda la diferencia de rondas. El <b>Ranking</b> ordena a todos los clubes por ELO (sube más si ganas a uno mejor que tú).',
+        'Puedes jugar hasta 3 ligas a la vez. De una liga que ya ha empezado no se puede salir.']) +
+      h4('Respeto') +
+      ul(['Los nicks, nombres de liga y de club ofensivos no se admiten. Si tu club se llama de forma ofensiva, online aparece como «Clan» y un número.',
+        'Si ves un nombre ofensivo, pulsa el icono que hay junto al club para denunciarlo. Con varias denuncias pasa a un nombre neutro.']) +
+      tip('Lo que ven los demás: tu nick, el nombre y escudo del club, la media de tu equipo y tus resultados. Tu alineación y tus tácticas solo se ven en los partidos ya jugados.');
   });
   topic('torneos', 'Tu club', 'Torneos semanales', 'trophy', 'Copa del Miércoles, Torneo del Sábado y Open del Domingo: inscripción, cuadro y premios.', 'torneo torneos copa open miercoles sabado domingo inscripcion inscribirse premio cuadro cuartos semifinal final tercer puesto invitados', function () {
     var rows = [7, 6, 5, 4, 3, 2, 1].map(function (d) {
@@ -711,7 +732,7 @@
   // ------------------------------------------------------------------ enlaces contextuales «?»
   // Se añaden solos junto a los títulos de tarjeta (.ch > b) cuyo texto empieza por lo indicado. No hace falta tocar ui.js para cada pantalla.
   var CTX = [
-    ['Finanzas', 'economia'], ['Medios', 'economia'], ['Patrocinadores', 'patrocinadores'], ['Personal del club', 'staff'], ['Liga interna', 'liga-interna'], ['Retos entre amigos', 'amigos'],
+    ['Finanzas', 'economia'], ['Medios', 'economia'], ['Patrocinadores', 'patrocinadores'], ['Personal del club', 'staff'], ['Liga interna', 'liga-interna'], ['Retos entre amigos', 'amigos'], ['Ligas online', 'online'],
     ['Instalaciones del club', 'salas'], ['PCW del día', 'scrims'], ['Torneos', 'torneos'], ['Alineación', 'progresion'], ['Academia', 'fichajes'], ['Lista de transferibles', 'fichajes'],
     ['Prospectos', 'fichajes'], ['Talentos', 'talentos'], ['Medina', 'tacticas'], ['Borgo', 'tacticas'], ['Depósito', 'tacticas'], ['Sala de entrenamiento', 'actividades'], ['Candidatos', 'staff']
   ];

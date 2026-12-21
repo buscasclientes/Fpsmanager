@@ -9,7 +9,7 @@ Comprobación automática del 21/12/2026: **91 de 91 correctas**. Se ejecuta con
 |---|---|---|
 | Crear clan con nombre, tag y color | ✅ | {"n": "Check Clan", "t": "CHK", "c": "#2ecc71", "p": 6} |
 | Guardado automático (recargar conserva la partida) | ✅ |  |
-| Exportar partida (texto copiable) | ✅ | 108 KB |
+| Exportar partida (texto copiable) | ✅ | 101 KB |
 | Importar partida | ✅ |  |
 | Borrar partida pide confirmación (diálogo propio) | ✅ |  |
 
@@ -34,7 +34,7 @@ Comprobación automática del 21/12/2026: **91 de 91 correctas**. Se ejecuta con
 | Sonido on/off (se recuerda) | ✅ |  |
 | Tiempo muerto (forzar plan y economía) | ✅ | quedan 3 |
 | Pantalla girada: mapa a la izquierda y panel a la derecha | ✅ |  |
-| Resultado final: estadísticas de los 2 equipos, detalle por jugador, comparativa y rondas | ✅ | {"rows": 10, "mvp": true, "det": 17, "cmp": 22, "rounds": 19} |
+| Resultado final: estadísticas de los 2 equipos, detalle por jugador, comparativa y rondas | ✅ | {"rows": 10, "mvp": true, "det": 17, "cmp": 22, "rounds": 23} |
 | Volver a ver las estadísticas del último partido | ✅ |  |
 | El resultado cuenta en la clasificación | ✅ |  |
 | Scrim diario (uno por día) | ✅ |  |
@@ -46,12 +46,12 @@ Comprobación automática del 21/12/2026: **91 de 91 correctas**. Se ejecuta con
 | Función | Estado | Detalle |
 |---|---|---|
 | Economía y compras: pistolas, eco, forzada y completa | ✅ | pistol, eco, force, full |
-| Bomba: plantar, detonar, desactivar | ✅ | plantas 48 · desactivadas 15 · detonadas 0 |
-| Bomba caída y recogida por otro T | ✅ | caídas 139 · recogidas 78 |
-| Granadas: humo, flash, HE y molotov | ✅ | humos 50 · flashes 181 · HE 123 · molotov 115 |
-| Personalidad: trade, retroceder, asomarse, herido, salvar | ✅ | trade, fallback, rotate, nade, retreat, peek, go |
+| Bomba: plantar, detonar, desactivar | ✅ | plantas 63 · desactivadas 23 · detonadas 2 |
+| Bomba caída y recogida por otro T | ✅ | caídas 156 · recogidas 94 |
+| Granadas: humo, flash, HE y molotov | ✅ | humos 69 · flashes 239 · HE 163 · molotov 149 |
+| Personalidad: trade, retroceder, asomarse, herido, salvar | ✅ | trade, nade, rotate, retreat, fallback, save, peek, go |
 | Ronda de 1:55 y bomba de 40 s | ✅ |  |
-| Azar: un equipo peor puede ganar | ✅ | el equipo de 52 ganó 1/3 contra uno de 60 en esta muestra (~6-19% esperado) |
+| Azar: un equipo peor puede ganar | ✅ | el equipo de 52 ganó 0/3 contra uno de 60 en esta muestra (~6-19% esperado) |
 
 ## Tácticas
 
@@ -61,10 +61,10 @@ Comprobación automática del 21/12/2026: **91 de 91 correctas**. Se ejecuta con
 | Ajustar el peso de cada táctica y ver su % de uso | ✅ |  |
 | Activar/desactivar tácticas | ✅ |  |
 | Política económica | ✅ |  |
-| Probar una táctica (20 rondas) | ✅ | Mi táctica T: 1/20 rondas ganadas · plantó 10 veces |
+| Probar una táctica (20 rondas) | ✅ | Mi táctica T: 6/20 rondas ganadas · plantó 9 veces |
 | Editor: crear táctica con Ir/Sigilo, Esperar, Sincro, Posición, Mirar y las 4 granadas | ✅ | "m~ w s+smoke h+L" |
 | Solo mis tácticas | ✅ |  |
-| Los jugadores ejecutan la táctica creada | ✅ | usada en 6/6 rondas · puntos alcanzados por los supervivientes 36/36 |
+| Los jugadores ejecutan la táctica creada | ✅ | usada en 6/6 rondas · puntos alcanzados por los supervivientes 20/20 |
 | Borrar táctica propia | ✅ |  |
 
 ## Jugadores
@@ -76,14 +76,14 @@ Comprobación automática del 21/12/2026: **91 de 91 correctas**. Se ejecuta con
 | Elegir foco de entrenamiento (pasa a la sala de reflejos) | ✅ |  |
 | Ficha: estrellas, energía y forma visibles | ✅ |  |
 | Entrenar / Stream / Descansar | ✅ |  |
-| Estilo de juego visible en la ficha | ✅ | Agresivo |
+| Estilo de juego visible en la ficha | ✅ | Paciente |
 | Rasgos, arma y mapa favoritos | ✅ |  |
-| El entrenamiento diario sube las skills | ✅ | puntería 24→28 · 75 puntos/día (100 = +1) |
-| Cumpleaños y edad | ✅ | 25→26 |
-| Declive por edad (veteranos) | ✅ | jugador de 33 años: total 452→448 en 10 días |
-| Experiencia, niveles y talentos | ✅ | talento pistols → nivel 1 |
-| Liderazgo del jugador en posición 1 | ✅ | {"lead": 34.4, "lvl": 43, "pp": 72, "heart": "Corazón pequeño"} |
-| Corazones por partidos jugados | ✅ | 72 puntos · Corazón pequeño |
+| El entrenamiento diario sube las skills | ✅ | puntería 31→34 · 66 puntos/día (100 = +1) |
+| Cumpleaños y edad | ✅ | 19→20 |
+| Declive por edad (veteranos) | ✅ | jugador de 33 años: total 462→460 en 10 días |
+| Experiencia, niveles y talentos | ✅ | talento pistols → nivel 2 |
+| Liderazgo del jugador en posición 1 | ✅ | {"lead": 23.2, "lvl": 60, "pp": 90, "heart": "Corazón pequeño"} |
+| Corazones por partidos jugados | ✅ | 90 puntos · Corazón pequeño |
 | Alineación: meter (eligiendo por quién), quitar y elegir líder | ✅ |  |
 | Sesión de análisis (requiere analista) | ✅ | Necesitas contratar un analista. |
 
@@ -93,10 +93,10 @@ Comprobación automática del 21/12/2026: **91 de 91 correctas**. Se ejecuta con
 |---|---|---|
 | Pujar en subasta (la IA puede contrapujar) | ✅ | respuesta: puja aceptada · pujador actual user |
 | Ganar una subasta incorpora al jugador | ✅ |  |
-| Vender jugador en subasta | ✅ | ingresos del día 10300 € |
+| Vender jugador en subasta | ✅ | ingresos del día 18500 € |
 | Entrevistar prospecto | ✅ |  |
 | Fichar prospecto para la academia | ✅ |  |
-| Asignar puntos de límite (cumpleaños de canterano) | ✅ | 55→56 |
+| Asignar puntos de límite (cumpleaños de canterano) | ✅ | 56→57 |
 | Subir canterano al primer equipo | ✅ |  |
 | Despedir jugador | ✅ |  |
 
@@ -108,15 +108,15 @@ Comprobación automática del 21/12/2026: **91 de 91 correctas**. Se ejecuta con
 | Despedir al staff | ✅ |  |
 | Mejorar instalaciones | ✅ |  |
 | Firmar patrocinador con 3 misiones | ✅ | {"n": 1, "m": 3, "pr": 1, "offers": 1, "ls": 0, "why": null} |
-| Cierre semanal: salarios, staff, mantenimiento y patrocinio | ✅ | {"ingresos": {"Premios de liga": 2600, "Traspasos": 10300, "Patrocinio": 700}, "gastos": {"Fichajes": 7700, "Indemnizaciones": 110, "Fichajes de staff": 800, "Despidos": 800, "Instalaciones": 15000, "Salarios": 1951, "Staff": 650, "Mantenimiento": 400, "Salas de entrenamiento": 390}} |
-| Valoración de medios | ✅ | 16 puntos · Emergente |
+| Cierre semanal: salarios, staff, mantenimiento y patrocinio | ✅ | {"ingresos": {"Premios de liga": 1300, "Traspasos": 18500, "Patrocinio": 600}, "gastos": {"Fichajes": 14600, "Indemnizaciones": 92, "Fichajes de staff": 950, "Despidos": 800, "Instalaciones": 15000, "Salarios": 2079, "Staff": 650, "Mantenimiento": 400, "Salas de entrenamiento": 390}} |
+| Valoración de medios | ✅ | 17 puntos · Emergente |
 | Noticias y eventos en la bandeja | ✅ |  |
 
 ## Wiki y ayuda
 
 | Función | Estado | Detalle |
 |---|---|---|
-| Botón «?» de la cabecera abre la wiki a pantalla completa con buscador e índice | ✅ | 28 temas en el índice |
+| Botón «?» de la cabecera abre la wiki a pantalla completa con buscador e índice | ✅ | 29 temas en el índice |
 | La wiki tiene todos los temas obligatorios | ✅ |  |
 | Buscar «PATROCINIO» (mayúsculas) encuentra el tema de patrocinadores | ✅ | prestigio, patrocinadores, economia, juego |
 | Buscar sin tilde («energia») encuentra «Energía, forma y sobrecarga» | ✅ | energia, consejos, actividades |
@@ -129,21 +129,21 @@ Comprobación automática del 21/12/2026: **91 de 91 correctas**. Se ejecuta con
 | La ficha del jugador tiene «?» junto a las skills y a energía/forma | ✅ |  |
 | El «?» de las skills abre ese tema | ✅ |  |
 | Al cerrar la wiki vuelve la ficha del jugador | ✅ |  |
-| Tarjetas del Club con «?» contextual (patrocinadores, personal, liga interna…) | ✅ | salas,economia,economia,patrocinadores,staff,liga-interna,amigos |
+| Tarjetas del Club con «?» contextual (patrocinadores, personal, liga interna…) | ✅ | salas,online,economia,economia,patrocinadores,staff,liga-interna,amigos |
 
 ## Tutorial y finanzas
 
 | Función | Estado | Detalle |
 |---|---|---|
 | Tutorial: tarjeta guiada que cambia de pestaña, avanza y se puede saltar (se guarda) | ✅ | Bienvenido a tu clan → squad |
-| Subastas: el dinero de las pujas que vas ganando queda reservado | ✅ | No tienes dinero libre suficiente: la puja es de 5.800 € y tienes 100 € libres (el resto e |
+| Subastas: el dinero de las pujas que vas ganando queda reservado | ✅ | No tienes dinero libre suficiente: la puja es de 5.700 € y tienes 100 € libres (el resto e |
 | Números rojos: no deja construir ni fichar | ✅ | Estás en números rojos: no puedes mejorar instalaciones. |
 
 ## Temporada
 
 | Función | Estado | Detalle |
 |---|---|---|
-| Fin de temporada: premios, ascenso/descenso y nueva liga | ✅ | Has terminado 7º en Hierro. Premio: 1.800 €. Sigues en Hierro. |
+| Fin de temporada: premios, ascenso/descenso y nueva liga | ✅ | Has terminado 6º en Hierro. Premio: 2.250 €. Sigues en Hierro. |
 
 ## Interfaz móvil
 

@@ -702,3 +702,4 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 .on-mt small{color:var(--mut);font-size:11.5px}.on-mt em{grid-column:1/-1;font-size:11.5px;color:var(--mut);font-style:normal}
 .on-rc{justify-content:center}.on-rc b{font-size:22px;letter-spacing:2px}
 .on-rep{background:none;border:0;padding:2px 4px;min-height:0;margin-left:4px;opacity:.45;vertical-align:middle;cursor:pointer}.on-rep:hover{opacity:1}
+.on-next{margin:6px 0 10px;font-size:14px}.on-home>button{width:100%}

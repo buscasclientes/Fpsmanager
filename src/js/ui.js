@@ -92,6 +92,7 @@
     if (CM.clubUI) h += CM.clubUI.lineupWarn(S);
     h += cupsCard();
     h += pcwCard();
+    h += CM.onlineUI ? CM.onlineUI.homeCard(S) : '';
     if (S.lastMatch) { var L = S.lastMatch; h += '<section class="card"><div class="ch"><b>Último partido</b></div><p class="big-res ' + (L.us > L.them ? 'win' : 'loss') + '">' + L.us + ' – ' + L.them + ' <small>vs ' + E(L.opp) + ' · ' + L.map + '</small></p>' + (S.lastLeagueRes && CM.resultsHtml ? '<button data-act="last-match" data-k="league">' + CM.ic('team') + 'Ver estadísticas de los dos equipos</button>' : '') + (CM.listReplays && CM.listReplays().length ? '<button data-act="replays">' + CM.ic('play') + 'Repeticiones de rondas</button>' : '') + '</section>'; }
     var pos2 = CM.sortedTable(S).indexOf(S.userId) + 1, T = S.league.table[S.userId];
     h += '<section class="mini-stats"><div><b>' + pos2 + 'º</b><small>en ' + divName() + '</small></div><div><b>' + T.w + '–' + T.l + '</b><small>victorias y derrotas</small></div><div><b>' + CM.MEDIA[CM.mediaLevel(S)].n + '</b><small>en los medios</small></div></section>';
@@ -366,7 +367,7 @@
   // ------------------------------------------------------------------ CLUB
   function club() {
     var ml = CM.mediaLevel(S), next = CM.MEDIA[ml + 1];
-    var h = (CM.clubUI ? CM.clubUI.top(S) : '') + '<section class="card"><div class="ch"><b>Finanzas</b><small>Balance semanal (salarios y patrocinios se cobran cada 7 días)</small></div><div class="kv"><span>Saldo</span><b class="' + (S.money < 0 ? 'neg' : '') + '">' + CM.money(S.money) + '</b>';
+    var h = (CM.clubUI ? CM.clubUI.top(S) : '') + (CM.onlineUI ? CM.onlineUI.card(S) : '') + '<section class="card"><div class="ch"><b>Finanzas</b><small>Balance semanal (salarios y patrocinios se cobran cada 7 días)</small></div><div class="kv"><span>Saldo</span><b class="' + (S.money < 0 ? 'neg' : '') + '">' + CM.money(S.money) + '</b>';
     var sal = 0; CM.teamPlayers(S, S.userId).forEach(function (p) { if (!p.academy) sal += CM.salaryOf(S, p); });
     var stf = 0; for (var k in S.staff) stf += CM.STAFF[k].wage[S.staff[k] || 0];
     var up = CM.clubUpkeep ? CM.clubUpkeep(S) : 0; for (k in S.rooms) up += CM.ROOMS[k].upkeep[S.rooms[k]] || 0;
@@ -399,7 +400,6 @@
     if (cds.length) h += '<p class="muted">Sin negociar contigo: ' + cds.map(function (n) { return E(n) + ' (' + CM.sponsorCooldown(S, n) + ' d)'; }).join(', ') + '.</p>';
     h += '</section>';
     h += CM.clubUI ? CM.clubUI.staffCard(S) + CM.clubUI.bootCard(S) + CM.clubUI.ileagueCard(S) : '';
-    h += CM.onlineUI ? CM.onlineUI.card(S) : '';
     h += CM.shareUI ? CM.shareUI.card(S) : '';
     h += '<section class="card"><div class="ch"><b>Partida</b></div><div class="row2"><button data-act="export">Exportar partida</button><button data-act="import">Importar</button></div><button data-act="tut-restart">Repetir el tutorial</button><button class="danger" data-act="reset">Borrar partida y empezar de cero</button><p class="tiny muted">FPSManager · prototipo v0.3 · Guardado automático en este dispositivo.</p></section>';
     return h;

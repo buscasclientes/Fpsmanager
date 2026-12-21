@@ -120,6 +120,20 @@
     });
   };
   ON.matchFull = function (id) { return ON.get('league_matches?select=*&id=eq.' + id).then(function (r) { return r && r[0]; }); };
+  // mi próximo partido y el último jugado (para el aviso de Inicio)
+  ON.mine = function () {
+    var s = load(); if (!s || !s.club) return Promise.resolve(null);
+    var f = 'league_matches?select=id,league_id,md,home,away,map,at,score_h,score_a,played_at&or=(home.eq.' + s.club + ',away.eq.' + s.club + ')';
+    return Promise.all([ON.get(f + '&played_at=is.null&order=at.asc&limit=1'), ON.get(f + '&played_at=not.is.null&order=played_at.desc&limit=1')]).then(function (r) {
+      var nx = r[0] && r[0][0], ls = r[1] && r[1][0], ids = [];
+      [nx, ls].forEach(function (m) { if (m) ids.push(m.home === s.club ? m.away : m.home); });
+      return (ids.length ? ON.get('clubs?select=id,name,tag,color&id=in.' + inList(ids)) : Promise.resolve([])).then(function (cl) {
+        var by = {}; (cl || []).forEach(function (c) { by[c.id] = c; });
+        var wrap = function (m) { if (!m) return null; var home = m.home === s.club; return { m: m, opp: by[home ? m.away : m.home] || null, us: home ? m.score_h : m.score_a, them: home ? m.score_a : m.score_h }; };
+        return { next: wrap(nx), last: wrap(ls) };
+      });
+    });
+  };
   ON.ranking = function () { return ON.get('clubs?select=id,name,tag,color,avg,rating,played,won&played=gt.0&order=rating.desc&limit=50'); };
 
   // clasificación: 3 puntos por victoria (no hay empates en el motor), desempate por diferencia de rondas

@@ -10,6 +10,7 @@
     { tab: 'club', t: 'Tu club', x: 'Arrastra jugadores a las <b>salas de entrenamiento</b> para sesiones que mejoran una skill. Aquí también contratas personal, firmas patrocinadores y ves las finanzas.' },
     { tab: 'market', t: 'Fichajes', x: 'Puja por jugadores en las subastas. El dinero de las pujas que vas ganando queda <b>reservado</b> hasta que cierran. En Academia fichas jóvenes con potencial.' },
     { tab: 'league', t: 'La liga', x: '8 equipos, 14 jornadas. Los primeros suben de división y los últimos bajan. Cuidado con el saldo: en <b>números rojos</b> no puedes fichar ni construir.' },
+    { tab: 'club', t: 'Juega online', x: 'Arriba en Club tienes las <b>Ligas online</b>: una liga contra tus amigos u otros mánagers, con un partido cada día a las 22:00 aunque no tengas el juego abierto. Entras con un nick y pasas un código a tus amigos.' },
     { tab: 'home', t: '¿Dudas?', x: 'El botón <b>?</b> de arriba abre la guía del juego con buscador, y muchas tarjetas tienen su propio «?». ¡Suerte!' }
   ];
   CM.TUT_STEPS = STEPS.length;
