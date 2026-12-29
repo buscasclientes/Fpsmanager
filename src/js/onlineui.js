@@ -16,6 +16,7 @@
     } catch (e) { return ''; }
   }
   function crest(c) { return c ? '<span class="crest" style="--tc:' + E(/^#[0-9a-fA-F]{6}$/.test(c.color) ? c.color : '#888888') + '">' + E((c.tag || '?').slice(0, 3)) + '</span>' : ''; }
+  var PRIV = '<a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>';
   function stName(st) { return st === 'open' ? 'esperando equipos' : st === 'running' ? 'en juego' : 'terminada'; }
 
   // ------------------------------------------------------------------ tarjeta en Club
@@ -25,7 +26,7 @@
       h += '<label class="tiny muted" for="on-nick">Tu nick online</label><input id="on-nick" maxlength="20" placeholder="Ej.: ' + E((S() && S().teams[S().userId].tag) || 'Mánager') + '" autocomplete="off">';
       h += '<button class="primary big" data-act="on-enter">' + CM.ic('cloud', 'sm') + 'Entrar y subir mi club</button>';
       h += '<button class="mini" data-act="on-rec">¿Ya tenías club online en otro móvil? Recupéralo con tu código</button>';
-      h += '<p class="tiny muted">No pide correo ni contraseña: la cuenta se guarda en este dispositivo y te daremos un código para recuperarla. Se publica tu nick, el nombre y escudo del club, la media de tu equipo y tus resultados. Tu alineación y tus tácticas solo se ven en los partidos ya jugados.</p>';
+      h += '<p class="tiny muted">No pide correo ni contraseña: la cuenta se guarda en este dispositivo y te daremos un código para recuperarla. Se publica tu nick, el nombre y escudo del club, la media de tu equipo y tus resultados. Tu alineación y tus tácticas solo se ven en los partidos ya jugados. ' + PRIV + '</p>';
     } else {
       h += '<p class="on-me">' + CM.ic('team', 'sm') + '<b>' + E(s.nick) + '</b> · media subida ' + (s.avg || '?') + (s.up ? ' · actualizada ' + E(when(new Date(s.up).toISOString())) : '') + '</p>';
       h += '<div class="row2"><button class="primary" data-act="on-quick">' + CM.ic('bolt', 'sm') + 'Liga rápida</button><button data-act="on-new">' + CM.ic('plus', 'sm') + 'Liga con amigos</button></div>';
@@ -34,6 +35,7 @@
       h += '<div id="on-list">' + listHtml() + '</div>';
       h += '<div class="row2"><button class="mini" data-act="on-up">' + CM.ic('sync', 'sm') + (s.hold ? 'Subir mi club desde aquí' : 'Actualizar mi club ahora') + '</button><button class="mini" data-act="on-code-rec">' + CM.ic('shield', 'sm') + 'Código de recuperación</button></div>';
       h += '<p class="tiny muted">Tu club se actualiza solo cada 15 minutos con la alineación, la forma y las tácticas de cada mapa que tengas en ese momento. El equipo que juega es el de la última actualización antes del partido.</p>';
+      h += '<p class="tiny muted on-priv">' + PRIV + ' · <button class="linkish" data-act="on-del">Borrar mi cuenta online</button></p>';
     }
     h += '</section>';
     setTimeout(refresh, 0);
@@ -71,6 +73,16 @@
   UIX['on-up'] = function (el) {
     el.disabled = true;
     ON.upload(S()).then(function (r) { CM.toast(r.renamed ? 'Club actualizado como «' + r.name + '» (el nombre original no está permitido online)' : 'Club actualizado (media ' + r.avg + ')', 4000); X().render(); }, function (e) { err(e); el.disabled = false; });
+  };
+
+  // ------------------------------------------------------------------ borrar la cuenta online (RGPD)
+  UIX['on-del'] = function () {
+    X().ask('¿Borrar tu cuenta online? Se borran para siempre tu nick, tu club online, tu código de recuperación y tus partidos online; en las ligas en juego tu equipo se retira y sus resultados se anulan. Las ligas que creaste pasan a otro equipo. Tu partida de este dispositivo no se toca.', function () {
+      ON.deleteAccount().then(function () {
+        if (CM.ev) CM.ev('/online/baja'); cache.leagues = null; X().render();
+        CM.toast('Cuenta online borrada', 4000);
+      }, err);
+    });
   };
 
   // ------------------------------------------------------------------ código de recuperación

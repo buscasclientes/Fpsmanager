@@ -64,6 +64,14 @@
   };
   ON.get = function (path) { return ON.token(false).then(function (tk) { return req('/rest/v1/' + path, { token: tk || null }); }); };
   ON.logout = function () { store(null); };
+  // borrar la cuenta online (RGPD): el servidor borra perfil, club, ligas sin otros equipos, denuncias y código; aquí, la sesión
+  ON.deleteAccount = function () {
+    var s = load(); if (!s) return Promise.resolve({ ok: true });
+    return ON.rpc('online_delete_account', {}).then(function (r) { store(null); return r; }, function (e) {
+      if (/caducado|Entra antes/.test(e.message)) { store(null); return { ok: true, local: true }; } // ya no queda cuenta que borrar desde aquí
+      throw e;
+    });
+  };
 
   // código de recuperación: se guarda también en este dispositivo para poder enseñarlo otra vez
   ON.newCode = function () { return ON.rpc('online_new_code', {}).then(function (r) { var s = load(); s.rc = r.code; store(s); return r.code; }); };

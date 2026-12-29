@@ -703,3 +703,6 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 .on-rc{justify-content:center}.on-rc b{font-size:22px;letter-spacing:2px}
 .on-rep{background:none;border:0;padding:2px 4px;min-height:0;margin-left:4px;opacity:.45;vertical-align:middle;cursor:pointer}.on-rep:hover{opacity:1}
 .on-next{margin:6px 0 10px;font-size:14px}.on-home>button{width:100%}
+/* enlace de privacidad y «Borrar mi cuenta online» */
+.on-priv a, .linkish { color: inherit; text-decoration: underline; }
+.linkish { background: none; border: 0; padding: 0; margin: 0; font: inherit; cursor: pointer; width: auto; min-height: 0; box-shadow: none; }

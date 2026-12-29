@@ -733,6 +733,9 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 .on-rc{justify-content:center}.on-rc b{font-size:22px;letter-spacing:2px}
 .on-rep{background:none;border:0;padding:2px 4px;min-height:0;margin-left:4px;opacity:.45;vertical-align:middle;cursor:pointer}.on-rep:hover{opacity:1}
 .on-next{margin:6px 0 10px;font-size:14px}.on-home>button{width:100%}
+/* enlace de privacidad y «Borrar mi cuenta online» */
+.on-priv a, .linkish { color: inherit; text-decoration: underline; }
+.linkish { background: none; border: 0; padding: 0; margin: 0; font: inherit; cursor: pointer; width: auto; min-height: 0; box-shadow: none; }
 
 </style>
 </head>
@@ -5573,6 +5576,14 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
   };
   ON.get = function (path) { return ON.token(false).then(function (tk) { return req('/rest/v1/' + path, { token: tk || null }); }); };
   ON.logout = function () { store(null); };
+  // borrar la cuenta online (RGPD): el servidor borra perfil, club, ligas sin otros equipos, denuncias y código; aquí, la sesión
+  ON.deleteAccount = function () {
+    var s = load(); if (!s) return Promise.resolve({ ok: true });
+    return ON.rpc('online_delete_account', {}).then(function (r) { store(null); return r; }, function (e) {
+      if (/caducado|Entra antes/.test(e.message)) { store(null); return { ok: true, local: true }; } // ya no queda cuenta que borrar desde aquí
+      throw e;
+    });
+  };
 
   // código de recuperación: se guarda también en este dispositivo para poder enseñarlo otra vez
   ON.newCode = function () { return ON.rpc('online_new_code', {}).then(function (r) { var s = load(); s.rc = r.code; store(s); return r.code; }); };
@@ -8661,6 +8672,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
     } catch (e) { return ''; }
   }
   function crest(c) { return c ? '<span class="crest" style="--tc:' + E(/^#[0-9a-fA-F]{6}$/.test(c.color) ? c.color : '#888888') + '">' + E((c.tag || '?').slice(0, 3)) + '</span>' : ''; }
+  var PRIV = '<a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>';
   function stName(st) { return st === 'open' ? 'esperando equipos' : st === 'running' ? 'en juego' : 'terminada'; }
 
   // ------------------------------------------------------------------ tarjeta en Club
@@ -8670,7 +8682,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       h += '<label class="tiny muted" for="on-nick">Tu nick online</label><input id="on-nick" maxlength="20" placeholder="Ej.: ' + E((S() && S().teams[S().userId].tag) || 'Mánager') + '" autocomplete="off">';
       h += '<button class="primary big" data-act="on-enter">' + CM.ic('cloud', 'sm') + 'Entrar y subir mi club</button>';
       h += '<button class="mini" data-act="on-rec">¿Ya tenías club online en otro móvil? Recupéralo con tu código</button>';
-      h += '<p class="tiny muted">No pide correo ni contraseña: la cuenta se guarda en este dispositivo y te daremos un código para recuperarla. Se publica tu nick, el nombre y escudo del club, la media de tu equipo y tus resultados. Tu alineación y tus tácticas solo se ven en los partidos ya jugados.</p>';
+      h += '<p class="tiny muted">No pide correo ni contraseña: la cuenta se guarda en este dispositivo y te daremos un código para recuperarla. Se publica tu nick, el nombre y escudo del club, la media de tu equipo y tus resultados. Tu alineación y tus tácticas solo se ven en los partidos ya jugados. ' + PRIV + '</p>';
     } else {
       h += '<p class="on-me">' + CM.ic('team', 'sm') + '<b>' + E(s.nick) + '</b> · media subida ' + (s.avg || '?') + (s.up ? ' · actualizada ' + E(when(new Date(s.up).toISOString())) : '') + '</p>';
       h += '<div class="row2"><button class="primary" data-act="on-quick">' + CM.ic('bolt', 'sm') + 'Liga rápida</button><button data-act="on-new">' + CM.ic('plus', 'sm') + 'Liga con amigos</button></div>';
@@ -8679,6 +8691,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       h += '<div id="on-list">' + listHtml() + '</div>';
       h += '<div class="row2"><button class="mini" data-act="on-up">' + CM.ic('sync', 'sm') + (s.hold ? 'Subir mi club desde aquí' : 'Actualizar mi club ahora') + '</button><button class="mini" data-act="on-code-rec">' + CM.ic('shield', 'sm') + 'Código de recuperación</button></div>';
       h += '<p class="tiny muted">Tu club se actualiza solo cada 15 minutos con la alineación, la forma y las tácticas de cada mapa que tengas en ese momento. El equipo que juega es el de la última actualización antes del partido.</p>';
+      h += '<p class="tiny muted on-priv">' + PRIV + ' · <button class="linkish" data-act="on-del">Borrar mi cuenta online</button></p>';
     }
     h += '</section>';
     setTimeout(refresh, 0);
@@ -8716,6 +8729,16 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
   UIX['on-up'] = function (el) {
     el.disabled = true;
     ON.upload(S()).then(function (r) { CM.toast(r.renamed ? 'Club actualizado como «' + r.name + '» (el nombre original no está permitido online)' : 'Club actualizado (media ' + r.avg + ')', 4000); X().render(); }, function (e) { err(e); el.disabled = false; });
+  };
+
+  // ------------------------------------------------------------------ borrar la cuenta online (RGPD)
+  UIX['on-del'] = function () {
+    X().ask('¿Borrar tu cuenta online? Se borran para siempre tu nick, tu club online, tu código de recuperación y tus partidos online; en las ligas en juego tu equipo se retira y sus resultados se anulan. Las ligas que creaste pasan a otro equipo. Tu partida de este dispositivo no se toca.', function () {
+      ON.deleteAccount().then(function () {
+        if (CM.ev) CM.ev('/online/baja'); cache.leagues = null; X().render();
+        CM.toast('Cuenta online borrada', 4000);
+      }, err);
+    });
   };
 
   // ------------------------------------------------------------------ código de recuperación
@@ -9454,7 +9477,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
   });
 
   // ---------------------------------------------------------------- REFERENCIA
-  topic('faq', 'Referencia', 'Preguntas frecuentes', 'news', 'Respuestas rápidas a las dudas más habituales.', 'faq preguntas dudas no puedo avanzar pujar dinero mejora limite sobrecarga ascender perder partida guardar', function () {
+  topic('faq', 'Referencia', 'Preguntas frecuentes', 'news', 'Respuestas rápidas a las dudas más habituales.', 'faq preguntas dudas no puedo avanzar pujar dinero mejora limite sobrecarga ascender perder partida guardar privacidad datos borrar cuenta rgpd', function () {
     function q(t, a) { return '<div class="wk-card"><div class="wk-ct"><b>' + t + '</b></div><p class="wk-sm">' + a + '</p></div>'; }
     return q('No puedo avanzar el día', 'Hay un partido pendiente: los días pares se juega la liga y hay que jugarla antes de avanzar (en directo o con «Resultado rápido»). Los partidos de torneo, en cambio, se juegan solos si avanzas.') +
       q('¿Ganar partidos da dinero?', 'Sí: cada victoria de liga paga el premio por victoria de tu división, y al final de la temporada cobras según tu puesto. Los torneos pagan a los 3 primeros. Los PCW no dan dinero (' + lnk('economia', 'Economía') + ').') +
@@ -9465,7 +9488,8 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
       q('¿Cómo asciendo?', 'Terminando entre los 2 primeros de tu división. Para eso: entrena con cabeza, ficha jóvenes con potencial y usa una táctica que encaje con tus jugadores (' + lnk('consejos', 'Estrategia') + ').') +
       q('¿Cada cuánto cambian los jugadores del mercado?', 'Cada 12 horas reales se cambian los que nadie ha pujado; además, cada semana de juego y cuando quedan menos de 8 (' + lnk('fichajes', 'Fichajes') + ').') +
       q('Los equipos de la IA, ¿juegan PCW y torneos?', 'Sí: se anotan solos al tablón de PCW y aceptan tu reto al momento; los que no juegan contigo hacen PCW entre ellos. También se inscriben solos en los torneos (' + lnk('scrims', 'PCW') + ', ' + lnk('torneos', 'Torneos') + ').') +
-      q('¿Se puede perder la partida?', 'No hay «game over», pero con 21 días en números rojos la directiva vende a tu mejor jugador. La partida se guarda sola; si el navegador no deja guardar, exporta la partida desde Club → Partida.');
+      q('¿Se puede perder la partida?', 'No hay «game over», pero con 21 días en números rojos la directiva vende a tu mejor jugador. La partida se guarda sola; si el navegador no deja guardar, exporta la partida desde Club → Partida.') +
+      q('¿Qué datos guarda el juego? ¿Cómo borro mi cuenta online?', 'Tu partida se guarda solo en este dispositivo. Si entras en las ligas online se guardan en el servidor (en Europa) tu nick, tu club y tus partidos online, sin correo ni contraseña. Puedes borrarlo todo con «Borrar mi cuenta online» en Club → Ligas online. Detalles en la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.');
   });
 
   topic('glosario', 'Referencia', 'Glosario táctico', 'news', 'Entry, lurk, trade, eco, force, retake, post-plant y más.', 'glosario terminos entry lurk trade eco force retake post-plant pistol full buy save clutch ace stack rush execute default peek spray awp igl rotar rotacion flash smoke molo he site kit', function () {
@@ -10031,7 +10055,7 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 /* Arranque + aviso de actualizaciones. */
 (function (G) {
   var CM = G.CM;
-  CM.BUILD = '9bfc761dd2';
+  CM.BUILD = 'be46b167e3';
   function boot() { var fromCh = false; try { fromCh = !!(CM.share && CM.share.parseLink && CM.share.parseLink(location.hash)); } catch (e) { } CM.UI.start(); if (CM.evOpen) CM.evOpen(!!CM.S, fromCh); if (CM.tutShow) CM.tutShow(); if (CM.shareUI) CM.shareUI.boot(); if (CM.onlineUI) CM.onlineUI.boot(); setTimeout(checkUpdate, 2500); }
   // Comprueba si hay una versión publicada más nueva (al abrir y al volver a la app)
   var shown = false;

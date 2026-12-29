@@ -13,6 +13,7 @@ fs.writeFileSync(path.join(out, 'index.html'), html);
 fs.writeFileSync(path.join(out, 'version.json'), JSON.stringify({ v: build }));
 // archivos de la app instalable (PWA)
 fs.copyFileSync(path.join(src, 'manifest.webmanifest'), path.join(out, 'manifest.webmanifest'));
+fs.copyFileSync(path.join(src, 'privacidad.html'), path.join(out, 'privacidad.html')); // política de privacidad (enlazada desde Ligas online y la ayuda)
 fs.writeFileSync(path.join(out, 'sw.js'), fs.readFileSync(path.join(src, 'sw.js'), 'utf8').replace(/const VERSION = '[^']*';/, "const VERSION = 'fpsm-" + build + "';"));
 fs.mkdirSync(path.join(out, 'icons'), { recursive: true });
 for (const f of fs.readdirSync(path.join(src, 'icons'))) fs.copyFileSync(path.join(src, 'icons', f), path.join(out, 'icons', f));

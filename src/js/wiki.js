@@ -565,7 +565,7 @@
   });
 
   // ---------------------------------------------------------------- REFERENCIA
-  topic('faq', 'Referencia', 'Preguntas frecuentes', 'news', 'Respuestas rápidas a las dudas más habituales.', 'faq preguntas dudas no puedo avanzar pujar dinero mejora limite sobrecarga ascender perder partida guardar', function () {
+  topic('faq', 'Referencia', 'Preguntas frecuentes', 'news', 'Respuestas rápidas a las dudas más habituales.', 'faq preguntas dudas no puedo avanzar pujar dinero mejora limite sobrecarga ascender perder partida guardar privacidad datos borrar cuenta rgpd', function () {
     function q(t, a) { return '<div class="wk-card"><div class="wk-ct"><b>' + t + '</b></div><p class="wk-sm">' + a + '</p></div>'; }
     return q('No puedo avanzar el día', 'Hay un partido pendiente: los días pares se juega la liga y hay que jugarla antes de avanzar (en directo o con «Resultado rápido»). Los partidos de torneo, en cambio, se juegan solos si avanzas.') +
       q('¿Ganar partidos da dinero?', 'Sí: cada victoria de liga paga el premio por victoria de tu división, y al final de la temporada cobras según tu puesto. Los torneos pagan a los 3 primeros. Los PCW no dan dinero (' + lnk('economia', 'Economía') + ').') +
@@ -576,7 +576,8 @@
       q('¿Cómo asciendo?', 'Terminando entre los 2 primeros de tu división. Para eso: entrena con cabeza, ficha jóvenes con potencial y usa una táctica que encaje con tus jugadores (' + lnk('consejos', 'Estrategia') + ').') +
       q('¿Cada cuánto cambian los jugadores del mercado?', 'Cada 12 horas reales se cambian los que nadie ha pujado; además, cada semana de juego y cuando quedan menos de 8 (' + lnk('fichajes', 'Fichajes') + ').') +
       q('Los equipos de la IA, ¿juegan PCW y torneos?', 'Sí: se anotan solos al tablón de PCW y aceptan tu reto al momento; los que no juegan contigo hacen PCW entre ellos. También se inscriben solos en los torneos (' + lnk('scrims', 'PCW') + ', ' + lnk('torneos', 'Torneos') + ').') +
-      q('¿Se puede perder la partida?', 'No hay «game over», pero con 21 días en números rojos la directiva vende a tu mejor jugador. La partida se guarda sola; si el navegador no deja guardar, exporta la partida desde Club → Partida.');
+      q('¿Se puede perder la partida?', 'No hay «game over», pero con 21 días en números rojos la directiva vende a tu mejor jugador. La partida se guarda sola; si el navegador no deja guardar, exporta la partida desde Club → Partida.') +
+      q('¿Qué datos guarda el juego? ¿Cómo borro mi cuenta online?', 'Tu partida se guarda solo en este dispositivo. Si entras en las ligas online se guardan en el servidor (en Europa) tu nick, tu club y tus partidos online, sin correo ni contraseña. Puedes borrarlo todo con «Borrar mi cuenta online» en Club → Ligas online. Detalles en la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.');
   });
 
   topic('glosario', 'Referencia', 'Glosario táctico', 'news', 'Entry, lurk, trade, eco, force, retake, post-plant y más.', 'glosario terminos entry lurk trade eco force retake post-plant pistol full buy save clutch ace stack rush execute default peek spray awp igl rotar rotacion flash smoke molo he site kit', function () {
