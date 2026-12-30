@@ -69,6 +69,10 @@
     var s = load(); if (!s) return Promise.resolve({ ok: true });
     return ON.rpc('online_delete_account', {}).then(function (r) { store(null); return r; }, function (e) {
       if (/caducado|Entra antes/.test(e.message)) { store(null); return { ok: true, local: true }; } // ya no queda cuenta que borrar desde aquí
+      if (e.status === 404 || /online_delete_account|schema cache/i.test(e.message)) { // el servidor aún no tiene la función
+        var x = new Error('El borrado automático aún no está disponible. Pídelo en github.com/buscasclientes/Fpsmanager/issues indicando tu nick y lo borramos a mano.');
+        x.noServer = true; throw x;
+      }
       throw e;
     });
   };

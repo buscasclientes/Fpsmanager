@@ -81,7 +81,7 @@
       ON.deleteAccount().then(function () {
         if (CM.ev) CM.ev('/online/baja'); cache.leagues = null; X().render();
         CM.toast('Cuenta online borrada', 4000);
-      }, err);
+      }, function (e) { CM.toast(e.message, e.noServer ? 9000 : 4500); });
     });
   };
 
