@@ -15,3 +15,8 @@ Hechos el 30-12-2026 en la sesión de Claude de FPSManager, a petición de Dario
 
 ## Cómo se rehacen
 `tools/reels/capture.py <carpeta> match|editor|club` graba el juego (`dist/index.html`) a 900x1600 con el screencast de Chromium (la grabación de vídeo de Playwright deja la imagen a la mitad en una esquina), y `tools/reels/build_reels.py <carpeta> docs/reels` monta los tres reels con ffmpeg y Pillow (textos, final animado y pista de audio muda). Copia en el repo CEO: `VIDEOJUEGOS/REELS/FPSMANAGER`.
+
+## Versión en inglés (para fuera de España)
+Los mismos tres reels grabados con el juego en inglés y textos en inglés: `fpsm-beta-partido-en.mp4` («You don't shoot. You give the orders.» → «Joining the beta?»), `fpsm-beta-tactica-en.mp4` («Draw your play waypoint by waypoint» → «What play would you call?») y `fpsm-beta-club-en.mp4` («Take your club from Iron to Master» → «How far would you climb?»). Final: «Open beta: January 13», «Free in your browser · mobile & PC», botones Follow / Comment, «Link in bio».
+Rehacer: `capture.py <carpeta> match|editor|club en` y `REEL_LANG=en build_reels.py <carpeta> docs/reels`.
+Texto sugerido para publicar: «FPSManager — a 5v5 tactical manager. You don't shoot: you sign players, train them and draw the plays. Open beta January 13, free in your browser. 🎮 Link in bio. #gaming #indiegame #esports #manager #tactics».

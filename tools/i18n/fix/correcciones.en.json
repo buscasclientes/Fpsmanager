@@ -10,5 +10,14 @@
  "Sin resultados para «": "No results for «",
  "». Prueba con otra palabra: ": "». Try another word: ",
  "energía, skills, patrocinio, AWP, scrim, tácticas…": "energy, skills, sponsorship, AWP, scrim, tactics…",
- "Wiki del juego": "Game wiki"
+ "Wiki del juego": "Game wiki",
+ "Herido tiende a retirarse.": "Tends to fall back when wounded.",
+ "TÚ": "YOU",
+ "IA": "AI",
+ "IA CT": "AI CT",
+ "IA T": "AI T",
+ "Tu táctica T": "Your tactic T",
+ "Tu táctica CT": "Your tactic CT",
+ "Prueba {0} de {1}": "Test {0} of {1}",
+ "Repetición · ronda {0}": "Replay · round {0}"
 }

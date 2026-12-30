@@ -1,6 +1,9 @@
 import subprocess, os, sys, json
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 SP=sys.argv[1]; OUT=sys.argv[2]; os.makedirs(OUT,exist_ok=True)
+LANG=os.environ.get('REEL_LANG','es')  # REEL_LANG=en: textos en inglés y vídeos *_en de capture.py
+TX={'es':('Manager táctico 5 contra 5','Beta abierta: 13 de enero','Gratis en el navegador · móvil y PC','Síguenos','Comenta','Enlace en el perfil'),
+    'en':('5v5 tactical manager','Open beta: January 13','Free in your browser · mobile & PC','Follow','Comment','Link in bio')}[LANG]
 W,H,FPS=1080,1920,30
 BG=(15,18,24); GOLD=(240,182,72); WHITE=(245,247,250); MUTED=(160,170,185)
 FB='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'; FR='/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
@@ -51,9 +54,9 @@ def endcard(out,question):
         ctext(question,140,font(qf),WHITE)
         f=font(110); t1,t2='FPS','Manager'; w1=d.textlength(t1,font=f); w2=d.textlength(t2,font=f); x=(W-w1-w2)/2
         d.text((x,690),t1,font=f,fill=WHITE); d.text((x+w1,690),t2,font=f,fill=GOLD)
-        ctext('Manager táctico 5 contra 5',830,font(48,False),MUTED)
-        ctext('Beta abierta: 13 de enero',920,font(60),GOLD)
-        ctext('Gratis en el navegador · móvil y PC',1000,font(44,False),WHITE)
+        ctext(TX[0],830,font(48,False),MUTED)
+        ctext(TX[1],920,font(60),GOLD)
+        ctext(TX[2],1000,font(44,False),WHITE)
         def button(cx,label,press_t,filled_col):
             p=t>=press_t; k=1.0
             if press_t<=t<press_t+0.18: k=0.9
@@ -64,8 +67,8 @@ def endcard(out,question):
             if press_t-0.25<=t<press_t+0.3:  # dedo
                 fx,fy=cx+90,1290+int(40*max(0,press_t-t)*4)
                 d.ellipse((fx-34,fy-34,fx+34,fy+34),fill=(255,255,255),outline=(0,0,0),width=4)
-        button(W//2-230,'Síguenos',1.1,GOLD); button(W//2+230,'Comenta',1.9,WHITE)
-        ctext('Enlace en el perfil',1460,font(42,False),MUTED)
+        button(W//2-230,TX[3],1.1,GOLD); button(W//2+230,TX[4],1.9,WHITE)
+        ctext(TX[5],1460,font(42,False),MUTED)
         im.save(os.path.join(fr,f'{i:04d}.png'))
     run(['ffmpeg','-y','-framerate',str(FPS),'-i',os.path.join(fr,'%04d.png'),'-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p',out])
 def reel(name,segs,caps,question):
@@ -101,5 +104,17 @@ R={
    [(0,3,'Lleva tu club de\nHierro a Máster',None,False),(3,6,'Cada jugador,\nsu ficha','Skills, energía, forma y trayectoria',False),(6,9,'Ficha en\nsubastas',None,False),(9,10.7,'Construye tus\ninstalaciones',None,False),(10.7,14.3,'Ligas online\ncada noche','Contra otros mánagers',False),(14.3,18.3,'BETA ABIERTA\n13 DE ENERO','Gratis en el navegador',True)],
    '¿Hasta qué división llegarías?'),
 }
+R_EN={
+ 'fpsm-beta-partido-en':( [('match_en.mp4',5,16,'crop')],
+   [(0,3,"You don't shoot.",'You give the orders.',False),(3,7,'5v5 tactical\nmanager',None,False),(7,11,'Sign players, train\nand draw the plays',None,False),(11,16,'OPEN BETA\nJANUARY 13','Free in your browser, on mobile and PC',True)],
+   'Joining the beta?'),
+ 'fpsm-beta-tactica-en':( [('editor_en.mp4',5.0,3.0,'crop'),('editor_en.mp4',8.2,11.6,'crop')],
+   [(0,3,'Draw your play\nwaypoint by waypoint',None,False),(3,7,'Test it\ninstantly',None,False),(7,10.6,'Your 5 players\nrun it',None,False),(10.6,14.6,'OPEN BETA\nJANUARY 13','Free in your browser',True)],
+   'What play would you call?'),
+ 'fpsm-beta-club-en':( [('club_en.mp4',2.4,3,'full'),('club_en.mp4',6.5,3,'full'),('club_en.mp4',11.8,3,'full'),('club_en.mp4',15.5,1.5,'full'),('club_en.mp4',16.8,3.2,'full'),('match_en.mp4',24,4,'crop')],
+   [(0,3,'Take your club from\nIron to Master',None,False),(3,6,'Every player has\na profile','Skills, energy, form and career',False),(6,9,'Sign players\nat auction',None,False),(9,10.5,'Build your\nfacilities',None,False),(10.5,13.7,'Online leagues\nevery night','Against other managers',False),(13.7,17.7,'OPEN BETA\nJANUARY 13','Free in your browser',True)],
+   'How far would you climb?'),
+}
+if LANG=='en': R=R_EN
 only=sys.argv[3:] or list(R)
 for k in only: reel(k,*R[k])

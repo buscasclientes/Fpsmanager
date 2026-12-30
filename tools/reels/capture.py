@@ -13,10 +13,12 @@ def newgame(pg):
     pg.goto(URL); pg.wait_for_timeout(600)
     pg.fill('#ng-name','Los Invencibles del Norte'); pg.fill('#ng-tag','INV'); pg.click('[data-act=newgame]'); pg.wait_for_timeout(500)
     while pg.locator('#modal.on [data-act=close]').count(): pg.locator('#modal.on [data-act=close]').first.click(); pg.wait_for_timeout(200)
-which=sys.argv[2]
+which=sys.argv[2]; LANG=sys.argv[3] if len(sys.argv)>3 else 'es'
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=chrome_path())
-    c=ctx(b,which); pg=c.new_page()
+    c=ctx(b,which+('_'+LANG if LANG!='es' else ''))
+    if LANG!='es': c.add_init_script("localStorage.setItem('fpsmanager_lang','%s')"%LANG)
+    pg=c.new_page()
     import base64, time
     frames=[]; cdp=c.new_cdp_session(pg)
     def onf(e):
@@ -35,7 +37,7 @@ with sync_playwright() as p:
         pg.click('[data-tab=tactics]'); pg.wait_for_timeout(800)
         pg.get_by_text('Borgo',exact=True).first.click(); pg.wait_for_timeout(1200)
         pg.click('[data-act=pedit] >> nth=1'); pg.wait_for_timeout(2500)
-        v=pg.locator('text=Ver').first
+        v=pg.locator('text=Ver' if LANG=='es' else 'text=Watch').first
         if v.count(): v.click()
         pg.wait_for_timeout(12000)
     elif which=='club':
@@ -56,7 +58,7 @@ with sync_playwright() as p:
             f.write("file '%s'\nduration %.4f\n"%(fn,max(0.001,nxt-t)))
         f.write("file '%s'\n"%frames[-1][0])
     import subprocess
-    subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',lst,'-vf','fps=30,scale=900:1600,format=yuv420p','-c:v','libx264','-crf','16','-preset','veryfast',os.path.join(SP,which+'.mp4')],check=True)
+    subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',lst,'-vf','fps=30,scale=900:1600,format=yuv420p','-c:v','libx264','-crf','16','-preset','veryfast',os.path.join(SP,which+('_'+LANG if LANG!='es' else '')+'.mp4')],check=True)
     print('frames',len(frames),'t0',round(frames[0][1]-T0,2))
     c.close(); b.close()
 print('ok',which)
