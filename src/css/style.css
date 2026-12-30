@@ -706,3 +706,8 @@ a.sh-wa{display:block;text-align:center;padding:12px;border-radius:var(--r1);bac
 /* enlace de privacidad y «Borrar mi cuenta online» */
 .on-priv a, .linkish { color: inherit; text-decoration: underline; }
 .linkish { background: none; border: 0; padding: 0; margin: 0; font: inherit; cursor: pointer; width: auto; min-height: 0; box-shadow: none; }
+/* selector de idioma (i18n.js) */
+.lang-row { display: flex; gap: 8px; align-items: center; margin: 6px 0 10px; }
+.lang-row span { font-size: 18px; }
+.lang-row button { flex: 1; min-height: 36px; padding: 6px 10px; width: auto; }
+.lang-row button.on { background: var(--sand); color: var(--sandInk); border-color: transparent; }
