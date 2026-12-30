@@ -1,1 +1,14 @@
-{"Roto":"Rotating"}
+{
+ "Roto": "Rotating",
+ "Esperar →{0}s": "Wait →{0}s",
+ "FPSManager · Manager táctico {0} contra {1}": "FPSManager · {0}v{1} tactical manager",
+ "determinación": "determination",
+ "Mitad de riesgo de sobrecarga.": "Half the overload risk.",
+ "tutorial": "tutorial",
+ "{0} temas": "{0} topics",
+ "{0} tema": "{0} topic",
+ "Sin resultados para «": "No results for «",
+ "». Prueba con otra palabra: ": "». Try another word: ",
+ "energía, skills, patrocinio, AWP, scrim, tácticas…": "energy, skills, sponsorship, AWP, scrim, tactics…",
+ "Wiki del juego": "Game wiki"
+}

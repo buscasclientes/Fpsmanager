@@ -628,13 +628,14 @@
     var html = '', d = document.createElement('div');
     try { html = t.body(); } catch (e) { html = '<p>Contenido no disponible.</p>'; }
     d.innerHTML = html.replace(/<\/(p|li|tr|h4|h5|div|dt|dd)>/g, '$& ').replace(/<\/(td|th)>/g, '$& · ').replace(/<\/(span|b)>/g, '$& ');
+    if (CM.i18n && CM.i18n.lang !== 'es') { var w = document.createTreeWalker(d, 4), n; while ((n = w.nextNode())) n.nodeValue = CM.t(n.nodeValue); } // buscar en el idioma de la pantalla
     return (IDX[t.id] = d.textContent.replace(/\s+/g, ' ').trim());
   }
   function find(q) {
     var words = norm(q).split(/\s+/).filter(function (w) { return w.length > 1; }), out = [];
     if (!words.length) return out;
     T.forEach(function (t) {
-      var tt = norm(t.n + ' ' + t.d), kw = norm(t.kw), body = norm(textOf(t)), score = 0, ok = true;
+      var tt = norm(t.n + ' ' + t.d + (CM.i18n && CM.i18n.lang !== 'es' ? ' ' + CM.t(t.n) + ' ' + CM.t(t.d) : '')), kw = norm(t.kw), body = norm(textOf(t)), score = 0, ok = true;
       words.forEach(function (w) {
         var s = 0;
         if (tt.indexOf(w) >= 0) s += 12;

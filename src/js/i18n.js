@@ -46,6 +46,12 @@
       for (var i = 0; i < parts.length; i += 2) { var p = parts[i], t = p && tr(p, depth + 1, true); if (t != null && t !== p) { parts[i] = t; hit = true; } }
       if (hit) return parts.join('');
     }
+    // signos sueltos en los extremos («· texto», «(texto)», «texto:»…)
+    var pm = /^([·•\-–—«“"(\s]+)?([\s\S]*?)([.:,;»”")\s]+)?$/.exec(core);
+    if (depth < 3 && pm && (pm[1] || pm[3]) && pm[2]) {
+      var iv = look(pm[2], depth + 1); if (iv != null) return (pm[1] || '') + iv + (pm[3] || '');
+      if (pm[1] && pm[3]) { iv = look(pm[2] + pm[3].trim(), depth + 1); if (iv != null) return pm[1] + iv + pm[3].replace(/^\S+/, ''); }
+    }
     return frags(core);
   }
   // traduce un texto conservando los espacios de los extremos; null en `soft` si no hay traducción

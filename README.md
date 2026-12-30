@@ -5,6 +5,8 @@ Se gestiona un clan: fichajes por subasta, academia, entrenamiento diario y tác
 
 **Juega gratis:** https://buscasclientes.github.io/Fpsmanager/ (móvil y PC; se puede instalar como app).
 
+**Idiomas:** español e inglés (se elige al crear el club o en Club → Partida). *Also available in English: a 2D tactical 5v5 shooter manager — sign players at auction, train them, draw your plays and watch matches live. Free in the browser.*
+
 **Estado:** jugable (v0.3 en curso), con tres mapas de 5 contra 5: Medina, Borgo y Depósito.
 
 ## Probarlo
